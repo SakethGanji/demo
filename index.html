@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Concierge Robot — concept animation</title>
+<style>
+  :root {
+    --bg: #0a1424;
+    --panel: #111f36;
+    --line: #223656;
+    --text: #e8eef8;
+    --muted: #9fb0c9;
+    --accent: #4f8dfd;
+    --good: #2fbf7a;
+    --warn: #f0b34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 2px 0 0; font-size: 28px; line-height: 1.2; }
+  .sub { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
+  .tabs { display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--line); padding: 4px; border-radius: 12px; }
+  .tabs button {
+    font: inherit; font-weight: 600; color: var(--muted); background: none; border: 0;
+    padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: #06122a; }
+  .stage { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #dfe6ef; }
+  .stage svg { display: block; width: 100%; height: auto; }
+  .bar { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .ctrl { display: flex; gap: 8px; }
+  .ctrl button {
+    font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 14px; cursor: pointer; min-width: 84px;
+  }
+  .ctrl button:hover, .tabs button:hover { filter: brightness(1.15); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .steps { display: flex; gap: 6px; flex: 1; min-width: 260px; }
+  .steps button {
+    flex: 1; height: 30px; border: 0; background: none; padding: 12px 0; cursor: pointer;
+  }
+  .steps i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .steps b { display: block; height: 100%; width: 0; background: var(--accent); }
+  .caption { margin-top: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; display: flex; gap: 16px; align-items: flex-start; min-height: 96px; }
+  .caption .n { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #06122a; font-weight: 800; display: grid; place-items: center; }
+  .caption h2 { margin: 0; font-size: 19px; }
+  .caption p { margin: 2px 0 0; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 34px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .card h3 span { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+  .card li + li { margin-top: 6px; }
+  .section-title { margin: 40px 0 0; font-size: 20px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 26px; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Proof of concept · illustrative</div>
+      <h1>Card Concierge Robot</h1>
+      <p class="sub">A roaming robot that meets co-brand customers where they already wait, and hands the application off to their own phone.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Scenario">
+      <button role="tab" id="tab-0" aria-selected="true">Costco warehouse</button>
+      <button role="tab" id="tab-1" aria-selected="false">American Airlines gate</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <svg id="svg" viewBox="0 0 1280 720" role="img" aria-label="Animation of a robot helping a customer apply for a credit card">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8fc3f5"/><stop offset="1" stop-color="#dff0ff"/>
+        </linearGradient>
+        <linearGradient id="cardg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#1b4fc4"/><stop offset="1" stop-color="#0b2a6e"/>
+        </linearGradient>
+        <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0a1424" flood-opacity=".28"/>
+        </filter>
+        <clipPath id="phoneclip"><rect x="10" y="10" width="210" height="420" rx="22"/></clipPath>
+      </defs>
+
+      <!-- ============ WAREHOUSE BACKGROUND ============ -->
+      <g id="bg-0">
+        <rect width="1280" height="720" fill="#e7ecf3"/>
+        <rect y="0" width="1280" height="70" fill="#c9d2de"/>
+        <g stroke="#b5c0cf" stroke-width="6">
+          <line x1="0" y1="34" x2="1280" y2="34"/>
+          <line x1="160" y1="0" x2="160" y2="70"/><line x1="480" y1="0" x2="480" y2="70"/>
+          <line x1="800" y1="0" x2="800" y2="70"/><line x1="1120" y1="0" x2="1120" y2="70"/>
+        </g>
+        <g id="racks"></g>
+        <!-- hanging lane sign -->
+        <line x1="885" y1="70" x2="885" y2="150" stroke="#8795a8" stroke-width="4"/>
+        <rect x="805" y="150" width="160" height="54" rx="8" fill="#17335f"/>
+        <text x="885" y="185" text-anchor="middle" fill="#fff" font-size="22" font-weight="700">CHECKOUT 5</text>
+        <rect y="560" width="1280" height="160" fill="#c5cdd9"/>
+        <rect y="560" width="1280" height="6" fill="#aab4c3"/>
+        <rect x="0" y="640" width="1280" height="8" fill="#e6c34a" opacity=".7"/>
+      </g>
+
+      <!-- ============ AIRPORT BACKGROUND ============ -->
+      <g id="bg-1" style="display:none">
+        <rect width="1280" height="720" fill="#eef1f6"/>
+        <rect x="0" y="90" width="1280" height="350" fill="url(#sky)"/>
+        <!-- aircraft outside -->
+        <g transform="translate(120,250)">
+          <path d="M0 70 Q40 20 160 20 L560 20 Q660 24 700 70 Q660 112 560 116 L160 116 Q40 116 0 70Z" fill="#f7f9fc" stroke="#c3cedc" stroke-width="3"/>
+          <path d="M40 60 Q70 36 120 36 L120 60Z" fill="#33475f"/>
+          <g fill="#33475f"><rect x="170" y="52" width="16" height="20" rx="5"/><rect x="204" y="52" width="16" height="20" rx="5"/><rect x="238" y="52" width="16" height="20" rx="5"/><rect x="272" y="52" width="16" height="20" rx="5"/><rect x="306" y="52" width="16" height="20" rx="5"/><rect x="340" y="52" width="16" height="20" rx="5"/><rect x="374" y="52" width="16" height="20" rx="5"/><rect x="408" y="52" width="16" height="20" rx="5"/><rect x="442" y="52" width="16" height="20" rx="5"/><rect x="476" y="52" width="16" height="20" rx="5"/></g>
+          <path d="M560 22 L650 -90 L700 -90 L672 40Z" fill="#c9d4e2" stroke="#b3c0d1" stroke-width="3"/>
+          <path d="M300 96 L420 190 L480 190 L420 96Z" fill="#dbe3ee" stroke="#c3cedc" stroke-width="3"/>
+          <ellipse cx="370" cy="150" rx="34" ry="18" fill="#aebbcc"/>
+        </g>
+        <rect x="0" y="410" width="1280" height="30" fill="#b9c4d2"/>
+        <!-- window mullions -->
+        <g fill="#5d6b80">
+          <rect x="0" y="82" width="1280" height="10"/><rect x="0" y="436" width="1280" height="10"/>
+          <rect x="210" y="90" width="8" height="350"/><rect x="430" y="90" width="8" height="350"/>
+          <rect x="650" y="90" width="8" height="350"/><rect x="870" y="90" width="8" height="350"/><rect x="1090" y="90" width="8" height="350"/>
+        </g>
+        <rect x="0" y="446" width="1280" height="114" fill="#dfe4ec"/>
+        <!-- seats -->
+        <g id="seats"></g>
+        <!-- gate sign -->
+        <rect x="780" y="112" width="210" height="84" rx="10" fill="#14233c"/>
+        <text x="885" y="148" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">GATE B12</text>
+        <text x="885" y="178" text-anchor="middle" fill="#f0b34a" font-size="17" font-weight="600">Dallas DFW · 4:10 PM</text>
+        <rect y="560" width="1280" height="160" fill="#56637a"/>
+        <rect y="560" width="1280" height="6" fill="#44506a"/>
+        <g fill="#606e86"><rect x="0" y="610" width="1280" height="3"/><rect x="0" y="665" width="1280" height="3"/></g>
+      </g>
+
+      <!-- ============ COUNTER (shared position) ============ -->
+      <g id="counter">
+        <ellipse cx="885" cy="562" rx="110" ry="9" fill="#000" opacity=".12"/>
+        <rect id="counterBody" x="800" y="450" width="170" height="112" rx="8" fill="#39485f"/>
+        <rect id="counterTop" x="792" y="440" width="186" height="16" rx="5" fill="#222e42"/>
+        <g id="belt"><rect x="800" y="430" width="120" height="12" rx="3" fill="#1b2433"/><g id="beltMarks" fill="#3b4a62"></g></g>
+        <rect x="925" y="380" width="6" height="62" fill="#222e42"/>
+        <rect x="880" y="330" width="96" height="58" rx="7" fill="#101a2b"/>
+        <rect id="posScreen" x="886" y="336" width="84" height="46" rx="4" fill="#1e3355"/>
+        <text id="posL1" x="928" y="355" text-anchor="middle" fill="#a8c2ee" font-size="11" font-weight="600">TOTAL</text>
+        <text id="posL2" x="928" y="374" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">$212.40</text>
+        <!-- tap terminal -->
+        <rect x="812" y="404" width="34" height="38" rx="5" fill="#101a2b"/>
+        <rect x="816" y="408" width="26" height="18" rx="2" fill="#31507f"/>
+        <g id="tapWaves" fill="none" stroke="#2fbf7a" stroke-width="3" stroke-linecap="round" opacity="0">
+          <path d="M800 396 q-10 12 0 24"/><path d="M790 388 q-16 20 0 40"/><path d="M780 380 q-22 28 0 56"/>
+        </g>
+      </g>
+
+      <!-- benefit chip -->
+      <g id="chip" opacity="0">
+        <rect id="chipBox" x="760" y="250" width="270" height="46" rx="23" fill="#2fbf7a" filter="url(#sh)"/>
+        <text id="chipText" x="895" y="279" text-anchor="middle" fill="#06301c" font-size="17" font-weight="800"></text>
+      </g>
+
+      <!-- ============ CUSTOMER ============ -->
+      <g id="cust" transform="translate(610,560)">
+        <ellipse cx="0" cy="2" rx="40" ry="8" fill="#000" opacity=".14"/>
+        <rect x="-16" y="-72" width="13" height="72" rx="5" fill="#27344a"/>
+        <rect x="3" y="-72" width="13" height="72" rx="5" fill="#27344a"/>
+        <rect x="-20" y="-8" width="20" height="9" rx="4" fill="#111a29"/><rect x="1" y="-8" width="20" height="9" rx="4" fill="#111a29"/>
+        <rect id="custBody" x="-26" y="-166" width="52" height="102" rx="20" fill="#d9603b"/>
+        <rect x="-8" y="-180" width="16" height="18" fill="#c98e6b"/>
+        <circle cx="0" cy="-194" r="23" fill="#d9a07c"/>
+        <path d="M-23 -198 Q-22 -222 0 -220 Q24 -220 23 -196 Q10 -208 -6 -206 Q-16 -206 -23 -198Z" fill="#3a2a22"/>
+        <g id="custEyes"><circle cx="-8" cy="-192" r="2.6" fill="#1b1b1b"/><circle cx="8" cy="-192" r="2.6" fill="#1b1b1b"/></g>
+        <path id="custMouth" d="M-7 -182 Q0 -177 7 -182" fill="none" stroke="#7a3d2a" stroke-width="2.2" stroke-linecap="round"/>
+        <g id="custArm" transform="rotate(0 0 -146)">
+          <rect x="-7" y="-150" width="14" height="62" rx="7" fill="#c24f2d"/>
+          <circle cx="0" cy="-88" r="7.5" fill="#d9a07c"/>
+          <g id="handPhone" opacity="0"><rect x="-9" y="-88" width="18" height="30" rx="4" fill="#111a29"/><rect x="-7" y="-85" width="14" height="23" rx="2" fill="#7fb0ff"/></g>
+        </g>
+      </g>
+
+      <!-- cart (warehouse) -->
+      <g id="cart" transform="translate(700,560)">
+        <ellipse cx="14" cy="2" rx="52" ry="7" fill="#000" opacity=".12"/>
+        <rect x="-24" y="-112" width="34" height="34" fill="#b98a55"/><rect x="-24" y="-112" width="34" height="8" fill="#a37646"/>
+        <rect x="14" y="-124" width="40" height="46" fill="#c79a63"/><rect x="14" y="-124" width="40" height="8" fill="#a37646"/>
+        <rect x="-4" y="-140" width="30" height="24" fill="#5d86c9"/>
+        <path d="M-34 -84 L62 -84 L52 -34 L-24 -34Z" fill="none" stroke="#6c7a8f" stroke-width="5" stroke-linejoin="round"/>
+        <g stroke="#6c7a8f" stroke-width="3"><line x1="-12" y1="-84" x2="-6" y2="-34"/><line x1="12" y1="-84" x2="14" y2="-34"/><line x1="36" y1="-84" x2="34" y2="-34"/><line x1="-30" y1="-60" x2="57" y2="-60"/></g>
+        <path d="M-34 -84 L-50 -100" stroke="#6c7a8f" stroke-width="5" stroke-linecap="round"/>
+        <path d="M-24 -34 L-20 -14 L50 -14" fill="none" stroke="#6c7a8f" stroke-width="5"/>
+        <circle cx="-14" cy="-7" r="8" fill="#2b3648"/><circle cx="44" cy="-7" r="8" fill="#2b3648"/>
+      </g>
+
+      <!-- suitcase (airport) -->
+      <g id="bag" transform="translate(690,560)" style="display:none">
+        <ellipse cx="0" cy="2" rx="34" ry="6" fill="#000" opacity=".2"/>
+        <path d="M-12 -92 L-12 -128 L12 -128 L12 -92" fill="none" stroke="#2b3648" stroke-width="5" stroke-linecap="round"/>
+        <rect x="-28" y="-94" width="56" height="86" rx="9" fill="#2a66c9"/>
+        <g stroke="#1d4c9b" stroke-width="3"><line x1="-12" y1="-88" x2="-12" y2="-14"/><line x1="12" y1="-88" x2="12" y2="-14"/></g>
+        <circle cx="-18" cy="-5" r="6" fill="#1b2433"/><circle cx="18" cy="-5" r="6" fill="#1b2433"/>
+        <g id="bagTag" opacity="0"><rect x="22" y="-74" width="74" height="26" rx="6" fill="#2fbf7a"/><text x="59" y="-56" text-anchor="middle" font-size="13" font-weight="800" fill="#06301c">BAG FREE</text></g>
+      </g>
+
+      <!-- ============ ROBOT ============ -->
+      <g id="robot" transform="translate(440,560)">
+        <ellipse cx="0" cy="3" rx="62" ry="10" fill="#000" opacity=".16"/>
+        <g id="robotBody">
+          <rect x="-56" y="-42" width="112" height="36" rx="18" fill="#1d2b44"/>
+          <circle cx="-32" cy="-8" r="11" fill="#0d1626"/><circle cx="32" cy="-8" r="11" fill="#0d1626"/>
+          <rect x="-56" y="-30" width="112" height="5" fill="#4f8dfd"/>
+          <rect x="-62" y="-152" width="15" height="64" rx="7.5" fill="#dfe7f2" stroke="#b9c6d8" stroke-width="2"/>
+          <g id="robotArm" transform="rotate(0 55 -146)">
+            <rect x="47" y="-152" width="15" height="64" rx="7.5" fill="#dfe7f2" stroke="#b9c6d8" stroke-width="2"/>
+            <circle cx="54.5" cy="-88" r="8" fill="#4f8dfd"/>
+          </g>
+          <rect x="-48" y="-172" width="96" height="138" rx="36" fill="#f6f9fd" stroke="#b9c6d8" stroke-width="2.5"/>
+          <rect x="-36" y="-142" width="72" height="54" rx="9" fill="#0f1c33"/>
+          <g id="chest"></g>
+          <rect x="-22" y="-74" width="44" height="6" rx="3" fill="#cdd8e6"/>
+          <rect x="-10" y="-186" width="20" height="16" fill="#b9c6d8"/>
+          <rect x="-46" y="-252" width="92" height="70" rx="27" fill="#f6f9fd" stroke="#b9c6d8" stroke-width="2.5"/>
+          <rect x="-35" y="-241" width="70" height="42" rx="17" fill="#0f1c33"/>
+          <g id="robotEyes"><ellipse cx="-14" cy="-220" rx="6.5" ry="7.5" fill="#6fe3ff"/><ellipse cx="14" cy="-220" rx="6.5" ry="7.5" fill="#6fe3ff"/></g>
+          <line x1="0" y1="-252" x2="0" y2="-270" stroke="#b9c6d8" stroke-width="4"/>
+          <circle id="antenna" cx="0" cy="-274" r="6" fill="#4f8dfd"/>
+        </g>
+      </g>
+
+      <!-- speech bubbles -->
+      <g id="rb" opacity="0"><path id="rbTail" fill="#fff"/><rect id="rbBox" height="50" rx="16" fill="#fff" filter="url(#sh)"/><text id="rbText" font-size="19" font-weight="700" fill="#14233c"></text></g>
+      <g id="cb" opacity="0"><path id="cbTail" fill="#14233c"/><rect id="cbBox" height="44" rx="14" fill="#14233c" filter="url(#sh)"/><text id="cbText" font-size="17" font-weight="600" fill="#fff"></text></g>
+
+      <!-- ============ PHONE OVERLAY ============ -->
+      <g id="phone" transform="translate(1020,96)" opacity="0">
+        <text x="115" y="-12" text-anchor="middle" font-size="13" font-weight="800" letter-spacing="1.6" fill="#14233c">CUSTOMER'S OWN PHONE</text>
+        <rect width="230" height="440" rx="32" fill="#0d1626" filter="url(#sh)"/>
+        <rect x="10" y="10" width="210" height="420" rx="22" fill="#ffffff"/>
+        <rect x="85" y="18" width="60" height="8" rx="4" fill="#0d1626"/>
+        <g clip-path="url(#phoneclip)">
+          <!-- A: scan -->
+          <g id="phA">
+            <text x="115" y="76" text-anchor="middle" font-size="20" font-weight="800" fill="#14233c">Scan to apply</text>
+            <text x="115" y="100" text-anchor="middle" font-size="12.5" fill="#5d6b80">Opens the bank's secure application</text>
+            <rect x="45" y="130" width="140" height="140" rx="10" fill="#f1f5fb" stroke="#c9d4e2" stroke-width="2"/>
+            <g id="qrBig" transform="translate(54,139)"></g>
+            <rect id="scanLine" x="45" y="130" width="140" height="4" fill="#4f8dfd"/>
+            <g fill="none" stroke="#4f8dfd" stroke-width="5" stroke-linecap="round">
+              <path d="M35 150 V120 H65"/><path d="M195 150 V120 H165"/><path d="M35 250 V280 H65"/><path d="M195 250 V280 H165"/>
+            </g>
+            <text x="115" y="330" text-anchor="middle" font-size="12.5" fill="#5d6b80">Robot shows the code.</text>
+            <text x="115" y="348" text-anchor="middle" font-size="12.5" fill="#5d6b80">It never sees your details.</text>
+          </g>
+          <!-- B: checklist -->
+          <g id="phB">
+            <text x="30" y="76" font-size="20" font-weight="800" fill="#14233c">Application</text>
+            <rect x="30" y="92" width="170" height="8" rx="4" fill="#e3e9f2"/><rect id="phBar" x="30" y="92" width="0" height="8" rx="4" fill="#4f8dfd"/>
+            <g id="phRows"></g>
+            <text x="30" y="372" font-size="11.5" fill="#5d6b80">Encrypted · on your device</text>
+          </g>
+          <!-- C: spinner -->
+          <g id="phC">
+            <circle cx="115" cy="200" r="34" fill="none" stroke="#e3e9f2" stroke-width="8"/>
+            <path id="spin" d="M115 166 A34 34 0 0 1 149 200" fill="none" stroke="#4f8dfd" stroke-width="8" stroke-linecap="round"/>
+            <text x="115" y="272" text-anchor="middle" font-size="18" font-weight="800" fill="#14233c">Reviewing…</text>
+            <text x="115" y="294" text-anchor="middle" font-size="12.5" fill="#5d6b80">Decision in seconds</text>
+          </g>
+          <!-- D: approved -->
+          <g id="phD">
+            <g id="okMark"><circle cx="115" cy="92" r="30" fill="#2fbf7a"/><path d="M101 93 L111 103 L130 82" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <text x="115" y="152" text-anchor="middle" font-size="22" font-weight="800" fill="#14233c">Approved</text>
+            <g id="vcard">
+              <rect x="30" y="178" width="170" height="106" rx="12" fill="url(#cardg)"/>
+              <rect x="44" y="204" width="28" height="21" rx="4" fill="#e9c66b"/>
+              <text x="44" y="252" font-size="13" fill="#cfe0ff" letter-spacing="2">•••• •••• •••• 4821</text>
+              <text id="vcardName" x="44" y="272" font-size="10.5" fill="#9fbcf0" font-weight="700" letter-spacing="1">CO-BRAND REWARDS</text>
+              <g fill="none" stroke="#cfe0ff" stroke-width="2.5" stroke-linecap="round"><path d="M170 204 q7 10 0 20"/><path d="M178 199 q11 15 0 30"/></g>
+            </g>
+            <rect x="30" y="306" width="170" height="40" rx="20" fill="#0d1626"/>
+            <text x="115" y="331" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Added to wallet ✓</text>
+            <text x="115" y="374" text-anchor="middle" font-size="11.5" fill="#5d6b80">Ready to use right now</text>
+          </g>
+        </g>
+      </g>
+
+      <!-- ============ HUD ============ -->
+      <g transform="translate(24,92)">
+        <rect width="232" height="92" rx="12" fill="#0d1626" opacity=".9"/>
+        <text x="16" y="26" font-size="11" font-weight="800" letter-spacing="1.4" fill="#7f93b3">ROBOT · TODAY</text>
+        <text x="16" y="52" font-size="15" fill="#c9d6ea">Applications started</text><text id="hudA" x="216" y="52" text-anchor="end" font-size="17" font-weight="800" fill="#fff">14</text>
+        <text x="16" y="76" font-size="15" fill="#c9d6ea">Approved</text><text id="hudB" x="216" y="76" text-anchor="end" font-size="17" font-weight="800" fill="#fff">9</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="bar">
+    <div class="ctrl">
+      <button id="play" aria-label="Pause">Pause</button>
+      <button id="restart">Restart</button>
+    </div>
+    <div class="steps" id="steps" aria-label="Jump to step"></div>
+  </div>
+  <div class="caption" aria-live="polite">
+    <div class="n" id="capN">1</div>
+    <div><h2 id="capT"></h2><p id="capD"></p></div>
+  </div>
+
+  <h2 class="section-title">Would it work?</h2>
+  <div class="grid">
+    <div class="card">
+      <h3><span style="background:var(--good)"></span>What already works</h3>
+      <ul>
+        <li>Service robots already operate in airports, bank branches and big-box stores, so the hardware is off the shelf.</li>
+        <li>Instant decisioning and push-to-wallet provisioning exist today; the robot adds nothing new to the credit stack.</li>
+        <li>Both venues have captive wait time (checkout lines, gate areas) and a benefit usable in the next few minutes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span style="background:var(--warn)"></span>What is hard</h3>
+      <ul>
+        <li>Partner and venue permission: the retailer owns its floor; airports add the airport authority and security rules.</li>
+        <li>Compliance: disclosures, identity checks, adverse-action notices, fair-lending and accessibility rules all still apply.</li>
+        <li>Unit economics: it must beat a human at a table and a printed QR sign, after the novelty wears off.</li>
+        <li>Safety and liability in crowded aisles with carts, pallets and children.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span style="background:var(--accent)"></span>A fundable pilot</h3>
+      <ul>
+        <li>Two or three sites, leased robots, 90 days, one partner.</li>
+        <li>Robot attracts and explains; the phone does everything regulated.</li>
+        <li>Compare approved accounts per hour and cost per account against a staffed table and a static QR sign in matched sites.</li>
+        <li>Human associate nearby for questions, opt-outs and anything the robot cannot handle.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Illustrative concept for internal discussion. Offers, figures and screens are placeholders, not real product terms. Partner names describe the venue type only; nothing here is endorsed by or agreed with any partner.</p>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const lerp = (a, b, x) => a + (b - a) * x;
+
+  const PH = [0, 4, 8, 12.5, 16.5, 20.5, 24];   // phase boundaries (seconds)
+  const DUR = 24;
+
+  const SCENES = [
+    {
+      offer: 'Earn rewards on this cart today?', scan: 'Scan me to apply on your phone', ok: "You're approved!", bye: 'Happy shopping!',
+      reply: 'Sure, tell me more', chip: 'Rewards on this basket', pos: ['TOTAL', '$212.40'], posDone: ['PAID', 'New card ✓'],
+      caps: [
+        ['Robot works the checkout queue', 'It rolls the line where members are already waiting, so idle time becomes the pitch window.'],
+        ['One short offer, in plain words', 'A relevant offer tied to today\'s trip. Not interested? One tap or a head shake and it moves on.'],
+        ['Hand-off to the member\'s own phone', 'A QR code opens the bank\'s secure application. The robot never sees SSN, income or the decision.'],
+        ['Decision in seconds, privately', 'Identity check, disclosures and consent happen on the phone. Approved or not, the answer shows there only.'],
+        ['Use it at this register', 'A digital card lands in the wallet instantly, so the first purchase is the cart already in line.'],
+        ['On to the next member', 'Every step is measured: approached, engaged, scanned, applied, approved.'],
+      ],
+    },
+    {
+      offer: 'Want a free checked bag today?', scan: 'Scan me to apply on your phone', ok: "You're approved!", bye: 'Enjoy your flight!',
+      reply: 'I have 40 minutes, go on', chip: 'Priority boarding unlocked', pos: ['BOARDING', 'Group 6'], posDone: ['BOARDING', 'Priority ✓'],
+      caps: [
+        ['Robot roams the gate area', 'Travellers at the gate have time to spare and a trip in progress. It approaches people who are waiting.'],
+        ['An offer that matters on this trip', 'Benefits a traveller can feel today, shown in plain words. Not interested? It moves on.'],
+        ['Hand-off to the traveller\'s own phone', 'A QR code opens the bank\'s secure application. The robot never sees SSN, income or the decision.'],
+        ['Decision in seconds, privately', 'Identity check, disclosures and consent happen on the phone. Approved or not, the answer shows there only.'],
+        ['Benefits before boarding', 'The digital card is linked to the loyalty account, so trip benefits can apply before the door closes.'],
+        ['On to the next traveller', 'Every step is measured: approached, engaged, scanned, applied, approved.'],
+      ],
+    },
+  ];
+
+  /* ---------- static scenery built once ---------- */
+  const racks = $('racks');
+  const boxCols = ['#c79a63', '#b98a55', '#d4ab78', '#a97b48', '#5d86c9', '#d98b5a'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let b = 0; b < 4; b++) {
+    const x0 = 20 + b * 318;
+    for (let lv = 0; lv < 3; lv++) {
+      const y = 190 + lv * 110;
+      let x = x0 + 14;
+      while (x < x0 + 280) {
+        const w = 34 + Math.floor(rnd() * 40), h = 46 + Math.floor(rnd() * 44);
+        if (x + w > x0 + 290) break;
+        el('rect', { x, y: y - h, width: w, height: h, fill: boxCols[Math.floor(rnd() * boxCols.length)] }, racks);
+        el('rect', { x, y: y - h, width: w, height: 7, fill: '#000', opacity: .1 }, racks);
+        x += w + 5;
+      }
+      el('rect', { x: x0, y, width: 300, height: 12, fill: '#e07b2e' }, racks);
+    }
+    el('rect', { x: x0 - 4, y: 86, width: 10, height: 474, fill: '#2f558f' }, racks);
+    el('rect', { x: x0 + 294, y: 86, width: 10, height: 474, fill: '#2f558f' }, racks);
+  }
+  const seats = $('seats');
+  for (let i = 0; i < 6; i++) {
+    const x = 40 + i * 66;
+    el('rect', { x, y: 456, width: 56, height: 58, rx: 9, fill: '#3b4d6b' }, seats);
+    el('rect', { x: x - 2, y: 510, width: 60, height: 18, rx: 6, fill: '#31415c' }, seats);
+    el('rect', { x: x + 25, y: 528, width: 6, height: 32, fill: '#8795a8' }, seats);
+  }
+  el('rect', { x: 34, y: 554, width: 400, height: 6, rx: 3, fill: '#8795a8' }, seats);
+
+  for (let i = 0; i < 7; i++) el('rect', { x: 0, y: 432, width: 4, height: 8, class: 'bm' }, $('beltMarks'));
+  const beltMarks = [...document.querySelectorAll('.bm')];
+
+  function qr(parent, n, cell, fill) {
+    let s = 11; const r = () => (s = (s * 48271) % 2147483647) / 2147483647;
+    const finder = (i, j) => (i < 3 && j < 3) || (i < 3 && j >= n - 3) || (i >= n - 3 && j < 3);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const on = finder(i, j) ? !((i % (n - 3) === 1 || i === 1 || i === n - 2) && (j === 1 || j === n - 2)) || true : r() > .5;
+      if (on) el('rect', { x: j * cell, y: i * cell, width: cell - (finder(i, j) ? 0 : .6), height: cell - (finder(i, j) ? 0 : .6), fill }, parent);
+    }
+  }
+  qr($('qrBig'), 13, 9.4, '#14233c');
+
+  // robot chest states
+  const chest = $('chest');
+  const cs = {};
+  cs.idle = el('g', {}, chest);
+  el('path', { d: 'M-14 -112 Q0 -100 14 -112', fill: 'none', stroke: '#6fe3ff', 'stroke-width': 4, 'stroke-linecap': 'round' }, cs.idle);
+  cs.offer = el('g', {}, chest);
+  el('rect', { x: -22, y: -130, width: 44, height: 29, rx: 5, fill: '#4f8dfd' }, cs.offer);
+  el('rect', { x: -16, y: -121, width: 9, height: 7, rx: 1.5, fill: '#e9c66b' }, cs.offer);
+  el('rect', { x: -16, y: -109, width: 30, height: 3, rx: 1.5, fill: '#cfe0ff' }, cs.offer);
+  cs.qr = el('g', { transform: 'translate(-19.5,-134.5)' }, chest);
+  el('rect', { x: -3, y: -3, width: 45, height: 45, rx: 3, fill: '#fff' }, cs.qr);
+  qr(cs.qr, 13, 3, '#0f1c33');
+  cs.wait = el('g', {}, chest);
+  const dots = [-14, 0, 14].map(x => el('circle', { cx: x, cy: -115, r: 4.5, fill: '#6fe3ff' }, cs.wait));
+  cs.ok = el('g', {}, chest);
+  el('path', { d: 'M-14 -115 L-4 -105 L15 -126', fill: 'none', stroke: '#2fbf7a', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, cs.ok);
+
+  // phone checklist rows
+  const rowLabels = ['Identity verified', 'Rates and terms shown', 'Consent captured'];
+  const rows = rowLabels.map((label, i) => {
+    const g = el('g', { transform: `translate(30,${150 + i * 62})` }, $('phRows'));
+    el('rect', { x: 0, y: -26, width: 170, height: 50, rx: 10, fill: '#f1f5fb' }, g);
+    const ring = el('circle', { cx: 24, cy: -1, r: 12, fill: '#fff', stroke: '#c9d4e2', 'stroke-width': 2 }, g);
+    const tick = el('path', { d: 'M18 -1 L22.5 4 L30.5 -6', fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, g);
+    const tx = el('text', { x: 46, y: 4, 'font-size': 12.5, 'font-weight': 700, fill: '#14233c' }, g); tx.textContent = label;
+    return { ring, tick };
+  });
+
+  /* ---------- bubbles ---------- */
+  const bubbleCache = {};
+  function bubble(prefix, text, ax, ay, side) {   // ax, ay = anchor point the tail points at
+    const box = $(prefix + 'Box'), tx = $(prefix + 'Text'), tail = $(prefix + 'Tail');
+    const key = prefix + text;
+    if (bubbleCache[prefix] !== key) { tx.textContent = text; bubbleCache[prefix] = key; bubbleCache[prefix + 'w'] = tx.getComputedTextLength() + 36; }
+    const w = bubbleCache[prefix + 'w'], h = +box.getAttribute('height');
+    let x = side === 'right' ? ax - 30 : ax - w + 30;
+    x = clamp(x, 12, 1268 - w);
+    const y = ay - h - 18;
+    box.setAttribute('x', x); box.setAttribute('y', y); box.setAttribute('width', w);
+    tx.setAttribute('x', x + 18); tx.setAttribute('y', y + h / 2 + 6.5);
+    tail.setAttribute('d', `M${ax - 12} ${y + h - 2} L${ax + 12} ${y + h - 2} L${ax} ${ay}Z`);
+  }
+
+  /* ---------- state ---------- */
+  let scene = 0, t = 0, playing = true, last = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { playing = false; t = 9.5; }
+
+  const stepsEl = $('steps'); const stepFills = [];
+  for (let i = 0; i < 6; i++) {
+    const b = document.createElement('button'); b.setAttribute('aria-label', 'Step ' + (i + 1));
+    b.innerHTML = '<i><b></b></i>'; b.onclick = () => { t = PH[i] + 0.01; render(); };
+    stepsEl.appendChild(b); stepFills.push(b.querySelector('b'));
+  }
+
+  function setScene(i) {
+    scene = i;
+    $('bg-0').style.display = i === 0 ? '' : 'none';
+    $('bg-1').style.display = i === 1 ? '' : 'none';
+    $('cart').style.display = i === 0 ? '' : 'none';
+    $('bag').style.display = i === 1 ? '' : 'none';
+    $('belt').style.display = i === 0 ? '' : 'none';
+    $('custBody').setAttribute('fill', i === 0 ? '#d9603b' : '#3f7a5c');
+    document.querySelector('#custArm rect').setAttribute('fill', i === 0 ? '#c24f2d' : '#35684e');
+    $('tab-0').setAttribute('aria-selected', i === 0); $('tab-1').setAttribute('aria-selected', i === 1);
+    $('chipText').textContent = SCENES[i].chip;
+    lastCap = -1;
+  }
+
+  let lastCap = -1;
+  function render() {
+    const S = SCENES[scene];
+    const p = Math.min(5, PH.findIndex((v, i) => t < PH[i + 1]));
+
+    // caption + step bar
+    if (p !== lastCap) { lastCap = p; $('capN').textContent = p + 1; $('capT').textContent = S.caps[p][0]; $('capD').textContent = S.caps[p][1]; }
+    stepFills.forEach((f, i) => f.style.width = (seg(t, PH[i], PH[i + 1]) * 100) + '%');
+
+    // robot motion
+    let rx;
+    if (t < 4) rx = lerp(-150, 440, ease(seg(t, 0, 3.8)));
+    else if (t < 20.9) rx = 440;
+    else rx = lerp(440, 1440, Math.pow(seg(t, 20.9, 24), 1.8));
+    const moving = t < 3.8 || t > 20.9;
+    const bob = moving ? Math.sin(t * 9) * 2.2 : Math.sin(t * 2.2) * 1.4;
+    $('robot').setAttribute('transform', `translate(${rx},560)`);
+    $('robotBody').setAttribute('transform', `translate(0,${bob}) rotate(${moving ? 2.5 : 0})`);
+    const wave = (t > 4.1 && t < 5.9) || (t > 20.5 && t < 22) || (t > 13.6 && t < 15);
+    $('robotArm').setAttribute('transform', `rotate(${wave ? -140 + Math.sin(t * 11) * 22 : (t >= 8 && t < 12.5 ? -35 : 0)} 55 -146)`);
+    const blink = (t % 3.1) > 2.95 ? .15 : 1;
+    $('robotEyes').setAttribute('transform', `translate(${t >= 3.8 && t < 20.9 ? 5 : 0},${-220 * (1 - blink)}) scale(1,${blink})`);
+    $('antenna').setAttribute('fill', Math.sin(t * 5) > 0 ? '#4f8dfd' : (t >= 13.5 && t < 20.5 ? '#2fbf7a' : '#9cc0ff'));
+
+    // chest screen
+    const c = t < 4.2 ? 'idle' : t < 8 ? 'offer' : t < 12.5 ? 'qr' : t < 13.5 ? 'wait' : t < 20.9 ? 'ok' : 'idle';
+    for (const k in cs) cs[k].setAttribute('opacity', k === c ? 1 : 0);
+    dots.forEach((d, i) => d.setAttribute('opacity', .35 + .65 * Math.max(0, Math.sin(t * 9 - i * 1.1))));
+
+    // robot bubble
+    let rbText = null;
+    if (t > 4.3 && t < 7.9) rbText = S.offer;
+    else if (t > 8.1 && t < 10.6) rbText = S.scan;
+    else if (t > 13.6 && t < 16.3) rbText = S.ok;
+    else if (t > 20.6 && t < 22.4) rbText = S.bye;
+    $('rb').setAttribute('opacity', rbText ? 1 : 0);
+    if (rbText) bubble('rb', rbText, rx + 20, 560 - 284 + bob, 'left');
+
+    // customer
+    const lookLeft = t > 3.2 && t < 16.6;
+    $('custEyes').setAttribute('transform', `translate(${lookLeft ? -6 : 6},0)`);
+    $('custMouth').setAttribute('d', (t > 13.5) ? 'M-9 -184 Q0 -172 9 -184' : 'M-7 -182 Q0 -177 7 -182');
+    $('custMouth').setAttribute('transform', `translate(${lookLeft ? -4 : 4},0)`);
+    let arm = 0;
+    if (t >= 7.8 && t < 16.5) arm = lerp(0, 62, ease(seg(t, 7.8, 8.5)));
+    else if (t >= 16.5 && t < 20.3) arm = lerp(62, -78, ease(seg(t, 16.5, 17.6)));
+    else if (t >= 20.3) arm = lerp(-78, 0, ease(seg(t, 20.3, 21)));
+    $('custArm').setAttribute('transform', `rotate(${arm} 0 -146)`);
+    $('handPhone').setAttribute('opacity', t >= 7.8 && t < 20.8 ? 1 : 0);
+    const cbOn = t > 6.3 && t < 7.9;
+    $('cb').setAttribute('opacity', cbOn ? 1 : 0);
+    if (cbOn) bubble('cb', S.reply, 620, 560 - 228, 'right');
+
+    // phone overlay
+    const pin = ease(seg(t, 8, 8.6)) * (1 - ease(seg(t, 16.5, 17.1)));
+    $('phone').setAttribute('opacity', pin);
+    $('phone').setAttribute('transform', `translate(1020,${96 + (1 - pin) * 30})`);
+    const st = t < 10 ? 'A' : t < 12.5 ? 'B' : t < 13.5 ? 'C' : 'D';
+    ['A', 'B', 'C', 'D'].forEach(k => $('ph' + k).setAttribute('opacity', k === st ? 1 : 0));
+    $('scanLine').setAttribute('y', 130 + (Math.sin(t * 4) * .5 + .5) * 136);
+    rows.forEach((r, i) => {
+      const on = t > 10.5 + i * 0.6;
+      r.ring.setAttribute('fill', on ? '#2fbf7a' : '#fff'); r.ring.setAttribute('stroke', on ? '#2fbf7a' : '#c9d4e2');
+      r.tick.setAttribute('opacity', on ? 1 : 0);
+    });
+    $('phBar').setAttribute('width', 170 * seg(t, 10, 12.2));
+    $('spin').setAttribute('transform', `rotate(${t * 420} 115 200)`);
+    const pop = seg(t, 13.5, 13.9); const sc = pop < 1 ? lerp(.4, 1.12, ease(pop)) : lerp(1.12, 1, seg(t, 13.9, 14.1));
+    $('okMark').setAttribute('transform', `translate(115,92) scale(${sc}) translate(-115,-92)`);
+    $('vcard').setAttribute('transform', `translate(0,${(1 - ease(seg(t, 13.8, 14.5))) * 140})`);
+
+    // counter / benefit
+    const done = t > 18.2;
+    $('posL1').textContent = (done ? S.posDone : S.pos)[0];
+    $('posL2').textContent = (done ? S.posDone : S.pos)[1];
+    $('posScreen').setAttribute('fill', done ? '#12643f' : '#1e3355');
+    $('posL1').setAttribute('fill', done ? '#a9ecc9' : '#a8c2ee');
+    const tapping = t > 17.5 && t < 18.6;
+    $('tapWaves').setAttribute('opacity', tapping ? .4 + .6 * Math.abs(Math.sin(t * 9)) : 0);
+    const cIn = ease(seg(t, 18.3, 18.8)) * (1 - seg(t, 20.6, 21.1));
+    $('chip').setAttribute('opacity', cIn);
+    $('chip').setAttribute('transform', `translate(0,${(1 - ease(seg(t, 18.3, 18.8))) * 24})`);
+    $('bagTag').setAttribute('opacity', scene === 1 ? ease(seg(t, 18.6, 19)) : 0);
+    beltMarks.forEach((m, i) => m.setAttribute('x', 802 + ((i * 17 + t * 14) % 114)));
+
+    // hud
+    $('hudA').textContent = t > 10 ? 15 : 14; $('hudA').setAttribute('fill', t > 10 && t < 11.2 ? '#6fe3ff' : '#fff');
+    $('hudB').textContent = t > 13.5 ? 10 : 9; $('hudB').setAttribute('fill', t > 13.5 && t < 14.7 ? '#2fbf7a' : '#fff');
+  }
+
+  function frame(now) {
+    if (last == null) last = now;
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) {
+      t += dt;
+      if (t >= DUR) { t = 0; setScene(1 - scene); }
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+  $('restart').onclick = () => { t = 0; render(); };
+  $('tab-0').onclick = () => { setScene(0); t = 0; render(); };
+  $('tab-1').onclick = () => { setScene(1); t = 0; render(); };
+  window.__seek = (s, tt) => { playing = false; setScene(s); t = tt; render(); };
+
+  setScene(0);
+  if (!playing) { $('play').textContent = 'Play'; }
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
