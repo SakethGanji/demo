@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Concierge Robot — concept animation</title>
+<style>
+  :root {
+    --bg: #070d18; --panel: #0f1a2e; --line: #1f3050; --text: #eaf0fa; --muted: #9db0cc;
+    --accent: #4f8dfd; --good: #2fd08a; --warn: #f0b34a;
+    --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 26px 20px 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { margin: 2px 0 0; font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 4px 0 0; max-width: 62ch; }
+  .tabs { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); padding: 4px; border-radius: 12px; }
+  .tabs button, .ctrl button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 9px; }
+  .tabs button { color: var(--muted); background: none; border: 0; padding: 8px 14px; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: #06122a; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- stage ---------- */
+  .stage { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #0b1220; container-type: inline-size; box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px var(--line); }
+  .stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+  .ov { position: absolute; inset: 0; pointer-events: none; font-size: 1.25cqw; }
+  .vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(4,8,16,.42) 100%), linear-gradient(to top, rgba(4,8,16,.72) 0%, rgba(4,8,16,.28) 20%, transparent 38%); }
+  #fade { position: absolute; inset: 0; background: #070d18; opacity: 1; }
+
+  .brand { position: absolute; left: 2.2em; top: 1.8em; display: flex; align-items: center; gap: .7em; font-weight: 700; letter-spacing: .14em; font-size: .78em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+  .brand i { width: .7em; height: .7em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 .3em rgba(79,141,253,.28); }
+
+  .glass { background: rgba(10,18,32,.62); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 1em 3em rgba(0,0,0,.35); }
+  .hud { position: absolute; left: 2.2em; top: 4.4em; border-radius: 1.1em; padding: .9em 1.2em; min-width: 15.5em; }
+  .hud h4 { margin: 0 0 .5em; font-size: .68em; letter-spacing: .16em; text-transform: uppercase; color: #8fa6c9; font-weight: 700; }
+  .hud div { display: flex; justify-content: space-between; align-items: baseline; gap: 2em; font-size: .92em; color: #cfdbee; }
+  .hud b { font-size: 1.25em; font-variant-numeric: tabular-nums; color: #fff; transition: color .3s, transform .3s; display: inline-block; }
+  .hud b.hot { color: var(--good); transform: scale(1.25); }
+
+  .caption { position: absolute; left: 2.2em; bottom: 3.6em; display: flex; gap: 1.1em; align-items: flex-start; max-width: 46em; }
+  .caption .n { font-size: 2.9em; font-weight: 800; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,.75); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .caption h2 { margin: 0; font-size: 1.75em; line-height: 1.15; letter-spacing: -.015em; color: #fff; }
+  .caption p { margin: .35em 0 0; font-size: 1em; color: #cdd9ec; max-width: 38em; }
+  .steps { position: absolute; left: 2.2em; right: 2.2em; bottom: 1.5em; display: flex; gap: .5em; pointer-events: auto; }
+  .steps button { flex: 1; border: 0; background: none; padding: .6em 0; cursor: pointer; }
+  .steps i { display: block; height: .28em; border-radius: .2em; background: rgba(255,255,255,.22); overflow: hidden; }
+  .steps b { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
+
+  .bubble { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; max-width: 22em; padding: .7em 1.05em; border-radius: 1.1em; font-weight: 600; font-size: 1.02em; line-height: 1.3; white-space: nowrap; will-change: transform; }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -.42em; width: .9em; height: .9em; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: .15em; }
+  #rb { background: #fff; color: #0d1830; box-shadow: 0 .8em 2.4em rgba(0,0,0,.3); margin-top: -1em; }
+  #cb { background: #14233f; color: #fff; box-shadow: 0 .8em 2.4em rgba(0,0,0,.35); margin-top: -1em; }
+  .chip { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .3s; background: var(--good); color: #04281a; font-weight: 800; padding: .55em 1.1em; border-radius: 2em; white-space: nowrap; box-shadow: 0 .6em 2em rgba(20,160,100,.45); font-size: 1em; }
+  .chip::before { content: "✓  "; }
+
+  /* ---------- phone ---------- */
+  .phone { position: absolute; right: 3.4%; top: 12%; width: 19%; aspect-ratio: 9 / 18.6; opacity: 0; border-radius: 2.6em; background: #05080e; padding: .55em; box-shadow: 0 2em 5em rgba(0,0,0,.55), inset 0 0 0 .12em #2a3140; }
+  .phone .lbl { position: absolute; left: 0; right: 0; top: -2.3em; text-align: center; font-size: .68em; font-weight: 700; letter-spacing: .16em; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .phone .scr { position: relative; height: 100%; border-radius: 2.1em; overflow: hidden; background: linear-gradient(#f7f9fc, #eef2f8); color: #0d1830; }
+  .phone .scr::before { content: ""; position: absolute; left: 50%; top: .7em; width: 5.2em; height: 1.35em; border-radius: 1em; background: #05080e; transform: translateX(-50%); z-index: 2; }
+  .phone section { position: absolute; inset: 0; padding: 3.6em 1.3em 1.3em; opacity: 0; transition: opacity .3s; display: flex; flex-direction: column; }
+  .phone[data-s="a"] #phA, .phone[data-s="b"] #phB, .phone[data-s="c"] #phC, .phone[data-s="d"] #phD { opacity: 1; }
+  .phone h3 { margin: 0; font-size: 1.4em; letter-spacing: -.01em; }
+  .phone small { color: #5b6b85; font-size: .78em; }
+  .qr { position: relative; margin: 1.6em auto 1.2em; width: 78%; aspect-ratio: 1; border-radius: 1.2em; background: #fff; box-shadow: 0 .4em 1.4em rgba(13,24,48,.12); display: grid; place-items: center; overflow: hidden; }
+  .qr svg { width: 82%; height: 82%; }
+  .qr::after { content: ""; position: absolute; left: 6%; right: 6%; height: .22em; border-radius: 1em; background: var(--accent); box-shadow: 0 0 1em .25em rgba(79,141,253,.55); top: calc(8% + var(--scan, 0) * 84%); }
+  .bar { height: .5em; border-radius: 1em; background: #dde4ef; margin: 1em 0 1.3em; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: calc(var(--bar, 0) * 100%); border-radius: 1em; }
+  .row { display: flex; align-items: center; gap: .8em; padding: .85em .9em; border-radius: 1em; background: #fff; margin-bottom: .7em; font-weight: 600; font-size: .86em; box-shadow: 0 .2em .8em rgba(13,24,48,.06); }
+  .row::before { content: ""; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; border: .14em solid #c5cfdd; transition: all .25s; }
+  .row.on::before { content: "✓"; border-color: var(--good); background: var(--good); color: #fff; display: grid; place-items: center; font-size: .9em; width: 1.67em; height: 1.67em; }
+  #phC { align-items: center; justify-content: center; text-align: center; }
+  .spin { width: 5em; height: 5em; border-radius: 50%; border: .55em solid #dde4ef; border-top-color: var(--accent); transform: rotate(var(--spin, 0deg)); margin-bottom: 1.3em; }
+  #phD { align-items: center; text-align: center; }
+  .ok { width: 4.2em; height: 4.2em; border-radius: 50%; background: var(--good); color: #fff; display: grid; place-items: center; font-size: 1em; margin: .6em 0 .7em; transform: scale(calc(.4 + var(--pop, 0) * .6)); box-shadow: 0 .6em 1.6em rgba(47,208,138,.4); }
+  .ok svg { width: 52%; }
+  .vcard { width: 100%; aspect-ratio: 1.586; border-radius: 1em; margin-top: 1.1em; padding: 1em; text-align: left; color: #fff; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #2f6fed 0%, #173a9a 55%, #0c1f5c 100%); box-shadow: 0 1em 2em rgba(23,58,154,.38); transform: translateY(calc((1 - var(--pop, 0)) * 60%)); opacity: var(--pop, 0); }
+  .vcard::before { content: ""; position: absolute; right: -20%; top: -60%; width: 80%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.12); }
+  .vcard .chipc { width: 2.2em; height: 1.6em; border-radius: .3em; background: linear-gradient(135deg, #f5dc94, #caa24b); }
+  .vcard .num { margin-top: 1.5em; font-size: .82em; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+  .vcard .nm { font-size: .6em; letter-spacing: .16em; opacity: .75; margin-top: .4em; font-weight: 700; }
+  .wallet { margin-top: 1.1em; width: 100%; padding: .8em; border-radius: 2em; background: #05080e; color: #fff; font-weight: 700; font-size: .85em; opacity: var(--pop, 0); }
+
+  /* ---------- controls + notes ---------- */
+  .ctrlbar { display: flex; gap: 8px; margin-top: 14px; align-items: center; color: var(--muted); font-size: 14px; }
+  .ctrl button { color: var(--text); background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; min-width: 84px; }
+  .ctrl button:hover, .tabs button:hover { filter: brightness(1.15); }
+  .section-title { margin: 40px 0 0; font-size: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .card h3 span { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+  .card li + li { margin-top: 6px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 26px; }
+
+  /* frame-export mode: stage fills the window, page chrome hidden */
+  body.capture { overflow: hidden; }
+  body.capture .wrap { max-width: none; padding: 0; }
+  body.capture header, body.capture .ctrlbar, body.capture .section-title, body.capture .grid, body.capture .note { display: none; }
+  body.capture .stage { border-radius: 0; width: 100vw; height: 100vh; aspect-ratio: auto; box-shadow: none; }
+  body.capture .bubble, body.capture .chip, body.capture .hud b { transition: none; }
+  body.capture .phone section, body.capture .row::before { transition: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Proof of concept · illustrative</div>
+      <h1>Card Concierge Robot</h1>
+      <p class="sub">A roaming robot that meets co-brand customers where they already wait, and hands the application off to their own phone.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Scenario">
+      <button role="tab" id="tab-0" aria-selected="true">Costco warehouse</button>
+      <button role="tab" id="tab-1" aria-selected="false">American Airlines gate</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="ov">
+      <div class="vignette"></div>
+      <div class="brand"><i></i>Card Concierge · Concept</div>
+      <div class="hud glass">
+        <h4>Robot · today</h4>
+        <div><span>Applications started</span><b id="hudA">14</b></div>
+        <div><span>Approved</span><b id="hudB">9</b></div>
+      </div>
+
+      <div class="bubble" id="rb"></div>
+      <div class="bubble" id="cb"></div>
+      <div class="chip" id="chip"></div>
+      <div class="chip" id="chip2"></div>
+
+      <div class="phone" id="phone" data-s="a">
+        <div class="lbl">CUSTOMER’S OWN PHONE</div>
+        <div class="scr">
+          <section id="phA">
+            <h3>Scan to apply</h3><small>Opens the bank’s secure application</small>
+            <div class="qr"><svg id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg></div>
+            <small style="text-align:center">The robot shows the code.<br>It never sees your details.</small>
+          </section>
+          <section id="phB">
+            <h3>Application</h3>
+            <div class="bar"><i></i></div>
+            <div class="row" id="row0">Identity verified</div>
+            <div class="row" id="row1">Rates and terms shown</div>
+            <div class="row" id="row2">Consent captured</div>
+            <small style="margin-top:auto">Encrypted · on your device</small>
+          </section>
+          <section id="phC"><div class="spin"></div><h3>Reviewing…</h3><small>Decision in seconds</small></section>
+          <section id="phD">
+            <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h3>Approved</h3><small>Ready to use right now</small>
+            <div class="vcard"><div class="chipc"></div><div class="num">•••• •••• •••• 4821</div><div class="nm">CO-BRAND REWARDS</div></div>
+            <div class="wallet">Added to wallet ✓</div>
+          </section>
+        </div>
+      </div>
+
+      <div class="caption" id="caption" aria-live="polite">
+        <div class="n" id="capN">01</div>
+        <div><h2 id="capT"></h2><p id="capD"></p></div>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div id="fade"></div>
+    </div>
+  </div>
+
+  <div class="ctrlbar">
+    <div class="ctrl"><button id="play">Pause</button> <button id="restart">Restart</button></div>
+    <span>Click the bar inside the scene to jump between steps.</span>
+  </div>
+
+  <h2 class="section-title">Would it work?</h2>
+  <div class="grid">
+    <div class="card">
+      <h3><span style="background:var(--good)"></span>What already works</h3>
+      <ul>
+        <li>Service robots already operate in airports, bank branches and big-box stores, so the hardware is off the shelf.</li>
+        <li>Instant decisioning and push-to-wallet provisioning exist today; the robot adds nothing new to the credit stack.</li>
+        <li>Both venues have captive wait time (checkout lines, gate areas) and a benefit usable in the next few minutes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span style="background:var(--warn)"></span>What is hard</h3>
+      <ul>
+        <li>Partner and venue permission: the retailer owns its floor; airports add the airport authority and security rules.</li>
+        <li>Compliance: disclosures, identity checks, adverse-action notices, fair-lending and accessibility rules all still apply.</li>
+        <li>Unit economics: it must beat a human at a table and a printed QR sign, after the novelty wears off.</li>
+        <li>Safety and liability in crowded aisles with carts, pallets and children.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span style="background:var(--accent)"></span>A fundable pilot</h3>
+      <ul>
+        <li>Two or three sites, leased robots, 90 days, one partner.</li>
+        <li>Robot attracts and explains; the phone does everything regulated.</li>
+        <li>Compare approved accounts per hour and cost per account against a staffed table and a static QR sign in matched sites.</li>
+        <li>Human associate nearby for questions, opt-outs and anything the robot cannot handle.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Illustrative concept for internal discussion. Offers, figures and screens are placeholders, not real product terms. Partner names describe the venue type only; nothing here is endorsed by or agreed with any partner.</p>
+</div>
+
+<script>
+// QR-style placeholder pattern for the phone screen
+(() => {
+  const N = 25, svg = document.getElementById('qr'); let s = 23, out = '';
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const rect = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const fin = (i < 8 && j < 8) || (i < 8 && j >= N - 8) || (i >= N - 8 && j < 8);
+    if (r() > 0.52 && !fin) out += rect(j, i, 1.03, 1.03, '#0b1220');
+  }
+  for (const [x, y] of [[0, 0], [N - 7, 0], [0, N - 7]]) out += rect(x, y, 7, 7, '#0b1220') + rect(x + 1, y + 1, 5, 5, '#fff') + rect(x + 2, y + 2, 3, 3, '#0b1220');
+  svg.innerHTML = out;
+})();
+</script>
+<!--BUNDLE-->
+</body>
+</html>

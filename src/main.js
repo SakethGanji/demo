@@ -1,0 +1,296 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clamp, seg, ease, easeOut, lerp } from './util.js';
+import { createRobot } from './robot.js';
+import { createFigure } from './people.js';
+import { createWarehouse, createAirport, TERMINAL, MONITOR } from './sets.js';
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const CAPTURE = params.has('capture');
+if (CAPTURE) document.body.classList.add('capture');
+
+/* ---------------- story ---------------- */
+const PH = [0, 4, 8, 12.5, 16.5, 20.5, 24];
+const DUR = 24;
+const STORY = [
+  {
+    kicker: 'For members today', offer: 'Earn rewards\non this cart', say: 'Hi! Want to earn rewards on this cart today?', scan: 'Scan my screen to apply on your phone.',
+    ok: 'You’re approved. It’s in your wallet.', bye: 'Happy shopping!', reply: 'Sure, tell me more.', chip: 'Rewards earned on this basket', chip2: null,
+    caps: [
+      ['Robot works the checkout queue', 'It rolls the line where members are already waiting, so idle time becomes the pitch window.'],
+      ['One short offer, in plain words', 'A relevant offer tied to today’s trip. Not interested? It moves on.'],
+      ['Hand-off to the member’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
+      ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
+      ['Use it at this register', 'A digital card lands in the wallet instantly, so the first purchase is the cart already in line.'],
+      ['On to the next member', 'Every step is measured: approached, engaged, scanned, applied, approved.'],
+    ],
+  },
+  {
+    kicker: 'For today’s flight', offer: 'Free checked bag\n+ priority boarding', say: 'Hi! Want a free checked bag on this trip?', scan: 'Scan my screen to apply on your phone.',
+    ok: 'You’re approved. Benefits are linked.', bye: 'Enjoy your flight!', reply: 'I have 40 minutes. Go on.', chip: 'Priority boarding unlocked', chip2: 'First checked bag free',
+    caps: [
+      ['Robot roams the gate area', 'Travellers at the gate have time to spare and a trip in progress.'],
+      ['An offer that matters on this trip', 'Benefits a traveller can feel today, in plain words. Not interested? It moves on.'],
+      ['Hand-off to the traveller’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
+      ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
+      ['Benefits before boarding', 'The digital card links to the loyalty account, so trip benefits apply before the door closes.'],
+      ['On to the next traveller', 'Every step is measured: approached, engaged, scanned, applied, approved.'],
+    ],
+  },
+];
+
+/* ---------------- renderer ---------------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+
+const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 400);
+
+const rt = new THREE.WebGLRenderTarget(16, 9, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 4, aperture: 0.0003, maxblur: 0.0045 });
+if (!params.has('nodof')) composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(16, 9), 0.3, 0.6, 2.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const dpr = CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+  composer.setPixelRatio(dpr); composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+/* ---------------- world ---------------- */
+const sets = [createWarehouse(), createAirport()];
+sets.forEach(s => scene.add(s.group));
+
+const robot = createRobot(); scene.add(robot.root);
+const CUST = new THREE.Vector3(1.0, 0, -0.3);
+const customers = [
+  createFigure({ top: 0xc8553a, legs: 0x1f2a3d, phone: true }),
+  createFigure({ top: 0x2f7d6b, legs: 0x2a2f38, hair: 0x1c1c1c, skin: 0xb98a68, phone: true }),
+];
+customers.forEach(c => { c.root.position.copy(CUST); scene.add(c.root); });
+
+const ROBOT_STOP = new THREE.Vector3(-0.2, 0, -1.1);
+const FACE_CUST = Math.atan2(CUST.x - ROBOT_STOP.x, CUST.z - ROBOT_STOP.z);
+const CUST_FACE_ROBOT = Math.atan2(ROBOT_STOP.x - CUST.x, ROBOT_STOP.z - CUST.z);   // about -2.16
+
+/* ---------------- camera shots ---------------- */
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const SHOTS = [
+  { a: V(2.4, 1.95, 4.4), b: V(1.7, 1.75, 3.9), ta: V(-2.0, 0.95, -1.0), tb: V(-0.7, 0.95, -1.0), fov: 31, focus: 'robot' },
+  { a: V(2.05, 1.5, 1.75), b: V(1.85, 1.45, 1.5), ta: V(-0.1, 0.93, -1.05), tb: V(-0.12, 0.93, -1.08), fov: 27, focus: 'robot' },
+  { a: V(1.35, 1.12, 1.35), b: V(1.1, 1.08, 1.1), ta: V(0.02, 0.88, -0.9), tb: V(0.0, 0.86, -0.95), fov: 25, focus: 'robot' },
+  { a: V(0.1, 1.3, 3.9), b: V(0.35, 1.3, 3.5), ta: V(0.4, 0.98, -0.7), tb: V(0.4, 1.0, -0.7), fov: 27, focus: 'robot' },
+  { a: V(-1.2, 1.55, 3.0), b: V(-0.9, 1.5, 2.7), ta: V(1.7, 1.2, 0.0), tb: V(1.75, 1.2, 0.0), fov: 30, focus: 'cust' },
+  { a: V(-0.2, 1.6, 5.2), b: V(-0.8, 1.55, 4.7), ta: V(-0.7, 0.98, -0.8), tb: V(-1.8, 0.98, -0.8), fov: 30, focus: 'robot' },
+];
+
+/* ---------------- overlay helpers ---------------- */
+const tmp = new THREE.Vector3();
+function anchor(el, world, on) {
+  if (!on) { el.style.opacity = 0; return; }
+  tmp.copy(world).project(camera);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const x = clamp((tmp.x * 0.5 + 0.5) * w, w * 0.14, w * 0.86), y = clamp((-tmp.y * 0.5 + 0.5) * h, h * 0.16, h * 0.9);
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  el.style.opacity = tmp.z < 1 ? 1 : 0;
+}
+
+const stepsEl = $('steps'), fills = [];
+for (let i = 0; i < 6; i++) {
+  const b = document.createElement('button'); b.setAttribute('aria-label', 'Jump to step ' + (i + 1)); b.innerHTML = '<i><b></b></i>';
+  b.onclick = () => { t = PH[i] + 0.02; render(); };
+  stepsEl.appendChild(b); fills.push(b.querySelector('b'));
+}
+
+/* ---------------- state ---------------- */
+let sceneIdx = 0, t = 0, playing = true, last = null, lastCap = -1, lastBubble = ['', ''];
+if (matchMedia('(prefers-reduced-motion: reduce)').matches && !CAPTURE) { playing = false; t = 9.5; }
+
+function setScene(i) {
+  sceneIdx = i;
+  sets.forEach((s, k) => (s.group.visible = k === i));
+  customers.forEach((c, k) => (c.root.visible = k === i));
+  const s = sets[i];
+  scene.background = new THREE.Color(s.background);
+  scene.fog = s.fog ? new THREE.Fog(...s.fog) : null;
+  scene.environmentIntensity = s.env;
+  $('tab-0').setAttribute('aria-selected', i === 0); $('tab-1').setAttribute('aria-selected', i === 1);
+  $('chip').textContent = STORY[i].chip; $('chip2').textContent = STORY[i].chip2 || '';
+  lastCap = -1;
+}
+
+const Q = { rest: new THREE.Quaternion(), hold: new THREE.Quaternion(), tap: new THREE.Quaternion(), out: new THREE.Quaternion() };
+const E = new THREE.Euler(), DOWN = new THREE.Vector3(0, -1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+const headPos = new THREE.Vector3(), custHead = new THREE.Vector3(), chipPos = new THREE.Vector3(), bagPos = new THREE.Vector3();
+
+function setBubble(i, el, text) { if (lastBubble[i] !== text) { lastBubble[i] = text; if (text) el.textContent = text; } }
+
+function render() {
+  const S = STORY[sceneIdx], set = sets[sceneIdx], cust = customers[sceneIdx];
+  const p = Math.min(5, PH.findIndex((v, i) => t < PH[i + 1]));
+
+  // captions and step bar
+  if (p !== lastCap) { lastCap = p; $('capN').textContent = '0' + (p + 1); $('capT').textContent = S.caps[p][0]; $('capD').textContent = S.caps[p][1]; }
+  fills.forEach((f, i) => (f.style.transform = `scaleX(${seg(t, PH[i], PH[i + 1])})`));
+  $('caption').style.opacity = seg(t, PH[p], PH[p] + 0.35);
+
+  /* ---- robot ---- */
+  const arrive = easeOut(seg(t, 0, 3.7)), leave = ease(seg(t, 21.5, 23.2));
+  const rx = lerp(-8.6, ROBOT_STOP.x, arrive) - leave * 2.55;
+  const speed = t < 3.7 ? 1 - seg(t, 2.6, 3.7) : Math.sin(leave * Math.PI);
+  robot.root.position.set(rx, 0, ROBOT_STOP.z);
+  const yawIn = ease(seg(t, 3.2, 4.3)), yawOut = ease(seg(t, 21.0, 21.8)), yawNext = ease(seg(t, 22.9, 23.6));
+  robot.root.rotation.y = lerp(lerp(lerp(Math.PI / 2, FACE_CUST, yawIn), -Math.PI / 2, yawOut), -0.3, yawNext);
+  robot.body.rotation.x = speed * 0.07;
+  robot.body.position.y = Math.sin(t * 2.1) * 0.004;
+
+  const approved = t >= 13.5 && t < 20.6;
+  robot.setLed(approved ? 0x35e08c : 0x4f9bff, 5.5 + 1.5 * Math.sin(t * 4));
+  const state = t < 4.2 ? 'idle' : t < 8 ? 'offer' : t < 12.5 ? 'qr' : t < 13.5 ? 'wait' : t < 20.6 ? 'ok' : 'idle';
+  robot.setScreen(state, state === 'offer' ? { kicker: S.kicker, headline: S.offer } : state === 'ok' ? { headline: 'Approved' } : {}, t);
+
+  // head: look at the customer, nod while talking, glance at own screen during the scan
+  const talking = (t > 4.4 && t < 7.6) || (t > 13.6 && t < 16);
+  const glance = ease(seg(t, 8.0, 8.6)) * (1 - ease(seg(t, 9.6, 10.4)));
+  robot.head.rotation.x = -0.1 + glance * 0.42 + (talking ? Math.sin(t * 6) * 0.035 : 0);
+  robot.head.rotation.y = (1 - yawIn) * 0.5 * seg(t, 1.5, 3.2);
+  robot.head.rotation.z = Math.sin(t * 0.9) * 0.03 + (approved ? Math.sin(t * 5) * 0.05 * (1 - seg(t, 14.6, 15.4)) : 0);
+  const blink = (t % 3.3) > 3.18 ? 0.12 : 1;
+  robot.eyes.forEach(e => (e.scale.y = 1.25 * blink * (approved && t < 15.4 ? 0.62 : 1)));
+
+  // arms
+  const waveA = ease(seg(t, 4.2, 4.7)) * (1 - ease(seg(t, 5.7, 6.3)));
+  const waveB = ease(seg(t, 20.45, 20.8)) * (1 - ease(seg(t, 21.3, 21.8)));
+  const wave = Math.max(waveA, waveB);
+  const present = ease(seg(t, 6.2, 6.9)) * (1 - ease(seg(t, 12.2, 12.9)));
+  const cheer = ease(seg(t, 13.5, 13.95)) * (1 - ease(seg(t, 15.2, 15.9)));
+  const L = robot.arms.L, R = robot.arms.R;
+  // left arm (camera side while talking): wave / cheer
+  L.shoulder.rotation.set(0.08 - present * 0.25, 0, -0.14 - wave * 2.3 - cheer * 2.45);
+  L.elbow.rotation.set(-0.3 * (1 - wave) * (1 - cheer), 0, -wave * (0.55 + 0.45 * Math.sin(t * 9.5)) - cheer * (0.25 + 0.2 * Math.sin(t * 11)));
+  // right arm: gesture to the tablet / cheer
+  R.shoulder.rotation.set(0.08 - present * 0.55, 0, 0.14 + cheer * 2.45 - present * 0.1);
+  R.elbow.rotation.set(-0.3 - present * 1.25, 0, cheer * (0.25 + 0.2 * Math.sin(t * 11 + 1)) - present * 0.55);
+
+  /* ---- customer ---- */
+  const turnA = ease(seg(t, 3.3, 4.5)), turnB = ease(seg(t, 16.6, 17.7));
+  cust.root.rotation.y = lerp(lerp(1.25, CUST_FACE_ROBOT, turnA), 0.62, turnB);
+  cust.root.updateMatrixWorld(true);
+  cust.head.rotation.x = 0.1 * ease(seg(t, 10, 10.6)) * (1 - ease(seg(t, 14, 14.6))) + 0.05;
+  cust.upper.rotation.z = Math.sin(t * 1.1) * 0.01;
+
+  const A = cust.arms.R;
+  Q.rest.setFromEuler(E.set(0.04, 0, 0.1));
+  const lift = 0.12 * ease(seg(t, 8.2, 8.8)) * (1 - ease(seg(t, 9.8, 10.3)));
+  Q.hold.setFromEuler(E.set(-0.5 - lift, 0, 0.02));
+  // aim a straight arm at the tap terminal
+  v1.copy(TERMINAL); cust.upper.worldToLocal(v1); v1.sub(A.shoulder.position).normalize();
+  Q.tap.setFromUnitVectors(DOWN, v1);
+  const wHold = ease(seg(t, 7.3, 8.1)), wTap = ease(seg(t, 17.3, 18.1)) * (1 - ease(seg(t, 19.3, 20.1))), wEnd = ease(seg(t, 20.2, 21));
+  Q.out.copy(Q.rest).slerp(Q.hold, wHold).slerp(Q.tap, wTap).slerp(Q.rest, wEnd);
+  A.shoulder.quaternion.copy(Q.out);
+  A.elbow.rotation.x = lerp(lerp(lerp(-0.12, -1.45, wHold), -0.08, wTap), -0.12, wEnd);
+  cust.arms.L.shoulder.rotation.x = 0.04 + Math.sin(t * 1.3) * 0.015;
+
+  /* ---- station ---- */
+  const done = t > 18.2;
+  const m = done ? set.posDone : set.pos;
+  set.setMonitor(m[0], m[1], done);
+
+  /* ---- camera ---- */
+  const shot = SHOTS[p], u = seg(t, PH[p], PH[p + 1]);
+  const k = u * 0.75 + easeOut(u) * 0.25;
+  camera.position.lerpVectors(shot.a, shot.b, k);
+  v2.lerpVectors(shot.ta, shot.tb, k);
+  camera.lookAt(v2);
+  if (camera.fov !== shot.fov) { camera.fov = shot.fov; camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
+  const focusPt = shot.focus === 'robot' ? v1.set(rx, 0.9, ROBOT_STOP.z) : v1.set(CUST.x, 1.1, CUST.z);
+  bokeh.uniforms.focus.value = camera.position.distanceTo(focusPt);
+
+  /* ---- overlays ---- */
+  let rb = '';
+  if (t > 4.5 && t < 7.8) rb = S.say; else if (t > 8.15 && t < 10.4) rb = S.scan; else if (t > 13.7 && t < 16.3) rb = S.ok; else if (t > 20.6 && t < 22.0) rb = S.bye;
+  setBubble(0, $('rb'), rb);
+  robot.skull.getWorldPosition(headPos); headPos.y += 0.2;
+  anchor($('rb'), headPos, !!rb);
+  const cb = t > 6.3 && t < 7.8 ? S.reply : '';
+  setBubble(1, $('cb'), cb);
+  cust.head.getWorldPosition(custHead); custHead.y += 0.27;
+  anchor($('cb'), custHead, !!cb);
+
+  const chipOn = t > 18.4 && t < 20.4;
+  chipPos.copy(MONITOR); chipPos.y += 0.3;
+  anchor($('chip'), chipPos, chipOn);
+  if (set.bag) { set.bag.getWorldPosition(bagPos); bagPos.y += 1.15; }
+  anchor($('chip2'), bagPos, chipOn && !!S.chip2 && t > 18.9);
+
+  // phone UI
+  const pin = ease(seg(t, 8.2, 8.9)) * (1 - ease(seg(t, 16.1, 16.5)));
+  const phone = $('phone');
+  phone.style.opacity = pin; phone.style.transform = `translateY(${(1 - pin) * 6}%)`;
+  const st = t < 10.2 ? 'a' : t < 12.5 ? 'b' : t < 13.5 ? 'c' : 'd';
+  if (phone.dataset.s !== st) phone.dataset.s = st;
+  phone.style.setProperty('--scan', (Math.sin(t * 3.6) * 0.5 + 0.5).toFixed(3));
+  phone.style.setProperty('--bar', seg(t, 10.2, 12.3).toFixed(3));
+  phone.style.setProperty('--spin', (t * 400).toFixed(0) + 'deg');
+  for (let i = 0; i < 3; i++) $('row' + i).classList.toggle('on', t > 10.6 + i * 0.55);
+  $('phD').style.setProperty('--pop', easeOut(seg(t, 13.5, 14.1)).toFixed(3));
+
+  // stats
+  $('hudA').textContent = t > 10.2 ? 15 : 14; $('hudA').classList.toggle('hot', t > 10.2 && t < 11.6);
+  $('hudB').textContent = t > 13.5 ? 10 : 9; $('hudB').classList.toggle('hot', t > 13.5 && t < 14.9);
+
+  // fade at the ends of the loop
+  $('fade').style.opacity = Math.max(1 - seg(t, 0, 0.5), seg(t, DUR - 0.45, DUR - 0.05));
+
+  composer.render();
+}
+
+function frame(now) {
+  if (last == null) last = now;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) {
+    t += dt;
+    if (t >= DUR) { t = 0; setScene(1 - sceneIdx); }
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+
+function setPlaying(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; }
+$('play').onclick = () => setPlaying(!playing);
+$('restart').onclick = () => { t = 0; render(); };
+$('tab-0').onclick = () => { setScene(0); t = 0; render(); };
+$('tab-1').onclick = () => { setScene(1); t = 0; render(); };
+window.addEventListener('resize', () => { resize(); render(); });
+
+// deterministic seek used for frame-by-frame video export
+window.__seek = (s, time) => { playing = false; if (s !== sceneIdx) setScene(s); t = time; render(); };
+
+resize();
+setScene(params.has('scene') ? +params.get('scene') : 0);
+setPlaying(playing && !CAPTURE);
+render();
+requestAnimationFrame(frame);
+window.__ready = true;
