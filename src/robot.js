@@ -56,6 +56,8 @@ export function createRobot() {
   for (const s of [-1, 1]) {
     const pivot = new THREE.Group(); pivot.rotation.set(-0.04, s * 0.34, 0); skull.add(pivot);
     const eye = mesh(new THREE.SphereGeometry(0.024, 24, 16), eyeMat, { pos: [0, 0, 0.158], scale: [1, 1.25, 0.2], parent: pivot, cast: false });
+    const smile = mesh(new THREE.TorusGeometry(0.02, 0.0055, 8, 24, Math.PI), eyeMat, { pos: [0, -0.008, 0.159], parent: pivot, cast: false });
+    smile.visible = false; eye.userData.smile = smile;
     eyes.push(eye);
   }
   for (const s of [-1, 1]) {
@@ -143,8 +145,17 @@ export function createRobot() {
     tex.needsUpdate = true;
   }
 
-  const ledColor = new THREE.Color();
-  function setLed(hex, intensity = 1) { ledColor.set(hex).multiplyScalar(intensity); led.color.copy(ledColor); }
+  // soft pool of light on the floor under the base
+  const gt = canvasTex(256, 256);
+  { const c = gt.ctx, gr = c.createRadialGradient(128, 128, 40, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.42, 'rgba(255,255,255,.75)'); gr.addColorStop(0.6, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, 256, 256); gt.tex.needsUpdate = true; }
+  const glowMat = new THREE.MeshBasicMaterial({ map: gt.tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0x4f9bff });
+  mesh(new THREE.PlaneGeometry(1.5, 1.5), glowMat, { pos: [0, 0.006, 0], rot: [-Math.PI / 2, 0, 0], parent: root, cast: false, receive: false });
 
-  return { root, body, head, skull, arms, eyes, setScreen, setLed, tablet };
+  const ledColor = new THREE.Color();
+  function setLed(hex, intensity = 1) { ledColor.set(hex).multiplyScalar(intensity); led.color.copy(ledColor); glowMat.color.set(hex).multiplyScalar(0.28 + intensity * 0.035); }
+  function setHappy(v) { eyes.forEach(e => { e.visible = !v; e.userData.smile.visible = v; }); }
+
+  return { root, body, head, skull, arms, eyes, setScreen, setLed, setHappy, tablet };
 }

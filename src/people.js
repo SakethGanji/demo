@@ -4,50 +4,78 @@ import { lathe, mesh } from './util.js';
 
 const matCache = new Map();
 const matte = hex => {
-  if (!matCache.has(hex)) matCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.78 }));
+  if (!matCache.has(hex)) matCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.88 }));
   return matCache.get(hex);
 };
 
-/* Stylised, faceless figure. Front is +Z, origin on the floor.
-   opts: top, legs, skin, hair, shoes (hex colours), height (m), sit (bool), phone (bool) */
+// tapered limb segment hanging down from the origin, rounded at both ends
+function limb(r0, r1, len, mat, parent) {
+  mesh(new THREE.CylinderGeometry(r0, r1, len, 24, 1, true), mat, { pos: [0, -len / 2, 0], parent });
+  mesh(new THREE.SphereGeometry(r0, 24, 16), mat, { parent });
+  mesh(new THREE.SphereGeometry(r1, 24, 16), mat, { pos: [0, -len, 0], parent });
+}
+
+/* Stylised figure. Front is +Z, origin on the floor.
+   opts: top, legs, skin, hair, shoes (hex colours), height (m), sit, phone, hairStyle ('short' | 'bob' | 'bun'), jacket */
 export function createFigure(opts = {}) {
-  const o = { top: 0xc8553a, legs: 0x1f2a3d, skin: 0xd8b095, hair: 0x2b211c, shoes: 0xf2f2f0, height: 1.72, sit: false, ...opts };
+  const o = { top: 0xb9604a, legs: 0x1f2a3d, skin: 0xd8ac8e, hair: 0x2b211c, shoes: 0xecebe7, height: 1.72, sit: false, hairStyle: 'short', jacket: false, ...opts };
   const root = new THREE.Group();
   const g = new THREE.Group(); root.add(g);
   g.scale.setScalar(o.height / 1.72);
-  const top = matte(o.top), legs = matte(o.legs), skin = matte(o.skin), hair = matte(o.hair), shoes = matte(o.shoes);
+  const top = matte(o.top), legs = matte(o.legs), hair = matte(o.hair), shoes = matte(o.shoes), sole = matte(0x2a2a2c);
+  const skinKey = 'skin' + o.skin;
+  if (!matCache.has(skinKey)) matCache.set(skinKey, new THREE.MeshPhysicalMaterial({ color: o.skin, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.5, sheenColor: 0xffc4a8 }));
+  const skin = matCache.get(skinKey);
+  const dark = matte(0x1a1512);
 
-  const hipY = o.sit ? 0.5 : 0.9;
-  const upper = new THREE.Group(); upper.position.y = hipY - 0.9; g.add(upper);
+  const hipY = o.sit ? 0.5 : 0.92;
+  const upper = new THREE.Group(); upper.position.y = hipY - 0.92; g.add(upper);
 
   // legs
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(s * 0.085, hipY, 0); g.add(hip);
-    mesh(new THREE.CapsuleGeometry(0.074, 0.3, 8, 20), legs, { pos: [0, -0.21, 0], parent: hip });
+    const hip = new THREE.Group(); hip.position.set(s * 0.088, hipY, 0); g.add(hip);
+    limb(0.082, 0.062, 0.43, legs, hip);
     const knee = new THREE.Group(); knee.position.y = -0.43; hip.add(knee);
-    mesh(new THREE.CapsuleGeometry(0.06, 0.3, 8, 20), legs, { pos: [0, -0.2, 0], parent: knee });
-    mesh(new RoundedBoxGeometry(0.1, 0.075, 0.25, 3, 0.035), shoes, { pos: [0, -0.43, 0.05], parent: knee });
+    limb(0.062, 0.046, 0.4, legs, knee);
+    mesh(new RoundedBoxGeometry(0.098, 0.07, 0.25, 4, 0.034), shoes, { pos: [0, -0.445, 0.055], parent: knee });
+    mesh(new RoundedBoxGeometry(0.102, 0.022, 0.255, 2, 0.01), sole, { pos: [0, -0.478, 0.055], parent: knee });
     if (o.sit) { hip.rotation.x = -Math.PI / 2 + 0.06; knee.rotation.x = Math.PI / 2 - 0.02; }
+    else hip.rotation.z = s * 0.025;
   }
 
-  // torso, neck, head
-  mesh(lathe([[0.02, 0.86], [0.15, 0.88], [0.162, 0.96], [0.148, 1.1], [0.168, 1.28], [0.178, 1.38], [0.14, 1.44], [0.06, 1.47]], 48), top,
-    { scale: [1, 1, 0.68], parent: upper });
-  mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.09, 24), skin, { pos: [0, 1.49, 0], parent: upper });
-  const head = new THREE.Group(); head.position.set(0, 1.52, 0); upper.add(head);
-  mesh(new THREE.SphereGeometry(0.108, 40, 32), skin, { pos: [0, 0.1, 0.005], scale: [0.93, 1.13, 1], parent: head });
-  mesh(new THREE.SphereGeometry(0.113, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, { pos: [0, 0.112, -0.012], scale: [0.95, 1.1, 1.03], rot: [-0.32, 0, 0], parent: head });
+  // torso: hips, waist, chest, shoulders
+  mesh(lathe([[0.02, 0.84], [0.13, 0.855], [0.168, 0.92], [0.16, 1.02], [0.15, 1.12], [0.166, 1.26], [0.186, 1.37], [0.165, 1.435], [0.09, 1.475], [0.05, 1.485]], 56), top,
+    { scale: [1, 1, 0.66], parent: upper });
+  if (o.jacket) mesh(lathe([[0.172, 0.9], [0.176, 0.95], [0.164, 1.12], [0.172, 1.2]], 56, 16), matte(o.jacket), { scale: [1.02, 1, 0.69], parent: upper });
+  // neck and collar
+  mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.1, 24), skin, { pos: [0, 1.5, 0], parent: upper });
+  mesh(new THREE.TorusGeometry(0.058, 0.014, 10, 32), top, { pos: [0, 1.478, 0], rot: [Math.PI / 2, 0, 0], scale: [1, 0.85, 1], parent: upper });
+
+  // head
+  const head = new THREE.Group(); head.position.set(0, 1.535, 0); upper.add(head);
+  mesh(new THREE.SphereGeometry(0.106, 48, 36), skin, { pos: [0, 0.1, 0.004], scale: [0.92, 1.14, 1], parent: head });
+  mesh(new THREE.SphereGeometry(0.06, 24, 16), skin, { pos: [0, 0.03, 0.03], scale: [1.05, 0.8, 1.05], parent: head });       // jaw
+  for (const s of [-1, 1]) {
+    mesh(new THREE.SphereGeometry(0.022, 16, 12), skin, { pos: [s * 0.098, 0.09, -0.005], scale: [0.5, 1, 0.8], parent: head });  // ears
+    mesh(new THREE.SphereGeometry(0.0105, 16, 12), dark, { pos: [s * 0.036, 0.108, 0.097], scale: [1, 1.25, 0.5], parent: head, cast: false }); // eyes
+    mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), hair, { pos: [s * 0.037, 0.134, 0.098], rot: [0, 0, -s * 0.12], parent: head, cast: false }); // brows
+  }
+  mesh(new THREE.SphereGeometry(0.014, 16, 12), skin, { pos: [0, 0.078, 0.108], scale: [0.9, 1.3, 1], parent: head, cast: false });  // nose
+  // hair
+  mesh(new THREE.SphereGeometry(0.112, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, { pos: [0, 0.118, -0.012], scale: [0.95, 1.1, 1.04], rot: [-0.34, 0, 0], parent: head });
+  if (o.hairStyle === 'bob') mesh(new THREE.SphereGeometry(0.118, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.74), hair, { pos: [0, 0.1, -0.03], scale: [0.98, 1.2, 0.9], rot: [-0.2, 0, 0], parent: head });
+  if (o.hairStyle === 'bun') mesh(new THREE.SphereGeometry(0.046, 24, 16), hair, { pos: [0, 0.2, -0.09], parent: head });
 
   // arms
   const arms = {};
   for (const [name, s] of [['L', -1], ['R', 1]]) {
-    const shoulder = new THREE.Group(); shoulder.position.set(s * 0.196, 1.385, 0); upper.add(shoulder);
-    mesh(new THREE.SphereGeometry(0.058, 24, 16), top, { parent: shoulder });
-    mesh(new THREE.CapsuleGeometry(0.047, 0.2, 8, 20), top, { pos: [0, -0.15, 0], parent: shoulder });
+    const shoulder = new THREE.Group(); shoulder.position.set(s * 0.2, 1.39, 0); upper.add(shoulder);
+    limb(0.056, 0.045, 0.29, top, shoulder);
     const elbow = new THREE.Group(); elbow.position.y = -0.29; shoulder.add(elbow);
-    mesh(new THREE.SphereGeometry(0.046, 20, 16), top, { parent: elbow });
-    mesh(new THREE.CapsuleGeometry(0.042, 0.18, 8, 20), top, { pos: [0, -0.12, 0], parent: elbow });
-    const hand = mesh(new THREE.SphereGeometry(0.043, 20, 16), skin, { pos: [0, -0.275, 0], scale: [0.8, 1.15, 1], parent: elbow });
+    limb(0.045, 0.036, 0.235, top, elbow);
+    mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.02, 20), top, { pos: [0, -0.235, 0], parent: elbow });               // cuff
+    const hand = mesh(new THREE.SphereGeometry(0.04, 24, 16), skin, { pos: [0, -0.285, 0], scale: [0.72, 1.2, 0.95], parent: elbow });
+    mesh(new THREE.SphereGeometry(0.014, 12, 10), skin, { pos: [0, -0.275, 0.032], scale: [0.9, 1.6, 1], parent: elbow });     // thumb
     shoulder.rotation.set(o.sit ? -0.5 : 0.04, 0, s * 0.1);
     elbow.rotation.x = o.sit ? -0.7 : -0.12;
     arms[name] = { shoulder, elbow, hand, side: s };
@@ -56,9 +84,9 @@ export function createFigure(opts = {}) {
   // optional phone in the right hand (screen faces the holder)
   let phone = null;
   if (o.phone) {
-    phone = new THREE.Group(); phone.position.set(0, -0.33, 0.03); arms.R.elbow.add(phone);
+    phone = new THREE.Group(); phone.position.set(0, -0.335, 0.03); arms.R.elbow.add(phone);
     mesh(new RoundedBoxGeometry(0.074, 0.15, 0.009, 3, 0.004), new THREE.MeshPhysicalMaterial({ color: 0x0c0f14, roughness: 0.2, clearcoat: 1 }), { parent: phone });
-    mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xbcd6ff, toneMapped: false }), { pos: [0, 0, 0.0052], parent: phone, cast: false });
+    mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xbcd6ff }), { pos: [0, 0, 0.0052], parent: phone, cast: false });
   }
 
   return { root, upper, head, arms, phone };

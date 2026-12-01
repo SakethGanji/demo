@@ -5,6 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { clamp, seg, ease, easeOut, lerp } from './util.js';
 import { createRobot } from './robot.js';
 import { createFigure } from './people.js';
@@ -63,11 +65,27 @@ const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 400);
 const rt = new THREE.WebGLRenderTarget(16, 9, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 16, 9);
+gtao.updateGtaoMaterial({ radius: 0.4, distanceExponent: 1.2, thickness: 1.2, scale: 1.25, samples: 12 });
+gtao.blendIntensity = 1;
+if (!params.has('noao')) composer.addPass(gtao);
 const bokeh = new BokehPass(scene, camera, { focus: 4, aperture: 0.0003, maxblur: 0.0045 });
 if (!params.has('nodof')) composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(16, 9), 0.3, 0.6, 2.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// final grade: gentle contrast curve, a touch more saturation, warm highlights / cool shadows
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){ vec3 x = texture2D(tDiffuse, vUv).rgb;
+      x = mix(x, x * x * (3.0 - 2.0 * x), 0.38);
+      float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
+      x = mix(vec3(l), x, 1.03);
+      x += vec3(0.018, 0.004, -0.02) * (l - 0.45);
+      gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0); }`,
+}));
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -84,8 +102,8 @@ sets.forEach(s => scene.add(s.group));
 const robot = createRobot(); scene.add(robot.root);
 const CUST = new THREE.Vector3(1.0, 0, -0.3);
 const customers = [
-  createFigure({ top: 0xc8553a, legs: 0x1f2a3d, phone: true }),
-  createFigure({ top: 0x2f7d6b, legs: 0x2a2f38, hair: 0x1c1c1c, skin: 0xb98a68, phone: true }),
+  createFigure({ top: 0xa9644f, legs: 0x1f2a3d, phone: true }),
+  createFigure({ top: 0x3f7a6c, legs: 0x2a2f38, hair: 0x1c1c1c, skin: 0xb98a68, phone: true, hairStyle: 'bob' }),
 ];
 customers.forEach(c => { c.root.position.copy(CUST); scene.add(c.root); });
 
@@ -106,13 +124,19 @@ const SHOTS = [
 
 /* ---------------- overlay helpers ---------------- */
 const tmp = new THREE.Vector3();
-function anchor(el, world, on) {
+const easeOutBack = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
+// time-driven pop: fades and scales in at s, fades out before e
+function pop(el, world, s, e) {
+  const a = seg(t, s, s + 0.2) * (1 - seg(t, e - 0.2, e));
+  anchor(el, world, a, 0.8 + 0.2 * easeOutBack(seg(t, s, s + 0.32)));
+}
+function anchor(el, world, on, scale = 1) {
   if (!on) { el.style.opacity = 0; return; }
   tmp.copy(world).project(camera);
   const w = stage.clientWidth, h = stage.clientHeight;
   const x = clamp((tmp.x * 0.5 + 0.5) * w, w * 0.14, w * 0.86), y = clamp((-tmp.y * 0.5 + 0.5) * h, h * 0.16, h * 0.9);
-  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-  el.style.opacity = tmp.z < 1 ? 1 : 0;
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${scale})`;
+  el.style.opacity = tmp.z < 1 ? on : 0;
 }
 
 const stepsEl = $('steps'), fills = [];
@@ -152,15 +176,15 @@ function render() {
   // captions and step bar
   if (p !== lastCap) { lastCap = p; $('capN').textContent = '0' + (p + 1); $('capT').textContent = S.caps[p][0]; $('capD').textContent = S.caps[p][1]; }
   fills.forEach((f, i) => (f.style.transform = `scaleX(${seg(t, PH[i], PH[i + 1])})`));
-  $('caption').style.opacity = seg(t, PH[p], PH[p] + 0.35);
+  { const cu = seg(t, PH[p] + 0.1, PH[p] + 0.6); $('caption').style.opacity = cu; $('caption').style.transform = `translateY(${(1 - easeOut(cu)) * 1.4}em)`; }
 
   /* ---- robot ---- */
   const arrive = easeOut(seg(t, 0, 3.7)), leave = ease(seg(t, 21.5, 23.2));
-  const rx = lerp(-8.6, ROBOT_STOP.x, arrive) - leave * 2.55;
+  const rx = lerp(-8.6, ROBOT_STOP.x, arrive) - leave * 1.85;
   const speed = t < 3.7 ? 1 - seg(t, 2.6, 3.7) : Math.sin(leave * Math.PI);
   robot.root.position.set(rx, 0, ROBOT_STOP.z);
   const yawIn = ease(seg(t, 3.2, 4.3)), yawOut = ease(seg(t, 21.0, 21.8)), yawNext = ease(seg(t, 22.9, 23.6));
-  robot.root.rotation.y = lerp(lerp(lerp(Math.PI / 2, FACE_CUST, yawIn), -Math.PI / 2, yawOut), -0.3, yawNext);
+  robot.root.rotation.y = lerp(lerp(lerp(Math.PI / 2, FACE_CUST, yawIn), -Math.PI / 2, yawOut), -0.75, yawNext);
   robot.body.rotation.x = speed * 0.07;
   robot.body.position.y = Math.sin(t * 2.1) * 0.004;
 
@@ -176,7 +200,8 @@ function render() {
   robot.head.rotation.y = (1 - yawIn) * 0.5 * seg(t, 1.5, 3.2);
   robot.head.rotation.z = Math.sin(t * 0.9) * 0.03 + (approved ? Math.sin(t * 5) * 0.05 * (1 - seg(t, 14.6, 15.4)) : 0);
   const blink = (t % 3.3) > 3.18 ? 0.12 : 1;
-  robot.eyes.forEach(e => (e.scale.y = 1.25 * blink * (approved && t < 15.4 ? 0.62 : 1)));
+  robot.eyes.forEach(e => (e.scale.y = 1.25 * blink));
+  robot.setHappy(t > 13.55 && t < 15.7);
 
   // arms
   const waveA = ease(seg(t, 4.2, 4.7)) * (1 - ease(seg(t, 5.7, 6.3)));
@@ -196,8 +221,10 @@ function render() {
   const turnA = ease(seg(t, 3.3, 4.5)), turnB = ease(seg(t, 16.6, 17.7));
   cust.root.rotation.y = lerp(lerp(1.25, CUST_FACE_ROBOT, turnA), 0.62, turnB);
   cust.root.updateMatrixWorld(true);
-  cust.head.rotation.x = 0.1 * ease(seg(t, 10, 10.6)) * (1 - ease(seg(t, 14, 14.6))) + 0.05;
-  cust.upper.rotation.z = Math.sin(t * 1.1) * 0.01;
+  cust.head.rotation.x = 0.16 * ease(seg(t, 10, 10.6)) * (1 - ease(seg(t, 13.6, 14.2))) + 0.05;
+  cust.head.rotation.y = -0.75 * ease(seg(t, 2.3, 3.2)) * (1 - turnA) + Math.sin(t * 0.7) * 0.04;
+  cust.upper.rotation.z = Math.sin(t * 1.1) * 0.012;
+  cust.upper.rotation.x = Math.sin(t * 1.7) * 0.006;
 
   const A = cust.arms.R;
   Q.rest.setFromEuler(E.set(0.04, 0, 0.1));
@@ -229,28 +256,28 @@ function render() {
   bokeh.uniforms.focus.value = camera.position.distanceTo(focusPt);
 
   /* ---- overlays ---- */
-  let rb = '';
-  if (t > 4.5 && t < 7.8) rb = S.say; else if (t > 8.15 && t < 10.4) rb = S.scan; else if (t > 13.7 && t < 16.3) rb = S.ok; else if (t > 20.6 && t < 22.0) rb = S.bye;
-  setBubble(0, $('rb'), rb);
   robot.skull.getWorldPosition(headPos); headPos.y += 0.2;
-  anchor($('rb'), headPos, !!rb);
-  const cb = t > 6.3 && t < 7.8 ? S.reply : '';
-  setBubble(1, $('cb'), cb);
+  const RB = [[4.5, 7.8, S.say], [8.15, 10.4, S.scan], [13.7, 16.3, S.ok], [20.6, 22.0, S.bye]];
+  const cur = RB.find(b => t > b[0] && t < b[1]);
+  setBubble(0, $('rb'), cur ? cur[2] : '');
+  if (cur) pop($('rb'), headPos, cur[0], cur[1]); else $('rb').style.opacity = 0;
+  setBubble(1, $('cb'), S.reply);
   cust.head.getWorldPosition(custHead); custHead.y += 0.27;
-  anchor($('cb'), custHead, !!cb);
+  pop($('cb'), custHead, 6.3, 7.8);
 
-  const chipOn = t > 18.4 && t < 20.4;
   chipPos.copy(MONITOR); chipPos.y += 0.3;
-  anchor($('chip'), chipPos, chipOn);
+  pop($('chip'), chipPos, 18.4, 20.4);
   if (set.bag) { set.bag.getWorldPosition(bagPos); bagPos.y += 1.15; }
-  anchor($('chip2'), bagPos, chipOn && !!S.chip2 && t > 18.9);
+  if (S.chip2) pop($('chip2'), bagPos, 18.9, 20.4); else $('chip2').style.opacity = 0;
 
   // phone UI
   const pin = ease(seg(t, 8.2, 8.9)) * (1 - ease(seg(t, 16.1, 16.5)));
   const phone = $('phone');
   phone.style.opacity = pin; phone.style.transform = `translateY(${(1 - pin) * 6}%)`;
-  const st = t < 10.2 ? 'a' : t < 12.5 ? 'b' : t < 13.5 ? 'c' : 'd';
-  if (phone.dataset.s !== st) phone.dataset.s = st;
+  $('phA').style.opacity = 1 - seg(t, 10.0, 10.25);
+  $('phB').style.opacity = seg(t, 10.15, 10.4) * (1 - seg(t, 12.3, 12.5));
+  $('phC').style.opacity = seg(t, 12.5, 12.7) * (1 - seg(t, 13.35, 13.5));
+  $('phD').style.opacity = seg(t, 13.5, 13.7);
   phone.style.setProperty('--scan', (Math.sin(t * 3.6) * 0.5 + 0.5).toFixed(3));
   phone.style.setProperty('--bar', seg(t, 10.2, 12.3).toFixed(3));
   phone.style.setProperty('--spin', (t * 400).toFixed(0) + 'deg');

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mesh, canvasTex, roundRect, rng, font } from './util.js';
+import { mesh, lathe, canvasTex, roundRect, rng, font } from './util.js';
 import { createFigure, createSuitcase, createCart } from './people.js';
 
 const std = (color, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -73,9 +73,23 @@ export function createWarehouse() {
   // pallet racking
   const blue = std(0x2a4b80, 0.5, 0.3), orange = std(0xcc6a2c, 0.5, 0.2), wood = std(0xb48a5c, 0.9), tag = std(0xf6f6f4, 0.6);
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const cartons = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ roughness: 0.82 }), 1400);
+  // shared carton texture: darker edges, a tape seam, a label and a barcode (tinted per box)
+  const bt = canvasTex(512, 512);
+  { const c = bt.ctx; c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(0,0,0,${r() * 0.035})`; c.fillRect(r() * 512, r() * 512, 1 + r() * 26, 1); }
+    const eg = c.createRadialGradient(256, 256, 180, 256, 256, 380); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,.2)');
+    c.fillStyle = eg; c.fillRect(0, 0, 512, 512);
+    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 7; c.strokeRect(3, 3, 506, 506);
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(0, 226, 512, 60); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(0, 254, 512, 3);
+    c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(322, 344, 144, 104);
+    c.fillStyle = 'rgba(0,0,0,.72)'; for (let i = 0; i < 22; i++) c.fillRect(334 + i * 5.6, 356, 1 + (r() > 0.5 ? 2.4 : 0.6), 50);
+    c.fillRect(334, 418, 84, 7); c.fillRect(334, 432, 52, 5);
+    c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 6; c.lineJoin = 'round';
+    for (const x of [64, 130]) { c.beginPath(); c.moveTo(x, 150); c.lineTo(x, 70); c.moveTo(x - 20, 96); c.lineTo(x, 70); c.lineTo(x + 20, 96); c.stroke(); }
+    bt.tex.needsUpdate = true; }
+  const cartons = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ roughness: 0.85, map: bt.tex }), 1400);
   cartons.castShadow = cartons.receiveShadow = true;
-  const palette = [0xb98d5e, 0xc49a6a, 0xa97d4f, 0xcfa878, 0xb98d5e, 0xc49a6a, 0xbf9566, 0xdfe2e6, 0xd6d9dd, 0x6f8fb8, 0xa8554a, 0x7fa08a, 0xcfae5a];
+  const palette = [0xb98d5e, 0xc49a6a, 0xa97d4f, 0xcfa878, 0xb98d5e, 0xc49a6a, 0xbf9566, 0xdfe2e6, 0xd6d9dd, 0x7b93b3, 0x9a5f58, 0x86a08e, 0xc9b27a];
   const m4 = new THREE.Matrix4(), col = new THREE.Color(); let n = 0;
   const put = (x, y, z, sx, sy, sz, c) => { m4.makeScale(sx, sy, sz).setPosition(x, y, z); cartons.setMatrixAt(n, m4); cartons.setColorAt(n, col.set(c)); n++; };
   const levels = [0, 1.95, 3.75, 5.45];
@@ -138,16 +152,17 @@ export function createWarehouse() {
 
   // shopper's cart and the queue behind
   const cart = createCart(); cart.position.set(2.3, 0, -0.42); g.add(cart);
-  const q1 = createFigure({ top: 0x5a6f8c, legs: 0x2a2f38, hair: 0x6b4a2f, height: 1.78 }); q1.root.position.set(-3.0, 0, -0.2); q1.root.rotation.y = 1.45; g.add(q1.root);
-  const c1 = createCart(); c1.position.set(-1.85, 0, -0.25); g.add(c1);
-  const q2 = createFigure({ top: 0xd9c9a8, legs: 0x4a5568, hair: 0x1c1c1c, skin: 0xa9795a, height: 1.64 }); q2.root.position.set(-6.0, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
+  const q1 = createFigure({ top: 0x5a6f8c, legs: 0x2a2f38, hair: 0x6b4a2f, height: 1.78, jacket: 0x46586f }); q1.root.position.set(-3.0, 0, -0.2); q1.root.rotation.y = 1.2; g.add(q1.root);
+  mesh(new THREE.BoxGeometry(0.42, 0.3, 0.3), new THREE.MeshStandardMaterial({ color: 0xb98d5e, roughness: 0.85, map: bt.tex }), { pos: [-2.72, 1.02, -0.08], rot: [0, 1.2, 0], parent: g });
+  q1.arms.L.shoulder.rotation.set(-0.55, 0, -0.1); q1.arms.L.elbow.rotation.x = -1.25; q1.arms.R.shoulder.rotation.set(-0.55, 0, 0.1); q1.arms.R.elbow.rotation.x = -1.25;
+  const q2 = createFigure({ top: 0xd9c9a8, legs: 0x4a5568, hair: 0x1c1c1c, skin: 0xa9795a, height: 1.64, hairStyle: 'bob' }); q2.root.position.set(-6.0, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
   const c2 = createCart(); c2.position.set(-4.85, 0, -0.3); g.add(c2);
 
   // lighting
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x8c9096, 0.34); g.add(hemi);
-  const key = new THREE.DirectionalLight(0xfff1dc, 1.85); key.position.set(4.5, 10, 6.5); key.target.position.set(0, 0, -1); g.add(key, key.target);
+  const hemi = new THREE.HemisphereLight(0xf2f6ff, 0x8a7f74, 0.3); g.add(hemi);
+  const key = new THREE.DirectionalLight(0xffeed6, 2.05); key.position.set(4.5, 10, 6.5); key.target.position.set(0, 0, -1); g.add(key, key.target);
   setupShadow(key, 9);
-  const rim = new THREE.DirectionalLight(0xcfe0ff, 0.45); rim.position.set(-6, 5, -6); g.add(rim);
+  const rim = new THREE.DirectionalLight(0xbfd6ff, 0.75); rim.position.set(-6, 5, -6); g.add(rim);
 
   return { group: g, ...tech, background: 0xc3c8ce, fog: [0xc3c8ce, 16, 46], env: 0.42,
     pos: ['TOTAL', '$212.40'], posDone: ['PAID', 'New card'] };
@@ -189,16 +204,35 @@ export function createAirport() {
   sky.ctx.fillStyle = sg; sky.ctx.fillRect(0, 0, 16, 512); sky.tex.needsUpdate = true;
   mesh(new THREE.PlaneGeometry(400, 90), new THREE.MeshBasicMaterial({ map: sky.tex, toneMapped: false, fog: false }), { pos: [0, 30, -150], cast: false, receive: false, parent: g });
   mesh(new THREE.PlaneGeometry(400, 160), new THREE.MeshBasicMaterial({ color: 0xb9bcbf, fog: false }), { pos: [0, -0.6, -86], rot: [-Math.PI / 2, 0, 0], cast: false, receive: false, parent: g });
-  const jet = new THREE.Group(); jet.position.set(-3, 3.6, -30); jet.rotation.y = 0.16; g.add(jet);
-  const jw = std(0xf4f6f8, 0.35), jg = std(0x9aa3ad, 0.4, 0.5), jd = std(0x1d2a3c, 0.3);
+  const jet = new THREE.Group(); jet.position.set(-2, 3.9, -34); jet.rotation.y = 0.1; g.add(jet);
+  const jw = std(0xf5f6f8, 0.3), jg = std(0xa7b0ba, 0.35, 0.6), jd = std(0x16202e, 0.25), jb = std(0x2f6fed, 0.4);
   const o = { cast: false, receive: false, parent: jet };
-  mesh(new THREE.CapsuleGeometry(2.0, 30, 12, 32), jw, { rot: [0, 0, Math.PI / 2], ...o });
-  mesh(new THREE.BoxGeometry(26, 0.34, 0.05), jd, { pos: [-1, 0.5, 2.0], ...o });                     // window line
-  mesh(new THREE.SphereGeometry(1.2, 16, 12), jd, { pos: [-15.6, 0.45, 0], scale: [1.1, 0.5, 1.35], ...o }); // cockpit glass
-  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(5.5, 0); fin.lineTo(7.2, 7.2); fin.lineTo(5.2, 7.2); fin.closePath();
-  mesh(new THREE.ExtrudeGeometry(fin, { depth: 0.3, bevelEnabled: false }), std(0x2f6fed, 0.4), { pos: [9.5, 1.4, -0.15], ...o });
-  const wing = new THREE.Shape(); wing.moveTo(0, 0); wing.lineTo(6, 0); wing.lineTo(11, 16); wing.lineTo(9, 16); wing.closePath();
-  mesh(new THREE.ExtrudeGeometry(wing, { depth: 0.35, bevelEnabled: false }), jg, { pos: [-4, -1.1, 1.2], rot: [Math.PI / 2 - 0.08, 0, 0], ...o });
+  // fuselage: nose at -X, tail at +X
+  mesh(lathe([[0.02, -19], [0.9, -18.3], [1.6, -16.8], [1.95, -14.5], [2.0, -10], [2.0, 8], [1.7, 13], [1.0, 17], [0.35, 19.5], [0.05, 20]], 40, 80), jw, { rot: [0, 0, -Math.PI / 2], ...o });
+  mesh(new THREE.BoxGeometry(30, 0.5, 0.06), jb, { pos: [-1, -0.55, 1.93], ...o });                    // livery stripe
+  for (let i = 0; i < 34; i++) mesh(new RoundedBoxGeometry(0.3, 0.42, 0.05, 2, 0.1), jd, { pos: [-13 + i * 0.74, 0.45, 1.99], ...o });
+  for (const x of [-11.5, 4.5]) mesh(new RoundedBoxGeometry(0.85, 1.9, 0.05, 2, 0.12), jg, { pos: [x, -0.1, 1.99], ...o }); // doors
+  mesh(new THREE.SphereGeometry(1.0, 20, 12), jd, { pos: [-16.6, 0.62, 0], scale: [1.25, 0.42, 1.25], ...o });      // cockpit glass
+  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(6.5, 0); fin.lineTo(8.6, 7.6); fin.lineTo(6.4, 7.6); fin.closePath();
+  mesh(new THREE.ExtrudeGeometry(fin, { depth: 0.3, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08 }), jb, { pos: [10.5, 1.2, -0.15], ...o });
+  const stab = new THREE.Shape(); stab.moveTo(0, 0); stab.lineTo(3.2, 0); stab.lineTo(4.8, 5.4); stab.lineTo(3.6, 5.4); stab.closePath();
+  mesh(new THREE.ExtrudeGeometry(stab, { depth: 0.2, bevelEnabled: false }), jw, { pos: [13.2, 0.5, 0.6], rot: [Math.PI / 2, 0, 0], ...o });
+  const wing = new THREE.Shape(); wing.moveTo(0, 0); wing.lineTo(6.5, 0); wing.lineTo(11.5, 17); wing.lineTo(9.8, 17); wing.closePath();
+  mesh(new THREE.ExtrudeGeometry(wing, { depth: 0.4, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1 }), jg, { pos: [-4.5, -1.0, 1.4], rot: [Math.PI / 2 - 0.07, 0, 0], ...o });
+  // engine under the near wing
+  const eng = new THREE.Group(); eng.position.set(-2.6, -2.3, 6.4); jet.add(eng);
+  mesh(lathe([[0.95, -1.9], [1.12, -1.2], [1.1, 0.6], [0.75, 1.9]], 32, 24), jw, { rot: [0, 0, -Math.PI / 2], cast: false, receive: false, parent: eng });
+  mesh(new THREE.CircleGeometry(0.93, 32), jd, { pos: [-1.88, 0, 0], rot: [0, -Math.PI / 2, 0], cast: false, receive: false, parent: eng });
+  mesh(new THREE.BoxGeometry(2.2, 0.9, 0.25), jg, { pos: [0.2, 1.2, 0], cast: false, receive: false, parent: eng });
+  // landing gear
+  for (const [x, z] of [[-13.5, 0], [0.5, 2.2], [0.5, -2.2]]) {
+    mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.6, 10), jg, { pos: [x, -3.1, z], ...o });
+    mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.7, 20), jd, { pos: [x, -4.0, z], rot: [Math.PI / 2, 0, 0], ...o });
+  }
+  // soft clouds
+  const cloud = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, fog: false, depthWrite: false });
+  for (const [x, y, sx] of [[-60, 34, 30], [-20, 42, 22], [30, 30, 34], [70, 40, 26], [5, 52, 18]])
+    for (let k = 0; k < 4; k++) mesh(new THREE.SphereGeometry(1, 20, 12), cloud, { pos: [x + k * sx * 0.32 - sx * 0.5, y + (k % 2) * 1.6, -146], scale: [sx * 0.3, 3.2 + (k % 3), 1], cast: false, receive: false, parent: g });
 
   // ceiling with linear lights, columns
   mesh(new THREE.PlaneGeometry(80, 40), std(0xe9ebee, 0.9), { pos: [0, 6.6, 10], rot: [Math.PI / 2, 0, 0], cast: false, parent: g });
@@ -224,7 +258,7 @@ export function createAirport() {
   bench(-5.4, -4.5, 5, -1); bench(-1.6, -4.5, 5, -1);
   const sit = (x, z, opts) => { const f = createFigure({ sit: true, ...opts }); f.root.position.set(x, 0, z + 0.08); g.add(f.root); return f; };
   sit(-7.0, -3.4, { top: 0x8a5a44, legs: 0x2a2f38, hair: 0x3b2a1c });
-  sit(-3.8, -3.4, { top: 0xd9c9a8, legs: 0x3a4a66, hair: 0x101010, skin: 0xa9795a, height: 1.62 });
+  sit(-3.8, -3.4, { top: 0xd9c9a8, legs: 0x3a4a66, hair: 0x101010, skin: 0xa9795a, height: 1.62, hairStyle: 'bun' });
   sit(5.6, -3.4, { top: 0x5a6f8c, legs: 0x22262e, hair: 0x7a5a3a });
   const sc0 = createSuitcase(0x7a7f87); sc0.position.set(-6.3, 0, -2.95); sc0.rotation.y = 0.3; g.add(sc0);
 
@@ -255,9 +289,9 @@ export function createAirport() {
   const tech = addStationTech(g);
 
   // boarding line
-  const q1 = createFigure({ top: 0x394a63, legs: 0x23272e, hair: 0x2b211c, height: 1.8 }); q1.root.position.set(-3.0, 0, -0.25); q1.root.rotation.y = 1.5; g.add(q1.root);
+  const q1 = createFigure({ top: 0x394a63, legs: 0x23272e, hair: 0x2b211c, height: 1.8, jacket: 0x2c3a50 }); q1.root.position.set(-3.0, 0, -0.25); q1.root.rotation.y = 1.5; g.add(q1.root);
   const s1 = createSuitcase(0x1f2630); s1.position.set(-2.95, 0, 0.2); s1.rotation.y = 1.5; g.add(s1);
-  const q2 = createFigure({ top: 0xb9654a, legs: 0x39435a, hair: 0x8a6a45, height: 1.66 }); q2.root.position.set(-4.9, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
+  const q2 = createFigure({ top: 0xa9705c, legs: 0x39435a, hair: 0x8a6a45, height: 1.66, hairStyle: 'bob' }); q2.root.position.set(-4.9, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
   const s2 = createSuitcase(0xb3261e); s2.position.set(-4.3, 0, -0.55); s2.rotation.y = 1.2; g.add(s2);
   const bag = createSuitcase(0x2a63c6); bag.position.set(1.42, 0, -0.78); bag.rotation.y = 0.9; g.add(bag);
 
