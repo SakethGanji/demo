@@ -22,26 +22,34 @@ const PH = [0, 4, 8, 12.5, 16.5, 20.5, 24];
 const DUR = 24;
 const STORY = [
   {
-    kicker: 'Citi + Costco members', brand: 'Citi × Costco · Concept', offer: 'Earn rewards\non this cart', say: 'One more thing: want rewards on this cart?', ask: 'Excuse me, where are the paper towels?', help: 'Aisle 12, on your left. $19.99 today.', helpK: 'Paper towels', helpH: 'Aisle 12\n← on your left', end: 'Citi × Costco · partner concept', scan: 'Scan my screen to apply on your phone.',
-    ok: 'You’re approved. It’s in your wallet.', bye: 'Happy shopping!', reply: 'Sure, tell me more.', chip: 'Rewards earned on this basket', chip2: null,
+    brand: 'Citi × Costco · Concept', card: ['Costco Anywhere', 'Visa Card by Citi'], adLines: ['Cash back on', 'today’s cart'], signLines: ['Cash back', 'on every', 'Costco run'],
+    call: 'Costco member? Earn cash back today.', ask: 'How much would I get back on this?', help: 'About 2% here, so roughly $4 on this cart.',
+    helpK: 'On this cart', helpH: 'About $4 back\n2% at Costco', kicker: 'Costco Anywhere Visa Card by Citi', offer: 'Apply in\n2 minutes',
+    say: 'Want to apply? It takes two minutes.', reply: 'Sure, let’s do it.', scan: 'Scan my screen to apply on your phone.',
+    ok: 'You’re approved. It’s in your wallet.', bye: 'Happy shopping!', chip: 'Cash back earned on this basket', chip2: null,
+    tag: 'The Costco card by Citi.\nRight where you shop.', end: 'Citi × Costco · partner concept',
     caps: [
-      ['Stationed where members have questions', 'Citi and Costco already share a co-brand card. The robot stays on one marked spot by checkout, and members ask it anything.'],
-      ['Helps first, then one short offer', 'It answers the question, then mentions an offer tied to today’s trip. Not interested? Just walk past.'],
-      ['Hand-off to the member’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
+      ['A card ambassador where members shop', 'Citi issues the Costco co-brand card. The robot stands on one marked spot and advertises it to members as they pass.'],
+      ['Answers card questions on the spot', 'It explains what the card is worth on today’s cart, in plain words. Not interested? Just walk past.'],
+      ['Hand-off to the member’s own phone', 'A QR code opens Citi’s secure application. The robot never sees personal details.'],
       ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
       ['Use it at this register', 'A digital card lands in the wallet instantly, so the first purchase is the cart already in line.'],
       ['Ready for the next member', 'Every step is measured: questions answered, offers shown, scanned, applied, approved.'],
     ],
   },
   {
-    kicker: 'Citi + AAdvantage flyers', brand: 'Citi × American Airlines · Concept', offer: 'Free checked bag\n+ priority boarding', say: 'Checking a bag? I can make it free today.', ask: 'Is the Dallas flight on time?', help: 'Yes. It boards at 4:10 from this gate, B12.', helpK: 'Dallas DFW', helpH: 'On time\nBoards 4:10 PM', end: 'Citi × American Airlines · partner concept', scan: 'Scan my screen to apply on your phone.',
-    ok: 'You’re approved. Benefits are linked.', bye: 'Enjoy your flight!', reply: 'I have 40 minutes. Go on.', chip: 'Priority boarding unlocked', chip2: 'First checked bag free',
+    brand: 'Citi × American Airlines · Concept', card: ['Citi / AAdvantage', 'credit card'], adLines: ['Miles on', 'every trip'], signLines: ['Earn miles', 'on every', 'purchase'],
+    call: 'Flying American? Earn miles today.', ask: 'What do I get with the card?', help: 'Bonus miles, plus a free first checked bag.',
+    helpK: 'Citi / AAdvantage card', helpH: 'Bonus miles\n+ free checked bag', kicker: 'Citi / AAdvantage credit card', offer: 'Apply in\n2 minutes',
+    say: 'Want to apply? It takes two minutes.', reply: 'I have 40 minutes. Go on.', scan: 'Scan my screen to apply on your phone.',
+    ok: 'You’re approved. Your AAdvantage account is linked.', bye: 'Enjoy your flight!', chip: 'Card linked to AAdvantage', chip2: 'Miles start counting today',
+    tag: 'The AAdvantage card by Citi.\nRight where you fly.', end: 'Citi × American Airlines · partner concept',
     caps: [
-      ['Stationed where travellers have questions', 'Citi and American Airlines already share co-brand cards. The robot stays on one marked spot at the gate, and travellers ask it anything.'],
-      ['Helps first, then one short offer', 'It answers the question, then mentions a benefit the traveller can use today. Not interested? Just walk past.'],
-      ['Hand-off to the traveller’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
+      ['A card ambassador where travellers wait', 'Citi issues the AAdvantage co-brand cards. The robot stands on one marked spot at the gate and advertises them to travellers.'],
+      ['Answers card questions on the spot', 'It explains what the card gives an American flyer, in plain words. Not interested? Just walk past.'],
+      ['Hand-off to the traveller’s own phone', 'A QR code opens Citi’s secure application. The robot never sees personal details.'],
       ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
-      ['Benefits before boarding', 'The digital card links to the loyalty account, so trip benefits apply before the door closes.'],
+      ['Linked before boarding', 'The digital card links to the AAdvantage account, so miles start counting on this trip’s purchases.'],
       ['Ready for the next traveller', 'Every step is measured: questions answered, offers shown, scanned, applied, approved.'],
     ],
   },
@@ -108,6 +116,7 @@ const customers = [
 customers.forEach(c => { c.root.position.copy(CUST); scene.add(c.root); });
 
 const ROBOT_STOP = new THREE.Vector3(-0.2, 0, -1.1);
+let drawSign = () => {};
 // fixed station: floor mat with a lit ring, and a sign totem behind the robot
 {
   const st = new THREE.Group(); st.position.copy(ROBOT_STOP); scene.add(st);
@@ -117,12 +126,17 @@ const ROBOT_STOP = new THREE.Vector3(-0.2, 0, -1.1);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.0155; st.add(ring);
   const tot = new THREE.Group(); tot.position.set(-1.15, 0, -0.75); tot.rotation.y = 0.45; st.add(tot);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 32), dark); base.position.y = 0.015; base.castShadow = true; tot.add(base);
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.5, 0.03), dark); post.position.y = 0.76; post.castShadow = true; tot.add(post);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.5, 0.03), dark); post.position.set(0, 0.76, -0.03); post.castShadow = true; tot.add(post);
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 640; const c = cv.getContext('2d');
-  const gr = c.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, '#16335f'); gr.addColorStop(1, '#0c1d3a'); c.fillStyle = gr; c.fillRect(0, 0, 512, 640);
-  c.textAlign = 'center'; c.fillStyle = '#8fb8ff'; c.font = '700 34px system-ui, sans-serif'; c.fillText('CITI CONCIERGE', 256, 110);
-  c.fillStyle = '#fff'; c.font = '800 76px system-ui, sans-serif'; c.fillText('Ask me', 256, 290); c.fillText('anything', 256, 390);
-  c.fillStyle = '#8fb8ff'; c.font = '600 30px system-ui, sans-serif'; c.fillText('Directions · info · card offers', 256, 560);
+  drawSign = S => {
+    const gr = c.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, '#16335f'); gr.addColorStop(1, '#0c1d3a'); c.fillStyle = gr; c.fillRect(0, 0, 512, 640);
+    c.textAlign = 'center'; c.fillStyle = '#8fb8ff'; c.font = '700 33px system-ui, sans-serif';
+    S.card.forEach((l, i) => c.fillText(l.toUpperCase(), 256, 84 + i * 42));
+    c.fillStyle = '#fff'; c.font = '800 80px system-ui, sans-serif'; S.signLines.forEach((l, i) => c.fillText(l, 256, 250 + i * 92));
+    c.fillStyle = '#2f6fed'; c.beginPath(); c.roundRect(96, 508, 320, 74, 37); c.fill();
+    c.fillStyle = '#fff'; c.font = '700 34px system-ui, sans-serif'; c.fillText('Ask the robot', 256, 557);
+    tex.needsUpdate = true;
+  };
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const panel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.025), dark); panel.position.y = 1.55; panel.castShadow = true; tot.add(panel);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.59), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 1.55, 0.0135); tot.add(face);
@@ -178,7 +192,7 @@ function setScene(i) {
   scene.fog = s.fog ? new THREE.Fog(...s.fog) : null;
   scene.environmentIntensity = s.env;
   $('tab-0').setAttribute('aria-selected', i === 0); $('tab-1').setAttribute('aria-selected', i === 1);
-  $('endS').textContent = STORY[i].end; $('brandT').textContent = STORY[i].brand;
+  $('endS').textContent = STORY[i].end; $('endT').textContent = STORY[i].tag; drawSign(STORY[i]); $('brandT').textContent = STORY[i].brand;
   $('chip').textContent = STORY[i].chip; $('chip2').textContent = STORY[i].chip2 || '';
   lastCap = -1;
 }
@@ -202,18 +216,18 @@ function render() {
   // the robot stays on its station: it only turns to face people
   const rx = ROBOT_STOP.x;
   robot.root.position.copy(ROBOT_STOP);
-  const yawIn = ease(seg(t, 1.7, 2.9)), yawNext = ease(seg(t, 21.5, 22.7));
+  const yawIn = ease(seg(t, 2.5, 3.5)), yawNext = ease(seg(t, 21.5, 22.7));
   robot.root.rotation.y = lerp(lerp(0.15 + Math.sin(t * 0.9) * 0.1 * (1 - yawIn), FACE_CUST, yawIn), -1.0, yawNext);
   robot.body.rotation.x = 0;
   robot.body.position.y = Math.sin(t * 2.1) * 0.004;
 
   const approved = t >= 13.5 && t < 20.6;
   robot.setLed(approved ? 0x35e08c : 0x4f9bff, 5.5 + 1.5 * Math.sin(t * 4));
-  const state = t < 4.2 ? 'idle' : t < 6.1 ? 'help' : t < 8 ? 'offer' : t < 12.5 ? 'qr' : t < 13.5 ? 'wait' : t < 20.6 ? 'ok' : 'idle';
-  robot.setScreen(state, state === 'help' ? { kicker: S.helpK, headline: S.helpH } : state === 'offer' ? { kicker: S.kicker, headline: S.offer } : state === 'ok' ? { headline: 'Approved' } : {}, t);
+  const state = t < 4.2 ? 'ad' : t < 6.1 ? 'help' : t < 8 ? 'offer' : t < 12.5 ? 'qr' : t < 13.5 ? 'wait' : t < 20.6 ? 'ok' : 'ad';
+  robot.setScreen(state, state === 'ad' ? { headline: S.card[0], name: S.card, lines: S.adLines } : state === 'help' ? { kicker: S.helpK, headline: S.helpH } : state === 'offer' ? { kicker: S.kicker, headline: S.offer } : state === 'ok' ? { headline: 'Approved' } : {}, t);
 
   // head: look at the customer, nod while talking, glance at own screen during the scan
-  const talking = (t > 4.3 && t < 7.8) || (t > 13.6 && t < 16);
+  const talking = (t > 0.7 && t < 2.6) || (t > 4.3 && t < 7.8) || (t > 13.6 && t < 16);
   const glance = ease(seg(t, 8.0, 8.6)) * (1 - ease(seg(t, 9.6, 10.4)));
   robot.head.rotation.x = -0.1 + glance * 0.42 + (talking ? Math.sin(t * 6) * 0.035 : 0);
   robot.head.rotation.y = (1 - yawIn) * (Math.sin(t * 1.3) * 0.45 + 0.4 * seg(t, 1.8, 2.6)) - 0.25 * yawNext;
@@ -224,9 +238,10 @@ function render() {
 
   // arms
   const waveA = ease(seg(t, 4.2, 4.7)) * (1 - ease(seg(t, 5.7, 6.3)));
+  const wave0 = ease(seg(t, 0.6, 1.0)) * (1 - ease(seg(t, 2.0, 2.6)));
   const waveB = ease(seg(t, 20.45, 20.8)) * (1 - ease(seg(t, 21.3, 21.8)));
   const waveC = ease(seg(t, 22.5, 22.9));
-  const wave = Math.max(waveA, waveB, waveC);
+  const wave = Math.max(wave0, waveA, waveB, waveC);
   const present = ease(seg(t, 6.2, 6.9)) * (1 - ease(seg(t, 12.2, 12.9)));
   const cheer = ease(seg(t, 13.5, 13.95)) * (1 - ease(seg(t, 15.2, 15.9)));
   const L = robot.arms.L, R = robot.arms.R;
@@ -238,11 +253,11 @@ function render() {
   R.elbow.rotation.set(-0.3 - present * 1.25, 0, cheer * (0.25 + 0.2 * Math.sin(t * 11 + 1)) - present * 0.55);
 
   /* ---- customer ---- */
-  const turnA = ease(seg(t, 0.9, 1.9)), turnB = ease(seg(t, 16.6, 17.7));
+  const turnA = ease(seg(t, 2.0, 3.0)), turnB = ease(seg(t, 16.6, 17.7));
   cust.root.rotation.y = lerp(lerp(1.25, CUST_FACE_ROBOT, turnA), 0.62, turnB);
   cust.root.updateMatrixWorld(true);
   cust.head.rotation.x = 0.16 * ease(seg(t, 10, 10.6)) * (1 - ease(seg(t, 13.6, 14.2))) + 0.05;
-  cust.head.rotation.y = -0.75 * ease(seg(t, 0.2, 0.9)) * (1 - turnA) + Math.sin(t * 0.7) * 0.04;
+  cust.head.rotation.y = -0.75 * ease(seg(t, 1.0, 1.8)) * (1 - turnA) + Math.sin(t * 0.7) * 0.04;
   cust.upper.rotation.z = Math.sin(t * 1.1) * 0.012;
   cust.upper.rotation.x = Math.sin(t * 1.7) * 0.006;
 
@@ -277,13 +292,13 @@ function render() {
 
   /* ---- overlays ---- */
   robot.skull.getWorldPosition(headPos); headPos.y += 0.2;
-  const RB = [[4.2, 6.0, S.help], [6.15, 7.95, S.say], [8.15, 10.4, S.scan], [13.7, 16.3, S.ok], [20.6, 22.0, S.bye]];
+  const RB = [[0.7, 2.75, S.call], [4.2, 6.0, S.help], [6.15, 7.95, S.say], [8.15, 10.4, S.scan], [13.7, 16.3, S.ok], [20.6, 22.0, S.bye]];
   const cur = RB.find(b => t > b[0] && t < b[1]);
   setBubble(0, $('rb'), cur ? cur[2] : '');
   if (cur) pop($('rb'), headPos, cur[0], cur[1]); else $('rb').style.opacity = 0;
   setBubble(1, $('cb'), t < 5 ? S.ask : S.reply);
   cust.head.getWorldPosition(custHead); custHead.y += 0.27;
-  if (t < 5) pop($('cb'), custHead, 1.5, 3.95); else pop($('cb'), custHead, 7.0, 7.95);
+  if (t < 5) pop($('cb'), custHead, 2.85, 3.95); else pop($('cb'), custHead, 7.0, 7.95);
 
   chipPos.copy(MONITOR); chipPos.y += 0.3;
   pop($('chip'), chipPos, 18.4, 20.4);

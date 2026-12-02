@@ -109,7 +109,19 @@ export function createRobot() {
     g.addColorStop(0, '#0d1b33'); g.addColorStop(1, '#081122');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (state === 'idle') {
+    if (state === 'ad') {
+      // card advert: card art on the left, card name and headline benefit on the right
+      const cg = ctx.createLinearGradient(40, 90, 330, 300); cg.addColorStop(0, '#3b82f6'); cg.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = cg; roundRect(ctx, 44, 96, 300, 190, 22); ctx.fill();
+      ctx.fillStyle = '#f2cf7a'; roundRect(ctx, 74, 150, 58, 44, 8); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(74, 232, 170, 10); ctx.fillRect(74, 254, 110, 8);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#7fb0ff'; ctx.font = font(700, 28); (text.name || []).forEach((l, i) => ctx.fillText(l.toUpperCase(), 376, 112 + i * 36));
+      ctx.fillStyle = '#fff'; ctx.font = font(800, 54); (text.lines || []).forEach((l, i) => ctx.fillText(l, 376, 206 + i * 62));
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#2f6fed'; roundRect(ctx, W / 2 - 230, H - 130, 460, 78, 39); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = font(700, 36); ctx.fillText('Ask me how it works', W / 2, H - 90);
+    } else if (state === 'idle') {
       ctx.strokeStyle = '#7fe6ff'; ctx.lineWidth = 16; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(W / 2, H / 2 - 50, 110, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
       ctx.fillStyle = '#9fb6d8'; ctx.font = font(600, 40); ctx.fillText('Ask me anything', W / 2, H - 90);

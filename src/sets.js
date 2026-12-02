@@ -344,5 +344,5 @@ export function createAirport() {
   const fill = new THREE.DirectionalLight(0xffffff, 0.7); fill.position.set(3, 5, 8); g.add(fill);
 
   return { group: g, ...tech, bag, background: 0xcfe2f6, fog: null, env: 0.45,
-    pos: ['BOARDING', 'Group 6'], posDone: ['BOARDING', 'Priority'] };
+    pos: ['BOARDING', 'Group 6'], posDone: ['LINKED', 'AAdvantage'] };
 }

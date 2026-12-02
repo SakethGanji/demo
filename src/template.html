@@ -29,7 +29,7 @@
   .ov { position: absolute; inset: 0; pointer-events: none; font-size: 1.25cqw; }
   .vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(4,8,16,.42) 100%), linear-gradient(to top, rgba(4,8,16,.72) 0%, rgba(4,8,16,.28) 20%, transparent 38%); }
   #endcard { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(7,13,24,.82), rgba(7,13,24,.94)); color: #fff; }
-  #endcard h2 { margin: 0; font-size: 3.1em; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; }
+  #endcard h2 { margin: 0; white-space: pre-line; font-size: 3.1em; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; }
   #endcard p { margin: 1.1em 0 0; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; color: #8fb8ff; font-weight: 700; }
   #fade { position: absolute; inset: 0; background: #070d18; opacity: 1; }
 
@@ -116,7 +116,7 @@
     <div>
       <div class="eyebrow">Proof of concept · illustrative</div>
       <h1>Card Concierge Robot</h1>
-      <p class="sub">Citi already has co-brand card partnerships with Costco and American Airlines. This concept puts a stationed robot in those partners’ venues: it answers everyday questions first, then hands any card application off to the customer’s own phone.</p>
+      <p class="sub">Citi already has co-brand card partnerships with Costco and American Airlines. This concept puts a stationed robot in those partners’ venues to advertise the co-brand cards: it explains what the card is worth on today’s trip, answers questions, and hands the application off to the customer’s own phone.</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Scenario">
       <button role="tab" id="tab-0" aria-selected="true">Costco warehouse</button>
@@ -171,7 +171,7 @@
         <div><h2 id="capT"></h2><p id="capD"></p></div>
       </div>
       <div class="steps" id="steps"></div>
-      <div id="endcard"><div><h2>Here to help.<br>Rewards when you’re ready.</h2><p id="endS"></p></div></div>
+      <div id="endcard"><div><h2 id="endT"></h2><p id="endS"></p></div></div>
       <div id="fade"></div>
     </div>
   </div>
