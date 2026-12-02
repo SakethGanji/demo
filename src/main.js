@@ -331,23 +331,64 @@ function render() {
   composer.render();
 }
 
+/* ---------------- playback: continuous, or one step at a time ---------------- */
+let stepMode = false, stopAt = Infinity;
+const curStep = () => Math.min(5, PH.findIndex((v, i) => t < PH[i + 1]));
+const stepEnd = p => (p < 5 ? PH[p + 1] - 0.04 : 23.45);       // last step stops on the end card, before the fade
+
 function frame(now) {
   if (last == null) last = now;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) {
     t += dt;
-    if (t >= DUR) { t = 0; setScene(1 - sceneIdx); }
-    render();
+    if (stepMode && t >= stopAt) { t = stopAt; setPlaying(false); }
+    else if (t >= DUR) { t = 0; setScene(1 - sceneIdx); }
+    render(); showWhere();
   }
   requestAnimationFrame(frame);
 }
 
+function showWhere() { $('where').textContent = `Slide ${sceneIdx + 1} of 2 · Step ${curStep() + 1} of 6`; }
 function setPlaying(v) { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; }
-$('play').onclick = () => setPlaying(!playing);
-$('restart').onclick = () => { t = 0; render(); };
-$('tab-0').onclick = () => { setScene(0); t = 0; render(); };
-$('tab-1').onclick = () => { setScene(1); t = 0; render(); };
+function playStep(p) { t = PH[p] + 0.02; stopAt = stepEnd(p); setPlaying(true); render(); showWhere(); }
+function goSlide(i) { setScene((i + 2) % 2); t = 0; stopAt = stepEnd(0); if (stepMode) setPlaying(true); render(); showWhere(); }
+function next() {
+  const p = curStep();
+  if (stepMode && !playing && t < stopAt - 0.05) { setPlaying(true); return; }   // resume a step paused part-way
+  if (p < 5) playStep(p + 1); else goSlide(sceneIdx + 1);
+}
+function prev() {
+  const p = curStep();
+  if (t - PH[p] > 1.2 || p === 0) playStep(p); else playStep(p - 1);
+}
+function setMode(v) {
+  stepMode = v; $('mode').textContent = v ? 'Mode: Step by step' : 'Mode: Play all'; $('mode').classList.toggle('on', v);
+  stopAt = stepEnd(curStep()); if (!v) setPlaying(true);
+}
+$('play').onclick = () => { if (stepMode && !playing && t >= stopAt - 0.05) next(); else setPlaying(!playing); };
+$('restart').onclick = () => goSlide(sceneIdx);
+$('next').onclick = next; $('prev').onclick = prev;
+$('mode').onclick = () => setMode(!stepMode);
+$('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen());
+$('tab-0').onclick = () => goSlide(0);
+$('tab-1').onclick = () => goSlide(1);
+fills.forEach((f, i) => (f.closest('button').onclick = () => { if (stepMode) playStep(i); else { t = PH[i] + 0.02; render(); showWhere(); } }));
+window.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input, textarea')) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown') next();
+  else if (k === 'ArrowLeft' || k === 'PageUp') prev();
+  else if (k === 'ArrowDown') goSlide(sceneIdx + 1);
+  else if (k === 'ArrowUp') goSlide(sceneIdx - 1);
+  else if (k === ' ') $('play').onclick();
+  else if (k === 'm' || k === 'M') setMode(!stepMode);
+  else if (k === 'f' || k === 'F') $('full').onclick();
+  else if (k === 'r' || k === 'R') goSlide(sceneIdx);
+  else return;
+  e.preventDefault();
+});
 window.addEventListener('resize', () => { resize(); render(); });
+document.addEventListener('fullscreenchange', () => { resize(); render(); });
 
 // deterministic seek used for frame-by-frame video export
 window.__seek = (s, time) => { playing = false; if (s !== sceneIdx) setScene(s); t = time; render(); };
@@ -357,4 +398,5 @@ setScene(params.has('scene') ? +params.get('scene') : 0);
 setPlaying(playing && !CAPTURE);
 render();
 requestAnimationFrame(frame);
+showWhere();
 window.__ready = true;

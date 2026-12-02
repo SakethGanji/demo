@@ -91,6 +91,12 @@
   /* ---------- controls + notes ---------- */
   .ctrlbar { display: flex; gap: 8px; margin-top: 14px; align-items: center; color: var(--muted); font-size: 14px; }
   .ctrl button { color: var(--text); background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; min-width: 84px; }
+  .ctrlbar { flex-direction: column; align-items: stretch; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #where { margin-left: auto; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .keys { color: var(--muted); font-size: 12.5px; margin: 0; }
+  #mode.on { background: var(--accent); color: #06122a; border-color: transparent; }
+  .stage:fullscreen { width: 100vw; height: 100vh; max-width: none; border-radius: 0; aspect-ratio: auto; background: #000; }
   .ctrl button:hover, .tabs button:hover { filter: brightness(1.15); }
   .section-title { margin: 40px 0 0; font-size: 20px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
@@ -119,8 +125,8 @@
       <p class="sub">Citi already has co-brand card partnerships with Costco and American Airlines. This concept puts a stationed robot in those partners’ venues to advertise the co-brand cards: it explains what the card is worth on today’s trip, answers questions, and hands the application off to the customer’s own phone.</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Scenario">
-      <button role="tab" id="tab-0" aria-selected="true">Costco warehouse</button>
-      <button role="tab" id="tab-1" aria-selected="false">American Airlines gate</button>
+      <button role="tab" id="tab-0" aria-selected="true">1 · Costco warehouse</button>
+      <button role="tab" id="tab-1" aria-selected="false">2 · American Airlines gate</button>
     </div>
   </header>
 
@@ -177,8 +183,16 @@
   </div>
 
   <div class="ctrlbar">
-    <div class="ctrl"><button id="play">Pause</button> <button id="restart">Restart</button></div>
-    <span>Click the bar inside the scene to jump between steps.</span>
+    <div class="ctrl">
+      <button id="mode" title="Switch between continuous playback and pausing after each step (M)">Mode: Play all</button>
+      <button id="prev" title="Previous step (←)">◀ Back</button>
+      <button id="play" title="Play or pause (Space)">Pause</button>
+      <button id="next" title="Next step (→)">Next ▶</button>
+      <button id="restart" title="Restart this slide (R)">Restart</button>
+      <button id="full" title="Full screen (F)">Full screen</button>
+      <span id="where"></span>
+    </div>
+    <p class="keys">Keys: ← → step · ↑ ↓ slide · Space play/pause · M mode · F full screen · or click a bar inside the scene to jump to that step</p>
   </div>
 
   <h2 class="section-title">Would it work?</h2>
@@ -6715,40 +6729,109 @@ void main() {
     $("fade").style.opacity = Math.max(1 - seg(t, 0, 0.5), seg(t, DUR - 0.45, DUR - 0.05));
     composer.render();
   }
+  var stepMode = false;
+  var stopAt = Infinity;
+  var curStep = () => Math.min(5, PH.findIndex((v, i) => t < PH[i + 1]));
+  var stepEnd = (p) => p < 5 ? PH[p + 1] - 0.04 : 23.45;
   function frame(now) {
     if (last == null) last = now;
     const dt = Math.min(0.1, (now - last) / 1e3);
     last = now;
     if (playing) {
       t += dt;
-      if (t >= DUR) {
+      if (stepMode && t >= stopAt) {
+        t = stopAt;
+        setPlaying(false);
+      } else if (t >= DUR) {
         t = 0;
         setScene(1 - sceneIdx);
       }
       render();
+      showWhere();
     }
     requestAnimationFrame(frame);
+  }
+  function showWhere() {
+    $("where").textContent = `Slide ${sceneIdx + 1} of 2 \xB7 Step ${curStep() + 1} of 6`;
   }
   function setPlaying(v) {
     playing = v;
     $("play").textContent = v ? "Pause" : "Play";
   }
-  $("play").onclick = () => setPlaying(!playing);
-  $("restart").onclick = () => {
-    t = 0;
+  function playStep(p) {
+    t = PH[p] + 0.02;
+    stopAt = stepEnd(p);
+    setPlaying(true);
     render();
-  };
-  $("tab-0").onclick = () => {
-    setScene(0);
+    showWhere();
+  }
+  function goSlide(i) {
+    setScene((i + 2) % 2);
     t = 0;
+    stopAt = stepEnd(0);
+    if (stepMode) setPlaying(true);
     render();
+    showWhere();
+  }
+  function next() {
+    const p = curStep();
+    if (stepMode && !playing && t < stopAt - 0.05) {
+      setPlaying(true);
+      return;
+    }
+    if (p < 5) playStep(p + 1);
+    else goSlide(sceneIdx + 1);
+  }
+  function prev() {
+    const p = curStep();
+    if (t - PH[p] > 1.2 || p === 0) playStep(p);
+    else playStep(p - 1);
+  }
+  function setMode(v) {
+    stepMode = v;
+    $("mode").textContent = v ? "Mode: Step by step" : "Mode: Play all";
+    $("mode").classList.toggle("on", v);
+    stopAt = stepEnd(curStep());
+    if (!v) setPlaying(true);
+  }
+  $("play").onclick = () => {
+    if (stepMode && !playing && t >= stopAt - 0.05) next();
+    else setPlaying(!playing);
   };
-  $("tab-1").onclick = () => {
-    setScene(1);
-    t = 0;
-    render();
-  };
+  $("restart").onclick = () => goSlide(sceneIdx);
+  $("next").onclick = next;
+  $("prev").onclick = prev;
+  $("mode").onclick = () => setMode(!stepMode);
+  $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen();
+  $("tab-0").onclick = () => goSlide(0);
+  $("tab-1").onclick = () => goSlide(1);
+  fills.forEach((f, i) => f.closest("button").onclick = () => {
+    if (stepMode) playStep(i);
+    else {
+      t = PH[i] + 0.02;
+      render();
+      showWhere();
+    }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("input, textarea")) return;
+    const k = e.key;
+    if (k === "ArrowRight" || k === "PageDown") next();
+    else if (k === "ArrowLeft" || k === "PageUp") prev();
+    else if (k === "ArrowDown") goSlide(sceneIdx + 1);
+    else if (k === "ArrowUp") goSlide(sceneIdx - 1);
+    else if (k === " ") $("play").onclick();
+    else if (k === "m" || k === "M") setMode(!stepMode);
+    else if (k === "f" || k === "F") $("full").onclick();
+    else if (k === "r" || k === "R") goSlide(sceneIdx);
+    else return;
+    e.preventDefault();
+  });
   window.addEventListener("resize", () => {
+    resize();
+    render();
+  });
+  document.addEventListener("fullscreenchange", () => {
     resize();
     render();
   });
@@ -6763,6 +6846,7 @@ void main() {
   setPlaying(playing && !CAPTURE);
   render();
   requestAnimationFrame(frame);
+  showWhere();
   window.__ready = true;
 })();
 </script>
