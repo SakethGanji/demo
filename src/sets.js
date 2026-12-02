@@ -93,6 +93,20 @@ export function createWarehouse() {
   const m4 = new THREE.Matrix4(), col = new THREE.Color(); let n = 0;
   const put = (x, y, z, sx, sy, sz, c) => { m4.makeScale(sx, sy, sz).setPosition(x, y, z); cartons.setMatrixAt(n, m4); cartons.setColorAt(n, col.set(c)); n++; };
   const levels = [0, 1.95, 3.75, 5.45];
+  // big warehouse-club price placards: plain white, item lines, huge price
+  const signs = [['BOTTLED WATER', '40 x 500 ML', '3', '99'], ['PAPER TOWELS', '12 ROLLS', '19', '99'], ['OLIVE OIL', '2 x 2 L', '24', '99'], ['COFFEE BEANS', '1.36 KG', '16', '49'],
+    ['LAUNDRY PODS', '152 CT', '21', '99'], ['MIXED NUTS', '1.13 KG', '13', '89'], ['BATH TISSUE', '30 ROLLS', '22', '49'], ['TRAIL MIX', '1.8 KG', '11', '79']].map(([a, b, d, cts], i) => {
+    const s = canvasTex(512, 328), c = s.ctx;
+    c.fillStyle = '#fbfbf9'; c.fillRect(0, 0, 512, 328); c.strokeStyle = '#c9c9c4'; c.lineWidth = 6; c.strokeRect(3, 3, 506, 322);
+    c.fillStyle = '#111'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.font = font(600, 26); c.fillText(String(104233 + i * 7919), 26, 44);
+    c.font = font(800, 40); c.fillText(a, 26, 92); c.font = font(600, 30); c.fillText(b, 26, 130);
+    c.textAlign = 'right'; c.font = font(900, 150); c.fillText(d, 372, 292);
+    c.textAlign = 'left'; c.font = font(900, 76); c.fillText(cts, 384, 232); c.fillRect(384, 246, 86, 8);
+    s.tex.needsUpdate = true;
+    return new THREE.MeshBasicMaterial({ map: s.tex, color: new THREE.Color(0.93, 0.93, 0.92) });
+  });
+  const retail = [0x5d83b0, 0xa8554e, 0x5f8a69, 0xcdb05a, 0xe6e8eb, 0x4a6499, 0xc98552, 0xeeeeea, 0xc49a6a];
   function rackRow(z, x0, bays) {
     const bayW = 2.7, depth = 1.1;
     for (let b = 0; b <= bays; b++) {
@@ -105,9 +119,10 @@ export function createWarehouse() {
         for (const px of [0.7, 2.0]) {
           const cx = x + px;
           mesh(new THREE.BoxGeometry(1.14, 0.13, 1.0), wood, { pos: [cx, ly + 0.065, z], parent: g });
-          if (li < 2) mesh(new THREE.BoxGeometry(0.42, 0.26, 0.012), tag, { pos: [cx, levels[li + 1] - 0.065, z + depth / 2 + 0.035], cast: false, parent: g });
+          if (li === 0) mesh(new THREE.BoxGeometry(0.78, 0.5, 0.012), [tag, tag, tag, tag, signs[Math.floor(r() * signs.length)], tag], { pos: [cx, levels[1] - 0.22, z + depth / 2 + 0.04], cast: false, parent: g });
+          else if (li === 1) mesh(new THREE.BoxGeometry(0.42, 0.26, 0.012), tag, { pos: [cx, levels[li + 1] - 0.065, z + depth / 2 + 0.035], cast: false, parent: g });
           const kind = r();
-          const c = palette[Math.floor(r() * palette.length)];
+          const c = li === 0 ? retail[Math.floor(r() * retail.length)] : palette[Math.floor(r() * palette.length)];
           const maxH = (levels[li + 1] || 7.2) - ly - 0.45;
           if (kind < 0.45) {                       // one wrapped block
             const h = Math.min(maxH, 0.8 + r() * 0.7);
@@ -117,7 +132,7 @@ export function createWarehouse() {
             for (let l = 0; l < layers; l++) {
               const h = 0.3 + r() * 0.16; if (y + h - ly > maxH + 0.13) break;
               const split = r() > 0.4;
-              if (split) { put(cx - 0.275, y + h / 2, z, 0.53, h, 0.92, c); put(cx + 0.275, y + h / 2, z, 0.53, h, 0.92, palette[Math.floor(r() * 5)]); }
+              if (split) { put(cx - 0.275, y + h / 2, z, 0.53, h, 0.92, c); put(cx + 0.275, y + h / 2, z, 0.53, h, 0.92, li === 0 ? c : palette[Math.floor(r() * 5)]); }
               else put(cx, y + h / 2, z, 1.08 - l * 0.03, h, 0.94, c);
               y += h + 0.004;
             }
@@ -126,7 +141,7 @@ export function createWarehouse() {
       });
     }
   }
-  rackRow(-4.3, -17.5, 13);
+  rackRow(-4.3, -17.5, 9);
   rackRow(-9.2, -18.2, 13);
   cartons.count = n; cartons.instanceMatrix.needsUpdate = true; cartons.instanceColor.needsUpdate = true;
   g.add(cartons);
@@ -141,12 +156,39 @@ export function createWarehouse() {
   // lane light
   mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.7, 12), steel, { pos: [3.5, 1.75, 0.8], parent: g });
   const lane = canvasTex(256, 256);
-  lane.ctx.fillStyle = '#1f5fd0'; lane.ctx.fillRect(0, 0, 256, 256);
+  lane.ctx.fillStyle = '#c8202a'; lane.ctx.fillRect(0, 0, 256, 256);
   lane.ctx.fillStyle = '#fff'; lane.ctx.font = font(800, 190); lane.ctx.textAlign = 'center'; lane.ctx.textBaseline = 'middle'; lane.ctx.fillText('5', 128, 140);
   lane.tex.needsUpdate = true;
   const laneMat = new THREE.MeshBasicMaterial({ map: lane.tex, toneMapped: false });
-  const laneBox = mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), [laneMat, laneMat, basic(0x1f5fd0), basic(0x1f5fd0), laneMat, laneMat], { pos: [3.5, 2.75, 0.8], parent: g, cast: false });
+  const laneBox = mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), [laneMat, laneMat, basic(0xc8202a), basic(0xc8202a), laneMat, laneMat], { pos: [3.5, 2.75, 0.8], parent: g, cast: false });
   laneBox.rotation.y = 0.5;
+
+  mesh(new THREE.BoxGeometry(2.01, 0.1, 0.79), std(0xc8202a, 0.5), { pos: [2.62, 0.74, 0.52], parent: g });
+
+  // food court at the end of the aisle: red header, lit menu boards, counter
+  {
+    const fc = new THREE.Group(); fc.position.set(13, 0, -7.2); g.add(fc);
+    mesh(new THREE.BoxGeometry(12, 7, 0.3), std(0xeceeef, 0.8), { pos: [0, 3.5, -0.2], parent: fc });
+    const hd = canvasTex(2048, 256); hd.ctx.fillStyle = '#c8202a'; hd.ctx.fillRect(0, 0, 2048, 256);
+    hd.ctx.fillStyle = '#fff'; hd.ctx.font = font(900, 170); hd.ctx.textAlign = 'center'; hd.ctx.textBaseline = 'middle'; hd.ctx.fillText('FOOD COURT', 1024, 136); hd.tex.needsUpdate = true;
+    mesh(new THREE.PlaneGeometry(11.6, 1.45), new THREE.MeshBasicMaterial({ map: hd.tex }), { pos: [0, 4.6, 0], cast: false, parent: fc });
+    [['HOT DOG', '+ SODA', '1.50'], ['PIZZA', 'SLICE', '1.99'], ['CHICKEN', 'BAKE', '3.99'], ['ICE CREAM', 'SUNDAE', '2.49'], ['SMOOTHIE', 'BERRY', '2.99']].forEach(([a, b, pr], i) => {
+      const m = canvasTex(384, 384), c = m.ctx; c.fillStyle = '#fff'; c.fillRect(0, 0, 384, 384);
+      c.fillStyle = ['#d9a441', '#c8553a', '#b98d5e', '#e6c9d0', '#8c4a6e'][i]; c.beginPath(); c.arc(192, 120, 84, 0, 7); c.fill();
+      c.fillStyle = '#111'; c.textAlign = 'center'; c.font = font(800, 40); c.fillText(a, 192, 254); c.font = font(600, 30); c.fillText(b, 192, 290);
+      c.fillStyle = '#c8202a'; c.font = font(900, 64); c.fillText(pr, 192, 356); m.tex.needsUpdate = true;
+      mesh(new THREE.PlaneGeometry(1.9, 1.5), new THREE.MeshBasicMaterial({ map: m.tex, color: new THREE.Color(1.15, 1.15, 1.15) }), { pos: [-4.6 + i * 2.3, 2.95, 0], cast: false, parent: fc });
+    });
+    mesh(new THREE.BoxGeometry(11.6, 1.05, 0.7), std(0xd7dadd, 0.4, 0.5), { pos: [0, 0.525, 0.5], parent: fc });
+    mesh(new THREE.BoxGeometry(11.6, 0.12, 0.72), std(0xc8202a, 0.5), { pos: [0, 0.95, 0.5], parent: fc });
+  }
+  // floor pallets of bulk goods in the aisle, each with a price placard on a pole
+  [[-7.4, 0x4f86c6, 0], [-9.3, 0xe9ebee, 1], [6.3, 0xd9b441, 3]].forEach(([x, c, si]) => {
+    mesh(new THREE.BoxGeometry(1.14, 0.13, 1.0), wood, { pos: [x, 0.065, -2.95], parent: g });
+    for (let l = 0; l < 4; l++) mesh(new THREE.BoxGeometry(1.06, 0.3, 0.92), new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, map: bt.tex }), { pos: [x, 0.285 + l * 0.305, -2.95], parent: g });
+    mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 8), steel, { pos: [x, 1.65, -2.95], parent: g });
+    mesh(new THREE.BoxGeometry(0.78, 0.5, 0.012), [tag, tag, tag, tag, signs[si], tag], { pos: [x, 2.15, -2.95], cast: false, parent: g });
+  });
 
   const tech = addStationTech(g);
 

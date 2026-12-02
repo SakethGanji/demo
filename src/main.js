@@ -25,24 +25,24 @@ const STORY = [
     kicker: 'For members today', offer: 'Earn rewards\non this cart', say: 'Hi! Want to earn rewards on this cart today?', scan: 'Scan my screen to apply on your phone.',
     ok: 'You’re approved. It’s in your wallet.', bye: 'Happy shopping!', reply: 'Sure, tell me more.', chip: 'Rewards earned on this basket', chip2: null,
     caps: [
-      ['Robot works the checkout queue', 'It rolls the line where members are already waiting, so idle time becomes the pitch window.'],
-      ['One short offer, in plain words', 'A relevant offer tied to today’s trip. Not interested? It moves on.'],
+      ['Robot stationed by the checkout line', 'It stays on one marked spot beside the queue, so members who are already waiting can choose to stop.'],
+      ['One short offer, in plain words', 'A relevant offer tied to today’s trip. Not interested? Just walk past.'],
       ['Hand-off to the member’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
       ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
       ['Use it at this register', 'A digital card lands in the wallet instantly, so the first purchase is the cart already in line.'],
-      ['On to the next member', 'Every step is measured: approached, engaged, scanned, applied, approved.'],
+      ['Ready for the next member', 'Every step is measured: greeted, engaged, scanned, applied, approved.'],
     ],
   },
   {
     kicker: 'For today’s flight', offer: 'Free checked bag\n+ priority boarding', say: 'Hi! Want a free checked bag on this trip?', scan: 'Scan my screen to apply on your phone.',
     ok: 'You’re approved. Benefits are linked.', bye: 'Enjoy your flight!', reply: 'I have 40 minutes. Go on.', chip: 'Priority boarding unlocked', chip2: 'First checked bag free',
     caps: [
-      ['Robot roams the gate area', 'Travellers at the gate have time to spare and a trip in progress.'],
-      ['An offer that matters on this trip', 'Benefits a traveller can feel today, in plain words. Not interested? It moves on.'],
+      ['Robot stationed at the gate', 'It stays on one marked spot by the boarding line, where travellers have time to spare and a trip in progress.'],
+      ['An offer that matters on this trip', 'Benefits a traveller can feel today, in plain words. Not interested? Just walk past.'],
       ['Hand-off to the traveller’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
       ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
       ['Benefits before boarding', 'The digital card links to the loyalty account, so trip benefits apply before the door closes.'],
-      ['On to the next traveller', 'Every step is measured: approached, engaged, scanned, applied, approved.'],
+      ['Ready for the next traveller', 'Every step is measured: greeted, engaged, scanned, applied, approved.'],
     ],
   },
 ];
@@ -108,18 +108,37 @@ const customers = [
 customers.forEach(c => { c.root.position.copy(CUST); scene.add(c.root); });
 
 const ROBOT_STOP = new THREE.Vector3(-0.2, 0, -1.1);
+// fixed station: floor mat with a lit ring, and a sign totem behind the robot
+{
+  const st = new THREE.Group(); st.position.copy(ROBOT_STOP); scene.add(st);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.6 });
+  const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.64, 0.014, 64), dark); mat.position.y = 0.007; mat.receiveShadow = true; st.add(mat);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.575, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.1, 2.2) }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.0155; st.add(ring);
+  const tot = new THREE.Group(); tot.position.set(-0.78, 0, -0.5); tot.rotation.y = 0.45; st.add(tot);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 32), dark); base.position.y = 0.015; base.castShadow = true; tot.add(base);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.5, 0.03), dark); post.position.y = 0.76; post.castShadow = true; tot.add(post);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 640; const c = cv.getContext('2d');
+  const gr = c.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, '#16335f'); gr.addColorStop(1, '#0c1d3a'); c.fillStyle = gr; c.fillRect(0, 0, 512, 640);
+  c.textAlign = 'center'; c.fillStyle = '#8fb8ff'; c.font = '700 34px system-ui, sans-serif'; c.fillText('CARD CONCIERGE', 256, 110);
+  c.fillStyle = '#fff'; c.font = '800 76px system-ui, sans-serif'; c.fillText('Ask me about', 256, 290); c.fillText('today’s offer', 256, 390);
+  c.fillStyle = '#8fb8ff'; c.font = '600 30px system-ui, sans-serif'; c.fillText('Apply on your own phone', 256, 560);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.025), dark); panel.position.y = 1.55; panel.castShadow = true; tot.add(panel);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.59), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 1.55, 0.0135); tot.add(face);
+}
 const FACE_CUST = Math.atan2(CUST.x - ROBOT_STOP.x, CUST.z - ROBOT_STOP.z);
 const CUST_FACE_ROBOT = Math.atan2(ROBOT_STOP.x - CUST.x, ROBOT_STOP.z - CUST.z);   // about -2.16
 
 /* ---------------- camera shots ---------------- */
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHOTS = [
-  { a: V(2.4, 1.95, 4.4), b: V(1.7, 1.75, 3.9), ta: V(-2.0, 0.95, -1.0), tb: V(-0.7, 0.95, -1.0), fov: 31, focus: 'robot' },
+  { a: V(2.4, 1.95, 4.4), b: V(1.7, 1.75, 3.9), ta: V(-0.9, 0.95, -1.0), tb: V(-0.35, 0.95, -1.0), fov: 31, focus: 'robot' },
   { a: V(2.05, 1.5, 1.75), b: V(1.85, 1.45, 1.5), ta: V(-0.1, 0.93, -1.05), tb: V(-0.12, 0.93, -1.08), fov: 27, focus: 'robot' },
   { a: V(1.35, 1.12, 1.35), b: V(1.1, 1.08, 1.1), ta: V(0.02, 0.88, -0.9), tb: V(0.0, 0.86, -0.95), fov: 25, focus: 'robot' },
   { a: V(0.1, 1.3, 3.9), b: V(0.35, 1.3, 3.5), ta: V(0.4, 0.98, -0.7), tb: V(0.4, 1.0, -0.7), fov: 27, focus: 'robot' },
   { a: V(-1.2, 1.55, 3.0), b: V(-0.9, 1.5, 2.7), ta: V(1.7, 1.2, 0.0), tb: V(1.75, 1.2, 0.0), fov: 30, focus: 'cust' },
-  { a: V(-0.2, 1.6, 5.2), b: V(-0.8, 1.55, 4.7), ta: V(-0.7, 0.98, -0.8), tb: V(-1.8, 0.98, -0.8), fov: 30, focus: 'robot' },
+  { a: V(-0.2, 1.6, 5.2), b: V(-0.8, 1.55, 4.7), ta: V(-0.7, 0.98, -0.8), tb: V(-1.4, 0.98, -0.8), fov: 30, focus: 'robot' },
 ];
 
 /* ---------------- overlay helpers ---------------- */
@@ -179,13 +198,12 @@ function render() {
   { const cu = seg(t, PH[p] + 0.1, PH[p] + 0.6); $('caption').style.opacity = cu; $('caption').style.transform = `translateY(${(1 - easeOut(cu)) * 1.4}em)`; }
 
   /* ---- robot ---- */
-  const arrive = easeOut(seg(t, 0, 3.7)), leave = ease(seg(t, 21.5, 23.2));
-  const rx = lerp(-8.6, ROBOT_STOP.x, arrive) - leave * 1.85;
-  const speed = t < 3.7 ? 1 - seg(t, 2.6, 3.7) : Math.sin(leave * Math.PI);
-  robot.root.position.set(rx, 0, ROBOT_STOP.z);
-  const yawIn = ease(seg(t, 3.2, 4.3)), yawOut = ease(seg(t, 21.0, 21.8)), yawNext = ease(seg(t, 22.9, 23.6));
-  robot.root.rotation.y = lerp(lerp(lerp(Math.PI / 2, FACE_CUST, yawIn), -Math.PI / 2, yawOut), -0.75, yawNext);
-  robot.body.rotation.x = speed * 0.07;
+  // the robot stays on its station: it only turns to face people
+  const rx = ROBOT_STOP.x;
+  robot.root.position.copy(ROBOT_STOP);
+  const yawIn = ease(seg(t, 2.6, 3.8)), yawNext = ease(seg(t, 21.5, 22.7));
+  robot.root.rotation.y = lerp(lerp(0.15 + Math.sin(t * 0.9) * 0.1 * (1 - yawIn), FACE_CUST, yawIn), -1.0, yawNext);
+  robot.body.rotation.x = 0;
   robot.body.position.y = Math.sin(t * 2.1) * 0.004;
 
   const approved = t >= 13.5 && t < 20.6;
@@ -197,7 +215,7 @@ function render() {
   const talking = (t > 4.4 && t < 7.6) || (t > 13.6 && t < 16);
   const glance = ease(seg(t, 8.0, 8.6)) * (1 - ease(seg(t, 9.6, 10.4)));
   robot.head.rotation.x = -0.1 + glance * 0.42 + (talking ? Math.sin(t * 6) * 0.035 : 0);
-  robot.head.rotation.y = (1 - yawIn) * 0.5 * seg(t, 1.5, 3.2);
+  robot.head.rotation.y = (1 - yawIn) * (Math.sin(t * 1.3) * 0.45 + 0.4 * seg(t, 1.8, 2.6)) - 0.25 * yawNext;
   robot.head.rotation.z = Math.sin(t * 0.9) * 0.03 + (approved ? Math.sin(t * 5) * 0.05 * (1 - seg(t, 14.6, 15.4)) : 0);
   const blink = (t % 3.3) > 3.18 ? 0.12 : 1;
   robot.eyes.forEach(e => (e.scale.y = 1.25 * blink));
@@ -206,7 +224,8 @@ function render() {
   // arms
   const waveA = ease(seg(t, 4.2, 4.7)) * (1 - ease(seg(t, 5.7, 6.3)));
   const waveB = ease(seg(t, 20.45, 20.8)) * (1 - ease(seg(t, 21.3, 21.8)));
-  const wave = Math.max(waveA, waveB);
+  const waveC = ease(seg(t, 22.5, 22.9));
+  const wave = Math.max(waveA, waveB, waveC);
   const present = ease(seg(t, 6.2, 6.9)) * (1 - ease(seg(t, 12.2, 12.9)));
   const cheer = ease(seg(t, 13.5, 13.95)) * (1 - ease(seg(t, 15.2, 15.9)));
   const L = robot.arms.L, R = robot.arms.R;

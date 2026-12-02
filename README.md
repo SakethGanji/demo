@@ -1,6 +1,6 @@
 # Card Concierge Robot — concept animation
 
-A 3D concept animation of a roaming robot that helps customers start a co-brand card
+A 3D concept animation of a stationed robot that helps customers start a co-brand card
 application in a warehouse checkout line and at an airport gate. Everything is generated
 by code: the robot, people, sets, lighting and camera moves are built with three.js.
 
