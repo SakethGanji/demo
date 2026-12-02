@@ -271,7 +271,7 @@ function render() {
   const wHold = ease(seg(t, 7.3, 8.1)), wTap = ease(seg(t, 17.3, 18.1)) * (1 - ease(seg(t, 19.3, 20.1))), wEnd = ease(seg(t, 20.2, 21));
   Q.out.copy(Q.rest).slerp(Q.hold, wHold).slerp(Q.tap, wTap).slerp(Q.rest, wEnd);
   A.shoulder.quaternion.copy(Q.out);
-  A.elbow.rotation.x = lerp(lerp(lerp(-0.12, -1.45, wHold), -0.08, wTap), -0.12, wEnd);
+  A.elbow.rotation.x = lerp(lerp(lerp(-0.04, -1.45, wHold), -0.08, wTap), -0.04, wEnd);
   cust.arms.L.shoulder.rotation.x = 0.04 + Math.sin(t * 1.3) * 0.015;
 
   /* ---- station ---- */

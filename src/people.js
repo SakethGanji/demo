@@ -25,7 +25,7 @@ export function createFigure(opts = {}) {
   g.scale.setScalar(o.height / 1.72);
   const top = matte(o.top), legs = matte(o.legs), hair = matte(o.hair), shoes = matte(o.shoes), sole = matte(0x2a2a2c);
   const skinKey = 'skin' + o.skin;
-  if (!matCache.has(skinKey)) matCache.set(skinKey, new THREE.MeshPhysicalMaterial({ color: o.skin, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.5, sheenColor: 0xffc4a8 }));
+  if (!matCache.has(skinKey)) matCache.set(skinKey, new THREE.MeshStandardMaterial({ color: o.skin, roughness: 0.62 }));
   const skin = matCache.get(skinKey);
   const dark = matte(0x1a1512);
   const blazer = o.style === 'blazer', shortSleeve = o.style === 'tee' || o.style === 'polo';
@@ -49,7 +49,7 @@ export function createFigure(opts = {}) {
     else hip.rotation.z = s * 0.02;
   }
   // pelvis in the trouser colour, so the shirt hem sits cleanly over it
-  mesh(lathe([[0.02, 0.8], [0.12, 0.81], [0.15, 0.86], [0.15, 0.95], [0.145, 1.0]], 56, 20), legs, { scale: [1, 1, ZS], parent: upper });
+  mesh(lathe([[0.02, 0.868], [0.11, 0.872], [0.146, 0.9], [0.15, 0.95], [0.145, 1.0]], 56, 20), legs, { scale: [1, 1, ZS], parent: upper });
 
   // shirt body
   const hem = o.tucked ? [[0.155, 0.995], [0.153, 1.06]] : [[0.178, 0.865], [0.176, 0.93], [0.168, 1.02]];
@@ -126,11 +126,11 @@ export function createFigure(opts = {}) {
       mesh(new THREE.CylinderGeometry(blazer ? 0.044 : 0.04, blazer ? 0.044 : 0.04, 0.026, 20), blazer ? sleeve : trim, { pos: [0, -0.232, 0], parent: elbow });               // cuff
       if (blazer) mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.02, 20), top, { pos: [0, -0.252, 0], parent: elbow });
     }
-    const hand = mesh(new THREE.SphereGeometry(0.04, 24, 16), skin, { pos: [0, -0.285, 0], scale: [0.7, 1.05, 0.95], parent: elbow });
-    mesh(new RoundedBoxGeometry(0.03, 0.055, 0.062, 3, 0.013), skin, { pos: [0, -0.325, 0.004], parent: elbow });               // fingers
-    mesh(new THREE.SphereGeometry(0.014, 12, 10), skin, { pos: [0, -0.285, 0.036], scale: [0.9, 1.7, 1], parent: elbow });     // thumb
+    // mitten hand: one smooth shape continuing the forearm, plus a thumb
+    const hand = mesh(new THREE.SphereGeometry(0.04, 28, 20), skin, { pos: [0, -0.292, 0.002], scale: [0.74, 1.6, 0.92], parent: elbow });
+    mesh(new THREE.SphereGeometry(0.013, 14, 10), skin, { pos: [0, -0.29, 0.034], scale: [0.85, 2.1, 0.9], rot: [0.35, 0, 0], parent: elbow });     // thumb
     shoulder.rotation.set(o.sit ? -0.5 : 0.04, 0, s * 0.1);
-    elbow.rotation.x = o.sit ? -0.7 : -0.12;
+    elbow.rotation.x = o.sit ? -0.7 : -0.04;
     arms[name] = { shoulder, elbow, hand, side: s };
   }
 
