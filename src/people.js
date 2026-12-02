@@ -38,8 +38,8 @@ export function createFigure(opts = {}) {
 
   // legs: straight-cut trousers with a hem
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(s * 0.086, hipY, 0); g.add(hip);
-    limb(0.084, 0.07, 0.43, legs, hip);
+    const hip = new THREE.Group(); hip.position.set(s * 0.078, hipY, 0); g.add(hip);
+    limb(0.076, 0.07, 0.43, legs, hip);
     const knee = new THREE.Group(); knee.position.y = -0.43; hip.add(knee);
     limb(0.07, 0.06, 0.4, legs, knee);
     mesh(new THREE.CylinderGeometry(0.064, 0.066, 0.05, 24), legs, { pos: [0, -0.405, 0], parent: knee });
@@ -49,14 +49,14 @@ export function createFigure(opts = {}) {
     else hip.rotation.z = s * 0.02;
   }
   // pelvis in the trouser colour, so the shirt hem sits cleanly over it
-  mesh(lathe([[0.02, 0.8], [0.13, 0.81], [0.163, 0.87], [0.16, 0.98], [0.15, 1.03]], 56, 20), legs, { scale: [1, 1, ZS], parent: upper });
+  mesh(lathe([[0.02, 0.8], [0.12, 0.81], [0.15, 0.86], [0.15, 0.95], [0.145, 1.0]], 56, 20), legs, { scale: [1, 1, ZS], parent: upper });
 
   // shirt body
-  const hem = o.tucked ? [[0.152, 1.0], [0.15, 1.06]] : [[0.17, 0.89], [0.168, 0.94], [0.163, 1.02]];
+  const hem = o.tucked ? [[0.155, 0.995], [0.153, 1.06]] : [[0.178, 0.865], [0.176, 0.93], [0.168, 1.02]];
   mesh(lathe([...hem, [0.153, 1.13], [0.162, 1.26], [0.174, 1.37], [0.156, 1.435], [0.09, 1.475], [0.05, 1.485]], 56), top, { scale: [1, 1, ZS], parent: upper });
-  if (!o.tucked) mesh(new THREE.TorusGeometry(0.1695, 0.004, 8, 56), trim, { pos: [0, 0.892, 0], rot: [Math.PI / 2, 0, 0], scale: [1, ZS, 1.4], parent: upper });
+  if (!o.tucked) mesh(new THREE.TorusGeometry(0.1775, 0.004, 8, 56), trim, { pos: [0, 0.867, 0], rot: [Math.PI / 2, 0, 0], scale: [1, ZS, 1.4], parent: upper });
   if (o.tucked) {
-    mesh(new THREE.TorusGeometry(0.153, 0.012, 10, 56), matte(0x3a2a20), { pos: [0, 1.0, 0], rot: [Math.PI / 2, 0, 0], scale: [1, ZS, 1.5], parent: upper });
+    mesh(new THREE.TorusGeometry(0.155, 0.012, 10, 56), matte(0x3a2a20), { pos: [0, 1.0, 0], rot: [Math.PI / 2, 0, 0], scale: [1, ZS, 1.5], parent: upper });
     mesh(new RoundedBoxGeometry(0.036, 0.03, 0.01, 2, 0.004), new THREE.MeshStandardMaterial({ color: 0xc9c2ae, roughness: 0.35, metalness: 0.8 }), { pos: [0, 1.0, 0.153 * ZS + 0.01], parent: upper });
   }
   // neck
@@ -73,7 +73,7 @@ export function createFigure(opts = {}) {
   }
   if (blazer) {
     // open-front jacket: a slightly larger shell with a gap down the front, plus lapels
-    const gap = 0.62, pts = [[0.185, 0.85], [0.181, 1.0], [0.168, 1.13], [0.176, 1.26], [0.188, 1.37], [0.17, 1.44], [0.1, 1.482], [0.066, 1.492]];
+    const gap = 0.62, pts = [[0.192, 0.84], [0.188, 1.0], [0.168, 1.13], [0.176, 1.26], [0.188, 1.37], [0.17, 1.44], [0.1, 1.482], [0.066, 1.492]];
     const curve = new THREE.SplineCurve(pts.map(q => new THREE.Vector2(q[0], q[1])));
     mesh(new THREE.LatheGeometry(curve.getPoints(40), 56, gap / 2, Math.PI * 2 - gap), coat, { scale: [1, 1, ZS + 0.02], parent: upper });
     const lap = matte(new THREE.Color(o.jacket).multiplyScalar(1.25).getHex());
