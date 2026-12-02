@@ -194,10 +194,10 @@ export function createWarehouse() {
 
   // shopper's cart and the queue behind
   const cart = createCart(); cart.position.set(2.3, 0, -0.42); g.add(cart);
-  const q1 = createFigure({ top: 0x5a6f8c, legs: 0x2a2f38, hair: 0x6b4a2f, height: 1.78, jacket: 0x46586f }); q1.root.position.set(-3.0, 0, -0.2); q1.root.rotation.y = 1.2; g.add(q1.root);
+  const q1 = createFigure({ top: 0x8a4c45, legs: 0x3b4f6e, hair: 0x6b4a2f, height: 1.78, style: 'shirt' }); q1.root.position.set(-3.0, 0, -0.2); q1.root.rotation.y = 1.2; g.add(q1.root);
   mesh(new THREE.BoxGeometry(0.42, 0.3, 0.3), new THREE.MeshStandardMaterial({ color: 0xb98d5e, roughness: 0.85, map: bt.tex }), { pos: [-2.72, 1.02, -0.08], rot: [0, 1.2, 0], parent: g });
   q1.arms.L.shoulder.rotation.set(-0.55, 0, -0.1); q1.arms.L.elbow.rotation.x = -1.25; q1.arms.R.shoulder.rotation.set(-0.55, 0, 0.1); q1.arms.R.elbow.rotation.x = -1.25;
-  const q2 = createFigure({ top: 0xd9c9a8, legs: 0x4a5568, hair: 0x1c1c1c, skin: 0xa9795a, height: 1.64, hairStyle: 'bob' }); q2.root.position.set(-6.0, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
+  const q2 = createFigure({ top: 0xd9c9a8, legs: 0x4a5568, hair: 0x1c1c1c, skin: 0xa9795a, height: 1.64, hairStyle: 'bob', style: 'tee' }); q2.root.position.set(-6.0, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
   const c2 = createCart(); c2.position.set(-4.85, 0, -0.3); g.add(c2);
 
   // lighting
@@ -331,9 +331,9 @@ export function createAirport() {
   const tech = addStationTech(g);
 
   // boarding line
-  const q1 = createFigure({ top: 0x394a63, legs: 0x23272e, hair: 0x2b211c, height: 1.8, jacket: 0x2c3a50 }); q1.root.position.set(-3.0, 0, -0.25); q1.root.rotation.y = 1.5; g.add(q1.root);
+  const q1 = createFigure({ top: 0xb9cbe0, legs: 0x2b2f38, shoes: 0x2a2623, hair: 0x2b211c, height: 1.8, style: 'blazer', jacket: 0x3a4152, tucked: true }); q1.root.position.set(-3.0, 0, -0.25); q1.root.rotation.y = 1.5; g.add(q1.root);
   const s1 = createSuitcase(0x1f2630); s1.position.set(-2.95, 0, 0.2); s1.rotation.y = 1.5; g.add(s1);
-  const q2 = createFigure({ top: 0xa9705c, legs: 0x39435a, hair: 0x8a6a45, height: 1.66, hairStyle: 'bob' }); q2.root.position.set(-4.9, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
+  const q2 = createFigure({ top: 0xa9705c, legs: 0x39435a, hair: 0x8a6a45, height: 1.66, hairStyle: 'bob', style: 'tee' }); q2.root.position.set(-4.9, 0, -0.3); q2.root.rotation.y = 1.7; g.add(q2.root);
   const s2 = createSuitcase(0xb3261e); s2.position.set(-4.3, 0, -0.55); s2.rotation.y = 1.2; g.add(s2);
   const bag = createSuitcase(0x2a63c6); bag.position.set(1.42, 0, -0.78); bag.rotation.y = 0.9; g.add(bag);
 

@@ -22,10 +22,10 @@ const PH = [0, 4, 8, 12.5, 16.5, 20.5, 24];
 const DUR = 24;
 const STORY = [
   {
-    kicker: 'For members today', offer: 'Earn rewards\non this cart', say: 'One more thing: want rewards on this cart?', ask: 'Excuse me, where are the paper towels?', help: 'Aisle 12, on your left. $19.99 today.', helpK: 'Paper towels', helpH: 'Aisle 12\n← on your left', end: 'Citi concierge · Costco warehouse concept', scan: 'Scan my screen to apply on your phone.',
+    kicker: 'Citi + Costco members', brand: 'Citi × Costco · Concept', offer: 'Earn rewards\non this cart', say: 'One more thing: want rewards on this cart?', ask: 'Excuse me, where are the paper towels?', help: 'Aisle 12, on your left. $19.99 today.', helpK: 'Paper towels', helpH: 'Aisle 12\n← on your left', end: 'Citi × Costco · partner concept', scan: 'Scan my screen to apply on your phone.',
     ok: 'You’re approved. It’s in your wallet.', bye: 'Happy shopping!', reply: 'Sure, tell me more.', chip: 'Rewards earned on this basket', chip2: null,
     caps: [
-      ['Stationed where members have questions', 'It stays on one marked spot beside the checkout line. Members walk up and ask, as they would a staff member.'],
+      ['Stationed where members have questions', 'Citi and Costco already share a co-brand card. The robot stays on one marked spot by checkout, and members ask it anything.'],
       ['Helps first, then one short offer', 'It answers the question, then mentions an offer tied to today’s trip. Not interested? Just walk past.'],
       ['Hand-off to the member’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
       ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
@@ -34,10 +34,10 @@ const STORY = [
     ],
   },
   {
-    kicker: 'For today’s flight', offer: 'Free checked bag\n+ priority boarding', say: 'Checking a bag? I can make it free today.', ask: 'Is the Dallas flight on time?', help: 'Yes. It boards at 4:10 from this gate, B12.', helpK: 'Dallas DFW', helpH: 'On time\nBoards 4:10 PM', end: 'Citi concierge · American Airlines gate concept', scan: 'Scan my screen to apply on your phone.',
+    kicker: 'Citi + AAdvantage flyers', brand: 'Citi × American Airlines · Concept', offer: 'Free checked bag\n+ priority boarding', say: 'Checking a bag? I can make it free today.', ask: 'Is the Dallas flight on time?', help: 'Yes. It boards at 4:10 from this gate, B12.', helpK: 'Dallas DFW', helpH: 'On time\nBoards 4:10 PM', end: 'Citi × American Airlines · partner concept', scan: 'Scan my screen to apply on your phone.',
     ok: 'You’re approved. Benefits are linked.', bye: 'Enjoy your flight!', reply: 'I have 40 minutes. Go on.', chip: 'Priority boarding unlocked', chip2: 'First checked bag free',
     caps: [
-      ['Stationed where travellers have questions', 'It stays on one marked spot by the boarding line. Travellers walk up and ask about their flight, gate or bags.'],
+      ['Stationed where travellers have questions', 'Citi and American Airlines already share co-brand cards. The robot stays on one marked spot at the gate, and travellers ask it anything.'],
       ['Helps first, then one short offer', 'It answers the question, then mentions a benefit the traveller can use today. Not interested? Just walk past.'],
       ['Hand-off to the traveller’s own phone', 'A QR code opens the bank’s secure application. The robot never sees personal details.'],
       ['Decision in seconds, privately', 'Identity, disclosures and consent happen on the phone. The answer shows there only.'],
@@ -102,8 +102,8 @@ sets.forEach(s => scene.add(s.group));
 const robot = createRobot(); scene.add(robot.root);
 const CUST = new THREE.Vector3(1.0, 0, -0.3);
 const customers = [
-  createFigure({ top: 0xa9644f, legs: 0x1f2a3d, phone: true }),
-  createFigure({ top: 0x3f7a6c, legs: 0x2a2f38, hair: 0x1c1c1c, skin: 0xb98a68, phone: true, hairStyle: 'bob' }),
+  createFigure({ top: 0x2f6f78, legs: 0xb7a37e, shoes: 0xf1efe9, style: 'polo', phone: true }),
+  createFigure({ top: 0xeae4d6, legs: 0x343a46, shoes: 0x2a2623, hair: 0x1c1c1c, skin: 0xb98a68, phone: true, hairStyle: 'bob', style: 'blazer', jacket: 0x2f5d57 }),
 ];
 customers.forEach(c => { c.root.position.copy(CUST); scene.add(c.root); });
 
@@ -178,7 +178,7 @@ function setScene(i) {
   scene.fog = s.fog ? new THREE.Fog(...s.fog) : null;
   scene.environmentIntensity = s.env;
   $('tab-0').setAttribute('aria-selected', i === 0); $('tab-1').setAttribute('aria-selected', i === 1);
-  $('endS').textContent = STORY[i].end;
+  $('endS').textContent = STORY[i].end; $('brandT').textContent = STORY[i].brand;
   $('chip').textContent = STORY[i].chip; $('chip2').textContent = STORY[i].chip2 || '';
   lastCap = -1;
 }

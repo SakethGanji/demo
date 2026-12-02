@@ -16,9 +16,10 @@ function limb(r0, r1, len, mat, parent) {
 }
 
 /* Stylised figure. Front is +Z, origin on the floor.
-   opts: top, legs, skin, hair, shoes (hex colours), height (m), sit, phone, hairStyle ('short' | 'bob' | 'bun'), jacket */
+   opts: top, legs, skin, hair, shoes (hex colours), height (m), sit, phone, hairStyle ('short' | 'bob' | 'bun'),
+   style ('tee' | 'polo' | 'shirt' | 'blazer'), jacket (blazer colour), tucked (shirt tucked in, with a belt) */
 export function createFigure(opts = {}) {
-  const o = { top: 0xb9604a, legs: 0x1f2a3d, skin: 0xd8ac8e, hair: 0x2b211c, shoes: 0xecebe7, height: 1.72, sit: false, hairStyle: 'short', jacket: false, ...opts };
+  const o = { top: 0xb9604a, legs: 0x1f2a3d, skin: 0xd8ac8e, hair: 0x2b211c, shoes: 0xecebe7, height: 1.72, sit: false, hairStyle: 'short', style: 'shirt', jacket: 0x2b3550, tucked: false, ...opts };
   const root = new THREE.Group();
   const g = new THREE.Group(); root.add(g);
   g.scale.setScalar(o.height / 1.72);
@@ -27,55 +28,101 @@ export function createFigure(opts = {}) {
   if (!matCache.has(skinKey)) matCache.set(skinKey, new THREE.MeshPhysicalMaterial({ color: o.skin, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.5, sheenColor: 0xffc4a8 }));
   const skin = matCache.get(skinKey);
   const dark = matte(0x1a1512);
+  const blazer = o.style === 'blazer', shortSleeve = o.style === 'tee' || o.style === 'polo';
+  const coat = blazer ? new THREE.MeshStandardMaterial({ color: o.jacket, roughness: 0.8, side: THREE.DoubleSide }) : null;
+  const trim = matte(new THREE.Color(o.top).multiplyScalar(0.82).getHex());
 
   const hipY = o.sit ? 0.5 : 0.92;
   const upper = new THREE.Group(); upper.position.y = hipY - 0.92; g.add(upper);
+  const ZS = 0.68;                                   // torso depth relative to width
 
-  // legs
+  // legs: straight-cut trousers with a hem
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(s * 0.088, hipY, 0); g.add(hip);
-    limb(0.082, 0.062, 0.43, legs, hip);
+    const hip = new THREE.Group(); hip.position.set(s * 0.086, hipY, 0); g.add(hip);
+    limb(0.084, 0.07, 0.43, legs, hip);
     const knee = new THREE.Group(); knee.position.y = -0.43; hip.add(knee);
-    limb(0.062, 0.046, 0.4, legs, knee);
-    mesh(new RoundedBoxGeometry(0.098, 0.07, 0.25, 4, 0.034), shoes, { pos: [0, -0.445, 0.055], parent: knee });
-    mesh(new RoundedBoxGeometry(0.102, 0.022, 0.255, 2, 0.01), sole, { pos: [0, -0.478, 0.055], parent: knee });
+    limb(0.07, 0.06, 0.4, legs, knee);
+    mesh(new THREE.CylinderGeometry(0.064, 0.066, 0.05, 24), legs, { pos: [0, -0.405, 0], parent: knee });
+    mesh(new RoundedBoxGeometry(0.1, 0.075, 0.26, 4, 0.036), shoes, { pos: [0, -0.445, 0.05], parent: knee });
+    mesh(new RoundedBoxGeometry(0.104, 0.022, 0.265, 2, 0.01), sole, { pos: [0, -0.478, 0.05], parent: knee });
     if (o.sit) { hip.rotation.x = -Math.PI / 2 + 0.06; knee.rotation.x = Math.PI / 2 - 0.02; }
-    else hip.rotation.z = s * 0.025;
+    else hip.rotation.z = s * 0.02;
+  }
+  // pelvis in the trouser colour, so the shirt hem sits cleanly over it
+  mesh(lathe([[0.02, 0.8], [0.13, 0.81], [0.163, 0.87], [0.16, 0.98], [0.15, 1.03]], 56, 20), legs, { scale: [1, 1, ZS], parent: upper });
+
+  // shirt body
+  const hem = o.tucked ? [[0.152, 1.0], [0.15, 1.06]] : [[0.17, 0.89], [0.168, 0.94], [0.163, 1.02]];
+  mesh(lathe([...hem, [0.153, 1.13], [0.162, 1.26], [0.174, 1.37], [0.156, 1.435], [0.09, 1.475], [0.05, 1.485]], 56), top, { scale: [1, 1, ZS], parent: upper });
+  if (!o.tucked) mesh(new THREE.TorusGeometry(0.1695, 0.004, 8, 56), trim, { pos: [0, 0.892, 0], rot: [Math.PI / 2, 0, 0], scale: [1, ZS, 1.4], parent: upper });
+  if (o.tucked) {
+    mesh(new THREE.TorusGeometry(0.153, 0.012, 10, 56), matte(0x3a2a20), { pos: [0, 1.0, 0], rot: [Math.PI / 2, 0, 0], scale: [1, ZS, 1.5], parent: upper });
+    mesh(new RoundedBoxGeometry(0.036, 0.03, 0.01, 2, 0.004), new THREE.MeshStandardMaterial({ color: 0xc9c2ae, roughness: 0.35, metalness: 0.8 }), { pos: [0, 1.0, 0.153 * ZS + 0.01], parent: upper });
+  }
+  // neck
+  mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.11, 24), skin, { pos: [0, 1.5, 0], parent: upper });
+  if (o.style === 'tee') mesh(new THREE.TorusGeometry(0.06, 0.012, 10, 32), trim, { pos: [0, 1.476, 0.002], rot: [Math.PI / 2 + 0.12, 0, 0], scale: [1, 0.86, 1], parent: upper });
+  else {
+    // fold-down collar and buttons
+    mesh(new THREE.TorusGeometry(0.06, 0.013, 10, 32), top, { pos: [0, 1.482, -0.004], rot: [Math.PI / 2 + 0.1, 0, 0], scale: [1, 0.86, 1.5], parent: upper });
+    for (const s of [-1, 1]) mesh(new RoundedBoxGeometry(0.052, 0.036, 0.008, 2, 0.003), top, { pos: [s * 0.032, 1.462, 0.058], rot: [-0.55, s * 0.5, s * 0.55], parent: upper });
+    const front = y => (y > 1.37 ? 0.168 : y > 1.26 ? 0.162 + (y - 1.26) * 0.11 : y > 1.13 ? 0.153 + (y - 1.13) * 0.07 : 0.158) * ZS;
+    const ys = o.style === 'polo' ? [1.41, 1.36] : [1.4, 1.32, 1.24, 1.16, 1.08];
+    for (const y of ys) mesh(new THREE.SphereGeometry(0.006, 10, 8), matte(0xf2efe6), { pos: [0, y, front(y) + 0.001], scale: [1, 1, 0.5], parent: upper, cast: false });
+    if (o.style !== 'polo') mesh(new THREE.BoxGeometry(0.003, 0.36, 0.003), trim, { pos: [0.012, 1.23, front(1.23) - 0.002], parent: upper, cast: false });
+  }
+  if (blazer) {
+    // open-front jacket: a slightly larger shell with a gap down the front, plus lapels
+    const gap = 0.62, pts = [[0.185, 0.85], [0.181, 1.0], [0.168, 1.13], [0.176, 1.26], [0.188, 1.37], [0.17, 1.44], [0.1, 1.482], [0.066, 1.492]];
+    const curve = new THREE.SplineCurve(pts.map(q => new THREE.Vector2(q[0], q[1])));
+    mesh(new THREE.LatheGeometry(curve.getPoints(40), 56, gap / 2, Math.PI * 2 - gap), coat, { scale: [1, 1, ZS + 0.02], parent: upper });
+    const lap = matte(new THREE.Color(o.jacket).multiplyScalar(1.25).getHex());
+    for (const s of [-1, 1]) {
+      mesh(new RoundedBoxGeometry(0.05, 0.27, 0.008, 2, 0.003), lap, { pos: [s * 0.064, 1.31, 0.112], rot: [-0.1, s * 0.45, s * 0.2], parent: upper });
+    }
   }
 
-  // torso: hips, waist, chest, shoulders
-  mesh(lathe([[0.02, 0.84], [0.13, 0.855], [0.168, 0.92], [0.16, 1.02], [0.15, 1.12], [0.166, 1.26], [0.186, 1.37], [0.165, 1.435], [0.09, 1.475], [0.05, 1.485]], 56), top,
-    { scale: [1, 1, 0.66], parent: upper });
-  if (o.jacket) mesh(lathe([[0.172, 0.9], [0.176, 0.95], [0.164, 1.12], [0.172, 1.2]], 56, 16), matte(o.jacket), { scale: [1.02, 1, 0.69], parent: upper });
-  // neck and collar
-  mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.1, 24), skin, { pos: [0, 1.5, 0], parent: upper });
-  mesh(new THREE.TorusGeometry(0.058, 0.014, 10, 32), top, { pos: [0, 1.478, 0], rot: [Math.PI / 2, 0, 0], scale: [1, 0.85, 1], parent: upper });
-
-  // head
-  const head = new THREE.Group(); head.position.set(0, 1.535, 0); upper.add(head);
+  // head (slightly large for a friendlier, less mannequin-like read)
+  const head = new THREE.Group(); head.position.set(0, 1.54, 0); head.scale.setScalar(1.1); upper.add(head);
   mesh(new THREE.SphereGeometry(0.106, 48, 36), skin, { pos: [0, 0.1, 0.004], scale: [0.92, 1.14, 1], parent: head });
-  mesh(new THREE.SphereGeometry(0.06, 24, 16), skin, { pos: [0, 0.03, 0.03], scale: [1.05, 0.8, 1.05], parent: head });       // jaw
+  mesh(new THREE.SphereGeometry(0.062, 24, 16), skin, { pos: [0, 0.032, 0.03], scale: [1.08, 0.8, 1.05], parent: head });       // jaw
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
   for (const s of [-1, 1]) {
     mesh(new THREE.SphereGeometry(0.022, 16, 12), skin, { pos: [s * 0.098, 0.09, -0.005], scale: [0.5, 1, 0.8], parent: head });  // ears
-    mesh(new THREE.SphereGeometry(0.0105, 16, 12), dark, { pos: [s * 0.036, 0.108, 0.097], scale: [1, 1.25, 0.5], parent: head, cast: false }); // eyes
-    mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), hair, { pos: [s * 0.037, 0.134, 0.098], rot: [0, 0, -s * 0.12], parent: head, cast: false }); // brows
+    mesh(new THREE.SphereGeometry(0.0125, 16, 12), dark, { pos: [s * 0.037, 0.106, 0.096], scale: [1, 1.2, 0.5], parent: head, cast: false }); // eyes
+    mesh(new THREE.SphereGeometry(0.0032, 8, 6), white, { pos: [s * 0.037 + 0.004, 0.111, 0.1025], parent: head, cast: false });
+    mesh(new THREE.BoxGeometry(0.032, 0.006, 0.006), hair, { pos: [s * 0.038, 0.135, 0.097], rot: [0, 0, -s * 0.1], parent: head, cast: false }); // brows
   }
   mesh(new THREE.SphereGeometry(0.014, 16, 12), skin, { pos: [0, 0.078, 0.108], scale: [0.9, 1.3, 1], parent: head, cast: false });  // nose
+  const arc = Math.PI * 0.62;                                                                                                    // gentle smile
+  mesh(new THREE.TorusGeometry(0.026, 0.0032, 6, 20, arc), matte(0x8a4f47), { pos: [0, 0.07, 0.098], rot: [-0.25, 0, -Math.PI / 2 - arc / 2], parent: head, cast: false });
   // hair
   mesh(new THREE.SphereGeometry(0.112, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, { pos: [0, 0.118, -0.012], scale: [0.95, 1.1, 1.04], rot: [-0.34, 0, 0], parent: head });
+  mesh(new THREE.SphereGeometry(0.109, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.6), hair, { pos: [0, 0.104, -0.02], scale: [0.96, 1.1, 0.98], rot: [-0.62, 0, 0], parent: head });
   if (o.hairStyle === 'bob') mesh(new THREE.SphereGeometry(0.118, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.74), hair, { pos: [0, 0.1, -0.03], scale: [0.98, 1.2, 0.9], rot: [-0.2, 0, 0], parent: head });
   if (o.hairStyle === 'bun') mesh(new THREE.SphereGeometry(0.046, 24, 16), hair, { pos: [0, 0.2, -0.09], parent: head });
 
   // arms
+  const sleeve = blazer ? matte(o.jacket) : top;
   const arms = {};
   for (const [name, s] of [['L', -1], ['R', 1]]) {
-    const shoulder = new THREE.Group(); shoulder.position.set(s * 0.2, 1.39, 0); upper.add(shoulder);
-    limb(0.056, 0.045, 0.29, top, shoulder);
+    const shoulder = new THREE.Group(); shoulder.position.set(s * 0.192, 1.385, 0); upper.add(shoulder);
+    if (shortSleeve) {
+      limb(0.046, 0.041, 0.29, skin, shoulder);
+      mesh(new THREE.SphereGeometry(0.059, 24, 16), top, { parent: shoulder });
+      mesh(new THREE.CylinderGeometry(0.059, 0.056, 0.17, 24), top, { pos: [0, -0.085, 0], parent: shoulder });
+      mesh(new THREE.CylinderGeometry(0.0575, 0.0575, 0.014, 24), trim, { pos: [0, -0.168, 0], parent: shoulder });
+    } else limb(blazer ? 0.06 : 0.056, blazer ? 0.05 : 0.046, 0.29, sleeve, shoulder);
     const elbow = new THREE.Group(); elbow.position.y = -0.29; shoulder.add(elbow);
-    limb(0.045, 0.036, 0.235, top, elbow);
-    mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.02, 20), top, { pos: [0, -0.235, 0], parent: elbow });               // cuff
-    const hand = mesh(new THREE.SphereGeometry(0.04, 24, 16), skin, { pos: [0, -0.285, 0], scale: [0.72, 1.2, 0.95], parent: elbow });
-    mesh(new THREE.SphereGeometry(0.014, 12, 10), skin, { pos: [0, -0.275, 0.032], scale: [0.9, 1.6, 1], parent: elbow });     // thumb
+    if (shortSleeve) limb(0.041, 0.032, 0.235, skin, elbow);
+    else {
+      limb(blazer ? 0.05 : 0.046, blazer ? 0.042 : 0.037, 0.235, sleeve, elbow);
+      mesh(new THREE.CylinderGeometry(blazer ? 0.044 : 0.04, blazer ? 0.044 : 0.04, 0.026, 20), blazer ? sleeve : trim, { pos: [0, -0.232, 0], parent: elbow });               // cuff
+      if (blazer) mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.02, 20), top, { pos: [0, -0.252, 0], parent: elbow });
+    }
+    const hand = mesh(new THREE.SphereGeometry(0.04, 24, 16), skin, { pos: [0, -0.285, 0], scale: [0.7, 1.05, 0.95], parent: elbow });
+    mesh(new RoundedBoxGeometry(0.03, 0.055, 0.062, 3, 0.013), skin, { pos: [0, -0.325, 0.004], parent: elbow });               // fingers
+    mesh(new THREE.SphereGeometry(0.014, 12, 10), skin, { pos: [0, -0.285, 0.036], scale: [0.9, 1.7, 1], parent: elbow });     // thumb
     shoulder.rotation.set(o.sit ? -0.5 : 0.04, 0, s * 0.1);
     elbow.rotation.x = o.sit ? -0.7 : -0.12;
     arms[name] = { shoulder, elbow, hand, side: s };
@@ -84,7 +131,7 @@ export function createFigure(opts = {}) {
   // optional phone in the right hand (screen faces the holder)
   let phone = null;
   if (o.phone) {
-    phone = new THREE.Group(); phone.position.set(0, -0.335, 0.03); arms.R.elbow.add(phone);
+    phone = new THREE.Group(); phone.position.set(0, -0.335, 0.04); arms.R.elbow.add(phone);
     mesh(new RoundedBoxGeometry(0.074, 0.15, 0.009, 3, 0.004), new THREE.MeshPhysicalMaterial({ color: 0x0c0f14, roughness: 0.2, clearcoat: 1 }), { parent: phone });
     mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xbcd6ff }), { pos: [0, 0, 0.0052], parent: phone, cast: false });
   }
