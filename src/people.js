@@ -84,8 +84,14 @@ export function createFigure(opts = {}) {
 
   // head (slightly large for a friendlier, less mannequin-like read)
   const head = new THREE.Group(); head.position.set(0, 1.54, 0); head.scale.setScalar(1.1); upper.add(head);
-  mesh(new THREE.SphereGeometry(0.106, 48, 36), skin, { pos: [0, 0.1, 0.004], scale: [0.92, 1.14, 1], parent: head });
-  mesh(new THREE.SphereGeometry(0.062, 24, 16), skin, { pos: [0, 0.032, 0.03], scale: [1.08, 0.8, 1.05], parent: head });       // jaw
+  // one smooth egg shape: the lower half tapers into the chin (no separate jaw piece)
+  const skull = new THREE.SphereGeometry(0.106, 48, 36), sp = skull.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const y = sp.getY(i); if (y >= 0) continue;
+    const k = Math.pow(-y / 0.106, 1.6);
+    sp.setXYZ(i, sp.getX(i) * (1 - 0.3 * k), y * 1.12, sp.getZ(i) * (1 - 0.2 * k) + 0.006 * k);
+  }
+  mesh(skull, skin, { pos: [0, 0.1, 0.004], scale: [0.92, 1.14, 1], parent: head });
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
   for (const s of [-1, 1]) {
     mesh(new THREE.SphereGeometry(0.022, 16, 12), skin, { pos: [s * 0.098, 0.09, -0.005], scale: [0.5, 1, 0.8], parent: head });  // ears
@@ -95,7 +101,7 @@ export function createFigure(opts = {}) {
   }
   mesh(new THREE.SphereGeometry(0.014, 16, 12), skin, { pos: [0, 0.078, 0.108], scale: [0.9, 1.3, 1], parent: head, cast: false });  // nose
   const arc = Math.PI * 0.62;                                                                                                    // gentle smile
-  mesh(new THREE.TorusGeometry(0.026, 0.0032, 6, 20, arc), matte(0x8a4f47), { pos: [0, 0.07, 0.098], rot: [-0.25, 0, -Math.PI / 2 - arc / 2], parent: head, cast: false });
+  mesh(new THREE.TorusGeometry(0.026, 0.0032, 6, 20, arc), matte(0x8a4f47), { pos: [0, 0.068, 0.1005], scale: [1, 1, 0.5], rot: [-0.18, 0, -Math.PI / 2 - arc / 2], parent: head, cast: false });
   // hair
   mesh(new THREE.SphereGeometry(0.112, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, { pos: [0, 0.118, -0.012], scale: [0.95, 1.1, 1.04], rot: [-0.34, 0, 0], parent: head });
   mesh(new THREE.SphereGeometry(0.109, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.6), hair, { pos: [0, 0.104, -0.02], scale: [0.96, 1.1, 0.98], rot: [-0.62, 0, 0], parent: head });
