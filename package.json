@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Concept animation: a card concierge robot in a warehouse club and at an airport gate",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "build:single": "node build-single.mjs"
   },
   "repository": {
     "type": "git",
