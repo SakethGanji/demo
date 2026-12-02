@@ -112,18 +112,19 @@ export function createRobot() {
     if (state === 'idle') {
       ctx.strokeStyle = '#7fe6ff'; ctx.lineWidth = 16; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(W / 2, H / 2 - 50, 110, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
-      ctx.fillStyle = '#9fb6d8'; ctx.font = font(600, 40); ctx.fillText('Ask me about card offers', W / 2, H - 90);
-    } else if (state === 'offer') {
+      ctx.fillStyle = '#9fb6d8'; ctx.font = font(600, 40); ctx.fillText('Ask me anything', W / 2, H - 90);
+    } else if (state === 'offer' || state === 'help') {
       ctx.fillStyle = '#7fb0ff'; ctx.font = font(700, 30); ctx.fillText((text.kicker || '').toUpperCase(), W / 2, 74);
       ctx.fillStyle = '#ffffff'; ctx.font = font(800, 62);
       const lines = (text.headline || '').split('\n');
       lines.forEach((l, i) => ctx.fillText(l, W / 2, 190 + i * 76 - (lines.length - 1) * 30));
+      if (state === 'help') { ctx.fillStyle = '#9fb6d8'; ctx.font = font(600, 36); ctx.fillText('Happy to help', W / 2, 410); } else {
       const cg = ctx.createLinearGradient(0, 330, 260, 480); cg.addColorStop(0, '#3b82f6'); cg.addColorStop(1, '#1e3a8a');
       ctx.fillStyle = cg; roundRect(ctx, W / 2 - 300, 340, 190, 120, 16); ctx.fill();
       ctx.fillStyle = '#f2cf7a'; roundRect(ctx, W / 2 - 280, 372, 40, 30, 6); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(W / 2 - 280, 426, 110, 8);
       ctx.fillStyle = '#2f6fed'; roundRect(ctx, W / 2 - 80, 362, 380, 78, 39); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = font(700, 36); ctx.fillText('Scan to apply  →', W / 2 + 110, 402);
+      ctx.fillStyle = '#fff'; ctx.font = font(700, 36); ctx.fillText('Scan to apply  →', W / 2 + 110, 402); }
     } else if (state === 'qr') {
       drawQR(ctx, 70, 96, 320);
       ctx.textAlign = 'left';

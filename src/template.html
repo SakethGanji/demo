@@ -28,6 +28,9 @@
   .stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
   .ov { position: absolute; inset: 0; pointer-events: none; font-size: 1.25cqw; }
   .vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(4,8,16,.42) 100%), linear-gradient(to top, rgba(4,8,16,.72) 0%, rgba(4,8,16,.28) 20%, transparent 38%); }
+  #endcard { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(7,13,24,.82), rgba(7,13,24,.94)); color: #fff; }
+  #endcard h2 { margin: 0; font-size: 3.1em; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; }
+  #endcard p { margin: 1.1em 0 0; font-size: .95em; letter-spacing: .16em; text-transform: uppercase; color: #8fb8ff; font-weight: 700; }
   #fade { position: absolute; inset: 0; background: #070d18; opacity: 1; }
 
   .brand { position: absolute; left: 2.2em; top: 1.8em; display: flex; align-items: center; gap: .7em; font-weight: 700; letter-spacing: .14em; font-size: .78em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
@@ -113,7 +116,7 @@
     <div>
       <div class="eyebrow">Proof of concept · illustrative</div>
       <h1>Card Concierge Robot</h1>
-      <p class="sub">A stationed robot that meets co-brand customers where they already wait, and hands the application off to their own phone.</p>
+      <p class="sub">A stationed robot that answers everyday questions where co-brand customers already wait, then hands any card application off to their own phone.</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Scenario">
       <button role="tab" id="tab-0" aria-selected="true">Costco warehouse</button>
@@ -124,9 +127,10 @@
   <div class="stage" id="stage">
     <div class="ov">
       <div class="vignette"></div>
-      <div class="brand"><i></i>Card Concierge · Concept</div>
+      <div class="brand"><i></i>Citi Concierge · Concept</div>
       <div class="hud glass">
         <h4>Robot · today</h4>
+        <div><span>Questions answered</span><b id="hudQ">37</b></div>
         <div><span>Applications started</span><b id="hudA">14</b></div>
         <div><span>Approved</span><b id="hudB">9</b></div>
       </div>
@@ -167,6 +171,7 @@
         <div><h2 id="capT"></h2><p id="capD"></p></div>
       </div>
       <div class="steps" id="steps"></div>
+      <div id="endcard"><div><h2>Here to help.<br>Rewards when you’re ready.</h2><p id="endS"></p></div></div>
       <div id="fade"></div>
     </div>
   </div>
