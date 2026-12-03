@@ -7,7 +7,16 @@ until the previous one is done.
 
 "RevLens" is a placeholder name. Replace it once a real name is chosen.
 
-Companion document: `README.md` in this folder (use cases, legal ranking, security rationale).
+Companion documents in this folder:
+
+- `README.md` — use cases, legal ranking, security rationale.
+- `MODERNISATION_GUIDE.md` — **part 2**: the tools for upgrading, converting and restyling
+  applications (React, Angular, AngularJS, .NET desktop, native executables), plus parity
+  checking. Build part 1 through phase 3 first.
+
+This guide was reviewed by two independent checker passes against REA's source (about 145
+claims confirmed; the mismatches and design gaps they found are corrected in this revision).
+Nothing in it has been built or run yet.
 **Where the two documents differ, this guide wins**; it was written after a much deeper read of
 the reference project.
 
@@ -35,7 +44,7 @@ the reference project.
 
 | Mark | Meaning |
 | --- | --- |
-| **(V)** | Verified: the author of this guide checked the statement against REA's files directly. |
+| **(V)** | Verified: checked against REA's files directly, either by the author of this guide or by an independent checker pass that cited file and line. |
 | **(R)** | Reported: found by a reader that went through the relevant source and cited file locations; not re-checked line by line. Treat as strong but not certain. |
 | **(U)** | Unknown or not determined. Do not design on it. |
 
@@ -49,7 +58,7 @@ Measured on the clone at commit `bfde1a4b` (package version 7.0.0, single-commit
 
 | Measure | Value |
 | --- | --- |
-| Tracked files | 10,084 |
+| Tracked files | about 10,090 (10,086 files plus 5 submodule links) |
 | Text lines, all files | about 3.35 million (131 MB) |
 | TypeScript lines | 2.36 million in 8,035 files |
 | `src/` non-test TypeScript | about 881,000 lines in 3,390 files |
@@ -58,7 +67,7 @@ Measured on the clone at commit `bfde1a4b` (package version 7.0.0, single-commit
 | Ghidra bridge | 12 Java files, 11,345 lines (one file is 9,066 lines) |
 | Other bridge code | Python (Hopper, IDA queries, Cutter, mitmproxy, pwntools), Swift helpers |
 | npm scripts | 249 |
-| MCP tools | 234 by the project's own dated measurement (2026-11-05) (R); about 260 by pattern count |
+| MCP tools | 275 in 19 families, counted by parsing the contract definitions at this commit (R); the project's own dated measurement of 2026-11-05 says 234, so the catalogue is growing fast |
 
 Largest subsystems by non-test lines: `domain` 330k, `application` 130k, `artifacts` 48k,
 `native` 47k, `browser` 40k, `process` 28k, `cli` 27k, `ghidra` 23k, `contracts` 22k,
@@ -120,7 +129,7 @@ target bytes has none. The stdio stream is the only thing crossing the boundary.
 | --- | --- | --- |
 | F1 | Core in TypeScript on the approved Node.js LTS, ES modules, strict compiler settings | JavaScript parsing is native; official MCP SDK; REA shows the whole design is workable in one runtime (V). |
 | F2 | .NET reader is **pure TypeScript**, no .NET runtime | REA's is pure TypeScript using only `zod` and Node built-ins (R). One runtime fewer to approve and sandbox. |
-| F3 | No C# decompilation in v1 | REA does not do it either (R). Output is metadata, signatures and IL. Revisit after pilot. |
+| F3 | No C# decompilation in v1 | REA does not decompile natively either; it only imports output from an external decompiler the caller ran (V). Output is metadata, signatures and IL. Revisit after pilot. |
 | F4 | Native header facts come from built-in parsers; Ghidra starts only when code is asked for | Use case 1 (review of our own apps) then needs no JVM for most questions. |
 | F5 | One Ghidra program per session, read-only, re-imported on each open | Simplest safe lifecycle. Persisting analysed programs is a later optimisation. |
 | F6 | Linux container only | Removes all of REA's Windows and macOS special cases. |
@@ -142,8 +151,9 @@ target bytes has none. The stdio stream is the only thing crossing the boundary.
 | Linux tools | `ps` from procps in the container image (used for process-group checks). |
 | Build-time only | C compiler for test fixtures (phase 4 onward). |
 
-**VERIFY (Ghidra version).** REA requires Ghidra 12.2 or later with JDK 25, because its bridge
-calls an API added in 12.2 (V). We are not bound by that. But Unix-domain sockets in Java need
+**VERIFY (Ghidra version).** REA admits only Ghidra 12 with minor version 2 or later, because a
+method signature its bridge calls changed there; it verified against JDK 25 and otherwise accepts
+whatever Java range the installation itself declares (V). We are not bound by that. But Unix-domain sockets in Java need
 JDK 16 or later, so the approved Ghidra/JDK pair must satisfy that. If it cannot, **ASK**; the
 fallback is a loopback-less design using stdin/stdout pipes, which needs a different bridge.
 
@@ -271,7 +281,8 @@ first text block (so clients that forward only text lose nothing — REA does th
 | `engine` | object or null | yes | `{name, version, profile}`; `name` is `core`, `js-parser`, `dotnet-reader` or `ghidra`. |
 | `produced_at` | UTC timestamp | no | |
 | `result` | object | yes (the **complete** result, not the delivered page) | Tool payload. |
-| `coverage` | object | yes | `{status: "complete"|"partial"|"unknown", scope, reason}`; `reason` required unless complete. |
+| `coverage` | object | yes | `{status: "complete"|"partial"|"unknown", scope, reason, not_applicable[]}`; `reason` required unless complete; `not_applicable` lists checks or facets that do not apply to this target. |
+| `record_sha256` | string | — | Digest of the whole stored record except this field. Verified on every read, so an edit to *any* field (not only identity fields) is detected. |
 | `limitations` | string[] | yes | |
 | `unknowns` | `{what, why}[]` | yes | |
 | `locations` | object[] | yes | `{kind:"address"|"address_range"|"file_offset"|"file_offset_range"|"member_path"|"source_position", ...}` |
@@ -289,8 +300,10 @@ Rules:
 - **Absence rule.** A tool or a comparison may state that something is absent only when coverage
   is `complete` and nothing was omitted or truncated. Otherwise the answer is "not found within
   what was examined".
-- `provenance.untrusted_content` is `true` for every tool except `case_status`,
-  `close_target` and `list_evidence`. A new tool is `true` until reviewed. The same object is
+- `provenance.untrusted_content` is `true` for every tool except `case_status`
+  and `list_evidence`. `close_target` stays marked `true`, because its clean-up details can
+  carry engine output (REA keeps its close tool marked for the same reason (V)). A new tool is
+  `true` until reviewed. The same object is
   repeated in MCP `_meta` so a host hook can read it without parsing the body. REA marks results
   the same way, on by default with a short reviewed exception list (V).
 
@@ -306,13 +319,13 @@ the same reason: output schemas describe successes (R).
 | `message` | string | One fixed sentence per code. Never interpolate engine or target text here. |
 | `retry` | `same_call` \| `change_first` \| `never` \| `unknown_outcome` | What must happen before the call can succeed. Vocabulary adopted from REA (V). |
 | `remediation` | string | The one next action. Fixed text per code, with numeric facts substituted. |
-| `details` | object | Structured facts: `field`, `limit {name, value, unit}`, `deadline_ms`, `cleanup {…}`, `failure_kind`. Target-derived text may appear only here, in clearly named fields. |
+| `details` | object | Structured facts: `issues[]`, `candidates[]`, `field`, `limit {name, value, unit}`, `deadline_ms`, `cleanup {…}`, `failure_kind`. Target-derived text may appear only here, in clearly named fields. |
 | `partial_evidence_id` | string or null | Set when a partial record was stored before the failure. |
 
 | Code | Default `retry` | When |
 | --- | --- | --- |
 | `invalid_request` | change_first | Schema or cross-field validation failed. `details.issues[] = {path, reason}`. |
-| `no_case` / `case_expired` | never | No valid case manifest, or past expiry. |
+| `case_expired` | never | The case passed its expiry while the server was running. (A missing or invalid manifest stops the server at start-up instead.) |
 | `not_in_case` | never | `intake_id` not in the manifest. |
 | `no_target` | change_first | Tool needs an open target. |
 | `unsupported_target` | never | `details.failure_kind`: `unrecognized`, `unsupported`, `malformed`, `truncated`. |
@@ -325,7 +338,6 @@ the same reason: output schemas describe successes (R).
 | `engine_timeout` | change_first | Startup or request deadline expired. |
 | `engine_crashed` | change_first | Engine process died or the protocol broke. |
 | `engine_refused` | never | Two consecutive crashes on this target. |
-| `decompile_unavailable` | — | Never a whole-call error: reported as an unavailable facet. |
 | `cancelled` | same_call | Client cancelled. |
 | `cleanup_incomplete` | change_first | Owned resources remain; `details.cleanup` lists them. Remediation: call `close_target` again. |
 | `internal_error` | never | Bug. Logged with a correlation ID; message carries only that ID. |
@@ -393,6 +405,7 @@ Produced by the approval workflow outside the sandbox; mounted read-only.
 ```
 
 `file` is a single path component relative to `intake_root/<case_id>/`. No separators, no `..`.
+`case_id` and `intake_id` are used in paths, so both must match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`.
 
 ### 6.4 Audit log
 
@@ -431,7 +444,8 @@ The log never contains target-derived text. It refers to evidence IDs.
 | `dotnet.max_file_bytes` | 128 MiB | REA default (R). |
 | `dotnet.max_decoded_bytes` | 64 MiB | Accounting budget over decoded rows and output. REA default (R). |
 | `ghidra.startup_timeout_ms` | 600,000 | REA's default is 330,000 (V). |
-| `ghidra.request_timeout_ms` | 120,000 | REA has none (R). |
+| `ghidra.request_timeout_ms` | 120,000 | REA sets no deadline on analysis calls, only on `ping` and `shutdown` (V). |
+| `ghidra.inventory_timeout_ms` | 900,000 | Ours; for whole-inventory bridge operations. |
 | `ghidra.decompile_timeout_s` | 60 | REA default is unbounded (V). Must stay ≤ 2,147,483 (see 8.9). |
 | `ghidra.cancel_grace_ms` | 2,000 | REA default (V). |
 | `ghidra.shutdown_wait_ms` | 10,000 | REA value (R). |
@@ -442,6 +456,18 @@ The log never contains target-derived text. It refers to evidence IDs.
 | `tool.read_bytes_max` | 4,096 | |
 | `tool.call_path_max_depth` / `max_nodes` | 8 / 500 | |
 | `page.default_limit` / `page.max_limit` | 50 / 500 | |
+| `archive.max_hashed_bytes` | 8 GiB | Absolute cap on member bytes hashed in one call, whatever the expansion budget allows. Over it → remaining members unhashed, coverage `partial`. |
+| `js.total_timeout_ms` | 3,600,000 | Overall deadline for one application analysis. |
+| `js.control_frame_bytes` / `js.result_bytes` | 65,536 / 8 MiB | Worker protocol. |
+| `js.kill_grace_ms` | 250 | SIGTERM to SIGKILL. |
+| `audit.member_scan_bytes` / `audit.total_scan_bytes` | 256 KiB / 4 MiB | Release audit. |
+| `audit.max_maps` / `audit.max_map_bytes` / `audit.max_hits_per_member` | 32 / 1 MiB / 32 | Release audit. |
+| `fuses.max_file_bytes` / `fuses.chunk_bytes` | 1 GiB / 256 KiB | Fuse reader. |
+| `native.symbol_table_bytes` | 64 MiB | Header parsers. |
+| `dotnet.max_depth` / `dotnet.max_array_rank` | 64 / 32 | |
+
+Every numeric bound mentioned anywhere in this guide must exist in this registry under a name,
+so that `details.limit.name` always has something to report.
 
 A limit failure always names the limit, its value and unit in `details.limit`, so the agent does
 not have to parse prose (REA does the same (R)).
@@ -623,7 +649,7 @@ Build:
 
 1. **SDK adapter** (`src/server/sdk.ts`): the only file that imports the MCP SDK. Exposes
    `registerTool(contract, handler)` and `serveStdio()`.
-2. **Tool contract type**: `{name, title, description, inputSchema, outputSchema, recordsEvidence, returnsTargetContent, needsTarget, needsEngine}`.
+2. **Tool contract type**: `{name, title, description, inputSchema, outputSchema, annotations, recordsEvidence, returnsTargetContent, needsTarget, needsEngine}`.
    Registration derives everything from the contract. If `needsTarget`, append one fixed
    sentence to the description telling the agent to call `open_target` first (REA appends a
    similar sentence (R)).
@@ -631,7 +657,7 @@ Build:
    1. Count input elements; over `mcp.max_input_elements` → `resource_limit`. No handler runs.
    2. Validate against the strict schema; failure → `invalid_request` with per-field issues.
    3. Check case not expired.
-   4. Check `needsTarget`.
+   4. Check `needsTarget`. If `needsEngine`, ensure the engine is started (phase 8 lazy start) or fail with the engine's error.
    5. Run the handler with an `AbortSignal` that fires on MCP cancellation or client disconnect.
    6. If `recordsEvidence`: build the full envelope, compute `evidence_id`, store it.
    7. Build the delivered copy (page / summary / truncation to the response budget).
@@ -667,7 +693,7 @@ Done when: an approved MCP client connects through the sandbox exec channel and 
 **Safe file access** (`foundation/safeFile.ts`). REA's approach, reported in detail (R), adopted:
 
 - Open with `O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_NOCTTY`; `fstat` must say regular file.
-- Record identity `{dev, ino, size, mtime_ns, ctime_ns}` from the descriptor.
+- Record identity `{dev, ino, size, mode, mtime_ns, ctime_ns}` from the descriptor (REA's tuple (V)).
 - Hash by streaming 64 KiB chunks from the **same descriptor**; read one byte past the recorded
   size to detect growth; a short read is an error.
 - After reading, `fstat` again and compare with the recorded identity; any difference →
@@ -697,17 +723,18 @@ verification that the path is gone; a failed removal is kept on a retry list.
    | Check (in order) | Format → handler |
    | --- | --- |
    | `PK\x03\x04`, `PK\x05\x06`, `PK\x06\x06` | ZIP family → `package` |
-   | name ends `.asar` and the 16-byte header validates (phase 4) | ASAR → `js-app` |
+   | original name (manifest `file` or `member_path`, not the scratch name) ends `.asar` and the 16-byte header validates (phase 4) | ASAR → `js-app` |
    | ustar/GNU tar header checksum valid, or gzip whose first block is one | tar → `package` |
    | `\x7fELF` | ELF → `native` |
    | `MZ` + valid PE signature; CLI data directory (index 14) non-empty | .NET → `dotnet` |
    | `MZ` + valid PE signature | PE → `native` |
    | Mach-O magics (thin 32/64, either byte order) | Mach-O → `native` |
-   | Fat Mach-O magic | `unsupported_target` in v1 (`failure_kind: "unsupported"`, remediation: supply a thin slice) |
+   | Fat Mach-O magic **and** a plausible architecture count (1–32; the same magic number begins Java class files, where this field is a version number of 45 or more) | `unsupported_target` in v1 (`failure_kind: "unsupported"`, remediation: supply a thin slice) |
+   | none of the above, but a valid ZIP end record is found at the tail and its directory validates | ZIP with prefixed data → `package` |
    | anything else | `unsupported_target`, `failure_kind: "unrecognized"` |
 
-   An executable with a ZIP appended stays an executable: test ZIP signatures at offset 0 only.
-   REA likewise probes for a trailing ZIP only when nothing else claimed the leading bytes (R).
+   An executable with a ZIP appended stays an executable, because the tail probe runs only when
+   nothing else claimed the leading bytes. REA uses the same rule (V).
 6. For ELF and PE, validate header self-consistency against the file size (header sizes, table
    offsets within the file). A declaration past end-of-file → `unsupported_target`,
    `failure_kind: "truncated"`, with required and available bytes. REA refuses such files before
@@ -738,6 +765,9 @@ remediation "call close_target first".
   `delivery.full_record_bytes`, and `delivery.how_to_page` = a ready-to-send `get_evidence`
   argument object pointing at the cut field and offset.
 - `detail: "complete"` skips summarising but still obeys the budget via the same cutting.
+- The budget counts **one** copy of the envelope; the wire carries two (structured and text), so
+  the real message is about twice the budget. A single row larger than the budget is delivered
+  as a stub `{truncated: true, row_bytes}` with `how_to_page` pointing at that row's field path.
 
 Build `open_target`, `close_target`, `list_evidence`, `get_evidence`.
 
@@ -768,6 +798,10 @@ ordinary character; never join a member path onto a filesystem path.
   and the reason is sound: the central directory can omit local entries (V).
 - Check the running sum of declared uncompressed sizes against `archive.max_expanded_bytes`
   **during listing**, before any decompression.
+- While inflating any member, **stop at its declared uncompressed size and at
+  `archive.max_member_bytes`**; a stream that produces more is an error for that member. The
+  declared-size sum alone does not stop a stream that lies about its size. Local entries whose
+  byte ranges overlap → coverage `unknown`.
 - Encrypted entries: list with `encrypted: true`; never open; no hash.
 - Methods: stored and deflate. Any other method → that member's content unavailable with a
   limitation; the listing stays intact.
@@ -798,8 +832,8 @@ ordinary character; never join a member path onto a filesystem path.
   A file's `offset` is a **decimal string**; require `^(0|[1-9][0-9]*)$` and a safe integer.
   A file's data starts at `8 + headerBytes + offset`. The range must lie inside the archive.
 - `unpacked: true` files live beside the archive in `<name>.asar.unpacked/`. In v1 these are
-  listed as `unavailable` with a limitation unless the intake item is a directory containing
-  both (**ASK** if needed).
+  listed as `unavailable` with a limitation. (Intake items are single files; supporting the
+  companion directory needs a manifest change — **ASK** if needed.)
 - `integrity {algorithm:"SHA256", hash}`: compare with the member's whole-file SHA-256. A
   mismatch is recorded in `limitations` and makes coverage `partial`; block-level integrity is
   not checked (say so).
@@ -826,8 +860,9 @@ Done when: an agent can inventory a real Electron installer payload and open one
 **Worker process** (REA's model (R), adopted):
 
 - Spawn `process.execPath` with `--max-old-space-size=<js.worker_heap_mb>` and the worker entry;
-  `shell: false`; own process group; cwd = an empty private directory; environment = minimal,
-  with `NODE_OPTIONS` removed.
+  `shell: false`; own process group; cwd = an empty private directory; environment = minimal
+  (ours; REA passes the parent environment minus `NODE_OPTIONS`, sets the thread-pool size to
+  1 and adds V8 flags for semi-space size, pool size and stack size (V)).
 - Control channel: newline-delimited JSON on stdin/stdout, frames ≤ 64 KiB, **never carrying
   source text**. Source goes through files in the private directory:
   1. Worker sends `{kind:"ready"}`.
@@ -851,9 +886,12 @@ Done when: an agent can inventory a real Electron installer payload and open one
 - `.js .jsx .mjs .cjs`: plugins `jsx`, `decorators-legacy`. **Do not** enable the TypeScript
   plugin for JavaScript files; it changes the meaning of valid JavaScript such as `a<b>(c)`.
 - `.ts .mts .cts`: `typescript`, `decorators-legacy`, no JSX. `.tsx`: add `jsx`.
-- `sourceType`: `.mjs`/`.mts` → module; else from the nearest `package.json` `type` in the same
-  container (stop at `node_modules`); else `unambiguous`. If `unambiguous` chose script and
-  there are errors, re-parse as script to drop module-only errors.
+- `sourceType`: `.mjs`/`.mts` → module; `.cjs`/`.cts` → CommonJS **always**; for `.js`/`.ts`
+  only, the nearest `package.json` `type` in the same container (stop at `node_modules`); else
+  `unambiguous`. CommonJS parsing must allow a top-level `return`, or valid files come back
+  `partial`. If `unambiguous` chose script and there are errors, re-parse as CommonJS/script to
+  drop module-only errors. REA follows these rules (V). **VERIFY** the option names in the
+  approved parser version.
 - A thrown parse → `parse_status: "failed"`. Recovered errors → `"partial"`.
 
 **File classification by name:** `package.json`; other `.json`; JavaScript/TypeScript
@@ -900,7 +938,7 @@ State this as a limitation. REA splits bundles by syntax pattern (R); add later 
 
 Tests: a fixture app with main/preload/renderer and literal IPC; a fixture whose every file
 throws at top level (proves nothing executes — REA uses the same trick (R)); a `.node` file is
-hashed and not loaded; an infinite-size or pathological file triggers the kill path; a file that
+hashed and not loaded; a test-only slow worker with a lowered timeout triggers the kill path (a huge file would be skipped by the size limit before reaching the worker); a file that
 exhausts the worker heap is marked and the run continues; decorators and TypeScript parse.
 
 Done when: `js_inspect_application` on a sample Electron app lists windows, preload exposure and
@@ -918,9 +956,17 @@ paired IPC channels, and `js_get_module` pages a module's text exactly.
 - Version 1 names by index: 0 RunAsNode, 1 EnableCookieEncryption,
   2 EnableNodeOptionsEnvironmentVariable, 3 EnableNodeCliInspectArguments,
   4 EnableEmbeddedAsarIntegrityValidation, 5 OnlyLoadAppFromAsar,
-  6 LoadBrowserProcessSpecificV8Snapshot, 7 GrantFileProtocolExtraPrivileges. **VERIFY** this
-  list against the Electron version in use; later versions add fuses.
-- No sentinel → `unknown`, **not** "disabled". Several sentinels → report all, choose none.
+  6 LoadBrowserProcessSpecificV8Snapshot, 7 GrantFileProtocolExtraPrivileges,
+  8 WasmTrapHandlers (REA's list (V)). **VERIFY** against the Electron version in use; later
+  versions add fuses. A fuse byte beyond the known names is reported by index.
+- `removed` counts as inactive, the same as `disabled`. An unrecognised state byte is `unknown`.
+- No sentinel → `unknown`, **not** "disabled". Several sentinels in one image → report all,
+  choose none. (REA scans per Mach-O slice and admits files up to 1 GiB (V); we take thin
+  images only, so one scan per file.)
+- Which files are scanned: native executables in the package whose format sniff is ELF, PE or
+  Mach-O, largest first, at most 4 (REA's bound (V)).
+- **On ELF targets the ASAR-integrity check is `not_applicable`**: Electron builds that
+  validation only for macOS and Windows (REA forces the result to unknown on ELF (V)).
 
 **Checks.** Each has a fixed remediation sentence.
 
@@ -930,13 +976,13 @@ paired IPC channels, and `js_get_module` pages a module's text exactly.
 | `js.source_map` | a shipped `.map` without embedded sources | medium |
 | `electron.run_as_node` | fuse 0 enabled | high |
 | `electron.node_cli_inspect` | fuse 3 enabled | medium |
-| `electron.asar_integrity` | fuse 4 disabled | medium |
-| `electron.only_load_from_asar` | fuse 5 disabled | medium |
-| `native.debug_companions` | `.pdb`, `.dSYM`, `.debug` or linker `.map` members present | medium |
-| `native.pdb_path` | a PE debug record names a PDB path | low |
+| `electron.asar_integrity` | fuse 4 disabled or removed (PE and Mach-O only) | medium |
+| `electron.only_load_from_asar` | fuse 5 disabled or removed | medium |
+| `native.debug_companions` | `.pdb`, `.dSYM`, `.debug` or linker map members present. A `.map` that parses as JSON with `version: 3` is a source map (other checks); any other `.map` is treated as a linker map | medium |
+| `native.pdb_path` | a PE debug record names a PDB path. Needs the PE debug-directory parser from phase 7a; until then report `not_assessed` | low |
 | `text.credential_marker` | a text member matches a credential rule | high |
 
-Inapplicable checks are omitted and listed under `coverage`. There is no overall pass verdict.
+Inapplicable checks are omitted and listed in `coverage.not_applicable`. There is no overall pass verdict.
 
 **Credential rules** (per line; these are public token formats — write the patterns yourself):
 PEM private-key header; AWS access key ID (`AKIA` + 16 upper-case alphanumerics); GitHub tokens
@@ -948,8 +994,10 @@ bank's own token formats to add.
 **Secret handling (mandatory).** Output contains only `rule_id`, member path and 1-based line
 number. Never the matched bytes, a preview, a length or a hash of the match. Cap at 32 hits per
 member and count the excess. `sourcesContent` is counted and dropped. This is REA's rule (R) and
-resolves the earlier open question about masking: findings can be reported without secrets ever
-reaching the model endpoint.
+resolves the earlier open question about masking **for this tool only**. Be clear about the
+limit: the same bytes can still reach the model through `js_get_module`, `list_strings` or
+`get_function`, and the evidence store keeps them. If secrets in targets are a concern, add a
+redaction pass that applies the credential rules to every delivered text field (**ASK**).
 
 **Scan allowances:** text members only (first 4,096 bytes contain no NUL); 256 KiB per member,
 4 MiB total; 32 source maps of at most 1 MiB each. Reaching an allowance → coverage `partial`.
@@ -969,7 +1017,7 @@ behaviour (R):
 | Format | Rows |
 | --- | --- |
 | ELF | `pie` (ET_DYN with an interpreter or the PIE flag), `nx` (GNU stack segment flags), `relro` (GNU RELRO segment; `partial` without bind-now, `enabled` with), `stack_protector` (presence of the stack-check-fail import), `fortify`, `rpath`, `runpath`, `stripped` |
-| PE | `dynamic_base`, `high_entropy_va`, `nx_compat`, `force_integrity`, `no_seh`, `guard_cf` (DLL characteristics flags), `authenticode_present` (directory present only — no verification), `debug_record_present` |
+| PE | `dynamic_base`, `high_entropy_va`, `nx_compat`, `force_integrity`, `no_seh`, `guard_cf` (DLL characteristics flags), `cfg_instrumented` (from the load-configuration directory), `authenticode_present` (directory present only — no verification), `debug_record_present` |
 | Mach-O (thin) | `pie`, `allow_stack_execution`, `no_heap_execution`, `code_signature_present`, `encrypted` |
 
 **Unknown versus disabled — get this right:**
@@ -979,7 +1027,19 @@ behaviour (R):
   need them);
 - a symbol table over budget → `unknown`;
 - `high_entropy_va` on a 32-bit image → `not_applicable`;
-- a data directory whose address and size are inconsistent → `unknown`.
+- a data directory whose address and size are inconsistent → `unknown`;
+- the `guard_cf` flag alone means the image is *compatible* with control-flow guard, not that it
+  is instrumented — hence the separate row; `no_seh` is a property, not a mitigation.
+
+Format facts from general knowledge (**VERIFY** against the format specifications):
+
+- The PE certificate directory (index 4) holds a **file offset**, not an address to be mapped
+  through sections. Special-case it, or every signed file reads as `unknown`.
+- A PE import descriptor's lookup-table field may legitimately be zero; fall back to the
+  address-table field. "Required" means the name and address-table fields.
+- The ELF dynamic section does not state how many dynamic symbols there are. Derive the count
+  from the hash tables or from a matching section header; if neither is usable, import and
+  export rows are `unknown`.
 
 PE imports: walk import and delay-import descriptors; per function `{hint, name | ordinal}`. A
 missing directory means "that table is absent", not "no imports anywhere". A descriptor with a
@@ -999,17 +1059,21 @@ handles (R).
 1. PE layer: DOS header, PE signature, COFF, optional header (PE32 / PE32+), sections, data
    directory 14 (CLI header, ≥ 72 bytes): runtime version, metadata directory, flags, entry
    point, resources directory, strong-name directory.
-2. Metadata root: check the `BSJB` signature; version string; 1–64 streams; names ≤ 32 printable
-   ASCII bytes. Table stream is `#~` or `#-`. Required heaps `#Strings`, `#GUID`; optional
+2. Metadata root: check the `BSJB` signature; version string; 1–64 streams; names of at most 31
+   printable ASCII bytes plus the terminator (V). Table stream is `#~` or `#-`. Required heaps `#Strings`, `#GUID`; optional
    `#Blob`, `#US`.
 3. Table header: honour the heap-size bits. **Also honour bit 0x40 ("extra data"): skip 4 bytes
    after the row counts.** It is not in the standard, but Microsoft's readers honour it. Any
    valid-mask bit above table 44 is an error. Compute row sizes for **all 45 tables** with
    correct coded-index widths so every table offset is known, even for tables you do not decode.
-4. Decode these tables: Module, TypeRef, TypeDef, Field, MethodDef, MemberRef, Constant
-   (fields only), CustomAttribute (parent, constructor, value length and SHA-256 only),
-   StandAloneSig, ModuleRef, TypeSpec, ImplMap, Assembly, AssemblyRef, ManifestResource,
-   NestedClass. Report every table's row count.
+4. Decode these tables: Module, TypeRef, TypeDef, Field, MethodDef, Param, InterfaceImpl,
+   MemberRef, Constant (fields only), CustomAttribute (parent, constructor, value length and
+   SHA-256; plus the first fixed string argument for an allow-list of attribute types, which is
+   how the target framework is read — REA decodes exactly one fixed string (V)), StandAloneSig,
+   ModuleRef, TypeSpec, ImplMap, Assembly, AssemblyRef, ManifestResource, NestedClass,
+   GenericParam, **MethodSpec** (calls to generic methods point at it; without it name
+   resolution in step 7 fails often). With unoptimised (`#-`) metadata, follow the FieldPtr and
+   MethodPtr indirection tables (**VERIFY** against ECMA-335). Report every table's row count.
 5. Signatures: decode field, method and local-variable signatures with the full type grammar,
    **iteratively with an explicit stack** (no recursion), array rank ≤ 32.
 6. Method bodies: tiny and fat headers; `max_stack`, `init_locals`, locals signature token,
@@ -1040,11 +1104,12 @@ PDB reading; any deobfuscation.
 
 Fixtures: generate small PE and .NET files **byte by byte from scripts** with a fixed expected
 SHA-256 (REA does this for managed fixtures instead of committing binaries (R)); compile ELF
-fixtures from C in CI.
+fixtures from C in CI; generate Mach-O fixtures byte by byte too, since they cannot be compiled on Linux CI.
 
 Tests: each hardening row in each state; malformed tables produce issues not crashes; a
-fuzz-style test feeding random mutations of a valid assembly never throws and never reads out of
-bounds; an assembly with the 0x40 extra-data bit; `#-` (unoptimised) metadata.
+fuzz-style test feeding seeded random mutations of a valid assembly yields only typed issues,
+within the byte budget and the per-call deadline (out-of-bounds reads cannot be observed on
+Node buffers, so assert on outcomes); an assembly with the 0x40 extra-data bit; `#-` (unoptimised) metadata.
 
 ### Phase 8 — Ghidra bridge (6 ew)
 
@@ -1064,8 +1129,19 @@ Two workable approaches:
   `Ghidra/Framework/Utility/lib/Utility.jar`. REA's stated reasons: wrapper scripts break
   arguments containing spaces, and on macOS hide the environment from ownership checks (R).
 
-Start with A. Our paths never contain spaces and we are Linux-only. Move to B only if a VERIFY
-item forces it. **ASK** before switching.
+**Use approach B unless a VERIFY item shows A is enough.** A review of this design found that
+approach A cannot deliver the isolation we need: Java ignores the `HOME` and `TMPDIR`
+environment variables (`user.home` comes from the passwd entry, `java.io.tmpdir` defaults to
+`/tmp`), so redirecting Ghidra's home, temp and heap requires JVM arguments
+(`-Duser.home`, `-Djava.io.tmpdir`, `-Xmx`). With approach A the only channel for those is a
+Java-options environment variable. If A is used anyway, **set** `JDK_JAVA_OPTIONS` to a fixed
+value we construct (never inherit it) — REA does that on its wrapper path (R) — and note that an
+`-Xmx` hard-coded in the launcher script would override it. **ASK** before choosing A.
+
+Note on `-readOnly`: with `-import`, it means "do not save the program"; the in-memory program
+is still mutable and its unsaved database is written under Java's temp directory, so size the
+scratch tmpfs for a full program database. `-deleteProject` is then redundant but harmless, and
+neither cleans up after a `SIGKILL` — step 7 of our shutdown sequence is the real clean-up.
 
 Headless arguments, in order (the option names are Ghidra's; **VERIFY** each against the
 approved version's headless documentation):
@@ -1085,16 +1161,28 @@ Rules learned from REA's implementation (R):
 - **Pass the script by absolute path.** Ghidra looks in the current directory before
   `-scriptPath` for a bare name.
 - **A script argument must not begin with `-`**; the headless parser would take it as its own
-  option. Our only argument is a path, so this holds.
+  option (our own knowledge of Ghidra, not an REA rule — **VERIFY**). Our only argument is an
+  absolute path, so this holds.
+- `-scriptPath` splits its value on `;`. Reject that character in the bridge directory path.
+- Reject inputs that load as more than one program (fat Mach-O, archives): the post-script would
+  run once per program and the second run would find the descriptor already deleted. Phase 3
+  already refuses these formats; keep it that way.
 - Do not pass `-analysisTimeoutPerFile` or `-max-cpu`. Our own startup deadline covers analysis.
 - Child process: stdin ignored; stdout and stderr piped; own process group (`detached: true`).
-- Environment: start from an **empty** environment and add only: `JAVA_HOME`; `PATH` =
-  `<JAVA_HOME>/bin:/usr/bin:/bin`; `HOME` = `<session>/home`; `TMPDIR` = `<session>/tmp`;
-  `XDG_CACHE_HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` under the session directory; the heap
-  setting; and `REVLENS_RUN_ID=<run id>` as an ownership tag. Do **not** pass through
-  `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS` or any Ghidra Java-options variable:
-  they can inject JVM flags, including ones that make Ghidra pick a different native decompiler
-  directory.
+- Environment (our design; stricter than REA, which keeps the caller's environment, blanks the
+  four Java-options variables and prepends the JDK to `PATH` (V)): start from an **empty**
+  environment and add only: `JAVA_HOME`; `PATH` = `<JAVA_HOME>/bin:/usr/bin:/bin`;
+  `LC_ALL=C.UTF-8` (without a locale Java treats file names as ASCII and non-ASCII paths and log
+  text break); `HOME` = `<session>/home`; `TMPDIR` = `<session>/tmp`; `XDG_CACHE_HOME`,
+  `XDG_CONFIG_HOME`, `XDG_DATA_HOME` under the session directory; and `REVLENS_RUN_ID=<run id>`
+  as an ownership tag. Never inherit `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS` or
+  `GHIDRA_JAVA_OPTIONS`: they can inject JVM flags, including ones that make Ghidra pick a
+  different native decompiler directory. If Ghidra's `LaunchSupport` helper prints environment
+  variables it wants set, add those (REA merges them (V)).
+- The container user must have a passwd entry; otherwise Java reports the user name as `?`, and
+  Ghidra uses the user name in temp and project names.
+- Set the core's umask to 077 before spawning, so the socket file is never briefly wider than
+  owner-only between bind and the bridge's permission change.
 - JVM properties, if using approach B or if the launcher allows extra arguments:
   `-Djava.awt.headless=true`, `-Duser.home=<session>/home`, `-Djava.io.tmpdir=<session>/tmp`,
   `-Xmx<config.ghidra.max_heap>`. REA also sets `-XX:ParallelGCThreads=2` and
@@ -1102,9 +1190,9 @@ Rules learned from REA's implementation (R):
 
 #### 8.2 Session directory
 
-Created by `mkdtemp(<scratch_root>/revlens-ghidra-XXXXXX)`, mode 0700. Inside, each 0700:
+Created with Node's `mkdtemp` using the prefix `<scratch_root>/revlens-ghidra-` (Node takes a prefix, not a template), mode 0700. Inside, each 0700:
 `project/`, `home/`, `tmp/`, `cache/`, `config/`, `data/`. Files: `session.json` (0600),
-`ownership.json` (0600, written after spawn: run ID, pid, process group ID, created-at),
+`ownership.json` (0600, written after spawn: run ID, engine pid, process group ID, the engine's start time from `/proc/<pid>/stat` field 22, the **owning server's pid and start time**, created-at),
 `ghidra.log`, `script.log`, `bridge.sock`, the target copy.
 
 **Socket path length.** A Unix socket path is limited to about 108 bytes; Java reserves two, so
@@ -1146,10 +1234,15 @@ up front (R). **VERIFY** the exact sub-path for the approved version.
 #### 8.4 Readiness and first contact
 
 - Readiness signal = the socket file appearing. There is no stdout marker. The core polls for
-  the path every 50 ms, then connects, retrying every 50 ms, all under the startup deadline (R).
+  the path every 50 ms, then connects, retrying every 50 ms, all under the startup deadline (V).
+  **On every poll iteration also check whether the child has exited** (REA does (V)): if the
+  import fails or no loader matches, the post-script never runs and the process may even exit
+  with status 0; without this check the core would wait out the whole deadline. Retry only
+  *refused* connects: the bridge accepts once, so a connection that is established and then
+  dropped ends the session.
 - First request is `ping`. The core checks that the reply echoes the `run_id` and `profile` it
-  wrote into the private descriptor, and that `ghidra_version`, `target.sha256`, `read_only` and
-  the operation list are exactly as expected. Any difference → kill the engine,
+  wrote into the private descriptor, and that `ghidra_version`, `target.sha256`, `read_only` (defined as: the bridge exposes no write
+  operation) and the operation list are exactly as expected. Any difference → kill the engine,
   `engine_crashed` with `details.reason: "handshake_mismatch"`.
 - This is not cryptographic proof of the bridge's identity; it proves the peer read the private
   descriptor and imported the right bytes. That is sufficient inside a single-user sandbox.
@@ -1170,8 +1263,9 @@ One UTF-8 JSON object per line, `\n` terminated, both directions.
 - Addresses: lowercase `0x<hex>` in the default address space. Other spaces:
   `<percent-encoded space name>:0x<hex>`.
 - The bridge writes large replies with a streaming JSON writer rather than building a tree.
-  **Lone UTF-16 surrogates must be escaped as `\uXXXX`**; Ghidra's bundled JSON library emits
-  them raw, which breaks strict UTF-8 decoding on our side (R).
+  **Escape every UTF-16 surrogate code unit as `\uXXXX`** (REA escapes all of them, paired or
+  not, because Ghidra's bundled JSON library writes them literally (V)); a lone surrogate
+  written raw is not valid UTF-8 and our strict decoder would reject the reply (our reasoning).
 
 Bridge error codes: `invalid_request`, `op_unavailable`, `not_found`, `ambiguous`,
 `cancelled`, `decompile_timed_out`, `decompile_failed`, `address_unmapped`,
@@ -1212,10 +1306,10 @@ Write this from scratch against the approved Ghidra's public API.
 
 - A single source file whose class extends Ghidra's headless script base class. Ghidra compiles
   it at session start (hence the JDK requirement).
-- **Add a second file containing a no-op bundle activator class**, and reference it the way
-  Ghidra's script-bundle mechanism expects. Without one, Ghidra generates an activator and
-  compiles the script directory twice (R). **VERIFY** the exact mechanism for the approved
-  version; if unsure, measure start-up with and without.
+- **Add a second source file containing a no-op bundle activator class** in the same script
+  directory. REA does only that — no manifest or other reference — and gives as the reason that
+  otherwise Ghidra generates an activator afterwards and opens a second Java compiler and file
+  manager (V). **VERIFY** on the approved version by measuring start-up with and without.
 - `run()`:
   1. Require exactly one script argument; read and delete the descriptor.
   2. Check the running Ghidra version equals `ghidra_version`.
@@ -1248,10 +1342,12 @@ Write this from scratch against the approved Ghidra's public API.
 - Outcomes: cancelled → `cancelled`; timed out → pseudocode facet unavailable with reason
   "exceeded N-second limit"; not completed → unavailable with the decompiler's message;
   external or empty-body functions → no text.
-- **A decompile failure never fails `function`.** Assembly, callers, callees and references are
-  still returned. REA behaves this way (V).
+- **A decompile failure or timeout never fails `function`.** Assembly, callers, callees and
+  references are still returned. REA's function-dossier operation behaves this way; its
+  standalone pseudocode operation does fail, and cancellation fails the whole request in both
+  (V). Ours: cancellation fails the request; everything else degrades to an unavailable facet.
 - The decompiler interface does not cache. Add a small LRU (32 entries) of completed results
-  keyed by function entry address (R).
+  keyed by function entry address. REA's key also includes the program modification number and payload limit, and it holds entries through soft references (V); address alone is enough for a bridge that never modifies the program.
 - After a timeout Ghidra disposes the native decompiler process and starts a fresh one on the
   next call; no manual reset is needed (R). **VERIFY** with a fault-injection test.
 
@@ -1261,7 +1357,7 @@ Write this from scratch against the approved Ghidra's public API.
 2. Socket path limit is 106 bytes on Linux (V).
 3. Bare script names resolve in the current directory first.
 4. Script arguments beginning with `-` are eaten by the headless parser.
-5. Missing bundle activator → double compilation.
+5. Missing bundle activator → Ghidra generates one and starts a second compiler pass (V).
 6. Ghidra's decompile timeout converts seconds to milliseconds in a signed 32-bit integer:
    clamp to ≤ 2,147,483 seconds. The payload limit has the same trap at 2,047 MiB (V for the
    seconds bound).
@@ -1283,14 +1379,14 @@ State is derived, not stored: "ready" = startup succeeded AND socket alive AND n
 **Lazy start.** `open_target` never starts Ghidra. The first tool with `needsEngine` does.
 Concurrent callers share one startup attempt. A startup that timed out is remembered and
 returned immediately to later calls until the target is closed and reopened (REA behaves the
-same (V)).
+same, and also forgets it if the startup-timeout setting changes (V)).
 
 **Startup sequence** under one absolute monotonic deadline:
 create session directory → choose socket path → write descriptor → spawn → write
 `ownership.json` → poll for socket → connect → `ping` and validate → mark ready, write
 `engine_started`.
 
-**Requests.** Strictly serial queue. Per-request deadline `ghidra.request_timeout_ms`.
+**Requests.** Strictly serial queue. Per-request deadline `ghidra.request_timeout_ms`; the whole-inventory operations (`functions`, `strings`, `overview`) use `ghidra.inventory_timeout_ms` instead, because on a large binary they can legitimately take much longer and a deadline kill counts toward the two-crash refusal.
 
 **Cancellation:**
 
@@ -1326,7 +1422,17 @@ rest of the case, audit event.
 find the members of the recorded group, and confirm each carries our run ID by reading
 `/proc/<pid>/environ` for `REVLENS_RUN_ID`. Only then `kill(-pgid, SIGKILL)`. If the table
 cannot be read or a member cannot be attributed, **do not signal**; report `cleanup_incomplete`.
-The purpose is never to kill a recycled process ID. REA does exactly this (R).
+The purpose is never to kill a recycled process ID. REA uses the same `ps` columns, the same
+environment check and the same fail-closed rule, and goes further: it pairs each PID with its
+`/proc/<pid>/stat` identity, re-validates the group before signalling, and special-cases
+exiting processes (V). Required refinements for ours:
+
+- skip members in state `Z` (zombies have an empty environment and would otherwise block
+  clean-up forever); treat "no such process" on kill as success after re-listing;
+- immediately before the kill, compare the leader's start time with the one stored in
+  `ownership.json`;
+- **preferred where the sandbox allows it:** run each engine in its own cgroup and stop it by
+  writing to `cgroup.kill`, which has no PID-reuse window at all. **ASK** platform engineering.
 
 **Cleanup that cannot be verified:** keep the session directory (a live JVM could recreate
 files), keep the supervisor, return `cleanup_incomplete`, and retry on the next `close_target`.
@@ -1335,7 +1441,10 @@ While any owned resource remains, refuse to start a new engine.
 **Orphan sweep at server start (our addition — REA has none (R)).** For each
 `revlens-ghidra-*` directory in `scratch_root`: read `ownership.json`; if its process group has
 no live member carrying its run ID, remove the directory; otherwise attempt a verified group
-kill, then remove. Log each action to the audit log.
+kill, then remove. Log each action to the audit log. **Sweep a directory only when its owning
+server (pid + start time recorded in `ownership.json`) is no longer alive**, and take an
+exclusive lock file on `scratch_root` at start-up; otherwise a second server sharing the scratch
+root would kill a healthy engine.
 
 #### 8.11 Tests for phase 8
 
@@ -1351,7 +1460,7 @@ Real-engine (CI job that downloads the approved Ghidra by pinned URL and SHA-256
 - import a small compiled C fixture; `ping`; `functions` contains known names; a known string is
   found; `function` on a known function returns pseudocode containing an expected constant;
 - **inventory completeness:** a generated fixture with 1,200 uniquely named functions; assert
-  every name is listed (REA uses 1,205 for the same purpose (R));
+  every name is listed (REA has a 1,205-function fixture for this kind of check; the one use found was for a different engine (V));
 - fault injection: kill the JVM mid-request → `engine_crashed`, directory cleaned; wrong token →
   connection ended; a decompile timeout of 1 s on a pathological function → facet unavailable,
   next decompile works; second target after close works; descriptor file is gone after start;
@@ -1398,9 +1507,14 @@ Rules (REA's, adopted (R)):
 
 - A dimension is `unknown` when either side's facet is unavailable or its coverage is not
   `complete`. Never treat missing data as equal.
-- Overall: any `changed` → `changed`; else any `unknown` → `unknown`; else `same`.
-- Text dimensions: exact comparison plus a bounded line diff (stop after 100 ms or 10,000 edits
-  and report `unknown` with that reason).
+- Overall: any `changed` → `changed`; else any `unknown` → `unknown`; else `same` (REA's word is
+  `unchanged`, and for functions it first applies the pairing status: mismatched → changed,
+  ambiguous → unknown (V)).
+- Text dimensions: exact comparison plus a line diff bounded **by edit count only** (10,000
+  edits; beyond that report `unknown` with that reason). REA also applies a 100 ms wall-clock
+  bound through a diff library (V); we do not, because a time bound makes the same inputs
+  produce different evidence under load. Write the line diff in-house or add an approved diff
+  package to section 3.
 - Packages: pair by member path; duplicate paths cannot be paired → `unknown`.
 - .NET members: tokens are build-local; pair by declaring type name + member name + signature
   digest. Do not pair by token. Equal IL hashes do not prove equal behaviour (say so).
@@ -1435,8 +1549,8 @@ audit line.
    declaration, a JavaScript file that exhausts the heap, a binary that makes Ghidra exceed the
    startup deadline. Each must end in a typed error and a clean state.
 6. **Fuzzing.** Property-based mutation of valid ELF, PE, .NET, ZIP, tar and ASAR fixtures
-   through each parser for a fixed time budget in CI: no exception escapes, no read out of
-   bounds, no hang beyond the per-call deadline.
+   through each parser for a fixed time budget in CI, with a recorded seed: no exception escapes,
+   only typed issues are produced, no hang beyond the per-call deadline.
 7. **Egress ceiling test.** Decompile until the ceiling; next call returns `egress_ceiling`.
 8. **Audit integrity.** Verify the hash chain; a removed or edited line is detected by a
    verifier command.
@@ -1454,7 +1568,7 @@ audit line.
   IDs and hashes). These are **not** MCP tools.
 - Client registration instructions for each approved MCP client, including the tool-call
   timeout. It must exceed Ghidra startup plus one request: with our defaults, at least
-  **750 seconds**. REA recommends 450 s for its 330 s startup and notes that several clients
+  **1,000 seconds** (startup can be followed by a whole-inventory request in the same call; `ghidra.startup_timeout_ms` + `ghidra.inventory_timeout_ms` is the worst case, and in practice the two rarely both run long). REA recommends 450 s for its 330 s startup and notes that several clients
   default to 60–300 s (R). A client-side timeout does not stop the server.
 - Analyst playbook (two pages): open, orient with overview, search, read functions, record
   unknowns, cite evidence IDs, close.
@@ -1568,7 +1682,7 @@ These explain *why* parts of this design look the way they do.
 - **REA has an update check.** Its CLI, when printing to a terminal, spawns a detached child
   that makes one request to the npm registry at most once every 24 hours; the MCP server path
   appears not to (R). No telemetry or analytics library was found (R). Ours has neither.
-- **REA does not sweep orphans** from a crashed previous run (R). Ours does.
+- **No orphan sweep was found in REA** for directories left by a crashed previous run; two readers looked and found only clean-up within a run (the absence is not proven). Ours has one.
 - **REA's agent method** (from its packaged skill (R)), worth reusing in our playbook: route by
   target type first; ask for summaries and page by evidence ID rather than re-running tools;
   keep a ledger of conclusion → evidence IDs → remaining unknowns; label bounded negative

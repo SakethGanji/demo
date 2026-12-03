@@ -25,6 +25,7 @@ two differ, the build guide wins.**
 | Telemetry | Unknown | None found; a CLI-only npm update check exists. |
 | Tool input schemas | Unknown | Read for the core static tools. |
 | Milestones | M0–M9, about 31–35 engineer-weeks | Thirteen phases, about 40 engineer-weeks, in the build guide. |
+| Modernisation (upgrades, conversions, restyling) | Not covered | Covered in `MODERNISATION_GUIDE.md` (part 2 of the build guide). |
 | Orphan clean-up | Not discussed | REA has no sweep for directories left by a crashed run; ours adds one. |
 
 ## How to read this document
