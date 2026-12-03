@@ -54,7 +54,7 @@ Measured on the clone at commit `bfde1a4b` (package version 7.0.0, single-commit
 | TypeScript lines | 2.36 million in 8,035 files |
 | `src/` non-test TypeScript | about 881,000 lines in 3,390 files |
 | `src/` test and fixture TypeScript | about 689,000 lines in 1,864 files |
-| `tests/` | 3,311 files, about 836,000 lines |
+| `tests/` | 3,313 files, about 836,000 lines |
 | Ghidra bridge | 12 Java files, 11,345 lines (one file is 9,066 lines) |
 | Other bridge code | Python (Hopper, IDA queries, Cutter, mitmproxy, pwntools), Swift helpers |
 | npm scripts | 249 |
