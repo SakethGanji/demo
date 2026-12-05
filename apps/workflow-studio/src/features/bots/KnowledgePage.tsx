@@ -193,7 +193,7 @@ export function KnowledgePage() {
               {proposed.length > 0 && (
                 <section data-testid="kn-waiting">
                   <div className="nb-well kn-well" data-tone="need">
-                    <div className="nb-wh"><span className="nb-wh-t">Waiting for you ({proposed.length})</span><span className="nb-wh-s">Proposed by a bot. Nothing uses these until you keep them.</span></div>
+                    <div className="nb-wh"><span className="nb-wh-t">Waiting for you ({proposed.length})</span><span className="nb-wh-s">Proposed in a work. Nothing uses these until you keep them.</span></div>
                     {proposed.map((e) => (
                       <Line key={e.id} e={e} slug={slug} cur={sel === e.id && side === 'entry'} onOpen={() => open(e)}>
                         <button className="gl-btn" data-size="sm" disabled={act.isPending} onClick={() => decide(e, 'keep')} data-testid="kn-line-keep">Keep</button>

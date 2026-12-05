@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.dependencies import get_db_session
 from ..db import bot_models, notebook_models, workspace_models  # noqa: F401  (registers the tables on SQLModel.metadata)
+from ..schemas.notebook import notebook_error
 from ..services import authz
 from ..services.bots.learning import LearnService, proposal_out
 from ..services.bots.memory import MemoryService
@@ -193,7 +194,7 @@ async def add_entry(project: str, body: EntryCreate, request: Request, session: 
     if body.bot_id:
         await bots.bot_in_project(body.bot_id, p.id)
     if body.from_work_id and (await bots.nb.require_notebook(body.from_work_id)).project_id != p.id:
-        raise notebook_models_error("that work is not in this project")
+        raise notebook_error(422, "invalid", "that work is not in this project")
     svc = MemoryService(session)
     e = await svc.create(p.id, subject=body.subject, kind=body.kind, title=body.title, text=body.text, by=body.by, by_kind=body.by_kind,
                          state=body.state, origin=body.origin, bot_id=body.bot_id, from_work_id=body.from_work_id,

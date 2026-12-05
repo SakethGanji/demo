@@ -49,6 +49,7 @@ from .project_files import router as project_files_router
 from .notebook_keep import router as notebook_keep_router
 from .notebooks import router as notebooks_router
 from .workspace import router as workspace_router
+from .bots import router as bots_router
 
 # Main API router
 api_router = APIRouter(prefix="/api")
@@ -90,6 +91,9 @@ api_router.include_router(builder_gates_router, tags=["Builder Gates"])
 api_router.include_router(notebook_keep_router, tags=["Notebooks"])
 api_router.include_router(notebooks_router, tags=["Notebooks"])
 api_router.include_router(workspace_router, tags=["Workspace"])
+# Bots that learn: /projects/{p}/bots | memory | skills | routines | search | ask, /bots, /memory, /skills, /routines,
+# /learn-proposals, and /notebooks/{id}/bot | learned | uses | proposals (no path overlaps with the routers above)
+api_router.include_router(bots_router, tags=["Bots"])
 api_router.include_router(workflows_router, tags=["Workflows"])
 api_router.include_router(api_specs_router, tags=["API Catalog"])
 api_router.include_router(apps_router, tags=["Apps"])

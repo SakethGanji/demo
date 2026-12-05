@@ -51,7 +51,7 @@ class CronScheduler:
             await asyncio.sleep(TICK_INTERVAL_SECONDS)
 
     async def _tick(self) -> None:
-        """One poll: cron triggers, smoke runs, then human tasks. Each part is isolated, so a failure in one never skips the others."""
+        """One poll: cron triggers, smoke runs, human tasks, then bots' routines. Each part is isolated, so a failure in one never skips the others."""
         try:
             await self._tick_triggers()
         except asyncio.CancelledError:
@@ -70,6 +70,7 @@ class CronScheduler:
             raise
         except Exception:
             logger.exception("CronScheduler task tick error")
+        await self._tick_routines()
 
     async def _schedule_loop(self) -> None:
         while True:
@@ -92,6 +93,13 @@ class CronScheduler:
             task.add_done_callback(self._schedule_runs.discard)
             started.append(task)
         return started
+
+    async def _tick_routines(self) -> int:
+        """Bots' routines: start a notebook run for every due routine that points at a work, and close the routine
+        runs whose notebook run has ended. Never raises (``routines.tick`` logs and swallows its own errors)."""
+        from ..services.bots import routines
+
+        return await routines.tick(self._db_session_factory)
 
     async def _tick_tasks(self) -> list[asyncio.Task]:
         """Human tasks (Stage 5): time out the ones past their deadline (``SKIP LOCKED``), resume decided tasks nobody

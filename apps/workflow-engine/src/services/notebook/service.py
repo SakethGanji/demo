@@ -273,7 +273,7 @@ class NotebookService:
         now = datetime.now()
         nb = NotebookModel(id=generate_id("nb"), project_id=project.id, team_id=project.team_id, title=body.title,
                            description=body.description, environment=body.environment, created_by=body.created_by,
-                           template_slug=body.template or None, created_at=now, updated_at=now)
+                           template_slug=body.template or None, bot_id=body.bot_id, created_at=now, updated_at=now)
         cells: list[dict[str, Any]] = []
         if body.template and body.template != "blank":
             cells = await self._template_cells(project, body.template, body.connection)

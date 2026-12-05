@@ -9,7 +9,8 @@ POST /workspace-outputs/{id}/revert               undo: a new version with an ol
 POST /workspace-outputs/{id}/seen                 "I have looked at this"
 POST /notebooks/{id}/threads                      a question (from an agent) or a note (from a person); a note can be
                                                   handed to the agent with ``apply``: it plans cells and runs them
-POST /workspace-threads/{id}/answer | /reassign
+POST /workspace-threads/{id}/answer | /reassign    an answered question is also remembered as a decision, unless
+                                                  ``remember`` is false or it was Apply / Discard of a change
 GET  /projects/{project}/workspace/inbox          open questions across all work
 """
 
@@ -22,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.dependencies import get_db_session
-from ..db import notebook_models, workspace_models  # noqa: F401  (registers the tables on SQLModel.metadata)
+from ..db import bot_models, notebook_models, workspace_models  # noqa: F401  (registers the tables on SQLModel.metadata)
 from ..schemas.notebook import notebook_error
 
 router = APIRouter()
@@ -82,6 +83,7 @@ class ThreadCreate(_Req):
 class AnswerRequest(_Req):
     answer: str = Field(..., min_length=1, max_length=4000)
     by: str | None = None
+    remember: bool = True  # an answered question becomes a decision the project knows (services/bots/learning.py)
 
 
 class ReassignRequest(_Req):
@@ -205,7 +207,12 @@ async def add_thread(notebook_id: str, body: ThreadCreate, session: AsyncSession
 @router.post("/workspace-threads/{thread_id}/answer")
 async def answer_thread(thread_id: str, body: AnswerRequest, session: AsyncSession = Depends(get_db_session)):
     svc = _svc(session)
-    return svc.thread_out(await svc.answer(await svc.require_thread(thread_id), body.answer, body.by))
+    t = await svc.answer(await svc.require_thread(thread_id), body.answer, body.by)
+    if body.remember:
+        from ..services.bots.learning import LearnService
+
+        await LearnService(session).learn_from_answer(t)
+    return svc.thread_out(t)
 
 
 @router.post("/workspace-threads/{thread_id}/reassign")

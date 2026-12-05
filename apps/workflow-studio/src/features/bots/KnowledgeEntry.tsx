@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { errorMessage } from '@/shared/api/http'
 import { botKeys, botsApi, useBotAct } from './api'
 import { OriginMark, StatePill } from './KnowledgeMarks'
-import { SUBJECT_TEXT, dayText, textDiff, usedText } from './known'
+import { SUBJECT_TEXT, dayText, textDiff, timesText } from './known'
 import type { Entry, EntryVersion } from './types'
 
 function Versions({ entry }: { entry: Entry }) {
@@ -80,13 +80,13 @@ export function KnowledgeEntry({ entry, slug, me, onClose }: { entry: Entry; slu
       )}
 
       <dl className="kn-facts">
-        <dt>Came</dt><dd><OriginMark origin={entry.origin} /></dd>
+        <dt>Origin</dt><dd><OriginMark origin={entry.origin} /></dd>
         {entry.from_work_id && <><dt>Work</dt><dd><Link className="nb-linkbtn" to="/p/$project/work/$notebookId" params={{ project: slug, notebookId: entry.from_work_id }}>{entry.from_work_title ?? 'Open the work'}</Link></dd></>}
         {entry.bot_id && <><dt>Bot</dt><dd><Link className="nb-linkbtn" to="/p/$project/bots/$botId" params={{ project: slug, botId: entry.bot_id }}>{entry.bot_name ?? 'Open the bot'}</Link></dd></>}
         {!entry.bot_id && entry.created_by && <><dt>Added by</dt><dd>{entry.created_by}</dd></>}
-        {entry.confirmed_by && <><dt>Confirmed</dt><dd>{entry.confirmed_by}</dd></>}
+        {entry.confirmed_by && <><dt>Confirmed by</dt><dd>{entry.confirmed_by}</dd></>}
         <dt>Checked</dt><dd>{entry.checked_at ? dayText(entry.checked_at) : 'never'}</dd>
-        <dt>Used</dt><dd>{usedText(entry.uses)}</dd>
+        <dt>Used</dt><dd>{timesText(entry.uses)}</dd>
       </dl>
 
       {!edit && (

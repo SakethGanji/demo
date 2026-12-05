@@ -13,6 +13,9 @@ import type { Learned, Proposal } from './types'
 import './known.css'
 
 const TARGET: Record<Proposal['target'], string> = { knowledge: 'knowledge', skill: 'skill', core_notes: 'bot note' }
+/** a skill's text is markdown: on a two-line card show its words, not its marks */
+const flat = (s: string) => s.replace(/^#+\s*(.+)$/gm, '$1:').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim()
+const sourceText = (s: NonNullable<Proposal['source']>) => (s.kind === 'output' && !/^from /i.test(s.label) ? `from ${s.label}` : s.label)
 const HOW: Record<string, string> = { loaded: 'read at the start', searched: 'found by search', followed: 'followed' }
 
 function ProposalCard({ p, me, slug }: { p: Proposal; me: string; slug: string }) {
@@ -23,10 +26,10 @@ function ProposalCard({ p, me, slug }: { p: Proposal; me: string; slug: string }
   return (
     <div className="nb-card kn-prop" data-state={p.state} data-testid="ws-proposal">
       <b>{p.title}</b>
-      <p>{p.text}</p>
+      <p>{flat(p.text)}</p>
       <span className="kn-meta">
         <OriginMark origin={p.origin} />
-        {p.source?.label && <span>{p.source.label}</span>}
+        {p.source?.label && <span>{sourceText(p.source)}</span>}
         <span>{p.target === 'knowledge' && p.subject ? SUBJECT_TEXT[p.subject] ?? p.subject : TARGET[p.target] ?? p.target}</span>
       </span>
       <div className="nb-row">

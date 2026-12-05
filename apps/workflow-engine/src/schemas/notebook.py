@@ -598,6 +598,7 @@ class NotebookCreate(_Req):
     connection: str | None = None  # fills __CONNECTION__ in templates
     created_by: str | None = None
     description: str | None = None
+    bot_id: str | None = None  # who does this work (a bot of the same project)
 
 
 class NotebookPatch(_Req):

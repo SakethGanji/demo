@@ -12,7 +12,11 @@ Actions used so far:
     template.export       export a workflow as a template bundle
     workflow.delete.force delete a workflow that is still in use
     knowledge.read        read the capability graph (graph, nodes, matrix, memory, live understanding)
-    knowledge.write       rebuild the graph, accept or reject a proposed concept
+    knowledge.write       rebuild the graph, accept or reject a proposed concept; add, edit, keep or forget
+                          something the project knows (routes/bots.py)
+    bot.manage            create or change a bot, its access, and which works it does
+    skill.approve         add, change, approve, lock or revert a bot's skill
+    routine.manage        add, change or run a routine
 """
 
 from __future__ import annotations
@@ -27,6 +31,9 @@ ACTIONS = (
     "workflow.delete.force",
     "knowledge.read",
     "knowledge.write",
+    "bot.manage",
+    "skill.approve",
+    "routine.manage",
 )
 
 

@@ -8,7 +8,7 @@ export const SUBJECTS: { key: Subject; label: string }[] = [
 export const SUBJECT_TEXT = Object.fromEntries(SUBJECTS.map((s) => [s.key, s.label])) as Record<Subject, string>
 
 export const STATES: { key: EntryState; label: string; dot?: string }[] = [
-  { key: 'proposed', label: 'Proposed', dot: 'needs_you' }, { key: 'changed', label: 'Changed', dot: 'running' },
+  { key: 'proposed', label: 'Proposed', dot: 'needs_you' }, { key: 'changed', label: 'Changed', dot: 'needs_you' },
   { key: 'out_of_date', label: 'Out of date', dot: 'failed' }, { key: 'forgotten', label: 'Forgotten' },
 ]
 export const STATE_TEXT: Record<EntryState, string> = { proposed: 'proposed', current: 'current', changed: 'changed', out_of_date: 'out of date', forgotten: 'forgotten' }
@@ -27,6 +27,8 @@ export function dayText(iso: string | null | undefined): string {
   return d.toLocaleDateString('en-GB', sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** the same count after a "Used" label */
+export const timesText = (n: number) => (n === 0 ? 'not yet' : n === 1 ? 'once' : `${n} times`)
 export const usedText = (n: number) => (n === 0 ? 'not used yet' : n === 1 ? 'used once' : `used ${n} times`)
 
 export interface TextDiffLine { kind: 'add' | 'del' | 'ctx'; text: string }

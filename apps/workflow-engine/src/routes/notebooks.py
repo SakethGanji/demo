@@ -73,6 +73,10 @@ async def list_notebooks(
 async def create_notebook(project: str, body: NotebookCreate, session: AsyncSession = Depends(get_db_session)):
     svc = _svc(session)
     p = await svc.require_project(project)
+    if body.bot_id:
+        from ..services.bots.service import BotService
+
+        await BotService(session).bot_in_project(body.bot_id, p.id)
     nb = await svc.create(p, body)
     return await svc.full(nb)
 

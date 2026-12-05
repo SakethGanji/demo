@@ -41,7 +41,7 @@ export function BotLeftPanel({ slug, bots, bot, skills, skillId }: { slug: strin
     <aside className="nb-outline" data-testid="bot-sidebar">
       <Link className="gl-btn wk-new" data-variant="ghost" to="/p/$project/bots" params={{ project: slug }}>All bots</Link>
       {bot && st && (
-        <div className="nb-agent">
+        <div className="nb-agent bt-card">
           <span className="nb-agent-k">{bot.name}</span>
           <span className="nb-agent-stt"><span className="nb-dot" data-s={st.s} /><b>{st.text}</b><span>{bot.current ? `· ${bot.current.title}` : ''}</span></span>
           <small>{plural(bot.counts.works, 'work')} · {plural(bot.counts.skills, 'skill')} · {bot.counts.knows} known · {plural(bot.counts.routines, 'routine')}</small>

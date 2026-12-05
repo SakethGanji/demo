@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...db.bot_models import BotModel
 from ...db.notebook_models import NotebookModel
 from ...db.workspace_models import (
     WorkspaceEventModel,
@@ -25,6 +26,7 @@ from ...db.workspace_models import (
     WorkspaceThreadModel,
 )
 from ...schemas.notebook import notebook_error
+from ..bots.service import bot_brief
 from ..notebook import refs
 from ..notebook.service import NotebookService, notebook_base
 from . import project as P
@@ -240,6 +242,7 @@ class WorkspaceService:
             WorkspaceEventModel.notebook_id == nb.id).order_by(WorkspaceEventModel.at.desc()).limit(EVENTS_SHOWN))).scalars().all())
         return {
             "notebook": notebook_base(nb),
+            "bot": bot_brief(await self.s.get(BotModel, nb.bot_id) if nb.bot_id else None),  # who does this work, or None
             "phases": [{"id": p.id, "n": p.n, "request": p.request, "bench": p.bench, "created_by": p.created_by, "created_at": p.created_at,
                         "outputs": sum(1 for o in outputs if o.phase_id == p.id)} for p in await self._phases(nb.id)],
             "outputs": out_list,

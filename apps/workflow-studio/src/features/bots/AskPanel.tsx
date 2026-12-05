@@ -22,7 +22,7 @@ const STATUS: Record<string, { tone: 'ok' | 'wait' | 'neutral'; text: string }> 
 /** the search marks its matches with <b> or ** **: show the words, not the markup */
 /** `?bot=` preselects the bot on the New work screen; the work route declares no search of its own */
 const startSearch = (bot: string | null) => (bot ? { bot } : {}) as never
-const plain = (s: string) => s.replace(/<\/?[a-z][^>]*>/gi, '').replace(/\*\*/g, '')
+const plain = (s: string) => s.replace(/<\/?[a-z][^>]*>/gi, '').replace(/(^|\s)#+\s/g, '$1').replace(/\*\*|`/g, '').trim()
 
 export function AskPanel({ project }: { project: string }) {
   const { slug } = useProjectCtx()

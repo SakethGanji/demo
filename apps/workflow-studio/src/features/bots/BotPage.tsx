@@ -83,7 +83,7 @@ function BotKnowsTab({ bot, slug, pid, act }: { bot: BotDetail; slug: string; pi
                 {e.from_work_id
                   ? <Link className="nb-linkbtn" to="/p/$project/work/$notebookId" params={{ project: slug, notebookId: e.from_work_id }}>{e.from_work_title ?? 'the work'}</Link>
                   : <span>{e.created_by ? `from ${e.created_by}` : e.origin.replace('_', ' ')}</span>}
-                <small>{e.checked_at ? `checked ${fmtDay(e.checked_at)}` : 'not checked since'}</small>
+                <small>{e.checked_at ? `checked ${fmtDay(e.checked_at)}` : 'not checked yet'}</small>
               </span>
             </div>
           ))}
@@ -176,7 +176,7 @@ function BotRoutineRow({ r, act }: { r: Routine; act: Act }) {
       </span>
       <span className="bt-rt-next">
         {!r.live ? <span className="nb-coming" title="The engine keeps this routine but does not fire it on its own yet. Run now works.">Stored, not scheduled yet</span>
-          : r.enabled && r.next_run_at ? <>next {fmtTime(r.next_run_at)}</> : r.enabled ? '' : 'off'}
+          : r.enabled && r.next_run_at ? <>next {fmtTime(r.next_run_at)}</> : null}
         {r.last_run_at && <small>last {fmtTime(r.last_run_at)}</small>}
       </span>
       <button className="gl-btn" data-size="sm" data-variant="ghost" disabled={act.isPending} data-testid="bot-routine-run"

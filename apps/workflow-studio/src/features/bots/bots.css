@@ -42,7 +42,7 @@
 .bt-entries > div, .bt-routines > div { align-items: flex-start; padding-top: 9px; padding-bottom: 9px; }
 .bt-entries small { line-height: 1.5; margin-top: 1px; }
 .bt-entries > div > .nb-wh-chip, .bt-entries > div > .nb-st { margin-top: 1px; flex: none; }
-.bt-src { flex: none; width: 190px; text-align: right; font-size: 12px; color: var(--muted-foreground); display: grid; justify-items: end; min-width: 0; }
+.bt-src { flex: none; width: 240px; text-align: right; font-size: 12px; color: var(--muted-foreground); display: grid; justify-items: end; min-width: 0; }
 .bt-src > :first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bt-src small { font-size: 11.5px; color: var(--faint); }
 
@@ -110,3 +110,4 @@
 .bt-vers em { font: 500 10px var(--font-mono); font-style: normal; color: var(--faint); }
 .bt-vers .nb-gen { padding: 0 8px; }
 .bt-uses small .nb-st { vertical-align: 0; font-size: 11px; }
+.bt-card .nb-agent-stt b { white-space: nowrap; }
