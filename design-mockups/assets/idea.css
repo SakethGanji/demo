@@ -63,7 +63,7 @@
 .trail .group { color: var(--muted); }
 
 /* ───── additions for the data bench and the start page ───── */
-.kind { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--well); box-shadow: var(--well-shadow); font-size: 12px; font-weight: 550; }
+.kindchip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--well); box-shadow: var(--well-shadow); font-size: 12px; font-weight: 550; }
 
 /* next moves: what you can do with a section, offered on the section itself */
 .moves { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -94,7 +94,82 @@
 .bench p { color: var(--muted); font-size: 12.5px; margin: 8px 0 12px; }
 .bench .has { display: flex; flex-wrap: wrap; gap: 6px; }
 .bench .has span { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--recess); color: var(--muted); }
-.ask { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px 0 20px; font-size: 16px; color: var(--muted); border-radius: 18px; }
+.askbar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px 0 20px; font-size: 16px; color: var(--muted); border-radius: 18px; }
 
 /* a hole: a value the agent could not decide. This is how it asks a question. */
 .hole { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; border: 1.5px dashed var(--warning); background: rgb(217 119 6 / .08); color: var(--warning-text); font-size: 14px; font-weight: 550; line-height: 1.6; cursor: pointer; }
+
+/* ═════════ compact workspace ═════════
+   The workspace is one surface: three panes side by side with hairlines between them, edge to edge.
+   No floating cards, no gaps. These rules sit last so they win over the roomy defaults above. */
+body:has(.shell) { --topbar-h: 40px; font-size: 12.5px; }
+body:has(.shell) .topbar { font-size: 12.5px; }
+body:has(.shell) .topbar .search { height: 26px; font-size: 12.5px; }
+body:has(.shell) .topbar .env { height: 24px; padding: 0 10px; }
+
+.shell { grid-template-columns: 220px minmax(0, 1fr) 360px; gap: 0; padding: 0; background: rgb(255 255 255 / .55); border-top: 1px solid var(--hairline); }
+.shell .tile { border-radius: 0; box-shadow: none; background: none; backdrop-filter: none; }
+.shell > * + * { border-left: 1px solid var(--hairline); }
+.shell .well { border-radius: 8px; }
+
+/* left pane */
+.shell .work { padding: 4px 6px; }
+.work h4 { padding: 10px 6px 3px; font-size: 11px; }
+.work a { padding: 4px 6px; gap: 8px; border-radius: 6px; }
+.work a small { font-size: 11.5px; line-height: 1.3; }
+.work a.on { background: var(--brand-soft); box-shadow: none; }
+
+/* centre pane */
+.shell .doc { padding: 14px 20px 28px; }
+.shell .doc h1 { font-size: 17px; letter-spacing: -.01em; }
+.shell .doc .lede { margin: 2px 0 0; padding-bottom: 10px; font-size: 12.5px; }
+.shell .doc .btn { height: 26px; padding: 0 10px; font-size: 12.5px; }
+.shell .doc .btn.icon { width: 26px; padding: 0; }
+.shell .block { margin-top: 14px; }
+.shell .block > h2 { font-size: 13px; margin-bottom: 6px; gap: 8px; }
+.shell .prose { font-size: 13px; line-height: 1.5; max-width: none; }
+.shell .loop { padding: 5px 10px; margin-bottom: 8px; font-size: 12px; border-radius: 6px; }
+.shell .shots { grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.shell .shot { padding: 4px; border-radius: 6px; }
+.shell .thumb { height: 44px; border-radius: 4px; }
+.shell .shot b { margin-top: 4px; font-size: 10.5px; }
+.shell .shot span { font-size: 11px; }
+.shell .tests > * { padding: 5px 10px; }
+.shell .fields > * { padding: 4px 10px; font-size: 12px; }
+.shell .query { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 11px; line-height: 1.5; }
+.shell .moves { margin-top: 8px; gap: 6px; }
+.shell .move { height: 24px; padding: 0 10px; font-size: 12px; }
+.shell .check { padding: 10px 12px; border-radius: 8px; }
+.shell .check .sentence { font-size: 13.5px; line-height: 1.8; }
+.shell .weeks i { width: 18px; height: 18px; border-radius: 4px; }
+.shell .add { margin-top: 14px; padding: 6px 10px; border-radius: 6px; }
+.shell .keep { margin-top: 12px; padding-top: 10px; font-size: 12px; }
+.shell .pin { padding: 6px 8px; border-radius: 6px; }
+.shell .step { padding-bottom: 14px; }
+.shell .step .sentence { font-size: 14px; margin-top: 2px; }
+.shell .gate { padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+.shell .hole { font-size: 12.5px; }
+.shell .table th, .shell .table td { padding: 5px 10px; }
+
+/* right pane: stage on top, trail below, one divider */
+.shell > aside { gap: 0 !important; }
+.shell > aside > .tile { padding: 10px 12px; }
+.shell > aside > .tile + .tile { border-top: 1px solid var(--hairline); }
+.shell .panel-title { font-size: 12.5px; padding: 0 0 8px; }
+.shell .browser .view { height: 150px; }
+.shell .trail > * { padding: 3px 2px; font-size: 12px; }
+.shell .trail small { font-size: 11.5px; }
+
+/* start page, tightened the same way */
+.start { max-width: 880px; margin: 0 auto; padding-top: 32px; }
+.start h1 { font-size: 22px !important; }
+.start .askbar { height: 44px; font-size: 14px; border-radius: 12px; margin: 16px 0 4px !important; }
+.start .section { margin: 20px 0 8px !important; font-size: 13px; }
+.start .grid { gap: 8px; }
+.start .bench { padding: 10px 12px; min-height: 0; border-radius: 12px; }
+.start .bench h3 { font-size: 13px; gap: 8px; }
+.start .bench .icon-tile.lg { width: 24px; height: 24px; border-radius: 6px; }
+.start .bench .icon-tile.lg svg { width: 13px; height: 13px; }
+.start .bench p { font-size: 12px; margin: 6px 0 8px; }
+.start .tile { border-radius: 12px; padding: 6px; }
+.start .list > * { padding: 5px 10px; }
