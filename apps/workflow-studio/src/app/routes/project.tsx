@@ -29,6 +29,7 @@ import { NotebookManagerPage } from '@/features/notebook/NotebookManagerPage'
 import { NotebookPage } from '@/features/notebook/NotebookPage'
 import { WorkPage } from '@/features/workspace/WorkPage'
 import { RosterPage } from '@/features/bots/RosterPage'
+import { SubjectsPage } from '@/features/subjects/SubjectsPage'
 import { BotPage } from '@/features/bots/BotPage'
 import { SkillPage } from '@/features/bots/SkillPage'
 import { KnowledgePage } from '@/features/bots/KnowledgePage'
@@ -258,6 +259,7 @@ export const workItemRoute = createRoute({
 })
 
 /** Bots (PLAN-BOTS.md): the roster, what the project knows, one bot, one skill. */
+export const workplaceRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'workplace', component: () => <SubjectsPage /> })
 export const botsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'bots', component: () => <RosterPage /> })
 
 export interface KnownSearch { subject?: string; state?: string; bot?: string; q?: string }
@@ -368,6 +370,7 @@ export const projectRouteTree = projectRoute.addChildren([
     notebookRoute,
     workRoute,
     workItemRoute,
+    workplaceRoute,
     botsRoute,
     knownRoute,
     botRoute,

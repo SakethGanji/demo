@@ -1,0 +1,58 @@
+/* Subject-centred workplace (demo). Built from the notebook, work and bots styles; only layout is added here. */
+.sj-demo { margin: 0 0 10px; font: 500 11px var(--font-mono); color: var(--faint); }
+.sj-ico { width: 28px; height: 28px; flex: none; border-radius: 9px; display: inline-grid; place-items: center; background: var(--recess); color: var(--muted-foreground); }
+.sj-ico svg { width: 15px; height: 15px; }
+.sj-ico[data-size="lg"] { width: 36px; height: 36px; border-radius: 11px; } .sj-ico[data-size="lg"] svg { width: 18px; height: 18px; }
+.sj-hint { margin-top: 8px; }
+.sj-subjects { display: grid; grid-template-columns: 28px minmax(160px, 260px) auto minmax(0, 1fr) auto auto; column-gap: 14px; }
+.sj-subject { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 10px 14px; font-size: 13px; box-shadow: inset 0 -1px 0 var(--hairline); min-width: 0; }
+.sj-subject:last-child { box-shadow: none; }
+.sj-subject:hover, .sj-run-h:hover { background: color-mix(in srgb, var(--foreground) 3%, transparent); }
+.sj-line { all: unset; box-sizing: border-box; cursor: pointer; }
+.nb-ol li[data-on] > button { background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); border-radius: 10px; }
+.sj-tile { cursor: default; } .sj-tile:hover { transform: none; box-shadow: inset 0 0 0 1px var(--raised-ring); }
+.sj-conflict { padding: 12px 14px 14px; margin-bottom: 6px; background: color-mix(in srgb, var(--warning-soft) 55%, var(--well)); }
+.sj-conflict-h { display: flex; gap: 10px; align-items: baseline; font-size: 13px; } .sj-conflict-h span { color: var(--muted-foreground); font-size: 12.5px; }
+.sj-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.sj-two > div { padding: 10px 12px; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); }
+.sj-two > div[data-on] { box-shadow: var(--g-ring-focus); }
+.sj-two h6 { margin: 0 0 4px; font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.sj-two p { margin: 0; font-size: 13.5px; line-height: 1.5; } .sj-two small { font-size: 12px; color: var(--muted-foreground); }
+.sj-acts { gap: 8px; align-items: center; } .sj-acts .nb-faint { font-size: 12.5px; }
+.sj-variants { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr) minmax(140px, auto) auto auto; column-gap: 14px; }
+.sj-variant { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 10px 14px; font-size: 13px; box-shadow: inset 0 -1px 0 var(--hairline); row-gap: 8px; }
+.sj-variant:last-child { box-shadow: none; }
+.sj-params { display: flex; flex-wrap: wrap; gap: 6px; }
+.sj-upgrade { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted-foreground); padding: 7px 10px; border-radius: 10px; background: var(--recess); }
+.sj-upgrade b { color: var(--foreground); font-weight: 600; }
+.sj-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--recess); }
+.sj-form-h, .sj-form > .nb-row { grid-column: 1 / -1; } .sj-form-h { display: grid; gap: 2px; font-size: 13px; } .sj-form-h span { font-size: 12.5px; color: var(--muted-foreground); }
+.sj-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+.sj-form input, .sj-form select, .sj-reason { border: 0; outline: 0; background: var(--well); color: var(--foreground); font: 500 13px var(--font-sans); padding: 6px 9px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--raised-ring); min-width: 0; }
+.sj-form small { font: 500 10.5px var(--font-mono); color: var(--faint); }
+.sj-reason { flex: 1; }
+.sj-facts > .sj-fact[data-state="disputed"] b { text-decoration: none; opacity: .75; }
+.sj-warn { color: var(--destructive) !important; }
+.sj-used { font: 500 10.5px var(--font-mono); color: var(--faint); white-space: nowrap; min-width: 70px; text-align: right; }
+.sj-fact-a { display: inline-flex; gap: 6px; flex: none; min-width: 168px; justify-content: flex-end; }
+.sj-facts .nb-sp, .sj-tests .nb-sp { display: grid; min-width: 0; } .sj-tests .nb-sp small { font-size: 12px; color: var(--muted-foreground); }
+.sj-facts .bt-src, .sj-tests .bt-src { width: 190px; }
+.sj-impact { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--recess); font-size: 13px; display: grid; gap: 8px; }
+.sj-impact ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; } .sj-impact li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sj-impact li small { margin: 0 !important; color: var(--muted-foreground); }
+.sj-runs > .sj-run { display: block; padding: 0; }
+.sj-run-h { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; font-size: 13px; }
+.sj-manifest { margin: 0 14px 12px 34px; padding: 10px 12px; border-radius: 12px; background: var(--recess); display: grid; gap: 5px; }
+.sj-manifest > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; font-size: 12.5px; }
+.sj-manifest dt { color: var(--muted-foreground); } .sj-manifest dd { margin: 0; font-family: var(--font-mono); font-size: 12px; }
+.sj-proof { display: grid; grid-template-columns: minmax(170px, 230px) repeat(3, minmax(0, 1fr)) 150px; column-gap: 18px; }
+.sj-proof > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 10px 14px; box-shadow: inset 0 -1px 0 var(--hairline); font-size: 13px; }
+.sj-proof > div:last-child { box-shadow: none; } .sj-proof > div[data-us] { background: color-mix(in srgb, var(--ai) 6%, transparent); }
+.sj-proof-h { font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.sj-bar { display: flex; align-items: center; gap: 8px; } .sj-bar i { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--foreground) 22%, transparent); max-width: calc(100% - 44px); }
+.sj-proof > div[data-us] .sj-bar i { background: var(--ai); } .sj-bar b { font: 600 12px var(--font-mono); }
+.sj-q { font: 600 13px var(--font-mono); }
+.sj-facts > .sj-fact { flex-wrap: wrap; }
+.sj-impact { flex-basis: 100%; margin-top: 4px; }
+.sj-impact li small { display: inline !important; font-size: 12px; }
+.sj-impact .nb-st { min-width: 74px; justify-content: center; }
