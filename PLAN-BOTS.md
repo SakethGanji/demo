@@ -8,6 +8,8 @@ This plan is based on reading the code of two open-source projects cloned into `
 Hermes Agent (Nous Research, MIT) and OpenClaw (OpenClaw Foundation, MIT). Sections 2 and 9 say what we take from
 each, with file paths.
 
+The machinery (processes, queue, workers, safety, scaling) is in `PLAN-BOTS-BACKEND.md`.
+
 Contents: 1 Goal · 2 What the reference projects do · 3 Concepts · 4 How learning works · 5 UI · 6 Backend ·
 7 Open source we use · 8 Phases · 9 Reference map · 10 Open questions
 
@@ -82,7 +84,7 @@ Project ──┬── Bots ──┬── core notes (small, always loaded)
 | **Project** | The subject: a site, a database, a codebase, its docs | `projects` |
 | **Bot** | Name, role, instructions, core notes, skills, routines, access | New. Seeded from notebook templates (today's benches) |
 | **Work** | One task handed to a bot | `notebooks` + the workspace layer (phases, outputs, versions, threads, events) |
-| **Knowledge** | Facts about the subject, each with a source | `project_knowledge` (versioned rows, full-text search), to be extended |
+| **Knowledge** | Facts about the subject, each with a source | New table `memory_entries`, modelled on `project_knowledge` (full-text search) |
 | **Skill** | A procedure: when to use, steps, pitfalls, how to verify | New. Can link to a notebook |
 | **Workflow / check** | A skill made deterministic | Notebook "Keep" already produces a check, a test suite or a workflow |
 | **Routine** | A schedule or event that starts a work or a workflow | `module_schedules` and the engine's scheduler, to be generalised |
@@ -119,8 +121,8 @@ for the same reason: a stable prompt is cheaper and easier to reason about).
 
 1. Bot instructions and core notes, under a fixed size limit (start at 2,000 characters for core notes).
 2. The index of the bot's skills: name and one-line description only. The body is fetched when a skill is used.
-3. Knowledge entries that match the request, by full-text search over `project_knowledge`, under a token budget
-   (the `retrieve` function already enforces one).
+3. Knowledge entries that match the request, by full-text search over `memory_entries`, under a token budget
+   (as `project_knowledge.retrieve` already does for the builders).
 4. Tools to look further: search knowledge, search past work, open a skill.
 
 Every entry and skill that was read is written down as a use (section 6.3). That gives the "Knew already" line in
@@ -151,7 +153,7 @@ Rules for proposals, taken from the reference projects:
 Signals that need no model at all, and so ship first:
 
 - An answered question becomes a `decision` entry ("Which login for `/account`?" → "Test user"), linked to the
-  thread. `project_knowledge` already has a `clarify_answer` kind.
+  thread.
 - A correction (a note that led to a changed output) becomes a candidate rule.
 - "Keep" on an output writes it as an entry of the matching kind (pages → site map, check → metric definition).
 
@@ -272,24 +274,29 @@ bot_access
 
 ### 6.2 Knowledge
 
-Extend `project_knowledge` instead of adding a second store. It already has versioned rows, status, source and a
-stored `tsvector` with a GIN index.
+A new table, `memory_entries`, beside `project_knowledge` rather than inside it. `project_knowledge` is the
+builders' store: its code-derived rows are rebuilt and pruned on every re-index, and its rows are unique by
+`(project, kind, key)`. Bot knowledge has a different life (proposed, kept, changed, forgotten, with a source and an
+undo), so it gets its own table with the same full-text approach (a stored `tsvector` and a GIN index). Search reads
+both.
 
 ```
-project_knowledge  (existing, add columns)
+memory_entries
+  id, project_id
   subject             site | data | code | docs | decision | other
+  kind                fact | rule | page | metric | login_hint | decision
+  title, text
   origin              person | project_system | outside | bot
-  state               proposed | current | changed | out_of_date | forgotten   (replaces draft | approved)
+  state               proposed | current | changed | out_of_date | forgotten
   bot_id              text null     -- who proposed it
-  from_work_id, from_output_id, from_thread_id, from_version
+  from_work_id, from_output_id, from_thread_id
   fingerprint         text null     -- hash of what it was learned from
   checked_at          timestamptz
   confirmed_by        text null
-  supersedes_id       text null
+  version             int
+  tsv                 tsvector, stored
 
-  kind: add  fact | rule | page | metric | login_hint | procedure_note  to the allowed list
-
-project_knowledge_versions          -- every change, for history and undo
+memory_entry_versions               -- every change, for history and undo
   entry_id, n, title, body, text, state, by, by_kind, created_at
 ```
 
@@ -359,7 +366,7 @@ learn_proposals
 
 One search function over three sources, all Postgres full-text to start:
 
-- `project_knowledge.tsv` (exists),
+- `memory_entries.tsv`, and `project_knowledge.tsv` (exists),
 - output versions: a stored `tsvector` on `workspace_output_versions` built from the content's text,
 - answered threads and phase requests.
 
@@ -431,9 +438,9 @@ credential service and are never shown to the model.
 GET/POST   /projects/{p}/bots                 GET/PATCH /bots/{id}
 GET        /bots/{id}/works | skills | routines | uses
 PUT        /bots/{id}/access
-GET/POST   /projects/{p}/knowledge            (extend the existing routes)
-POST       /knowledge/{id}/keep | discard | forget | undo | checked
-GET        /knowledge/{id}/versions
+GET/POST   /projects/{p}/memory               PATCH /memory/{id}
+POST       /memory/{id}/keep | discard | forget | undo | checked
+GET        /memory/{id}/versions
 GET/POST   /projects/{p}/skills               GET/PATCH /skills/{id}
 POST       /skills/{id}/patch | approve | lock | pin | keep-as
 GET        /skills/{id}/versions
@@ -472,7 +479,7 @@ Each phase ships something a person can use. Phases 1 to 4 need no AI provider.
 | # | Phase | What ships | Depends on |
 |---|---|---|---|
 | 1 | **Bots and roster** | `bots` table and routes; benches become bots; roster page; works belong to a bot; bot page with Work and Settings tabs | — |
-| 2 | **Knowledge that grows from answers** | Extended `project_knowledge`, versions, uses; answered questions and kept outputs become entries; Knowledge page; "Remember this"; "Used / Learned" on the Work screen from rule-based proposals | 1 |
+| 2 | **Knowledge that grows from answers** | `memory_entries`, versions, uses; answered questions and kept outputs become entries; Knowledge page; "Remember this"; "Used / Learned" on the Work screen from rule-based proposals | 1 |
 | 3 | **Skills** | `skills`, versions, patch, approve, lock; Skills tab and skill page with history; "Save as a skill" from a work; link a skill to a notebook; "Turn into a workflow" through existing Keep | 1 |
 | 4 | **Routines and search** | `routines` and runs; kept checks owned by a bot and actually scheduled; Routines tab; search over knowledge, outputs and answers | 1, 2 |
 | 5 | **Agent loop** | Tools of 6.7; item-level output updates; a bot does a work end to end for the Data analyst (its steps already run for real); budgets and stop | AI provider key |
