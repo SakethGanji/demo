@@ -9,7 +9,13 @@ export interface Variant { id: string; name: string; useCase: string; version: s
 export interface Tile { title: string; big: string; small: string; foot: string; variant: string; flag?: string }
 export interface Test { id: string; title: string; flow: string; expected: 'requirement' | 'decision' | 'observed'; ref: string; status: 'passed' | 'failed' | 'not run'; note?: string }
 export interface Run { n: number; when: string; variant: string; by: string; result: string; tone: 'ok' | 'wait' | 'bad'; manifest: [string, string][] }
+export interface IssueVersion { v: number; when: string; by: string; why: string; rule: string; effect: string }
+export interface Issue {
+  id: string; name: string; rule: string; rate: string; count: string; trend: number[]; since: string; state: 'watching' | 'alert' | 'fixed' | 'needs you'
+  owner: string; schedule: string; limit: string; query: string; versions: IssueVersion[]; note?: string
+}
 export interface Subject {
+  issues?: Issue[]
   id: string; kind: 'Site' | 'Dataset' | 'Process'; name: string; env: string; where: string; team: string
   summary: string; questions: number; tiles: Tile[]; variants: Variant[]; facts: Fact[]; tests: Test[]; runs: Run[]
 }
@@ -19,7 +25,46 @@ const manifest = (v: string, params: string, facts: string): [string, string][] 
   ['Knowledge given', facts], ['Connection', 'support-prod (read only) · prod'], ['Started by', 'Monday schedule · owner bea'], ['Approved by', 'no change to a real system'],
 ]
 
+const IVR_ISSUES: Issue[] = [
+  { id: 'cents', name: 'Amount is missing the cents', rule: 'A reply states a dollar amount with no cents, and the account balance has cents.', rate: '1.8%', count: '412 of 22,940 this week',
+    trend: [2, 2, 3, 2, 3, 9, 14, 18], since: 'first seen 12 Nov · jumped on 17 Nov with prompt v41', state: 'alert', owner: 'priya', schedule: 'Every day 07:00', limit: 'tell me above 0.5%',
+    query: "SELECT date_trunc('day', created_at) AS day,\n       count(*) FILTER (WHERE reply ~ '\\$\\d+(?!\\.\\d{2})' AND balance_cents % 100 <> 0) AS hits,\n       count(*) AS total\nFROM ivr.responses\nWHERE intent = 'balance' AND language = 'en'\nGROUP BY 1 ORDER BY 1",
+    versions: [
+      { v: 3, when: '2 Dec', by: 'priya', why: 'Whole-dollar balances were being counted as errors.', rule: 'Only count when the balance really has cents.', effect: '−1,204 hits over 8 weeks · all 20 checked examples still correct' },
+      { v: 2, when: '24 Nov', by: 'Data analyst, confirmed by priya', why: 'Spanish replies write amounts differently.', rule: 'English replies only; Spanish tracked as its own issue.', effect: '−310 hits · history recounted from 1 Oct' },
+      { v: 1, when: '18 Nov', by: 'priya', why: 'First report, from one example call.', rule: 'A dollar amount with no cents.', effect: 'first count' },
+    ] },
+  { id: 'date', name: 'Due date read as a number', rule: 'A reply says a date as digits (“12 05”) instead of a spoken date.', rate: '0.3%', count: '71 of 22,940 this week', trend: [5, 4, 4, 3, 4, 3, 3, 3],
+    since: 'first seen 2 Oct · steady', state: 'watching', owner: 'jon', schedule: 'Every Monday 09:00', limit: 'tell me above 1%', query: 'SELECT …', versions: [{ v: 1, when: '3 Oct', by: 'jon', why: 'First report.', rule: 'Two bare numbers where a due date is expected.', effect: 'first count' }] },
+  { id: 'lang', name: 'Reply in the wrong language', rule: 'The caller chose Spanish and the reply is in English.', rate: '0.0%', count: '0 this week', trend: [9, 8, 9, 7, 1, 0, 0, 0],
+    since: 'first seen 20 Sep · gone since prompt v39', state: 'fixed', owner: 'maya', schedule: 'Every Monday 09:00', limit: 'tell me if it comes back', query: 'SELECT …', versions: [{ v: 1, when: '21 Sep', by: 'maya', why: 'First report.', rule: 'Language chosen differs from language detected.', effect: 'first count' }] },
+  { id: 'acct', name: 'Last four digits repeated twice', rule: 'The reply says the account ending twice in one sentence.', rate: '—', count: 'not counted since 4 Dec', trend: [3, 3, 4, 3, 3, 4, 0, 0],
+    since: 'first seen 30 Oct', state: 'needs you', owner: 'jon', schedule: 'Every day 07:00', limit: 'tell me above 0.5%', query: 'SELECT …',
+    note: 'The column “reply” was renamed to “reply_text” on 4 Dec. The query no longer runs. The Data analyst proposes v2 with the new name; it returns the same counts on the last 30 days of history.',
+    versions: [{ v: 1, when: '31 Oct', by: 'jon', why: 'First report.', rule: 'The same four digits appear twice in one reply.', effect: 'first count' }] },
+]
+
 export const SUBJECTS: Subject[] = [
+  {
+    id: 'ivr', kind: 'Dataset', name: 'IVR responses', env: 'prod', where: 'ivr-prod · ivr.responses (read only)', team: 'Voice channel',
+    summary: '4 tracked issues · 2 other checks · last run today 07:00', questions: 1, issues: IVR_ISSUES,
+    tiles: [
+      { title: 'Open issues', big: '3', small: 'of 4 tracked', foot: '1 over its limit · 1 needs you · 1 fixed', variant: 'Issue list' },
+      { title: 'Amount is missing the cents', big: '1.8%', small: 'this week · limit 0.5%', foot: 'query v3 · jumped on 17 Nov', variant: 'Issue list', flag: 'Over its limit' },
+      { title: 'Responses by intent', big: '9', small: 'intents', foot: 'v6 · balance 41%, payment 22%', variant: 'Weekly volume' },
+      { title: 'Calls handed to an agent', big: '12%', small: 'this week', foot: 'v6 · was 11%', variant: 'Weekly volume' },
+    ],
+    variants: [
+      { id: 'i1', name: 'Issue list', useCase: 'Track an issue in the data', version: 'v1', role: 'Data analyst', schedule: 'Each issue has its own', last: 'Today 07:00', state: 'bad', stateText: '1 over its limit', params: [{ key: 'table', label: 'Table', value: 'ivr.responses', bounds: 'a table on this connection' }] },
+      { id: 'i2', name: 'Weekly volume', useCase: 'Explain a table', version: 'v1', role: 'Data analyst', schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · run 6', state: 'ok', stateText: 'Up to date', params: [{ key: 'weeks', label: 'Weeks shown', value: '8', bounds: '4–26' }] },
+    ],
+    facts: [
+      { id: 'i-f1', title: 'One row is one reply spoken to a caller', text: 'Read from the table: reply, intent, language, prompt_version, balance_cents, created_at.', basis: 'observed', scope: 'prod', owner: 'Data owner', review: 'checked on every run', usedBy: 6, role: 'Data analyst' },
+      { id: 'i-f2', title: 'Balances under one dollar are spoken as cents only', text: 'priya, 2 Dec: “‘forty cents’ is correct, do not count it as missing dollars.”', basis: 'stated', scope: 'prod', owner: 'Voice lead', review: 'ask again by 2 Dec 2027', usedBy: 1, role: 'Data analyst' },
+      { id: 'i-f3', title: 'prompt_version changes mark a release', text: 'The bot’s reading: jumps in issue rates line up with new prompt versions.', basis: 'assumed', scope: 'prod', owner: 'Voice lead', review: 'waiting for the voice lead', usedBy: 4, role: 'Data analyst' },
+    ],
+    tests: [], runs: [],
+  },
   {
     id: 'conversations', kind: 'Dataset', name: 'Support conversations', env: 'prod', where: 'support-prod · bank.conversations', team: 'Support operations',
     summary: '2 variants live · 14 runs · last run Mon 30 Nov', questions: 2,

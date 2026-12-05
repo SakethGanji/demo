@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router'
 import { Database, Globe, Workflow } from 'lucide-react'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { BotAvatar, BotFrame } from '@/features/bots/BotBits'
-import { BANK, PROOF, ROLES, SUBJECTS, TEAM, type Basis, type Fact, type Subject, type Variant } from './demo'
+import { BANK, PROOF, ROLES, SUBJECTS, TEAM, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
 import '@/features/bots/bots.css'
@@ -22,7 +22,7 @@ const BASIS: Record<Basis, { text: string; tone: string; tip: string }> = {
   assumed: { text: 'Assumed', tone: 'wait', tip: 'The bot’s own reading. Outputs built on it say so until an owner confirms.' },
 }
 const EXPECTED = { requirement: ['Requirement', 'ok'], decision: ['Decision', 'ok'], observed: ['Only observed', 'wait'] } as const
-type Tab = 'now' | 'variants' | 'knowledge' | 'tests' | 'runs'
+type Tab = 'issues' | 'now' | 'variants' | 'knowledge' | 'tests' | 'runs'
 
 function St({ tone, children }: { tone: string; children: React.ReactNode }) { return <span className="nb-st" data-tone={tone}>{children}</span> }
 
@@ -248,10 +248,88 @@ function Runs({ s }: { s: Subject }) {
   )
 }
 
+const ISSUE_TONE = { alert: 'bad', watching: 'neutral', fixed: 'ok', 'needs you': 'wait' } as const
+
+function Spark({ data, tone }: { data: number[]; tone: string }) {
+  const max = Math.max(...data, 1)
+  return <span className="sj-spark" data-tone={tone}>{data.map((n, i) => <i key={i} style={{ height: `${Math.max(8, (n / max) * 100)}%` }} />)}</span>
+}
+
+function IssueDetail({ x }: { x: Issue }) {
+  const [edit, setEdit] = useState(false)
+  return (
+    <div className="sj-issue-d" data-testid="sj-issue-detail">
+      {x.note && <div className="sj-changed"><b>The table changed.</b> {x.note} <button className="gl-btn" data-size="sm" data-variant="primary">Accept v2</button> <button className="gl-btn" data-size="sm">See the change</button></div>}
+      <div className="sj-issue-cols">
+        <div>
+          <h6>What counts · query v{x.versions[0].v}</h6>
+          <p className="sj-rule">{x.rule}</p>
+          <pre className="sj-sql">{x.query}</pre>
+          <div className="nb-row sj-acts">
+            <button className="gl-btn" data-size="sm" onClick={() => setEdit(!edit)} data-testid="sj-issue-change">Change what counts</button>
+            <button className="gl-btn" data-size="sm" data-variant="ghost">See 20 examples</button>
+            <span className="nb-faint">{x.schedule} · {x.limit}</span>
+          </div>
+          {edit && (
+            <div className="sj-form sj-issue-edit">
+              <label className="sj-wide"><span>Say what should change</span><input defaultValue="Also count replies that round the amount up to the next dollar" /></label>
+              <div className="sj-form-h"><span>Before it is saved you will see: the new query next to the old one, how the count changes over the whole history, and 20 examples that are newly counted or no longer counted. The old version is kept and the history is recounted under the new one.</span></div>
+              <div className="nb-row sj-acts"><span className="nb-sp" /><button className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => setEdit(false)}>Cancel</button><button className="gl-btn" data-size="sm" data-variant="primary">Preview the change</button></div>
+            </div>
+          )}
+        </div>
+        <div>
+          <h6>How the query changed</h6>
+          <ol className="sj-vers">{x.versions.map((v) => (
+            <li key={v.v}><span className="nb-wh-chip">v{v.v}</span><span><b>{v.rule}</b><small>{v.when} · {v.by} · {v.why}</small><small className="sj-effect">{v.effect}</small></span></li>
+          ))}</ol>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Issues({ s }: { s: Subject }) {
+  const list = s.issues ?? []
+  const [open, setOpen] = useState<string | null>(list[0]?.id ?? null)
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <div className="wk-sub"><span className="nb-ws-k">{list.length} tracked</span><span>Each issue is one saved query with a history. The list is a table the Data analyst keeps for this subject.</span><span className="nb-sp" />
+        {!adding && <button className="gl-btn" data-size="sm" onClick={() => setAdding(true)} data-testid="sj-report">I saw something</button>}</div>
+      {adding && (
+        <form className="sj-form" onSubmit={(e) => { e.preventDefault(); setAdding(false) }} data-testid="sj-report-form">
+          <div className="sj-form-h"><b>Report something you saw</b><span>The Data analyst first checks it against the {list.length} issues already tracked, then counts how often it has happened.</span></div>
+          <label className="sj-wide"><span>What did you see?</span><input defaultValue="The reply said “your balance is forty two dollars” but the balance was 42.17" /></label>
+          <label><span>An example (optional)</span><input defaultValue="call 88213 · 4 Dec 14:02" /></label>
+          <div className="sj-match"><St tone="wait">Looks like</St> <b>Amount is missing the cents</b> · 412 this week, tracked since 18 Nov. <button type="button" className="nb-linkbtn" onClick={() => { setAdding(false); setOpen('cents') }}>Open it</button> or continue if this is different.</div>
+          <div className="nb-row sj-acts"><span className="nb-sp" /><button type="button" className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => setAdding(false)}>Cancel</button><button className="gl-btn" data-size="sm" data-variant="primary">Count it as a new issue</button></div>
+        </form>
+      )}
+      <div className="nb-well sj-issues" data-testid="sj-issues">
+        <div className="sj-issues-h"><span>Issue</span><span>This week</span><span>Last 8 weeks</span><span>Query</span><span>Owner</span><span /></div>
+        {list.map((x) => (
+          <div key={x.id} className="sj-issue" data-open={open === x.id || undefined} data-testid="sj-issue">
+            <button className="sj-issue-h" onClick={() => setOpen(open === x.id ? null : x.id)}>
+              <span className="bt-bot-n"><b>{x.name}</b><small>{x.since}</small></span>
+              <span className="bt-bot-n"><b>{x.rate}</b><small>{x.count}</small></span>
+              <Spark data={x.trend} tone={ISSUE_TONE[x.state]} />
+              <span className="nb-wh-chip">v{x.versions[0].v}</span>
+              <span className="nb-faint">{x.owner}</span>
+              <St tone={ISSUE_TONE[x.state]}>{x.state === 'alert' ? 'over its limit' : x.state}</St>
+            </button>
+            {open === x.id && <IssueDetail x={x} />}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function SubjectView({ s, back }: { s: Subject; back: () => void }) {
   const { project, slug } = useProjectCtx()
-  const [tab, setTab] = useState<Tab>('now')
-  const tabs: [Tab, string][] = [['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs']]
+  const [tab, setTab] = useState<Tab>(s.issues ? 'issues' : 'now')
+  const tabs: [Tab, string][] = [...(s.issues ? [['issues', `Issues · ${s.issues.length}`] as [Tab, string]] : []), ['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs']]
   const I = ICON[s.kind]
   return (
     <>
@@ -261,6 +339,7 @@ function SubjectView({ s, back }: { s: Subject; back: () => void }) {
       <section className="wk-ws bt-ws">
         <div className="nb-ws-head" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className="nb-ws-tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid="sj-tab" data-tab={k}>{label}</button>)}</div>
         <div className="nb-ws-body" role="tabpanel">
+          {tab === 'issues' && <Issues s={s} />}
           {tab === 'now' && <Now s={s} />}
           {tab === 'variants' && <Variants s={s} />}
           {tab === 'knowledge' && (s.facts.length ? <Knowledge s={s} /> : <p className="wk-empty">Nothing in the demo for this subject.</p>)}
