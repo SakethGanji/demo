@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea: start · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/idea.css">
+</head>
+<body>
+
+<header class="topbar" style="padding:0 16px">
+  <a class="brand" href="index.html" style="padding:0"><span class="logo"><i data-lucide="chevron-right" class="i12"></i></span>Command <span>Studio</span></a>
+  <span class="grow"></span>
+  <span class="env"><span class="dot warn"></span>default</span>
+  <span class="env"><span class="avatar">D</span>Default project <i data-lucide="chevrons-up-down" class="i12"></i></span>
+</header>
+
+<main class="page" style="max-width:1040px;margin:0 auto;padding-top:56px">
+  <h1 style="font-size:30px;font-weight:650;letter-spacing:-.03em;text-align:center">What do you want done?</h1>
+
+  <!-- one line to start any work. It opens a workspace; it never answers here. -->
+  <div class="tile ask" style="margin:24px 0 8px">
+    <i data-lucide="sparkles" style="color:var(--ai)" class="i18"></i>Describe the work, or pick a bench below
+    <span class="grow"></span><span class="kbd" style="margin:0">⌘K</span><button class="btn primary icon"><i data-lucide="arrow-up"></i></button>
+  </div>
+
+  <!-- benches: the same workspace, pre-set with tools, a stage and the first sections -->
+  <h2 class="section" style="margin-top:36px">Benches <small>a workspace set up for one kind of work</small><span class="rule"></span><a class="link" href="#" style="font-size:12.5px;font-weight:500">New bench</a></h2>
+  <div class="grid c3">
+      <a class="tile bench" href="idea-outputs.html">
+        <h3><span class="icon-tile lg" style="color:var(--hue-apps)"><i data-lucide="monitor-check"></i></span>UI test bench</h3>
+        <p>Point it at a site. It walks the pages, takes screenshots and writes test cases you can run.</p><div class="has"><span>browser</span><span>screenshots</span><span>test cases</span></div>
+      </a>
+      <a class="tile bench" href="idea-data.html">
+        <h3><span class="icon-tile lg" style="color:var(--hue-data)"><i data-lucide="database"></i></span>Data bench</h3>
+        <p>Connect a database. Profile a collection, ask questions of it, turn a finding into a weekly check.</p><div class="has"><span>Mongo · Postgres</span><span>queries</span><span>charts</span><span>checks</span></div>
+      </a>
+      <a class="tile bench" href="#">
+        <h3><span class="icon-tile lg" style="color:var(--hue-backend)"><i data-lucide="plug"></i></span>API bench</h3>
+        <p>Import a spec or a cURL. Try the calls, generate negative tests, keep them as a suite.</p><div class="has"><span>HTTP</span><span>environments</span><span>test suite</span></div>
+      </a>
+      <a class="tile bench" href="idea-page.html">
+        <h3><span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="user-check"></i></span>Ops task</h3>
+        <p>Read, check, change, ask a person. For one-off jobs that touch real records.</p><div class="has"><span>tables</span><span>approvals</span><span>report</span></div>
+      </a>
+      <a class="tile bench" href="#">
+        <h3><span class="icon-tile lg" style="color:var(--hue-secrets)"><i data-lucide="users"></i></span>Refund review <span class="badge" style="margin-left:auto">team</span></h3>
+        <p>Saved by your team: last week's stuck refunds, with the manager approval already set.</p><div class="has"><span>support-prod</span><span>Payments API</span></div>
+      </a>
+      <a class="tile bench" href="#">
+        <h3><span class="icon-tile lg" style="color:var(--hue-home)"><i data-lucide="square-dashed"></i></span>Blank</h3>
+        <p>No tools picked. The agent chooses from everything this project is connected to.</p><div class="has"><span>all tools</span></div>
+      </a>
+  </div>
+
+  <!-- or start from a thing you have connected -->
+  <h2 class="section" style="margin-top:36px">Or start from something connected<span class="rule"></span></h2>
+  <div class="tile"><div class="well list">
+    <a href="idea-data.html"><i data-lucide="database" style="color:var(--hue-data)"></i><b style="font-weight:550">support-prod</b><span class="muted">Mongo · 6 collections · read-only</span><span class="grow"></span><span class="move plain">Understand a collection</span></a>
+    <a href="idea-outputs.html"><i data-lucide="globe" style="color:var(--hue-apps)"></i><b style="font-weight:550">store.example</b><span class="muted">Site · 14 pages seen</span><span class="grow"></span><span class="move plain">Look it over</span></a>
+    <a href="#"><i data-lucide="plug" style="color:var(--hue-backend)"></i><b style="font-weight:550">Payments API</b><span class="muted">OpenAPI · 12 endpoints</span><span class="grow"></span><span class="move plain">Try the calls</span></a>
+  </div></div>
+
+  <p class="row muted" style="justify-content:center;margin-top:28px;gap:16px;font-size:12.5px">
+    <span class="row"><span class="dot warn"></span>1 needs you</span><span class="row"><span class="dot" style="background:var(--ai)"></span>1 running</span><span class="row"><span class="dot ok"></span>2 done</span>
+    <a class="link" href="idea-data.html">Open work →</a></p>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

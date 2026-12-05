@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea: data bench · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/idea.css">
+</head>
+<body>
+
+<!-- top bar: one command bar in the middle, the project top right. No page tabs. -->
+<header class="topbar" style="padding:0 16px">
+  <a class="brand" href="index.html" style="padding:0"><span class="logo"><i data-lucide="chevron-right" class="i12"></i></span>Command <span>Studio</span></a>
+  <span class="grow"></span>
+  <span class="search" style="width:440px"><i data-lucide="sparkles" style="color:var(--ai)"></i>Start something new, or jump to runs, data, secrets… <span class="kbd">⌘K</span></span>
+  <span class="grow"></span>
+  <span class="env"><span class="dot warn"></span>default</span>
+  <span class="env"><span class="avatar">D</span>Default project <i data-lucide="chevrons-up-down" class="i12"></i></span>
+</header>
+
+
+<div class="shell">
+
+  <!-- LEFT · work sorted by what it needs from you -->
+  <nav class="tile work" style="padding:8px">
+    <h4><span class="dot warn" style="margin-top:6px"></span>Needs you · 1</h4>
+    <a class="on" href="#"><span class="dot warn"></span><span><b style="font-weight:550">Missing resolution codes</b><small>Data · 1 question</small></span></a>
+
+    <h4>Running · 1</h4>
+    <a href="idea-outputs.html"><span class="dot" style="background:var(--ai)"></span><span>Look over the store and write tests<small>UI test · 9 of 14 pages</small></span></a>
+
+    <h4>Done · 2</h4>
+    <a href="#"><span class="dot ok"></span><span>Clean up duplicate customers<small>Yesterday · 31 rows merged</small></span></a>
+    <a href="#"><span class="dot ok"></span><span>October dispute report<small>Mon · report sent</small></span></a>
+
+    <h4 style="border-top:1px solid var(--hairline);margin-top:10px">Kept · runs on its own</h4>
+    <a href="#"><i data-lucide="calendar-check" style="color:var(--hue-runs)"></i><span>Orders without a customer<small>Check · Mondays · passing</small></span></a>
+    <a href="workflow-page.html"><i data-lucide="workflow" style="color:var(--hue-flow)"></i><span>Prompt Evaluator<small>Workflow · live v1</small></span></a>
+  </nav>
+
+  <!-- CENTRE · three sections, each grown from the one before by a "next move". The last one can be kept on its own. -->
+  <main class="tile doc">
+    <div class="doc-head">
+      <h1>Missing resolution codes</h1>
+      <span class="kind"><i data-lucide="database" style="color:var(--hue-data)"></i>Data · support-prod / conversations</span>
+      <span class="grow"></span>
+      <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
+    </div>
+    <p class="lede" style="margin-bottom:0">Started from <i>"Help me understand the conversations collection."</i></p>
+
+    <!-- 1 · understand the data -->
+    <section class="block">
+      <h2><i data-lucide="scan-search"></i>What is in conversations <small>48,210 documents · 14 fields · sampled 5,000</small>
+        <span class="tools"><i data-lucide="message-square-plus"></i><i data-lucide="refresh-cw"></i></span></h2>
+      <div class="well fields">
+        <div><span class="mono">customer_id</span><span class="faint">string</span><span class="bar"><i style="--w:100%"></i></span><span>100%</span><span></span></div>
+        <div><span class="mono">channel</span><span class="faint">string</span><span class="bar"><i style="--w:100%"></i></span><span>100%</span><span class="faint">email · chat · whatsapp</span></div>
+        <div class="low sel"><span class="mono">resolution_code</span><span class="faint">string</span><span class="bar"><i style="--w:81%"></i></span><span>81%</span><span style="color:var(--warning-text)">missing in 19%</span></div>
+        <div class="low"><span class="mono">csat</span><span class="faint">number</span><span class="bar"><i style="--w:37%"></i></span><span>37%</span><span class="faint">1 to 5</span></div>
+        <div style="color:var(--muted)"><span>10 more fields</span><span></span><span></span><span></span><i data-lucide="chevron-down"></i></div>
+      </div>
+    </section>
+
+    <!-- 2 · the analysis you asked for next -->
+    <section class="block">
+      <h2><i data-lucide="chart-column"></i>How often resolution_code is missing <small>by week · from your follow-up</small>
+        <span class="tools"><i data-lucide="message-square-plus"></i><i data-lucide="refresh-cw"></i></span></h2>
+      <div class="well" style="padding:14px 16px">
+        <svg viewBox="0 0 640 120" style="width:100%;height:120px;display:block" font-size="10" fill="#5a6282" font-family="JetBrains Mono, monospace">
+          <line x1="0" y1="100" x2="640" y2="100" stroke="rgb(0 0 0 / .1)"/>
+          <line x1="0" y1="70" x2="640" y2="70" stroke="var(--danger)" stroke-dasharray="3 3" opacity=".5"/><text x="600" y="66" fill="var(--danger)">10%</text>
+          <g fill="rgb(13 20 48 / .22)"><rect x="20" y="82" width="52" height="18"/><rect x="98" y="80" width="52" height="20"/><rect x="176" y="79" width="52" height="21"/><rect x="254" y="76" width="52" height="24"/></g>
+          <g fill="var(--danger)" opacity=".75"><rect x="332" y="55" width="52" height="45"/><rect x="410" y="34" width="52" height="66"/><rect x="488" y="16" width="52" height="84"/></g>
+          <text x="30" y="114">20 Oct</text><text x="264" y="114">10 Nov</text><text x="498" y="114">1 Dec</text>
+          <text x="496" y="12" fill="#0d1430">31%</text><text x="34" y="78">6%</text>
+        </svg>
+        <p style="margin-top:8px;font-size:13.5px"><b>19% overall, but rising:</b> 6% in October to 31% last week. 94% of the missing ones have <span class="mono">channel = whatsapp</span>, starting 10 Nov.</p>
+      </div>
+      <div class="query"><b>▾ Query</b> · read-only · 0.8 s
+db.conversations.aggregate([
+  { $group: { _id: { $dateTrunc: { date: "$closed_at", unit: "week" } },
+              missing: { $sum: { $cond: [{ $not: ["$resolution_code"] }, 1, 0] } }, total: { $sum: 1 } } } ])</div>
+      <div class="moves">
+        <span class="move plain"><i data-lucide="split"></i>Break down by agent</span>
+        <span class="move plain"><i data-lucide="table-2"></i>Show the documents</span>
+        <span class="move"><i data-lucide="calendar-check"></i>Check this every week</span>
+      </div>
+    </section>
+
+    <!-- 3 · the check: one section, kept on its own. This is the whole "workflow". -->
+    <section class="block">
+      <h2><i data-lucide="calendar-check"></i>Check <small>made from the query above</small></h2>
+      <div class="check">
+        <p class="sentence">Every <span class="token">Monday at 09:00</span>, run the query above for <span class="token">last week</span>.<br>
+          Fail if missing is over <span class="token">10%</span>, and tell <span class="hole"><i data-lucide="circle-help"></i>who?</span>.</p>
+        <div class="row" style="margin-top:6px"><span class="muted" style="font-size:12.5px">On the last 7 weeks it would have:</span>
+          <div class="weeks" style="margin:0"><i>✓</i><i>✓</i><i>✓</i><i>✓</i><i class="f">✕</i><i class="f">✕</i><i class="f">✕</i></div></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary"><i data-lucide="power"></i>Turn on</button>
+          <button class="btn"><i data-lucide="play"></i>Run once now</button>
+          <span class="grow"></span>
+          <a class="link" href="workflow-page.html" style="font-size:12.5px">Open as a workflow to add steps →</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="add"><i data-lucide="plus"></i>Ask for another output: compare with csat, find the cause, clean it up…<span class="grow"></span><span class="kbd">/</span></div>
+  </main>
+
+  <!-- RIGHT · for a data bench the stage is the data itself -->
+  <aside class="col" style="gap:16px">
+    <section class="tile">
+      <div class="panel-title">Documents <span class="meta">last week · 5 of 2,841</span></div>
+      <div class="well">
+        <table class="table" style="font-size:12px">
+          <thead><tr><th>_id</th><th>channel</th><th>resolution_code</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">…a91f</td><td>whatsapp</td><td style="color:var(--warning-text)">missing</td></tr>
+            <tr><td class="mono">…a920</td><td>whatsapp</td><td style="color:var(--warning-text)">missing</td></tr>
+            <tr><td class="mono">…a924</td><td>email</td><td class="mono">refund_issued</td></tr>
+            <tr><td class="mono">…a927</td><td>whatsapp</td><td style="color:var(--warning-text)">missing</td></tr>
+            <tr><td class="mono">…a92b</td><td>chat</td><td class="mono">answered</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="row" style="padding:10px 4px 2px;font-size:12px;color:var(--muted)"><i data-lucide="database"></i>support-prod · read-only<span class="grow"></span><a class="link" href="#">Collections</a></div>
+    </section>
+
+    <section class="tile grow">
+      <div class="panel-title">Trail <span class="meta">what it did, newest first</span></div>
+      <div class="well trail" style="padding:4px 10px">
+        <div><span class="dot warn"></span><span>Drafted the weekly check<small>Needs to know who to tell</small></span><span class="faint">now</span></div>
+        <div><span class="dot"></span><span>Tried the check on 7 past weeks<small>4 pass · 3 fail</small></span><span class="faint">1m</span></div>
+        <div class="group"><i data-lucide="chevron-right" class="i12" style="margin-top:4px"></i><span>Ran 3 queries: by week, by channel, by date</span><span class="faint">3m</span></div>
+        <div><span class="dot"></span><span>You asked how often resolution_code is missing</span><span class="faint">4m</span></div>
+        <div class="group"><i data-lucide="chevron-right" class="i12" style="margin-top:4px"></i><span>Profiled conversations: sampled 5,000 documents</span><span class="faint">9m</span></div>
+        <div><span class="dot"></span><span>Connected to support-prod, read-only</span><span class="faint">9m</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
