@@ -50,6 +50,9 @@
 .timeline > * { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; padding: 8px 4px; align-items: start; }
 .timeline .dot { margin-top: 6px; justify-self: center; }
 .timeline small { color: var(--muted); font-size: 12px; display: block; }
+.gate { margin-top: 10px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-well); background: rgb(217 119 6 / .07); box-shadow: inset 0 0 0 1px rgb(217 119 6 / .22); max-width: 560px; }
+.keep { margin: 28px 0 0 48px; padding-top: 16px; border-top: 1px solid var(--hairline); display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
+.out td { color: var(--faint); text-decoration: line-through; }
 .note { position: fixed; left: 16px; bottom: 12px; font-size: 11.5px; color: var(--faint); }
 </style>
 </head>
@@ -67,120 +70,127 @@
 
 <div class="shell">
 
-  <!-- LEFT · work sorted by what it needs from you, then what has been built -->
+  <!-- LEFT · work sorted by what it needs from you. Things kept for reuse are a short list at the end. -->
   <nav class="tile work" style="padding:8px">
     <h4><span class="dot warn" style="margin-top:6px"></span>Needs you · 2</h4>
-    <a class="on" href="#"><span class="dot warn"></span><span><b style="font-weight:550">Refund triage</b><small>2 open questions</small></span></a>
+    <a class="on" href="#"><span class="dot warn"></span><span><b style="font-weight:550">Stuck refunds from last week</b><small>1 approval · 1 question</small></span></a>
     <a href="#"><span class="dot warn"></span><span>KYC review<small>Approval waiting · 12 min</small></span></a>
 
     <h4>Running · 1</h4>
-    <a href="#"><span class="dot" style="background:var(--ai)"></span><span>Weekly dataset report<small>Step 3 of 5 · profiling</small></span></a>
+    <a href="#"><span class="dot" style="background:var(--ai)"></span><span>Why did signups drop on Tuesday?<small>Step 3 of 5 · profiling</small></span></a>
 
-    <h4>Drafts · 1</h4>
-    <a href="#"><span class="dot"></span><span>Loan pre-check<small>Edited yesterday</small></span></a>
+    <h4>Done · 2</h4>
+    <a href="#"><span class="dot ok"></span><span>Clean up duplicate customers<small>Yesterday · 31 rows merged</small></span></a>
+    <a href="#"><span class="dot ok"></span><span>October dispute report<small>Mon · report sent</small></span></a>
 
-    <h4 style="border-top:1px solid var(--hairline);margin-top:10px">Built</h4>
+    <h4 style="border-top:1px solid var(--hairline);margin-top:10px">Kept to reuse</h4>
     <a href="workflow-page.html"><i data-lucide="workflow" style="color:var(--hue-flow)"></i><span>Prompt Evaluator<small>Workflow · live v1</small></span></a>
-    <a href="#"><i data-lucide="workflow" style="color:var(--hue-flow)"></i><span>PromptLab<small>Workflow · live v1</small></span></a>
     <a href="#"><i data-lucide="app-window" style="color:var(--hue-apps)"></i><span>Refunds desk<small>App · draft</small></span></a>
   </nav>
 
-  <!-- CENTRE · the page. The agent's draft, its questions (holes) and your instructions (pins) all live here. -->
+  <!-- CENTRE · the page: one piece of work. Its outcome is the result itself; keeping it as a workflow or app is optional. -->
   <main class="tile doc">
     <div class="doc-head">
-      <h1>Refund triage</h1>
-      <span class="badge warn"><span class="dot warn"></span>Draft · 2 questions</span>
+      <h1>Stuck refunds from last week</h1>
+      <span class="badge warn"><span class="dot warn"></span>2 need you</span>
       <span class="grow"></span>
-      <button class="btn"><i data-lucide="play"></i>Try it</button>
-      <button class="btn primary">Keep as<i data-lucide="chevron-down"></i></button>
+      <button class="btn"><i data-lucide="play"></i>Run to the end</button>
+      <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
     </div>
-    <p class="lede">You asked: <i>"Handle refund requests, pay the small ones, send big ones to a manager."</i><br>
-      <span class="faint" style="font-size:12px">The agent wrote 6 steps and could not decide 2 values. Click anything to change it.</span></p>
+    <p class="lede">You asked: <i>"Find refunds stuck for more than 3 days and pay the ones under 500."</i><br>
+      <span class="faint" style="font-size:12px">The agent planned 5 steps and has done 2. Click anything to change it.</span></p>
 
     <ol class="steps">
       <li class="step">
         <div class="marker"><i class="done"><svg data-lucide="check" class="i12"></svg></i>1</div>
-        <div><div class="kind">WHEN</div>
-          <p class="sentence">When a <span class="token">POST</span> request arrives at <span class="token">/refunds</span>.</p>
-          <span class="result"><span class="dot ok"></span>Tried with 42 sample requests</span></div>
+        <div><div class="kind">READ</div>
+          <p class="sentence">Read <span class="token">refunds</span> where status is <span class="token">pending</span> and older than <span class="token">3 days</span>.</p>
+          <span class="result"><span class="dot ok"></span>12 rows · 0.4 s <a class="link" href="#">show</a></span></div>
       </li>
 
       <li class="step">
-        <div class="marker"><i class="ask"></i>2</div>
-        <div><div class="kind">READ</div>
-          <p class="sentence">Look up the order in
-            <span class="hole"><i data-lucide="circle-help"></i>which table?
-              <!-- the hole, opened: the agent's question and its suggested answers -->
-              <span class="overlay picker">
-                <span class="why">Two tables have an order id. Which one holds orders?</span>
-                <span class="on"><i data-lucide="table-2" style="color:var(--hue-data)"></i>orders<span class="grow"></span><span class="faint">5 rows · suggested</span></span>
-                <span><i data-lucide="table-2" style="color:var(--hue-data)"></i>refunds<span class="grow"></span><span class="faint">3 rows</span></span>
-                <span><i data-lucide="plus"></i>Connect a database…</span>
-              </span>
-            </span>
-            by <span class="token ref">body.order_id</span>.</p></div>
-      </li>
-
-      <li class="step" style="padding-top:128px">
-        <div class="marker"><i class="busy"></i>3</div>
-        <div><div class="kind">IF</div>
-          <p class="sentence diff">If <span class="token ref">amount</span> is over <del>500</del> <ins>250 for new customers, 500 otherwise</ins>:</p>
+        <div class="marker"><i class="busy"></i>2</div>
+        <div><div class="kind">CHECK</div>
+          <p class="sentence diff">Keep the ones where <span class="token ref">amount</span> is under <span class="token">500</span> <ins>and not refunded before</ins>.</p>
+          <span class="result"><span class="dot ok"></span>9 pass · 3 left out</span>
           <!-- a pin: you pointed at this step and said what to change -->
           <div class="pin">
             <span class="who">S</span>
-            <div>Make this 250 for customers who joined in the last 30 days.
-              <div class="state"><i data-lucide="loader"></i>Applying · adds a "customer age" lookup before this step <a class="link" href="#" style="margin-left:8px">Undo</a></div></div>
+            <div>Also leave out anything that was already refunded once.
+              <div class="state"><i data-lucide="loader"></i>Applying · re-running this step <a class="link" href="#" style="margin-left:8px">Undo</a></div></div>
           </div></div>
       </li>
 
-      <li class="step branch">
+      <li class="step">
+        <div class="marker"><i class="ask"></i>3</div>
+        <div><div class="kind">CHANGE</div>
+          <p class="sentence">Pay each one with <span class="token">Payments API</span> <span class="method post">POST</span> <span class="mono">/refunds</span>.</p>
+          <!-- a gate: a step that changes something real waits for you -->
+          <div class="gate">
+            <i data-lucide="shield-alert" style="color:var(--warning-text)" class="i16"></i>
+            <span class="grow">This pays <b>9 refunds, 2,310.00 in total</b>, in <b>default</b>.</span>
+            <button class="btn sm">Preview</button><button class="btn sm primary">Approve</button>
+          </div></div>
+      </li>
+
+      <li class="step">
         <div class="marker"><i class="ask"></i>4</div>
         <div><div class="kind">ASK A PERSON</div>
-          <p class="sentence">Ask <span class="hole"><i data-lucide="circle-help"></i>who approves?</span> to approve, and wait up to <span class="token">2 days</span>.</p></div>
+          <p class="sentence">Send the 3 left out to
+            <span class="hole"><i data-lucide="circle-help"></i>who?
+              <span class="overlay picker">
+                <span class="why">Refunds over 500 need a person. Who should get them?</span>
+                <span class="on"><i data-lucide="user"></i>Refunds manager<span class="grow"></span><span class="faint">used last time</span></span>
+                <span><i data-lucide="users"></i>Finance team</span>
+                <span><i data-lucide="x"></i>Nobody, just list them</span>
+              </span>
+            </span>
+            to decide.</p></div>
       </li>
 
-      <li class="step">
+      <li class="step" style="padding-top:156px">
         <div class="marker"><i></i>5</div>
-        <div><div class="kind">CALL API</div>
-          <p class="sentence">Pay the refund with <span class="token">Payments API</span> <span class="method post">POST</span> <span class="mono">/refunds</span>.</p>
-          <span class="result"><i data-lucide="key-round" style="color:var(--hue-secrets)"></i>Needs secret PAYMENTS_TOKEN · set in default</span></div>
-      </li>
-
-      <li class="step">
-        <div class="marker"><i></i>6</div>
-        <div><div class="kind">REPLY</div>
-          <p class="sentence">Reply with status <span class="token">200</span> and the <span class="token ref">refund id</span>.</p></div>
+        <div><div class="kind">REPORT</div>
+          <p class="sentence">Write a short summary of what was paid and what is waiting.</p></div>
       </li>
     </ol>
 
     <div class="add"><i data-lucide="plus"></i>Add a step here, or describe what should happen next<span class="grow"></span><span class="kbd">/</span></div>
+
+    <!-- optional, and quiet: most work ends at the result -->
+    <div class="keep"><i data-lucide="repeat"></i>Need this again? Keep it as a
+      <a class="link" href="#">workflow</a> · <a class="link" href="#">scheduled check</a> · <a class="link" href="#">app</a></div>
   </main>
 
-  <!-- RIGHT · the stage (what is being made) and the history (what changed, instead of a transcript) -->
+  <!-- RIGHT · the stage shows the result of the step you are on; the history replaces a transcript -->
   <aside class="col stage" style="gap:16px">
     <section class="tile">
-      <div class="panel-title">Stage
-        <div class="seg" style="margin-left:auto;font-size:12px;font-weight:400"><span class="on">Canvas</span><span>Sample data</span><span>App</span></div>
+      <div class="panel-title">Step 2 · result
+        <div class="seg" style="margin-left:auto;font-size:12px;font-weight:400"><span class="on">Rows</span><span>Chart</span><span>Raw</span></div>
       </div>
-      <div class="canvas">
-        <svg class="wires"><path d="M60 112H84"/><path d="M130 112H156"/><path d="M184 112H262"/><path d="M184 112C200 112 196 52 212 52"/><path d="M262 52C278 52 250 112 262 112"/><path d="M302 112H318"/></svg>
-        <span class="mini" style="left:10px;top:100px"><i data-lucide="zap" class="i12"></i>When</span>
-        <span class="mini ask" style="left:84px;top:100px">Read</span>
-        <span class="mini" style="left:156px;top:100px">If</span>
-        <span class="mini ask" style="left:204px;top:40px"><i data-lucide="user-check" class="i12"></i>Ask</span>
-        <span class="mini" style="left:262px;top:100px">Pay</span>
-        <span class="mini" style="left:318px;top:100px">Reply</span>
-        <span class="float faint" style="left:8px;bottom:4px;font-size:11.5px"><span class="dot warn"></span>2 steps are waiting for an answer</span>
+      <div class="well">
+        <table class="table" style="font-size:12.5px">
+          <thead><tr><th>Refund</th><th>Customer</th><th style="text-align:right">Amount</th><th>Age</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">rf_1042</td><td>A. Okafor</td><td style="text-align:right">120.00</td><td>4 d</td></tr>
+            <tr><td class="mono">rf_1047</td><td>M. Silva</td><td style="text-align:right">310.50</td><td>4 d</td></tr>
+            <tr><td class="mono">rf_1051</td><td>J. Tanaka</td><td style="text-align:right">89.90</td><td>5 d</td></tr>
+            <tr><td class="mono">rf_1053</td><td>R. Haddad</td><td style="text-align:right">455.00</td><td>6 d</td></tr>
+            <tr class="out"><td class="mono">rf_1049</td><td>L. Novak</td><td style="text-align:right">1,240.00</td><td>5 d</td></tr>
+            <tr class="out"><td class="mono">rf_1055</td><td>P. Iyer</td><td style="text-align:right">720.00</td><td>7 d</td></tr>
+          </tbody>
+        </table>
       </div>
+      <p class="faint" style="font-size:12px;padding:10px 4px 2px">6 of 12 shown · struck rows are left out by this step</p>
     </section>
 
     <section class="tile grow">
       <div class="panel-title">History <span class="meta">every change, undoable</span></div>
       <div class="well timeline" style="padding:4px 10px">
-        <div><span class="dot" style="background:var(--ai)"></span><span>Changing the threshold on step 3<small>From your note · in progress</small></span><span class="faint">now</span></div>
-        <div><span class="dot"></span><span>You set the wait to 2 days<small>Step 4</small></span><a class="link" href="#">Undo</a></div>
-        <div><span class="dot"></span><span>Agent added "Pay the refund"<small>Picked Payments API from the catalog</small></span><a class="link" href="#">Undo</a></div>
-        <div><span class="dot"></span><span>Agent drafted 6 steps<small>From "Handle refund requests…"</small></span><span class="faint">2m</span></div>
+        <div><span class="dot" style="background:var(--ai)"></span><span>Adding "not refunded before" to step 2<small>From your note · in progress</small></span><span class="faint">now</span></div>
+        <div><span class="dot"></span><span>You changed 2 days to 3 days<small>Step 1 · re-ran, 12 rows</small></span><a class="link" href="#">Undo</a></div>
+        <div><span class="dot"></span><span>Agent ran steps 1 and 2<small>Read-only, so no approval needed</small></span><span class="faint">1m</span></div>
+        <div><span class="dot"></span><span>Agent planned 5 steps<small>From "Find refunds stuck…"</small></span><span class="faint">2m</span></div>
       </div>
     </section>
   </aside>
