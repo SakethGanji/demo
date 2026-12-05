@@ -106,3 +106,36 @@ export const PROOF = {
     ['Reviewers caught the planted wrong proposals', '7 of 10', false],
   ] as [string, string, boolean][],
 }
+
+/** The levels above a project: the team's projects, and what the bank's platform team shares with all of them. */
+export const TEAM = {
+  name: 'Support operations', people: 14,
+  projects: [
+    { id: 'default', name: 'Support quality', about: 'Conversation data and the online store', subjects: 3, variants: 4, schedules: 3, facts: 8, people: 6, questions: 6, here: true },
+    { id: 'refunds', name: 'Refunds', about: 'Stuck payments and refund approvals', subjects: 2, variants: 3, schedules: 2, facts: 21, people: 5, questions: 1, here: false },
+    { id: 'onboarding', name: 'Onboarding checks', about: 'The sign-up site and its identity checks', subjects: 4, variants: 6, schedules: 4, facts: 37, people: 8, questions: 0, here: false },
+  ],
+}
+export const ROLES = [
+  { key: 'D', hue: 'data', name: 'Data analyst', def: 'v7', cases: 3, projects: 41, here: { subjects: 'Support conversations', facts: 5, assumed: 1, skills: 1, runs: 17 } },
+  { key: 'U', hue: 'ai', name: 'UI tester', def: 'v5', cases: 2, projects: 28, here: { subjects: 'Online store', facts: 3, assumed: 1, skills: 2, runs: 58 } },
+  { key: 'P', hue: 'backend', name: 'Process mapper', def: 'v3', cases: 1, projects: 12, here: { subjects: 'Billing processes', facts: 0, assumed: 0, skills: 2, runs: 9 } },
+]
+export const BANK = {
+  cases: [
+    { name: 'Missing resolution codes', role: 'Data analyst', version: 'v3', settings: 'limit, channel, weeks', projects: 9, onOld: 4 },
+    { name: 'Stuck payments check', role: 'Data analyst', version: 'v2', settings: 'window, review limit', projects: 17, onOld: 0 },
+    { name: 'Run the kept tests again', role: 'UI tester', version: 'v4', settings: 'signed in as, screen', projects: 28, onOld: 2 },
+    { name: 'Walk a site and write its tests', role: 'UI tester', version: 'v2', settings: 'start page, depth', projects: 22, onOld: 0 },
+    { name: 'Compare the docs with the code', role: 'Process mapper', version: 'v1', settings: 'folder', projects: 12, onOld: 0 },
+  ],
+  shared: [
+    { title: 'Amounts in the core ledger are stored in pence', from: 'promoted from Refunds · reviewed by platform, 3 Nov', used: 23 },
+    { title: 'UAT sites sign out after 20 minutes without activity', from: 'promoted from Onboarding checks · reviewed by platform, 18 Oct', used: 28 },
+  ],
+  requests: [
+    { title: 'Add a “by agent” table to Missing resolution codes', from: 'Support quality · bea', state: 'shipped in v3' },
+    { title: 'Let the UI tester run on a phone-sized screen', from: 'Onboarding checks · priya', state: 'shipped in v4' },
+    { title: 'A use case that compares two months of refunds', from: 'Refunds · maya', state: 'under review' },
+  ],
+}

@@ -8,8 +8,8 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Database, Globe, Workflow } from 'lucide-react'
 import { useProjectCtx } from '@/features/project/ProjectContext'
-import { BotFrame } from '@/features/bots/BotBits'
-import { PROOF, SUBJECTS, type Basis, type Fact, type Subject, type Variant } from './demo'
+import { BotAvatar, BotFrame } from '@/features/bots/BotBits'
+import { BANK, PROOF, ROLES, SUBJECTS, TEAM, type Basis, type Fact, type Subject, type Variant } from './demo'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
 import '@/features/bots/bots.css'
@@ -29,7 +29,12 @@ function St({ tone, children }: { tone: string; children: React.ReactNode }) { r
 function Left({ pick, open }: { pick: string | null; open: (id: string | null) => void }) {
   return (
     <aside className="nb-outline" data-testid="sj-left">
-      <button className="gl-btn wk-new" data-variant="ghost" onClick={() => open(null)}>Workplace</button>
+      <div className="nb-ol wk-ol sj-levels"><h6>Where you are</h6><ol>
+        <li data-on={pick === 'bank' || undefined}><button onClick={() => open('bank')}><span className="nb-dot" data-s="idle" /><span className="nb-ot">The bank</span><small>platform</small></button></li>
+        <li data-on={pick === 'team' || undefined}><button onClick={() => open('team')}><span className="nb-dot" data-s="idle" /><span className="nb-ot">{TEAM.name}</span><small>team</small></button></li>
+        <li data-on={pick === null || undefined}><button onClick={() => open(null)}><span className="nb-dot" data-s="idle" /><span className="nb-ot">Support quality</span><small>project</small></button></li>
+        <li data-on={pick === 'roles' || undefined}><button onClick={() => open('roles')}><span className="nb-dot" data-s="idle" /><span className="nb-ot">Roles here</span><small>3</small></button></li>
+      </ol></div>
       {(['Dataset', 'Site', 'Process'] as const).map((k) => (
         <div key={k} className="nb-ol wk-ol">
           <h6>{k === 'Process' ? 'Processes' : `${k}s`}<span>{SUBJECTS.filter((s) => s.kind === k).length}</span></h6>
@@ -46,12 +51,11 @@ function Left({ pick, open }: { pick: string | null; open: (id: string | null) =
 }
 
 function Home({ open }: { open: (id: string) => void }) {
-  const { project, slug } = useProjectCtx()
   const q = SUBJECTS.reduce((n, s) => n + s.questions, 0)
   return (
     <>
-      <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><b>Workplace</b></nav>
-      <div className="wk-titlerow"><h1 className="nb-title">Workplace</h1></div>
+      <nav className="nb-crumb"><button className="nb-linkbtn" onClick={() => open('team')}>{TEAM.name}</button><span className="nb-sl">›</span><b>Support quality</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">Support quality</h1></div>
       <div className="nb-status"><span><b>{SUBJECTS.length} subjects</b></span><span>· 4 variants live</span><span>· 3 schedules</span><span className="nb-chip" data-tone="warn">{q} questions waiting</span></div>
       <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body">
         <h2 className="wk-h">What you look after</h2>
@@ -296,13 +300,96 @@ function Proof({ back }: { back: () => void }) {
   )
 }
 
+function TeamView({ open }: { open: (id: string | null) => void }) {
+  return (
+    <>
+      <nav className="nb-crumb"><button className="nb-linkbtn" onClick={() => open('bank')}>The bank</button><span className="nb-sl">›</span><b>{TEAM.name}</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">{TEAM.name}</h1></div>
+      <div className="nb-status"><span><b>{TEAM.projects.length} projects</b></span><span>· {TEAM.people} people</span><span>· the same 3 roles work in every project</span></div>
+      <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body" data-testid="sj-team">
+        <h2 className="wk-h">Projects</h2>
+        <div className="nb-well sj-projects">
+          {TEAM.projects.map((p) => (
+            <button key={p.id} className="sj-subject" onClick={() => p.here && open(null)} data-here={p.here || undefined}>
+              <span className="bt-bot-n"><b>{p.name}</b><small>{p.about}</small></span>
+              <span>{p.subjects} subjects</span><span>{p.variants} variants · {p.schedules} schedules</span><span>{p.facts} facts</span><span className="nb-faint">{p.people} people</span>
+              {p.questions > 0 ? <span className="nb-chip" data-tone="warn">{p.questions} waiting</span> : <span />}
+            </button>
+          ))}
+        </div>
+        <p className="bt-none sj-hint">A project is a wall. Its connections, facts, kept tests and run records are seen only by its members and are never used by a run in another project.</p>
+        <h2 className="wk-h">When to open a new project</h2>
+        <div className="nb-well wk-lines">
+          <div><St tone="ok">New project</St><span className="nb-sp">Different data access, different people allowed to see it, or a different area of the business.</span></div>
+          <div><St tone="neutral">New subject</St><span className="nb-sp">Another table, another site, or the same site in another environment. Stays in the project.</span></div>
+          <div><St tone="neutral">New variant</St><span className="nb-sp">The same check with a different limit, channel or schedule. Stays on the subject.</span></div>
+        </div>
+      </div></section>
+    </>
+  )
+}
+
+function RolesView({ open }: { open: (id: string | null) => void }) {
+  return (
+    <>
+      <nav className="nb-crumb"><button className="nb-linkbtn" onClick={() => open('team')}>{TEAM.name}</button><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={() => open(null)}>Support quality</button><span className="nb-sl">›</span><b>Roles</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">Roles in this project</h1></div>
+      <div className="nb-status"><span>The definition comes from the bank and is the same everywhere.</span><span>· What a role knows is this project’s and stays here.</span></div>
+      <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body" data-testid="sj-roles">
+        <div className="sj-rolegrid">
+          {ROLES.map((r) => (
+            <div key={r.name} className="nb-well sj-role">
+              <header><BotAvatar bot={{ name: r.name, avatar: r.hue }} size="lg" /><span className="bt-bot-n"><b>{r.name}</b><small>works in {r.projects} projects across the bank</small></span></header>
+              <div className="sj-half"><h6>From the bank · same in every project</h6>
+                <dl><div><dt>Definition</dt><dd>{r.def}</dd></div><div><dt>Use cases</dt><dd>{r.cases}</dd></div><div><dt>Tools and limits</dt><dd>set by platform</dd></div></dl></div>
+              <div className="sj-half" data-mine><h6>Learned here · stays in this project</h6>
+                <dl><div><dt>Works on</dt><dd>{r.here.subjects}</dd></div><div><dt>Facts</dt><dd>{r.here.facts}{r.here.assumed ? ` · ${r.here.assumed} assumed` : ''}</dd></div><div><dt>Procedures</dt><dd>{r.here.skills}</dd></div><div><dt>Runs</dt><dd>{r.here.runs}</dd></div></dl></div>
+            </div>
+          ))}
+        </div>
+        <h2 className="wk-h">How a role learns here</h2>
+        <div className="nb-well wk-lines">
+          <div><b className="sj-n">1</b><span className="nb-sp">Before a run it is given this subject’s current facts, and nothing from other projects.</span></div>
+          <div><b className="sj-n">2</b><span className="nb-sp">During the run it notes what it had to find out, and asks a person when it cannot decide.</span></div>
+          <div><b className="sj-n">3</b><span className="nb-sp">After the run it proposes what to keep. A person confirms, and the fact is saved on the subject.</span></div>
+          <div><b className="sj-n">4</b><span className="nb-sp">The next run on that subject, by any role in this project, starts with it.</span></div>
+        </div>
+      </div></section>
+    </>
+  )
+}
+
+function BankView() {
+  return (
+    <>
+      <nav className="nb-crumb"><b>The bank</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">What the platform team provides</h1></div>
+      <div className="nb-status"><span><b>3 roles</b></span><span>· {BANK.cases.length} use cases</span><span>· used in 41 projects</span><span>· projects pick and set these; they cannot change them</span></div>
+      <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body" data-testid="sj-bank">
+        <h2 className="wk-h">Use cases</h2>
+        <div className="nb-well sj-cases">
+          {BANK.cases.map((c) => (
+            <div key={c.name}><span className="bt-bot-n"><b>{c.name}</b><small>{c.role}</small></span><span className="nb-wh-chip">{c.version}</span>
+              <span className="nb-faint">settings: {c.settings}</span><span>{c.projects} projects</span>{c.onOld > 0 ? <St tone="wait">{c.onOld} still on the old version</St> : <St tone="ok">all current</St>}</div>
+          ))}
+        </div>
+        <h2 className="wk-h">Known across the bank · {BANK.shared.length}</h2>
+        <div className="nb-well wk-lines bt-entries">{BANK.shared.map((f) => <div key={f.title}><span className="nb-sp"><b>{f.title}</b><small>{f.from}</small></span><span className="sj-used">used by {f.used} projects</span></div>)}</div>
+        <p className="bt-none sj-hint">Nothing reaches this list on its own. A project proposes a fact, the platform team removes any data from it and approves it. Projects can read these and cannot edit them.</p>
+        <h2 className="wk-h">Requests from projects</h2>
+        <div className="nb-well wk-lines">{BANK.requests.map((r) => <div key={r.title}><span className="nb-sp">{r.title}</span><span className="bt-from">{r.from}</span><St tone={r.state.startsWith('shipped') ? 'ok' : 'wait'}>{r.state}</St></div>)}</div>
+      </div></section>
+    </>
+  )
+}
+
 export function SubjectsPage() {
   const [pick, setPick] = useState<string | null>(null)
   const s = SUBJECTS.find((x) => x.id === pick)
   return (
     <BotFrame testId="subjects-page" left={<Left pick={pick} open={setPick} />}>
       <div className="sj-demo">Demo data. This is the flow the review recommends; the tables behind it are not built.</div>
-      {pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} /> : <Home open={setPick} />}
+      {pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} /> : <Home open={setPick} />}
     </BotFrame>
   )
 }
