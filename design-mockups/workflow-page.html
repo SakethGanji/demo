@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow · Page view · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<!-- editor bar: crumb, title, state, Run, Schedule, env, Share, the Page | Canvas switch, more -->
+<header class="tile editor-bar">
+  <span class="logo"></span>
+  <a class="muted" href="project.html" style="font-size:14px">Workflows /</a>
+  <span class="title">Prompt Evaluator</span>
+  <span class="badge ok"><span class="dot ok"></span>Live</span>
+  <span class="badge mono" style="font-size:11px">v1</span>
+  <span class="grow"></span>
+  <button class="btn primary square"><i data-lucide="play"></i>Run<i data-lucide="chevron-down"></i></button>
+  <button class="btn ghost"><i data-lucide="timer"></i>Schedule</button>
+  <button class="btn ghost"><i data-lucide="layers"></i>default</button>
+  <button class="btn square">Share</button>
+  <div class="seg"><a class="on" href="workflow-page.html">Page</a><a class="" href="workflow-canvas.html">Canvas</a></div>
+  <button class="btn ghost icon square"><i data-lucide="ellipsis"></i></button>
+</header>
+
+<div class="reader">
+  <!-- left: the shape of the workflow and a step outline -->
+  <aside class="tile" style="padding:16px">
+    <h3 style="font-size:13.5px">Shape</h3>
+    <p class="muted" style="font-size:12.5px">Drawn for you. Click a step to jump to it.</p>
+    <svg viewBox="0 0 60 120" style="height:120px;display:block;margin:16px auto;fill:#fff;stroke:rgb(0 0 0 / .25)">
+      <path d="M30 14v96" fill="none"/>
+      <rect x="16" y="6" width="28" height="12" rx="6"/><rect x="16" y="38" width="28" height="12" rx="6"/>
+      <rect x="16" y="70" width="28" height="12" rx="6"/><rect x="16" y="102" width="28" height="12" rx="6"/>
+    </svg>
+    <div class="list" style="border-top:1px solid var(--hairline);padding-top:8px">
+      <a href="#s1" style="border:0;padding:6px 4px"><span class="mono faint" style="width:16px">1</span>Webhook<span class="grow"></span><span class="dot"></span></a>
+      <a href="#s2" style="border:0;padding:6px 4px"><span class="mono faint" style="width:16px">2</span>Input<span class="grow"></span><span class="dot"></span></a>
+      <a href="#s3" style="border:0;padding:6px 4px"><span class="mono faint" style="width:16px">3</span>Prompt Evaluator<span class="grow"></span><span class="dot"></span></a>
+      <a href="#s4" style="border:0;padding:6px 4px"><span class="mono faint" style="width:16px">4</span>Respond<span class="grow"></span><span class="dot"></span></a>
+    </div>
+  </aside>
+
+  <!-- middle: the workflow as numbered sentences. A .token is a value you can click and edit;
+       .token.ref is a value taken from an earlier step. -->
+  <article class="tile doc">
+    <h1>Prompt Evaluator</h1>
+    <p class="lede">When a POST request arrives at <span class="mono">/prompt-evaluator</span> · 0 runs this week<br><span class="faint" style="font-size:12px">Written from the workflow's steps — no AI.</span></p>
+
+    <ol class="steps">
+      <li class="step" id="s1">
+        <div class="marker"><i style="box-shadow:none;background:var(--brand-soft);display:grid;place-items:center;color:var(--primary)"><svg data-lucide="clock" class="i12"></svg></i>1</div>
+        <div><div class="kind">WHEN</div>
+          <p class="sentence">When a <span class="token">POST</span> request arrives at <span class="token">/prompt-evaluator</span>.</p>
+          <a class="link" href="#" style="display:inline-block;margin-top:8px">Test payload ▾</a></div>
+      </li>
+      <li class="step" id="s2">
+        <div class="marker"><i></i>2</div>
+        <div><div class="kind">SET VALUES</div>
+          <p class="sentence">Shape the data as <span class="token ref">body or {"prompt": "You are a helpful assistant.…</span>.</p></div>
+      </li>
+      <li class="step" id="s3">
+        <div class="marker"><i></i>3</div>
+        <div><div class="kind">ASK AI</div>
+          <p class="sentence">Ask an AI agent to <span class="token ref">Evaluate this prompt: prompt Test utterances to simulate: json_string.…</span>.</p></div>
+      </li>
+      <li class="step" id="s4">
+        <div class="marker"><i></i>4</div>
+        <div><div class="kind">REPLY</div>
+          <p class="sentence">Reply with status <span class="token">200</span>.</p></div>
+      </li>
+    </ol>
+  </article>
+
+  <!-- right: what the picked run did -->
+  <aside class="tile" style="padding:16px">
+    <h3 style="font-size:13.5px;margin-bottom:8px">This run</h3>
+    <p class="muted" style="font-size:12.5px">No run picked: the page shows the live draft. Pick a test record below to see the path it took.</p>
+  </aside>
+</div>
+
+<!-- test bar: picks which run the page follows -->
+<div class="overlay testbar">
+  <span class="muted">Test with</span>
+  <span class="row" style="font-weight:550"><span class="dot"></span>Live · no run ▾</span>
+  <span style="width:1px;height:18px;background:var(--hairline)"></span>
+  <span class="row"><span class="toggle"></span><b style="font-weight:550">Show paths not taken</b></span>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

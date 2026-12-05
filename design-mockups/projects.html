@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-bar="studio" data-tab="projects" data-search="Search projects…">
+<header class="topbar"></header>
+
+<main class="page" style="max-width:1192px;margin:0 auto">
+  <!-- greeting on the left, three numbers on the right -->
+  <div class="row" style="align-items:flex-start;margin:16px 0 32px">
+    <div>
+      <p class="row muted"><span class="logo" style="width:18px;height:18px"><i data-lucide="chevron-right" class="i12"></i></span>Command Studio · Saturday, Dec 5</p>
+      <h1 style="font-size:30px;font-weight:650;letter-spacing:-.03em;margin:8px 0 6px">Good afternoon</h1>
+      <p class="muted">1 project · 0 runs in 24h</p>
+    </div>
+    <span class="grow"></span>
+    <section class="tile stats split" style="width:480px;padding:16px 20px">
+      <div class="stat"><div class="label">Runs · 24h</div><div class="num" style="font-size:28px">0</div></div>
+      <div class="stat"><div class="label">Interface</div><div class="num" style="font-size:28px">0</div></div>
+      <div class="stat"><div class="label">Needs attention</div><div class="num" style="font-size:28px">0<small>all clear</small></div></div>
+    </section>
+  </div>
+
+  <!-- Projects -->
+  <h2 class="section">Projects <small>1</small><span class="rule"></span>
+    <div class="seg" style="font-size:12.5px;font-weight:400"><span class="on">All 1</span><span>Healthy</span><span>Needs attention</span></div>
+  </h2>
+  <div class="grid c3">
+    <a class="tile card" href="project.html">
+      <div class="row" style="padding:12px 10px">
+        <span class="avatar" style="width:28px;height:28px;border-radius:8px;background:var(--recess);color:var(--fg);font-size:12px">D</span>
+        <div class="grow"><h3>Default project</h3><p style="margin:0">Workflows created before proje…</p></div>
+        <span class="badge">Legacy</span>
+      </div>
+      <div class="well list mono" style="padding:16px 4px">
+        <div style="border:0;padding:3px 12px"><i data-lucide="workflow" style="color:var(--hue-flow)"></i>Prompt Evaluator<span class="grow"></span><span class="muted">4 nodes</span></div>
+        <div style="border:0;padding:3px 12px"><i data-lucide="workflow" style="color:var(--hue-flow)"></i>Vars Redaction Demo<span class="grow"></span><span class="muted">3 nodes</span></div>
+        <div style="border:0;padding:3px 12px"><i data-lucide="workflow" style="color:var(--hue-flow)"></i>PromptLab<span class="grow"></span><span class="muted">10 nodes</span></div>
+      </div>
+      <div class="row muted" style="padding:12px 10px 6px;gap:14px">
+        <span class="row" style="gap:6px"><i data-lucide="workflow" style="color:var(--hue-flow)"></i>3 workflows</span>
+        <span class="row" style="gap:6px"><i data-lucide="app-window" style="color:var(--hue-apps)"></i>0 apps</span>
+        <span class="grow"></span>—
+      </div>
+    </a>
+    <a class="tile card" href="#" style="display:grid;place-items:center;text-align:center">
+      <div>
+        <i data-lucide="circle-plus" style="width:28px;height:28px;stroke-width:1.25;color:var(--primary)"></i>
+        <div class="row faint" style="justify-content:center;gap:24px;font-size:11px;margin:12px 0 20px"><span>backend</span><span>data</span><span>apps</span></div>
+        <h3 style="justify-content:center;font-weight:500">New project</h3><p>A backend, data and apps — together</p>
+      </div>
+    </a>
+  </div>
+
+  <!-- Start something new -->
+  <h2 class="section" style="margin-top:36px">Start something new <small>A page, an API, a workflow, a file, a template or a sentence</small><span class="rule"></span></h2>
+  <div class="grid c3">
+    <a class="tile card" href="#">
+      <div class="well preview" style="height:100px"><i data-lucide="app-window" style="width:56px;height:56px;stroke-width:1;color:var(--primary)"></i></div>
+      <div class="body" style="min-height:92px"><h3><i data-lucide="app-window" style="color:var(--hue-apps)"></i>Interface</h3><p style="margin-top:6px">A page or app first. Routes it calls become stubs; no backend needed yet.</p></div>
+    </a>
+    <a class="tile card" href="#">
+      <div class="well preview" style="height:100px"><i data-lucide="database" style="width:56px;height:56px;stroke-width:1;color:var(--primary)"></i></div>
+      <div class="body" style="min-height:92px"><h3><i data-lucide="route" style="color:var(--hue-backend)"></i>Backend / API</h3><p style="margin-top:6px">Describe an API and get a Python module, or write it yourself.</p></div>
+    </a>
+    <a class="tile card" href="#">
+      <div class="well preview" style="height:100px"><i data-lucide="workflow" style="width:56px;height:56px;stroke-width:1;color:var(--primary)"></i></div>
+      <div class="body" style="min-height:92px"><h3><i data-lucide="workflow" style="color:var(--hue-flow)"></i>Workflow</h3><p style="margin-top:6px">Steps on a canvas: a blank one, or let the AI build it with you.</p></div>
+    </a>
+    <a class="tile card" href="#">
+      <div class="well preview" style="height:100px"><i data-lucide="table" style="width:56px;height:56px;stroke-width:1;color:var(--primary)"></i></div>
+      <div class="body" style="min-height:92px"><h3><i data-lucide="database" style="color:var(--hue-data)"></i>Dataset</h3><p style="margin-top:6px">Drop a CSV, Parquet or Excel file, then profile it or email a report.</p></div>
+    </a>
+    <a class="tile card" href="#">
+      <div class="well preview" style="height:100px"><i data-lucide="layout-template" style="width:56px;height:56px;stroke-width:1;color:var(--primary)"></i></div>
+      <div class="body" style="min-height:92px"><h3><i data-lucide="layout-template" style="color:var(--hue-data)"></i>Template</h3><p style="margin-top:6px">Install a ready-made workflow or backend and see what it needs first.</p></div>
+    </a>
+    <a class="tile card" href="#">
+      <div class="well preview" style="height:100px"><i data-lucide="sparkles" style="width:56px;height:56px;stroke-width:1;color:var(--primary)"></i></div>
+      <div class="body" style="min-height:92px"><h3><i data-lucide="sparkles" style="color:var(--hue-ai)"></i>Describe it</h3><p style="margin-top:6px">Say what you want; pick whether it becomes a workflow, a backend or an interface.</p></div>
+    </a>
+  </div>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

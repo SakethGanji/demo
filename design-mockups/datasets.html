@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datasets · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-bar="project" data-crumb="Datasets" data-crumb-icon="file-spreadsheet" data-crumb-hue="data">
+<header class="topbar"></header>
+
+<main class="page">
+  <div class="page-head">
+    <span class="icon-tile lg" style="color:var(--hue-data)"><i data-lucide="file-spreadsheet"></i></span>
+    <h1>Datasets</h1>
+    <div class="actions"><button class="btn primary"><i data-lucide="upload"></i>Import dataset</button></div>
+  </div>
+  <p class="page-meta">0 datasets <span class="sep"></span> Files your Profile, Sample and Aggregate nodes read by name.</p>
+
+  <!-- drop zone -->
+  <section class="tile" style="margin-bottom:16px">
+    <div class="empty" style="padding:24px;border-radius:var(--r-well);background:var(--recess)">
+      <span class="ico" style="border-radius:8px;width:32px;height:32px"><i data-lucide="file-up"></i></span>
+      <h3 style="font-weight:500">Drop a file here, or <a class="link" href="#">choose a file</a></h3>
+      <p>CSV, Parquet or Excel (.xlsx, .xls)</p>
+    </div>
+  </section>
+
+  <!-- the dataset list (empty) -->
+  <section class="tile">
+    <div class="empty">
+      <span class="ico"><i data-lucide="file-spreadsheet"></i></span>
+      <h3>No datasets in this project yet</h3>
+      <p>Import a CSV, Parquet or Excel file, then pick it in a Profile, Sample or Aggregate node.</p>
+      <button class="btn"><i data-lucide="plus"></i>Import dataset</button>
+    </div>
+  </section>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

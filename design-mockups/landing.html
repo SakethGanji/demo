@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landing · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:96px 24px 48px">
+  <button class="btn icon" style="position:fixed;right:20px;top:16px"><i data-lucide="sun"></i></button>
+
+  <h1 style="font-size:72px;font-weight:750;letter-spacing:-.04em;line-height:1.05;text-align:center">It started as a workflow builder.</h1>
+
+  <!-- hero: a build in progress. Canvas on the left, the AI's steps on the right. -->
+  <section class="tile" style="width:min(1080px,100%);margin-top:88px;padding:0;overflow:hidden">
+    <div class="row" style="padding:12px 16px;border-bottom:1px solid var(--hairline)">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span style="margin-left:12px;font-weight:500">New workflow · Build</span><span class="grow"></span>
+      <span class="badge ai"><i data-lucide="sparkles" class="i12"></i>AI</span>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 280px;padding:12px">
+      <div class="well canvas" style="height:460px">
+        <div class="slot" style="position:absolute;left:44px;top:210px;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--primary)"><i data-lucide="webhook"></i></div>
+      </div>
+      <div class="col" style="gap:12px">
+        <div class="well" style="padding:14px">
+          <div class="row" style="color:var(--ai-text);font-size:11.5px;font-weight:600"><i data-lucide="sparkles"></i>You asked</div>
+          <p style="margin-top:6px">Handle new requests, send the risky ones for approval.</p>
+        </div>
+        <div class="well list" style="padding:8px">
+          <div style="border:0"><span class="dot ok" style="width:14px;height:14px"></span><b>Ask</b></div>
+          <div style="border:0"><span class="dot" style="width:14px;height:14px;background:var(--primary)"></span><span><b>Plan</b><br><span class="muted" style="font-size:12px">6 steps · tests locked</span></span></div>
+          <div style="border:0"><span class="dot" style="width:14px;height:14px;background:var(--recess)"></span><span><b>Build</b><br><span class="muted" style="font-size:12px">1 of 10 steps</span></span></div>
+          <div style="border:0"><span class="dot" style="width:14px;height:14px;background:var(--recess)"></span><b>Review</b></div>
+        </div>
+        <span class="grow"></span>
+        <div class="well" style="padding:14px">
+          <div class="faint" style="font-size:11px;font-weight:600;letter-spacing:.06em">TESTS · LOCKED IN THE PLAN</div>
+          <p class="muted" style="margin-top:8px">Risky request waits for approval</p>
+          <p class="muted" style="margin-top:4px">API failure is logged</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p style="margin-top:40px;font-weight:500;text-align:center">Scroll<br><i data-lucide="chevron-down"></i></p>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

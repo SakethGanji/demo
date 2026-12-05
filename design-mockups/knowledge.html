@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-bar="project" data-crumb="Knowledge" data-crumb-icon="waypoints" data-crumb-hue="ai">
+<header class="topbar"></header>
+
+<main class="page">
+  <div class="page-head">
+    <span class="icon-tile lg" style="color:var(--hue-ai)"><i data-lucide="waypoints"></i></span>
+    <h1>Knowledge</h1>
+    <div class="actions">
+      <div class="seg">
+        <span class="on"><i data-lucide="rotate-3d"></i>3D</span><span><i data-lucide="network"></i>Graph</span><span><i data-lucide="list"></i>List</span>
+        <span><i data-lucide="table"></i>Coverage</span><span><i data-lucide="brain-cog"></i>Memory</span>
+      </div>
+    </div>
+  </div>
+  <p class="page-meta">90 things the AI builder knows <span class="sep"></span> Concepts, the nodes and templates that implement them, and the patterns it learned from kept builds. <span class="sep"></span> <a class="link" href="#">View across all projects ↗</a></p>
+
+  <!-- the graph pane: filters on top, the graph, an ask box at the bottom -->
+  <section class="tile" style="position:relative;height:calc(100vh - 190px);min-height:520px;padding:0;overflow:hidden">
+    <div class="float well" style="left:16px;top:16px;gap:20px;padding:10px 14px;border-radius:14px">
+      <label class="row muted" style="width:210px"><i data-lucide="search"></i>Find a concept, node, pattern</label>
+      <span class="row"><span class="dot" style="background:var(--viz-concept)"></span><b style="font-weight:550">Concepts</b> <span class="muted">24</span></span>
+      <span class="row"><span class="dot" style="background:var(--viz-capability);border-radius:1px"></span><b style="font-weight:550">Capabilities</b> <span class="muted">49</span></span>
+      <span class="row"><span class="dot" style="background:var(--viz-pattern)"></span><b style="font-weight:550">Patterns</b> <span class="muted">9</span></span>
+      <span class="row"><span class="dot" style="background:var(--viz-role);transform:rotate(45deg);border-radius:1px"></span><b style="font-weight:550">Roles</b> <span class="muted">8</span></span>
+    </div>
+    <div class="float well" style="right:16px;top:16px;gap:16px;padding:6px 6px 6px 14px;border-radius:14px">
+      <span class="row" style="font-weight:550"><i data-lucide="filter"></i>Relations</span>
+      <span class="row"><span class="toggle"></span>Learned only</span>
+      <button class="btn"><i data-lucide="refresh-cw"></i>Rebuild</button>
+    </div>
+
+    <!-- placeholder graph: a few labelled nodes. The app draws 90 nodes and 158 links in 3D. -->
+    <svg viewBox="0 0 800 420" style="position:absolute;inset:60px 0 60px;width:100%;height:calc(100% - 120px)" font-size="9" font-family="Inter Var, sans-serif" fill="#0d1430">
+      <g stroke="rgb(0 0 0 / .12)" fill="none">
+        <path d="M400 210 330 195M400 210 372 170M400 210 470 150M400 210 500 205M400 210 380 260M400 210 430 290M380 260 430 290M372 170 470 150M330 195 300 215M430 290 480 300M400 210 440 190"/>
+      </g>
+      <g><circle cx="330" cy="195" r="3" fill="var(--viz-concept)"/><text x="337" y="198">Document review</text></g>
+      <g><circle cx="300" cy="215" r="3" fill="var(--viz-concept)"/><text x="307" y="218">Review</text></g>
+      <g><circle cx="372" cy="170" r="3" fill="var(--viz-pattern)"/><text x="379" y="173">KYC review with compliance approval</text></g>
+      <g><circle cx="440" cy="190" r="3" fill="var(--viz-concept)"/><text x="447" y="193">Assignment</text></g>
+      <g><rect x="467" y="147" width="6" height="6" fill="var(--viz-capability)"/><text x="478" y="153">Python Step</text></g>
+      <g><rect x="497" y="202" width="6" height="6" fill="var(--viz-capability)"/><text x="508" y="208">MongoDB</text></g>
+      <g><circle cx="380" cy="260" r="3" fill="var(--viz-pattern)"/><text x="387" y="263">Email a dataset report after approval</text></g>
+      <g><rect x="477" y="297" width="6" height="6" fill="var(--viz-capability)"/><text x="488" y="303">Aggregate</text></g>
+      <g><circle cx="400" cy="210" r="4" fill="var(--viz-concept)"/></g>
+      <g><circle cx="430" cy="290" r="3" fill="var(--viz-pattern)"/></g>
+      <g fill="var(--viz-role)"><circle cx="340" cy="60" r="1.5"/><circle cx="372" cy="52" r="1.5"/><circle cx="310" cy="85" r="1.5"/><circle cx="392" cy="100" r="1.5"/></g>
+    </svg>
+
+    <span class="float well muted" style="left:16px;bottom:16px;padding:6px 12px;font-size:12px">90 nodes · 158 links</span>
+    <label class="float well muted" style="left:50%;bottom:16px;transform:translateX(-50%);width:580px;padding:10px 14px;font-size:13.5px"><i data-lucide="sparkles" style="color:var(--ai)"></i>Ask the graph: what would it take to email a weekly sales report?</label>
+    <div class="float col" style="right:16px;bottom:16px;padding:0">
+      <button class="btn icon"><i data-lucide="plus"></i></button><button class="btn icon"><i data-lucide="minus"></i></button><button class="btn icon"><i data-lucide="maximize"></i></button>
+    </div>
+  </section>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

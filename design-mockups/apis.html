@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External APIs · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-bar="project" data-crumb="APIs" data-crumb-icon="plug" data-crumb-hue="apps">
+<header class="topbar"></header>
+
+<main class="page">
+  <div class="page-head">
+    <span class="icon-tile lg" style="color:var(--hue-data)"><i data-lucide="plug"></i></span>
+    <h1>External APIs</h1>
+    <div class="actions"><button class="btn primary"><i data-lucide="plus"></i>Add API</button></div>
+  </div>
+  <p class="page-meta">0 APIs <span class="sep"></span> Add a spec once. HTTP Request nodes pick an endpoint from it, and tests fake its replies without calling the real system.</p>
+
+  <section class="tile">
+    <div class="empty">
+      <span class="ico"><i data-lucide="plug"></i></span>
+      <h3>No APIs yet</h3>
+      <p>Paste an OpenAPI 3 spec, fetch one from a URL, or describe one call by pasting an example reply.</p>
+      <button class="btn primary">Add API</button>
+    </div>
+  </section>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

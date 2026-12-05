@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approvals · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-bar="project" data-crumb="Approvals" data-crumb-icon="check-check" data-crumb-hue="flow">
+<header class="topbar"></header>
+
+<main class="page">
+  <div class="page-head">
+    <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="check-check"></i></span>
+    <h1>Approvals</h1>
+  </div>
+  <p class="page-meta">Human steps waiting on a decision, across this project's workflows</p>
+
+  <div class="row" style="margin-bottom:20px">
+    <div class="seg"><span class="on">Open</span><span>Closed</span><span>All</span></div>
+    <span class="field select" style="width:224px">All workflows<i data-lucide="chevron-down"></i></span>
+  </div>
+
+  <section class="tile">
+    <div class="empty">
+      <span class="ico"><i data-lucide="check-check"></i></span>
+      <h3>Nothing is waiting</h3>
+      <p>When a workflow reaches an Approval step, the task shows up here.</p>
+    </div>
+  </section>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

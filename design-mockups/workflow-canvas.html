@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow · Canvas view · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<!-- editor bar: crumb, title, state, Run, Schedule, env, Share, the Page | Canvas switch, more -->
+<header class="tile editor-bar">
+  <span class="logo"></span>
+  <a class="muted" href="project.html" style="font-size:14px">Workflows /</a>
+  <span class="title">Prompt Evaluator</span>
+  <span class="badge ok"><span class="dot ok"></span>Live</span>
+  <span class="badge mono" style="font-size:11px">v1</span>
+  <span class="grow"></span>
+  <button class="btn primary square"><i data-lucide="play"></i>Run<i data-lucide="chevron-down"></i></button>
+  <button class="btn ghost"><i data-lucide="timer"></i>Schedule</button>
+  <button class="btn ghost"><i data-lucide="layers"></i>default</button>
+  <button class="btn square">Share</button>
+  <div class="seg"><a class="" href="workflow-page.html">Page</a><a class="on" href="workflow-canvas.html">Canvas</a></div>
+  <button class="btn ghost icon square"><i data-lucide="ellipsis"></i></button>
+</header>
+
+<main class="canvas">
+  <!-- draft state -->
+  <div class="float" style="left:40px;top:16px;gap:12px">
+    <span class="row"><span class="dot" style="background:var(--ai)"></span><b>Draft</b> v1 live <i data-lucide="chevron-down"></i></span>
+    <a class="link" href="#" style="text-decoration:underline dotted">3 changes</a>
+    <span class="muted">Saved</span>
+    <i data-lucide="undo-2" class="faint"></i><i data-lucide="redo-2" class="faint"></i>
+    <button class="btn primary square">Publish<i data-lucide="chevron-down"></i></button>
+  </div>
+
+  <!-- wires between the nodes -->
+  <svg class="wires"><path d="M373 356H416"/><path d="M629 356H716"/><path d="M929 356H1066"/></svg>
+
+  <!-- nodes: glyph, kind, name, the same sentence the Page view shows -->
+  <div class="node" style="left:160px;top:320px"><span class="glyph"><i data-lucide="zap"></i></span><span class="kind">trigger · webhook</span><span class="name">Webhook</span><span class="says">When a <b class="link">POST</b> request ar…</span></div>
+  <div class="node" style="left:416px;top:320px"><span class="glyph"><i data-lucide="pencil"></i></span><span class="kind">set</span><span class="name">Input</span><span class="says">Shape the data as <b class="link">body</b> …</span></div>
+  <div class="node" style="left:716px;top:320px"><span class="glyph"><i data-lucide="brain"></i></span><span class="kind">ai agent · gemini-3.…</span><span class="name">Prompt Evaluator</span><span class="says">Ask an AI agent to <b class="link">Evalu…</b></span></div>
+  <div class="node" style="left:1066px;top:320px"><span class="glyph"><i data-lucide="reply"></i></span><span class="kind">reply</span><span class="name">Respond</span><span class="says">Reply with status <b class="link">200</b>.</span></div>
+
+  <!-- tools -->
+  <div class="float" style="left:16px;bottom:72px">
+    <button class="btn ghost icon square"><i data-lucide="mouse-pointer-2"></i></button>
+    <button class="btn icon square"><i data-lucide="hand"></i></button>
+    <button class="btn ghost square"><span class="logo" style="width:18px;height:18px"><i data-lucide="plus" class="i12"></i></span>Add</button>
+    <button class="btn ghost icon square"><i data-lucide="sticky-note"></i></button>
+    <button class="btn ghost icon square"><i data-lucide="layout-grid"></i></button>
+    <button class="btn ghost icon square"><i data-lucide="minus"></i></button>
+    <button class="btn ghost icon square"><i data-lucide="maximize"></i></button>
+    <button class="btn ghost icon square"><i data-lucide="plus"></i></button>
+  </div>
+
+  <!-- minimap -->
+  <div class="float tile" style="right:16px;bottom:72px;width:156px;height:100px;justify-content:center">
+    <i style="width:22px;height:7px;background:var(--node-trigger)"></i><i style="width:22px;height:7px;background:var(--node-transform)"></i>
+    <i style="width:22px;height:7px;background:var(--node-ai)"></i><i style="width:22px;height:7px;background:var(--node-transform)"></i>
+  </div>
+
+  <!-- run bar -->
+  <div class="float tile" style="left:12px;right:12px;bottom:8px;gap:12px;padding:10px 16px;border-radius:14px">
+    <i data-lucide="chevron-up"></i>
+    <button class="btn primary square"><i data-lucide="play"></i>Run</button>
+    <span class="muted">No run on the canvas yet · Run tries the workflow with the test payload</span>
+  </div>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

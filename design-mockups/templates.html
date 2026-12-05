@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Templates · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-bar="studio" data-tab="projects">
+<header class="topbar"></header>
+
+<main class="page" style="padding-left:32px;padding-right:32px">
+  <div class="page-head">
+    <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="layout-template"></i></span>
+    <h1>Templates</h1>
+  </div>
+  <p class="page-meta">Ready-made automations to install into Default project <span class="sep"></span> 9 available</p>
+
+  <div class="row" style="margin-bottom:24px;gap:16px">
+    <label class="field" style="width:256px"><i data-lucide="search"></i>Search templates</label>
+    <div class="seg"><span class="on">All</span><span>cards</span><span>compliance</span><span>data</span><span>lending</span><span>messaging</span><span>payments</span></div>
+  </div>
+
+  <!-- each card: name, category · version, what it does, what it installs (workflows, tables, APIs, secrets) -->
+  <div class="grid c3">
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">AML alert triage</h3><div class="muted">compliance · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Score open AML alerts on a schedule and route them: analysts get the high scores, the rest are closed with a note.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>2</span><span class="row" style="gap:5px"><i data-lucide="table-2"></i>1</span><span class="row" style="gap:5px"><i data-lucide="plug"></i>3</span><span class="row" style="gap:5px"><i data-lucide="key-round"></i>2</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Card dispute intake</h3><div class="muted">cards · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Open a dispute case from a webhook; suspected fraud blocks the card and gives a provisional credit.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>1</span><span class="row" style="gap:5px"><i data-lucide="table-2"></i>1</span><span class="row" style="gap:5px"><i data-lucide="plug"></i>3</span><span class="row" style="gap:5px"><i data-lucide="key-round"></i>3</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Customer notification</h3><div class="muted">messaging · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">A reusable sub-workflow that sends a templated email or sms to a customer.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>1</span><span class="row" style="gap:5px"><i data-lucide="table-2"></i>1</span><span class="row" style="gap:5px"><i data-lucide="plug"></i>1</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Email a dataset report after approval</h3><div class="muted">data · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Profile a dataset, have an LLM write a data-quality report and render it as HTML; a reviewer approves it before it is emailed.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>1</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Email a dataset report</h3><div class="muted">data · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Profile a dataset, have an LLM write a data-quality report, render it as HTML and email it.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>1</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">KYC review with compliance approval</h3><div class="muted">compliance · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Screen a customer against sanctions, identity and risk checks; low risk is verified at once, the rest go to compliance.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>2</span><span class="row" style="gap:5px"><i data-lucide="table-2"></i>1</span><span class="row" style="gap:5px"><i data-lucide="plug"></i>3</span><span class="row" style="gap:5px"><i data-lucide="key-round"></i>1</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Loan pre-check</h3><div class="muted">lending · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Check a loan request against the credit risk band's policy and quote the fees; a pre-approval is never a commitment.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>1</span><span class="row" style="gap:5px"><i data-lucide="table-2"></i>1</span><span class="row" style="gap:5px"><i data-lucide="plug"></i>2</span><span class="row" style="gap:5px"><i data-lucide="key-round"></i>2</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Profile a dataset</h3><div class="muted">data · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Profile one of the project's datasets and summarise its size, duplicates and missing values.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>1</span></div>
+    </a>
+    <a class="tile" href="#" style="padding:20px">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <span class="icon-tile lg" style="color:var(--hue-flow)"><i data-lucide="workflow"></i></span>
+        <div><h3 style="font-size:15px;font-weight:600">Refund triage with manager approval</h3><div class="muted">payments · v1.0.0</div></div>
+      </div>
+      <p class="muted" style="font-size:13.5px;margin:14px 0 28px;min-height:60px">Classify refund requests, pay small ones at once and send larger ones to a manager.</p>
+      <div class="row muted" style="gap:14px"><span class="row" style="gap:5px"><i data-lucide="workflow"></i>2</span><span class="row" style="gap:5px"><i data-lucide="table-2"></i>1</span><span class="row" style="gap:5px"><i data-lucide="plug"></i>1</span><span class="row" style="gap:5px"><i data-lucide="key-round"></i>1</span></div>
+    </a>
+  </div>
+</main>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
