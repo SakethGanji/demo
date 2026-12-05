@@ -176,6 +176,30 @@ Unused bot-written skills go stale after 14 days and are archived after 30, neve
 one (Hermes's curator).
 
 
+### 4.6 What published evidence says to guard against
+
+From three 2026 research papers and practitioner write-ups (sources at the end of this section). Reddit itself
+could not be read from this environment; the practitioner points are second-hand and weaker than the papers.
+
+| Finding | Source | What we do about it |
+|---|---|---|
+| An agent that learned a procedure and then meets a silently changed system does worse than one with no memory: 23% success against 63%, and it reports the task as done almost every time. | Experience Rot (arXiv 2611.20922) | A skill stores a fingerprint of what it was learned against (tool version, page, schema). If that changed, the skill is suspended, not followed. Every write is read back before a step counts as done. A skill's "How to verify" is a step that runs, not a paragraph. |
+| A remembered rule is treated as settled: it was re-checked in about 1 in 5 cases, and about three quarters of decisions followed the out-of-date rule. | Stale Constraints (arXiv 2608.25553) | Rules and decisions carry a re-confirm date by kind. When a bot has limited checks to spend, rules that gate an action are checked first. An entry past its date is shown as "needs re-confirming" and is not used to justify a write. |
+| A fact marked invalid but still stored is retrieved and acted on in 43% of cases. Telling the model to ignore it barely helps (37%). Filtering it out in the store brings it to 0. | Revoked but Still Authoritative (arXiv 2609.08258) | Forgotten, discarded, undone and out-of-date entries are excluded in the query on every read path: context assembly, search, Ask. Never by prompt. A test covers each path. |
+| Long always-loaded notes get ignored (a constraint deep in a 600-line file was silently dropped). | Practitioner account | Core notes stay small and limited; everything else is fetched when relevant. |
+| Notes that record what was decided but not why are of little use later. | Practitioner account | A decision entry stores the reason and the option that was rejected, taken from the question's choices. |
+| Plain readable text with keyword search is the most recommended base; similarity search returns plausible but wrong context and is hard to correct. | Several practitioner accounts | Postgres full-text first, as planned. Similarity search only if measured need. |
+| Shared skill libraries carry risk: one audit reported 341 malicious entries among 2,857 community skills. | Reported audit, via a comparison article | No importing of outside skills. Skills come only from the project's own approved work or the platform team's catalogue. |
+| Memory needs a never-store list. | Vendor guidance, OWASP agentic risks | Credentials, personal data and account numbers are blocked at the write path by pattern, before a proposal is created. |
+| No public first-hand evidence that these systems reliably improve over weeks. | Absence across all sources | We measure it ourselves (section 8), and the test set includes changed and revoked sources, not only cases where memory is right. |
+
+Sources: arxiv.org/abs/2611.20922, arxiv.org/abs/2608.25553, arxiv.org/abs/2609.08258,
+beam.ai/agentic-insights/when-ai-agent-memory-becomes-a-liability,
+dev.to/martinlepage26bit/i-tried-4-approaches-to-ai-agent-memory-heres-what-actually-worked-2a22,
+dev.to/lars_winstand/14-people-on-ropenclaw-argued-about-memory-and-somehow-they-were-all-right-3ona,
+hundredtabs.com/blog/hermes-agent-vs-openclaw.
+
+
 ## 5. UI
 
 The glass design and the Work screen stay. Three places are added and the Work screen gains two small parts.
