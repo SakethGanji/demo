@@ -34,8 +34,8 @@ function Line({ e, slug, cur, onOpen, children }: { e: Entry; slug: string; cur:
           <OriginMark origin={e.origin} />
           {e.from_work_id && <span>from <Link to="/p/$project/work/$notebookId" params={{ project: slug, notebookId: e.from_work_id }}>{e.from_work_title ?? 'a work'}</Link></span>}
           {e.bot_name && <span>{e.bot_name}</span>}
-          <span>{e.checked_at ? `checked ${dayText(e.checked_at)}` : 'never checked'}</span>
-          <span>{usedText(e.uses)}</span>
+          {e.state !== 'proposed' && <span>{e.checked_at ? `checked ${dayText(e.checked_at)}` : 'never checked'}</span>}
+          {e.state !== 'proposed' && <span>{usedText(e.uses)}</span>}
         </span>
       </div>
       {children && <div className="kn-line-a" onClick={(ev) => ev.stopPropagation()}>{children}</div>}
