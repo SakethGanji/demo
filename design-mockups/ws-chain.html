@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phases · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="data">
+<header class="titlebar"></header>
+
+<div class="frame">
+  <nav class="side"></nav>
+
+  <!-- one piece of work that grew: each new request opened a phase. The tabs are the outputs of the selected phase;
+       every output says what it came from, and is marked stale when that source moves on. -->
+  <main class="ws">
+    <div class="ws-head">
+      <h1>Missing resolution codes</h1>
+      <span class="chip run"><span class="dot run"></span>Building</span>
+      <span class="grow"></span>
+      <span class="who">S</span>
+      <span class="chip">$2.10 of $10</span>
+      <button class="btn"><i data-lucide="pause"></i>Pause</button>
+      <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
+    </div>
+
+    <div class="phases">
+      <button class="phase done"><i class="num">1</i>Understand the data<small>3 outputs</small></button><i data-lucide="chevron-right"></i>
+      <button class="phase done"><i class="num">2</i>How often is it missing?<small>2 outputs · 1 kept</small></button><i data-lucide="chevron-right"></i>
+      <button class="phase on"><i class="num">3</i>Build a page for team leads<small>3 outputs</small></button>
+      <button class="phase add"><i data-lucide="plus"></i>Next request</button>
+    </div>
+    <p class="ws-ask">“Now build a page where team leads can see this by channel and open the conversations.” <span class="chip"><i data-lucide="app-window"></i>App bench</span> <span class="faint">· each phase can use a different bench</span></p>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="overview"><i data-lucide="layout-dashboard"></i>Overview</button>
+      <button class="tab" data-tab="page"><i data-lucide="app-window"></i>Page<span class="new"></span></button>
+      <button class="tab" data-tab="query"><i data-lucide="braces"></i>Data behind it<span class="need"></span></button>
+      <button class="tab" data-tab="access"><i data-lucide="users"></i>Who can open it</button>
+      <button class="tab add"><i data-lucide="plus"></i></button>
+    </div>
+
+    <div class="panels">
+      <section class="panel on" data-panel="overview">
+        <h2>How this work grew <small>click a phase to see its tabs</small></h2>
+        <div class="card rows">
+          <div><span class="phase done" style="box-shadow:none;padding:0"><i class="num">1</i></span><span class="grow"><b>Understand the data</b> <span class="muted">· Data bench · Monday</span></span><span class="chip"><i data-lucide="table"></i>Profile <span class="ver">v2</span></span><span class="chip"><i data-lucide="text"></i>Summary <span class="ver">v3</span></span><span class="chip"><i data-lucide="braces"></i>Queries <span class="ver">v5</span></span></div>
+          <div><span class="phase done" style="box-shadow:none;padding:0"><i class="num">2</i></span><span class="grow"><b>How often is it missing?</b> <span class="muted">· Data bench · Monday</span></span><span class="chip"><i data-lucide="chart-column"></i>Missing by week <span class="ver">v4</span></span><span class="chip ok"><i data-lucide="calendar-check"></i>Check · kept from v3</span></div>
+          <div><span class="phase on" style="padding:0;background:none"><i class="num">3</i></span><span class="grow"><b>Build a page for team leads</b> <span class="muted">· App bench · today</span></span><span class="chip run"><i data-lucide="app-window"></i>Page <span class="ver">v2</span></span><span class="chip warn"><i data-lucide="braces"></i>Data behind it · stale</span><span class="chip"><i data-lucide="users"></i>Access</span></div>
+        </div>
+
+        <h2>What depends on what</h2>
+        <div class="card rows">
+          <div><i data-lucide="braces"></i><span>Queries <span class="ver">v5</span></span><i data-lucide="arrow-right" class="faint"></i><i data-lucide="chart-column"></i><span>Missing by week <span class="ver">v4</span></span><i data-lucide="arrow-right" class="faint"></i><i data-lucide="braces"></i><span class="grow">Data behind it <span class="chip warn">built on v3 · stale</span></span><button class="btn" data-open="query">Review</button></div>
+          <div><i data-lucide="chart-column"></i><span>Missing by week <span class="ver">v3</span></span><i data-lucide="arrow-right" class="faint"></i><i data-lucide="calendar-check"></i><span class="grow">Check “Missing codes over 30%” <span class="chip">kept snapshot · not changed by v4</span></span><a class="btn ghost" href="ws-kept.html">Open</a></div>
+        </div>
+
+        <h2>Keep <small>optional</small></h2>
+        <div class="row"><button class="btn"><i data-lucide="app-window"></i>Publish the page as an app</button><button class="btn ghost">Split phase 3 into its own work</button></div>
+      </section>
+
+      <section class="panel" data-panel="page">
+        <div class="from"><i data-lucide="corner-left-up"></i><span class="grow">from <b>Data behind it</b> <span class="ver">v1</span></span><mark class="chg">channel filter added since you looked</mark><button class="btn ghost"><i data-lucide="history"></i>History</button></div>
+        <div class="card browser">
+          <div class="url"><i data-lucide="app-window"></i>Missing resolution codes · preview<span class="grow"></span><span class="chip">sample of 500 of 48,210 conversations</span></div>
+          <div style="padding:14px 16px">
+            <div class="row" style="margin-bottom:12px"><b style="font-size:14px">Missing resolution codes</b><span class="grow"></span><mark class="chg"><span class="chip">Channel: All <i data-lucide="chevron-down"></i></span></mark><span class="chip">Last 8 weeks <i data-lucide="chevron-down"></i></span></div>
+            <div style="display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px;border-bottom:1px solid var(--line)"><i style="flex:1;height:18%;background:var(--accent);border-radius:2px 2px 0 0" title="9%"></i><i style="flex:1;height:20%;background:var(--accent);border-radius:2px 2px 0 0" title="10%"></i><i style="flex:1;height:16%;background:var(--accent);border-radius:2px 2px 0 0" title="8%"></i><i style="flex:1;height:22%;background:var(--accent);border-radius:2px 2px 0 0" title="11%"></i><i style="flex:1;height:24%;background:var(--accent);border-radius:2px 2px 0 0" title="12%"></i><i style="flex:1;height:58%;background:var(--warn);border-radius:2px 2px 0 0" title="29%"></i><i style="flex:1;height:62%;background:var(--warn);border-radius:2px 2px 0 0" title="31%"></i><i style="flex:1;height:66%;background:var(--warn);border-radius:2px 2px 0 0" title="33%"></i></div>
+            <div class="row muted" style="font-size:11px;justify-content:space-between;padding:4px"><span>13 Oct</span><span>10 Nov · WhatsApp change</span><span>1 Dec</span></div>
+            <div class="rows" style="margin-top:8px;border:1px solid var(--line);border-radius:var(--r-sm)">
+              <div><span class="grow">WhatsApp</span><small>2,140 closed</small><span class="chip warn">71% missing</span></div>
+              <div><span class="grow">Email</span><small>3,020 closed</small><span class="chip">9% missing</span></div>
+              <div><span class="grow">Phone</span><small>1,115 closed</small><span class="chip">12% missing</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="query">
+        <div class="from stale"><i data-lucide="triangle-alert"></i><span class="grow">Built on <b>Missing by week</b> <span class="ver">v3</span>. That output is now <span class="ver">v4</span>: bot-closed conversations are excluded.</span><button class="btn">See what changes</button><button class="btn primary">Rebuild on v4</button><button class="btn ghost">Keep v3</button></div>
+        <h2>Query the page runs <small>read-only · support-prod</small></h2>
+        <div class="card" style="padding:10px 12px"><pre class="mono" style="white-space:pre-wrap;line-height:1.6">db.conversations.aggregate([
+  { $match: { status: "closed", closed_at: { $gte: weeksAgo(8) } } },
+<span class="add-l" style="display:inline-block">  { $match: { closed_by: { $ne: "bot" } } },        ← in v4, not in this page yet</span>
+  { $group: { _id: { week: "$week", channel: "$channel" },
+              missing: { $sum: { $cond: [{ $not: "$resolution_code" }, 1, 0] } }, total: { $sum: 1 } } }
+])</pre></div>
+        <p class="muted" style="margin-top:8px">Rebuilding changes WhatsApp from 71% to 64% missing. The kept Monday check is not touched: it stays on its own snapshot until you update it.</p>
+      </section>
+
+      <section class="panel" data-panel="access">
+        <h2>Who can open the page</h2>
+        <div class="card rows">
+          <div><i data-lucide="users"></i><span class="grow">Team leads</span><small>6 people</small><span class="chip">view</span></div>
+          <div><i data-lucide="user"></i><span class="grow">You</span><span class="chip">edit</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="steer">
+      <div class="box"><i data-lucide="corner-down-right"></i>Steer phase 3, or start the next request…<span class="grow"></span><span class="chip">Phase 3 <i data-lucide="chevron-down"></i></span><button class="btn primary icon"><i data-lucide="arrow-up"></i></button></div>
+      <span class="hint">“now make it a weekly email” opens phase 4</span>
+    </div>
+  </main>
+
+  <aside class="act">
+    <section>
+      <h3><span class="dot warn"></span>Needs you<span>1</span></h3>
+      <div class="need-card">
+        <small><span class="who">S</span>for you · on Data behind it</small>
+        <p><b>Its source changed.</b> Rebuild the page on the new numbers, or keep the old ones?</p>
+        <div class="row"><button class="btn" data-open="query">Review</button></div>
+      </div>
+    </section>
+    <section>
+      <h3>Activity<span>newest first</span></h3>
+      <div class="trail">
+        <div><span class="dot run"></span><span>Adding the conversation list<small>Phase 3 · Page</small></span><span class="t">now</span></div>
+        <div><span class="dot"></span><span>Added a channel filter<small>Page v2 · from your note</small></span><span class="t">3m</span></div>
+        <div><span class="dot warn"></span><span>Marked “Data behind it” stale<small>Missing by week went to v4 · <a class="why" href="#">why?</a></small></span><span class="t">6m</span></div>
+        <div><span class="dot"></span><span>Excluded bot-closed conversations<small>Phase 2 · from your note</small></span><span class="t">6m</span></div>
+        <div><span class="dot"></span><span>Phase 3 started<small>Plan approved · 3 tabs</small></span><span class="t">18m</span></div>
+        <div><span class="dot ok"></span><span>Check kept<small>Phase 2 · Mondays 09:00</small></span><span class="t">Mon</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>

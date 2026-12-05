@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="new">
+<header class="titlebar"></header>
+
+<div class="frame two">
+  <nav class="side"></nav>
+
+  <!-- between the request and the work: the agent says what it understood and which tabs it will open. You fix it here, before anything runs. -->
+  <main class="ws">
+    <div class="panels" style="display:grid;place-items:start center">
+      <div style="width:min(760px,90%);padding:28px 0">
+        <div class="card ask" style="color:var(--fg)"><i data-lucide="sparkles" style="color:var(--accent)"></i>Show me every workflow the billing code really implements and compare it with our process docs<span class="grow"></span><button class="btn ghost"><i data-lucide="pencil"></i>Edit</button></div>
+
+        <h2 style="font-size:12.5px;font-weight:600;margin:20px 0 6px">Here is what I will do <small class="muted" style="font-weight:400">· nothing has run yet</small></h2>
+        <div class="card rows plan">
+          <div><span class="grow">Read the <b>billing-service</b> index and list each workflow in business terms</span><small>about 23 found in the index</small></div>
+          <div><span class="grow">Match each one to a page in <b>Process handbook</b></span><small>41 pages</small></div>
+          <div><span class="grow">Mark every step: matches, differs, undocumented, or not found in code</span></div>
+          <div><span class="grow">Draft corrections to the docs as suggested edits</span><small>never published without you</small></div>
+          <div class="muted"><i data-lucide="plus"></i><span class="grow">Add a step…</span></div>
+        </div>
+
+        <h2 style="font-size:12.5px;font-weight:600;margin:16px 0 6px">Tabs it will open <small class="muted" style="font-weight:400">· remove what you do not want</small></h2>
+        <div class="row" style="flex-wrap:wrap">
+          <span class="chip"><i data-lucide="workflow"></i>Workflows<i data-lucide="x"></i></span>
+          <span class="chip"><i data-lucide="git-compare"></i>Differences<i data-lucide="x"></i></span>
+          <span class="chip"><i data-lucide="file-pen-line"></i>Documentation<i data-lucide="x"></i></span>
+          <span class="chip"><i data-lucide="message-circle-question"></i>Questions<i data-lucide="x"></i></span>
+          <span class="chip" style="background:none;box-shadow:inset 0 0 0 1px var(--line-strong)"><i data-lucide="plus"></i>Another</span>
+        </div>
+
+        <h2 style="font-size:12.5px;font-weight:600;margin:16px 0 6px">What it may use</h2>
+        <div class="card rows">
+          <div><i data-lucide="git-branch"></i><b>billing-service</b><small>code index · main @ 4f2a91c · 2 hours old</small><span class="grow"></span><span class="chip">read</span></div>
+          <div><i data-lucide="book-open"></i><b>Process handbook</b><small>Confluence space · 41 pages</small><span class="grow"></span><span class="chip">read</span><span class="chip warn">suggest edits · asks first</span></div>
+          <div><i data-lucide="sticky-note"></i><b>Project knowledge</b><small>glossary, 3 notes</small><span class="grow"></span><span class="chip">read</span></div>
+        </div>
+
+        <h2 style="font-size:12.5px;font-weight:600;margin:16px 0 6px">Before I start</h2>
+        <div class="need-card" style="margin:0">
+          <p><b>All of billing, or one area first?</b> The whole service is about 23 workflows and 25 minutes.</p>
+          <div class="row"><button class="btn">All of it</button><button class="btn">Refunds only</button><button class="btn">Invoicing only</button></div>
+          <div class="input">Or answer in your own words…</div>
+        </div>
+
+        <div class="row" style="margin-top:18px"><a class="btn primary" href="ws-process.html"><i data-lucide="play"></i>Start</a><span class="muted">Budget $5 · pauses when it is reached</span><span class="grow"></span><span class="chip"><i data-lucide="map"></i>Process map bench</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>

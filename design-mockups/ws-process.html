@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process map · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="process">
+<header class="titlebar"></header>
+
+<div class="frame">
+  <nav class="side"></nav>
+
+  <!-- Process map bench: what the code really does, in business words, against what the docs say.
+       Every row is a claim with a source and a confidence. Disagreements become rulings for a named person. -->
+  <main class="ws">
+    <div class="ws-head">
+      <h1>What does billing really do?</h1>
+      <span class="chip warn"><span class="dot warn"></span>3 rulings needed</span>
+      <span class="chip"><i data-lucide="map"></i>Process map bench</span>
+      <span class="grow"></span>
+      <span class="who" title="Owner: Saketh">S</span><span class="who b" style="margin-left:-12px" title="Bea">B</span><span class="who c" style="margin-left:-12px" title="Maya">M</span>
+      <button class="btn"><i data-lucide="share"></i>Hand off</button>
+      <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
+    </div>
+    <p class="ws-ask">“Show me every workflow the billing code really implements and compare it with our process docs.” <span class="faint">· billing-service @ 4f2a91c · Process handbook, 41 pages</span></p>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="overview"><i data-lucide="layout-dashboard"></i>Overview</button>
+      <button class="tab" data-tab="workflows"><i data-lucide="workflow"></i>Workflows<span class="n">23</span></button>
+      <button class="tab" data-tab="diff"><i data-lucide="git-compare"></i>Differences<span class="n">8</span><span class="need"></span></button>
+      <button class="tab" data-tab="docs"><i data-lucide="file-pen-line"></i>Documentation<span class="n">5 edits</span><span class="new"></span></button>
+      <button class="tab" data-tab="questions"><i data-lucide="message-circle-question"></i>Questions<span class="n">4</span></button>
+      <button class="tab add"><i data-lucide="plus"></i></button>
+    </div>
+
+    <div class="panels">
+      <section class="panel on" data-panel="overview">
+        <div class="outs" style="grid-template-columns:repeat(4,1fr)">
+          <button class="card out" data-open="workflows"><span class="t"><i data-lucide="workflow"></i>Found in code</span><span class="big">23<small>workflows</small></span><span class="split"><i style="flex:9;background:var(--ok)"></i><i style="flex:8;background:var(--warn)"></i><i style="flex:6;background:var(--accent)"></i></span></button>
+          <button class="card out" data-open="workflows"><span class="t"><span class="dot ok"></span>Match the docs</span><span class="big">9</span></button>
+          <button class="card out" data-open="diff"><span class="t"><span class="dot warn"></span>Differ</span><span class="big">8<small>3 need a ruling</small></span></button>
+          <button class="card out" data-open="workflows"><span class="t"><span class="dot run"></span>Undocumented</span><span class="big">6<small>+ 2 documented, not found</small></span></button>
+        </div>
+
+        <h2>Most important <small>ranked by money and customers touched</small></h2>
+        <div class="card rows">
+          <div><span class="dot warn"></span><span class="grow">Refunds are auto-approved under <b>200</b> in code; the doc says <b>500</b></span><small>Refund a payment · step 3</small><button class="btn ghost" data-open="diff">Rule</button></div>
+          <div><span class="dot warn"></span><span class="grow">Failed cards are retried 3 times; the doc says 4</span><small>Retry a failed card · step 2</small><button class="btn ghost" data-open="diff">Rule</button></div>
+          <div><span class="dot run"></span><span class="grow">A nightly export to the old ledger exists and nobody documented it</span><small>may be dead</small><button class="btn ghost" data-open="diff">Rule</button></div>
+          <div><span class="dot bad"></span><span class="grow">“Yearly plan proration” is documented but was not found in the code</span><small>could not determine</small></div>
+        </div>
+
+        <h2>Keep <small>optional</small></h2>
+        <div class="row"><button class="btn"><i data-lucide="calendar-check"></i>Re-check when the code changes</button><button class="btn"><i data-lucide="send"></i>Send doc edits for review</button><button class="btn ghost"><i data-lucide="ticket"></i>Open tickets for “code is wrong”</button></div>
+      </section>
+
+      <section class="panel" data-panel="workflows">
+        <div class="row" style="margin-bottom:10px"><b>23 workflows</b><span class="muted">named with your glossary · grouped by business process, not by folder</span><span class="grow"></span><span class="chip">All</span><span class="chip warn">Differs 8</span><span class="chip run">Undocumented 6</span></div>
+        <div class="card"><table class="claims">
+          <thead><tr><th>Workflow</th><th>Against the docs</th><th>Where this comes from</th><th>Sure</th><th></th></tr></thead>
+          <tbody><tr><td><b>Refund a payment</b><small>6 steps · customer asks, agent checks, money goes back</small></td><td><span class="chip warn">differs in 2 steps</span></td><td><span class="src">refunds/approve.py:41</span></td><td><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class="y"></i></span></td><td><i data-lucide="pin" class="faint"></i></td></tr><tr><td><b>Send the monthly invoice</b><small>4 steps · on the 1st, per account</small></td><td><span class="chip ok">matches</span></td><td><span class="src">invoicing/monthly.py:12</span></td><td><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class="y"></i></span></td><td><i data-lucide="pin" class="faint"></i></td></tr><tr><td><b>Retry a failed card</b><small>5 steps · 3 tries over 7 days</small></td><td><span class="chip warn">differs in 1 step</span></td><td><span class="src">dunning/retry.py:88</span></td><td><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class=""></i></span></td><td><i data-lucide="pin" class="faint"></i></td></tr><tr><td><b>Export to the old ledger</b><small>nightly file to finance</small></td><td><span class="chip run">not in the docs</span></td><td><span class="src">legacy/export.py:5</span><small>no run found in 90 days</small></td><td><span class="sure" title="How sure the agent is"><i class="y"></i><i class=""></i><i class=""></i></span></td><td><i data-lucide="pin" class="faint"></i></td></tr><tr><td><b>Chargeback dispute</b><small>8 steps · bank notice to outcome</small></td><td><span class="chip ok">matches</span></td><td><span class="src">disputes/flow.py:30</span></td><td><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class="y"></i></span></td><td><i data-lucide="pin" class="faint"></i></td></tr><tr><td><b>Yearly plan proration</b><small>documented on “Plan changes”</small></td><td><span class="chip bad">in the docs, not found in code</span></td><td><span class="src">searched 312 files</span></td><td><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class=""></i></span></td><td><i data-lucide="pin" class="faint"></i></td></tr><tr><td colspan="5" class="muted">17 more · showing the ones that differ first</td></tr></tbody>
+        </table></div>
+
+        <h2>Refund a payment <small>as the code runs it · <a class="link" href="#">see it as a diagram</a></small></h2>
+        <div class="card rows">
+          <div><span class="mono faint">1</span><span class="grow">Customer or agent asks for a refund on a paid order</span><span class="chip ok">matches</span></div>
+          <div><span class="mono faint">2</span><span class="grow">Check the order is less than 90 days old</span><span class="chip ok">matches</span></div>
+          <div><span class="mono faint">3</span><span class="grow">Under 200: approve automatically. Otherwise ask the refunds manager</span><span class="chip warn">doc says 500</span></div>
+          <div><span class="mono faint">4</span><span class="grow">Send the money back through the <span class="explain">idempotent<span class="pop">It is safe to send twice: the bank only pays once.<small>Quick explanation · not saved anywhere</small></span></span> payments call</span><span class="chip ok">matches</span></div>
+          <div><span class="mono faint">5</span><span class="grow">Email the customer</span><span class="chip run">not in the docs</span></div>
+          <div><span class="mono faint">6</span><span class="grow">Write a line to the ledger</span><span class="chip ok">matches</span></div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="diff">
+        <div class="row" style="margin-bottom:10px"><b>8 differences</b><span class="muted">3 need a ruling · 5 ruled</span><span class="grow"></span><span class="muted">Either side can be the one that is wrong.</span></div>
+        <div class="stack">
+          <div class="card">
+            <div class="row" style="padding:8px 12px;border-bottom:1px solid var(--line)"><b>Refund a payment · step 3 · auto-approval limit</b><span class="grow"></span><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class="y"></i></span><i data-lucide="pin" class="faint"></i></div>
+            <div class="versus">
+              <div><h5><i data-lucide="book-open"></i>The doc says</h5>Refunds up to <b>500</b> are approved automatically.<div class="src" style="margin-top:6px">Process handbook › Refunds › §2.1 · edited Mar 2025</div></div>
+              <div><h5><i data-lucide="code"></i>The code does</h5>Refunds under <b>200</b> are approved automatically; the rest wait for the refunds manager.<div class="src" style="margin-top:6px">refunds/approve.py:41 · changed 14 Aug by r.khan</div><small class="muted" style="display:block;margin-top:4px">Example: order 88213, refund 320, waited 2 days for approval</small></div>
+            </div>
+            <div class="vs-foot"><span class="who b">B</span><span class="grow"><b>Which is intended?</b> <span class="muted">asked to Bea, refunds manager · 2h ago</span></span><button class="btn">The doc is right</button><button class="btn">The code is right</button><button class="btn ghost">Neither…</button></div>
+          </div>
+          <div class="card">
+            <div class="row" style="padding:8px 12px;border-bottom:1px solid var(--line)"><b>Retry a failed card · step 2 · number of tries</b><span class="grow"></span><span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class="y"></i></span><i data-lucide="pin" class="faint"></i></div>
+            <div class="versus">
+              <div><h5><i data-lucide="book-open"></i>The doc says</h5>A failed card is retried <b>4</b> times over 10 days.<div class="src" style="margin-top:6px">Process handbook › Dunning › §1</div></div>
+              <div><h5><i data-lucide="code"></i>The code does</h5>A failed card is retried <b>3</b> times over 7 days, then the plan is paused.<div class="src" style="margin-top:6px">dunning/retry.py:88 · config RETRY_MAX=3 in production</div><small class="muted" style="display:block;margin-top:4px">Checked against 1,412 retries last month: none had a 4th try</small></div>
+            </div>
+            <div class="vs-foot"><span class="who c">M</span><span><b>Ruled by Maya:</b> the code is right; 4 tries was dropped in 2024.</span><span class="grow"></span><span class="chip ok">doc edit drafted</span><span class="chip"><i data-lucide="sticky-note"></i>saved to Knowledge</span></div>
+          </div>
+          <div class="card">
+            <div class="row" style="padding:8px 12px;border-bottom:1px solid var(--line)"><b>Export to the old ledger · whole workflow</b><span class="grow"></span><span class="sure" title="How sure the agent is"><i class="y"></i><i class=""></i><i class=""></i></span><i data-lucide="pin" class="faint"></i></div>
+            <div class="versus">
+              <div><h5><i data-lucide="book-open"></i>The doc says</h5><span class="muted">Nothing. No page mentions it.</span><div class="src" style="margin-top:6px">searched 41 pages</div></div>
+              <div><h5><i data-lucide="code"></i>The code does</h5>A nightly job writes a file for finance. It is behind a switch that looks turned off.<div class="src" style="margin-top:6px">legacy/export.py:5 · flag LEGACY_EXPORT</div><small class="muted" style="display:block;margin-top:4px">No run found in 90 days · could not confirm the switch in production</small></div>
+            </div>
+            <div class="vs-foot"><span class="who c">M</span><span class="grow"><b>Which is intended?</b> <span class="muted">asked to Maya, finance systems · 2h ago</span></span><button class="btn">The doc is right</button><button class="btn">The code is right</button><button class="btn ghost">Neither…</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="docs">
+        <div class="from"><i data-lucide="corner-left-up"></i><span class="grow">from <b>Differences</b> <span class="ver">v4</span> · only ruled differences become edits</span><button class="btn ghost"><i data-lucide="history"></i>History</button></div>
+        <h2>Process handbook › Dunning › §1 <small>suggested edit · from Maya’s ruling</small></h2>
+        <div class="card" style="padding:12px"><p class="prose">A failed card is retried <span class="del-l" style="display:inline">4 times over 10 days</span> <span class="add-l" style="display:inline">3 times over 7 days, then the plan is paused</span>.</p>
+          <div class="row" style="margin-top:10px"><span class="src">dunning/retry.py:88</span><span class="grow"></span><span class="muted">Page owner: Priya</span><button class="btn"><i data-lucide="send"></i>Send to owner</button><button class="btn ghost">Discard</button></div></div>
+        <h2>Process handbook › Refunds › new §2.4 “Customer email” <small>new section · undocumented step</small></h2>
+        <div class="card" style="padding:12px"><p class="prose"><span class="add-l" style="display:inline">After the money is sent back, the customer gets an email with the amount and the expected arrival date.</span></p>
+          <div class="row" style="margin-top:10px"><span class="src">refunds/notify.py:17</span><span class="grow"></span><span class="muted">Page owner: Bea</span><button class="btn"><i data-lucide="send"></i>Send to owner</button><button class="btn ghost">Discard</button></div></div>
+        <p class="muted" style="margin-top:12px">3 more edits · 3 differences still waiting for a ruling have no edit yet.</p>
+      </section>
+
+      <section class="panel" data-panel="questions">
+        <div class="row" style="margin-bottom:10px"><b>4 questions</b><span class="muted">asked on a workflow, answered with evidence, kept here. Any answer can go into the docs.</span></div>
+        <div class="stack">
+          <div class="card" style="padding:10px 12px"><div class="row"><span class="who">S</span><b>What happens to a refund if the bank is down?</b><span class="grow"></span><small class="muted">on Refund a payment · step 4</small></div>
+            <p class="prose" style="margin:6px 0 6px 26px">It is tried again every 15 minutes for 24 hours. After that it is marked “stuck” and nobody is told. <span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class=""></i></span></p>
+            <div class="row" style="margin-left:26px"><span class="src">refunds/send.py:60</span><span class="src">jobs/retry_queue.py:12</span><span class="grow"></span><button class="btn ghost"><i data-lucide="file-pen-line"></i>Add to docs</button><button class="btn ghost"><i data-lucide="calendar-check"></i>Check for stuck ones weekly</button></div></div>
+          <div class="card" style="padding:10px 12px"><div class="row"><span class="who b">B</span><b>Who can approve a refund over the limit?</b><span class="grow"></span><small class="muted">on Refund a payment · step 3</small></div>
+            <p class="prose" style="margin:6px 0 6px 26px">Anyone with the role “refunds_manager”. Today that is 3 people. <span class="sure" title="How sure the agent is"><i class="y"></i><i class="y"></i><i class="y"></i></span></p>
+            <div class="row" style="margin-left:26px"><span class="src">auth/roles.py:33</span><span class="grow"></span><span class="chip ok">added to docs</span></div></div>
+          <div class="card rows"><div class="muted"><i data-lucide="plus"></i><span class="grow">Ask about a workflow: select a step, then ask…</span></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="steer">
+      <div class="box"><i data-lucide="corner-down-right"></i>Steer the whole job…<span class="grow"></span><span class="chip">Whole job <i data-lucide="chevron-down"></i></span><button class="btn primary icon"><i data-lucide="arrow-up"></i></button></div>
+      <span class="hint">or pin a note on any row</span>
+    </div>
+  </main>
+
+  <aside class="act">
+    <section>
+      <h3><span class="dot warn"></span>Needs you<span>1 of 3</span></h3>
+      <div class="need-card">
+        <small><span class="who">S</span>for you · on Workflows › Yearly plan proration</small>
+        <p><b>Documented, but I could not find it in billing-service.</b> Is it in another repository?</p>
+        <div class="row"><button class="btn">Add a repository…</button><button class="btn">It was never built</button></div>
+        <div class="input">Or answer in your own words…</div>
+      </div>
+      <div class="trail" style="padding-bottom:8px">
+        <div><span class="who b" style="width:14px;height:14px;font-size:8px">B</span><span>Refund limit: 200 or 500?<small>waiting on Bea · 2h · <a class="why" href="#">reassign</a></small></span><span class="t"></span></div>
+        <div><span class="who c" style="width:14px;height:14px;font-size:8px">M</span><span>Is the old ledger export still used?<small>waiting on Maya · 2h · <a class="why" href="#">reassign</a></small></span><span class="t"></span></div>
+      </div>
+    </section>
+    <section>
+      <h3>Activity<span>newest first</span></h3>
+      <div class="trail">
+        <div><span class="dot ok"></span><span>Maya ruled: 3 retries is right<small>Doc edit drafted · saved to Knowledge</small></span><span class="t">20m</span></div>
+        <div><span class="dot"></span><span>Checked 1,412 retries in bank<small>To confirm the code path really runs · <a class="why" href="#">why?</a></small></span><span class="t">1h</span></div>
+        <div><span class="dot warn"></span><span>Asked Bea and Maya for rulings<small>By role, from project People</small></span><span class="t">2h</span></div>
+        <div><span class="dot"></span><span>Compared 23 workflows with 41 pages<small>9 match · 8 differ · 6 undocumented</small></span><span class="t">2h</span></div>
+        <div><span class="dot"></span><span>Read 23 workflows from the index<small>312 files · named with the glossary</small></span><span class="t">2h</span></div>
+        <div><span class="dot"></span><span>Plan approved by you<small>All of billing · 4 tabs</small></span><span class="t">2h</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>

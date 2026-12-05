@@ -19,6 +19,8 @@
       <span class="chip run"><span class="dot run"></span>Working</span>
       <span class="chip"><i data-lucide="monitor-check"></i>UI test bench</span>
       <span class="grow"></span>
+      <span class="who" title="Owner: Saketh">S</span><span class="who b" title="Following: Bea" style="margin-left:-12px">B</span>
+      <span class="chip" title="Spent of this work's budget">$0.84 of $5</span>
       <button class="btn"><i data-lucide="pause"></i>Pause</button>
       <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
     </div>
@@ -90,19 +92,25 @@
           <div class="card shot todo"><div class="thumb"></div><b>/checkout</b><span>Next</span></div>
           <div class="card shot todo"><div class="thumb"></div><b>/orders</b><span>Waiting</span></div>
           <div class="card shot todo"><div class="thumb"></div><b>/help</b><span>Waiting</span></div>
-          <div class="card shot todo"><div class="thumb" style="display:grid;place-items:center" class="muted">+ 5 more</div></div>
+          <div class="card shot todo"><div class="thumb" style="display:grid;place-items:center">+ 5 more</div></div>
         </div>
       </section>
 
       <!-- TEST CASES -->
       <section class="panel" data-panel="tests">
-        <div class="row" style="margin-bottom:10px"><b>11 test cases</b><span class="muted">5 passed · 1 failed · 5 not run</span><span class="grow"></span><button class="btn"><i data-lucide="play"></i>Run all</button></div>
+        <div class="row" style="margin-bottom:10px"><b>11 test cases</b><span class="ver">v6</span><span class="muted">5 passed · 1 failed · 5 not run · <mark class="chg">3 changed since you looked</mark></span><span class="grow"></span><button class="btn ghost" onclick="document.getElementById('hist').hidden=!document.getElementById('hist').hidden"><i data-lucide="history"></i>History</button><button class="btn"><i data-lucide="play"></i>Run all</button></div>
+        <!-- history: every version of this output and what caused it. Notes are kept here after they are applied. -->
+        <div class="card hist" id="hist" style="margin-bottom:10px">
+          <div><span class="ver">v6</span><span>Rewrote “Adding an out-of-stock variant is blocked”<small><span class="who" style="width:14px;height:14px;font-size:8px">S</span> from your note: “It should also check the error message says ‘Out of stock’.”</small><span class="del-l">Expect the Add to cart button to be disabled</span><span class="add-l">Expect the button to be disabled and the message “Out of stock”</span></span><span class="row"><small>1m</small><a class="link" href="#">Undo</a></span></div>
+          <div><span class="ver">v5</span><span>Added 3 tests from /cart<small>agent · after reading the page</small></span><small>2m</small></div>
+          <div><span class="ver">v4</span><span>Added 2 tests from /product/:id<small>agent</small></span><small>4m</small></div>
+        </div>
         <div class="card rows">
           <div><span class="dot ok"></span><span class="grow">Search for “mug” shows only matching products</span><small>/catalog</small><span class="chip ok">passed</span><i data-lucide="play" class="faint"></i></div>
           <div><span class="dot bad"></span><span class="grow">Promo code SAVE10 lowers the total by 10%</span><small>/cart</small><span class="chip bad">failed · total unchanged</span><i data-lucide="play" class="faint"></i></div>
           <div><span class="dot run"></span><span class="grow">Adding an out-of-stock variant is blocked</span><small>/product/:id</small><span class="chip run">rewriting</span><i data-lucide="play" class="faint"></i></div>
-          <!-- your note on that test: applied, then it disappears -->
-          <p class="note" style="border:0;min-height:0"><span class="avatar" style="background:var(--fg);color:var(--pane);border-radius:50%">S</span>It should also check the error message says “Out of stock”.<span class="grow"></span><span class="link">Applying…</span><a class="muted" href="#">Undo</a></p>
+          <!-- your note on that test: once applied it moves into History above -->
+          <p class="note" style="border:0;min-height:0"><span class="who">S</span>It should also check the error message says “Out of stock”.<span class="grow"></span><span class="link">Applying…</span><a class="muted" href="#">Undo</a></p>
           <div><span class="dot"></span><span class="grow">Quantity 0 removes the line from the cart</span><small>/cart</small><span class="chip">not run</span><i data-lucide="play" class="faint"></i></div>
           <div><span class="dot ok"></span><span class="grow">Filter by price keeps the search term</span><small>/catalog</small><span class="chip ok">passed</span><i data-lucide="play" class="faint"></i></div>
           <div><span class="dot"></span><span class="grow">Newsletter form rejects an address without @</span><small>/</small><span class="chip">not run</span><i data-lucide="play" class="faint"></i></div>
@@ -119,6 +127,12 @@
         </div>
       </section>
     </div>
+
+    <!-- steer the whole job. Not a thread: a note ends as a change to an output or one line in Activity, then the box is empty again -->
+    <div class="steer">
+      <div class="box"><i data-lucide="corner-down-right"></i>Skip checkout for now, focus on mobile widths…<span class="grow"></span><span class="chip">Whole job <i data-lucide="chevron-down"></i></span><button class="btn primary icon"><i data-lucide="arrow-up"></i></button></div>
+      <span class="hint">or pin a note on any item</span>
+    </div>
   </main>
 
   <!-- activity: what needs you, then what it did -->
@@ -126,8 +140,10 @@
     <section>
       <h3><span class="dot warn"></span>Needs you<span>1</span></h3>
       <div class="need-card">
+        <small><span class="who">S</span>for you · on Pages › /account</small>
         <p><b>/account needs a login.</b> Which account should it use?</p>
         <div class="row"><button class="btn">Test user (default)</button><button class="btn">Add one…</button><button class="btn ghost">Skip</button></div>
+        <div class="input">Or answer in your own words…</div>
       </div>
     </section>
     <section>
@@ -135,11 +151,11 @@
       <div class="trail">
         <div><span class="dot run"></span><span>Reading /pricing<small>Screenshot taken · summarising</small></span><span class="t">now</span></div>
         <div><span class="dot"></span><span>Rewriting a test from your note<small>Out-of-stock variant</small></span><span class="t">1m</span></div>
-        <div><span class="dot warn"></span><span>/account needs a login<small>Skipped for now</small></span><span class="t">1m</span></div>
+        <div><span class="dot warn"></span><span>/account needs a login<small>Skipped for now · <a class="why" href="#">why?</a></small></span><span class="t">1m</span></div>
         <div><span class="dot"></span><span>/cart<small>Screenshot, summary, 3 tests · 1 failed</small></span><span class="t">2m</span></div>
         <div><span class="dot"></span><span>/product/:id<small>Screenshot, summary, 2 tests</small></span><span class="t">4m</span></div>
         <div><span class="dot"></span><span>/catalog and /<small>2 pages, 6 tests</small></span><span class="t">7m</span></div>
-        <div><span class="dot"></span><span>Found 14 pages<small>From the site map and links</small></span><span class="t">8m</span></div>
+        <div><span class="dot"></span><span>Found 14 pages<small>From the site map and links · <a class="why" href="#">why these?</a></small></span><span class="t">8m</span></div>
         <div><span class="dot"></span><span>Opened three tabs<small>Summary, Pages, Test cases</small></span><span class="t">8m</span></div>
       </div>
     </section>

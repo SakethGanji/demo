@@ -186,3 +186,74 @@ svg.lucide { width: 14px; height: 14px; stroke-width: 1.75; flex-shrink: 0; }
 .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; padding: 12px; align-items: center; }
 .kv label { color: var(--muted); }
 .input { height: 28px; padding: 0 10px; display: flex; align-items: center; border-radius: var(--r-sm); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ───────── v3 additions: phases, lineage, steering, history, plan, claims ───────── */
+
+/* phases: each new request opens a phase; the tabs below belong to the selected phase */
+.phases { display: flex; align-items: center; gap: 4px; padding: 0 16px 10px; flex-wrap: wrap; }
+.phase { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 5px; border-radius: 12px; font-size: 12px; font-weight: 550; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.phase:hover { background: var(--sunk); color: var(--fg); }
+.phase i.num { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; background: var(--sunk); }
+.phase.done i.num { background: var(--ok-soft); color: var(--ok); }
+.phase.on { background: var(--fg); color: var(--pane); box-shadow: none; }
+.phase.on i.num { background: var(--pane); color: var(--fg); }
+.phase small { font-weight: 400; opacity: .7; }
+.phase.add { padding: 0 9px; border-style: dashed; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--faint); }
+.phases > svg { color: var(--faint); width: 12px; height: 12px; }
+
+/* lineage: where an output came from, and whether its source has moved on */
+.from { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 5px 10px; border-radius: var(--r-sm); background: var(--pane); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.from b { color: var(--fg); font-weight: 550; }
+.from.stale { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.from.stale b { color: var(--warn); }
+.ver { font: 500 10.5px var(--mono); padding: 1px 5px; border-radius: 4px; background: var(--sunk); color: var(--muted); }
+
+/* steer: one box for the whole job. Not a thread: every note ends as a change to an output or a line in the activity */
+.steer { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--pane); }
+.steer .box { flex: 1; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 10px; border-radius: var(--r); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.steer .hint { font-size: 11.5px; color: var(--faint); }
+
+/* history: an output keeps every version, and what caused it */
+.hist > * { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: baseline; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.hist > *:last-child { border-bottom: 0; }
+.hist small { display: block; color: var(--muted); font-size: 11.5px; }
+.add-l, .del-l { display: block; font-size: 12.5px; padding: 1px 8px; border-radius: 4px; margin-top: 3px; }
+.add-l { background: var(--ok-soft); } .del-l { background: var(--bad-soft); text-decoration: line-through; color: var(--muted); }
+mark.chg { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 2px; }   /* changed since you last looked */
+
+/* plan before work starts */
+.plan { counter-reset: p; }
+.plan > div { counter-increment: p; }
+.plan > div::before { content: counter(p); font: 500 11px var(--mono); color: var(--faint); width: 14px; }
+
+/* claims: one row per thing the agent says is true, each with where it comes from and how sure it is */
+.claims { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.claims th { text-align: left; font-weight: 550; font-size: 11.5px; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.claims td { padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.claims tr:last-child td { border-bottom: 0; }
+.claims tbody tr:hover { background: var(--sunk); }
+.claims td small { display: block; color: var(--muted); font-size: 11.5px; }
+.src { font: 11px var(--mono); color: var(--accent); white-space: nowrap; }
+.sure { display: inline-flex; gap: 2px; vertical-align: middle; } .sure i { width: 4px; height: 10px; border-radius: 1px; background: var(--line-strong); } .sure i.y { background: var(--fg); }
+
+/* doc says / code does, side by side */
+.versus { display: grid; grid-template-columns: 1fr 1fr; }
+.versus > div { padding: 10px 12px; }
+.versus > div + div { border-left: 1px solid var(--line); }
+.versus h5 { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+.vs-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--sunk); border-radius: 0 0 var(--r) var(--r); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+
+/* a quick explanation that leaves nothing behind */
+.explain { position: relative; border-bottom: 1px dashed var(--accent); cursor: help; }
+.pop { position: absolute; z-index: 5; left: 0; top: 22px; width: 300px; padding: 10px 12px; border-radius: var(--r); background: var(--pane); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 12.5px; color: var(--fg); }
+.pop small { display: block; margin-top: 6px; color: var(--faint); font-size: 11px; }
+
+.who { width: 18px; height: 18px; border-radius: 50%; background: var(--fg); color: var(--pane); font-size: 9.5px; font-weight: 700; display: inline-grid; place-items: center; flex-shrink: 0; }
+.who.b { background: var(--accent); color: #fff; } .who.c { background: var(--ok); color: #fff; }
+.seg { display: flex; padding: 2px; border-radius: var(--r-sm); background: var(--sunk); margin: 0 0 4px; }
+.seg a { flex: 1; text-align: center; height: 22px; line-height: 22px; border-radius: 4px; font-size: 12px; color: var(--muted); font-weight: 550; }
+.seg a.on { background: var(--pane); color: var(--fg); box-shadow: 0 1px 2px rgb(17 19 24 / .08); }
+.need-card small { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; margin-bottom: 6px; }
+.need-card .input { background: var(--pane); margin-top: 6px; color: var(--muted); font-size: 12px; }
+.trail .why { color: var(--accent); font-size: 11.5px; }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kept · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="kept">
+<header class="titlebar"></header>
+
+<div class="frame two">
+  <nav class="side"></nav>
+
+  <!-- everything that runs on its own. Each one is a snapshot of an output: it says where it came from,
+       never changes when the workspace changes, and tells "broken" (the world moved) apart from "failing" (it found something). -->
+  <main class="settings" style="grid-template-columns:1fr;overflow:hidden">
+    <div class="body"><div style="max-width:1100px">
+      <h2>Kept <span class="chip">40</span><span class="grow"></span><span class="chip bad">1 broken</span><span class="chip warn">1 failing</span><span class="chip ok">36 passing</span><span class="chip">2 drafts</span></h2>
+      <p>Checks, test suites, workflows and apps that run without you. This month: $18.40 of $50.</p>
+      <div class="row" style="margin-bottom:8px"><div class="input grow"><i data-lucide="search" style="margin-right:8px"></i>Filter by name, owner, connection…</div><span class="chip">Needs a look</span><span class="chip">Mine</span><span class="chip">Checks</span><span class="chip">Workflows</span><span class="chip">Apps</span></div>
+      <div class="card"><table class="claims">
+        <thead><tr><th>Name</th><th>Kept from</th><th>State</th><th>Last run</th><th>Owner</th><th>Cost / run</th><th></th></tr></thead>
+        <tbody><tr><td><div class="row"><i data-lucide="calendar-check"></i><span><b>Orders without a customer</b><small>Check · Mondays 09:00</small></span></div></td><td>Clean up duplicate customers · phase 1 · <span class="ver">v2</span></td><td><span class="chip bad">broken</span><small>field <span class="mono">customer_id</span> was renamed · not a failure of the check</small></td><td>Mon · did not run</td><td><span class="who ">S</span></td><td>$0.02</td><td><i data-lucide="ellipsis" class="faint"></i></td></tr><tr><td><div class="row"><i data-lucide="calendar-check"></i><span><b>Missing codes over 30%</b><small>Check · Mondays 09:00</small></span></div></td><td>Missing resolution codes · phase 2 · <span class="ver">v3</span></td><td><span class="chip warn">failing</span><small>source is now v4 · <a class="link" href="ws-chain.html">see the difference</a></small></td><td>Mon · 64%</td><td><span class="who ">S</span></td><td>$0.03</td><td><i data-lucide="ellipsis" class="faint"></i></td></tr><tr><td><div class="row"><i data-lucide="git-compare"></i><span><b>Billing docs still match the code</b><small>Check · when billing-service changes</small></span></div></td><td>What does billing really do? · <span class="ver">v4</span></td><td><span class="chip ok">passing</span></td><td>yesterday · 4f2a91c</td><td><span class="who b">B</span></td><td>$0.40</td><td><i data-lucide="ellipsis" class="faint"></i></td></tr><tr><td><div class="row"><i data-lucide="list-checks"></i><span><b>Store smoke tests</b><small>Test suite · nightly · 11 tests</small></span></div></td><td>Look over the store, write tests · <span class="ver">v6</span></td><td><span class="chip ok">passing</span></td><td>03:00 · 11 of 11</td><td><span class="who ">S</span></td><td>$0.12</td><td><i data-lucide="ellipsis" class="faint"></i></td></tr><tr><td><div class="row"><i data-lucide="workflow"></i><span><b>Prompt Evaluator</b><small>Workflow · live v1</small></span></div></td><td>made in the editor</td><td><span class="chip ok">passing</span></td><td>2h ago</td><td><span class="who c">M</span></td><td>$1.90</td><td><i data-lucide="ellipsis" class="faint"></i></td></tr><tr><td><div class="row"><i data-lucide="app-window"></i><span><b>Refunds desk</b><small>App · draft</small></span></div></td><td>Stuck refunds from last week · phase 2</td><td><span class="chip ">draft</span></td><td>—</td><td><span class="who b">B</span></td><td>—</td><td><i data-lucide="ellipsis" class="faint"></i></td></tr><tr><td colspan="7" class="muted">34 more, all passing</td></tr></tbody>
+      </table></div>
+
+      <h2>Orders without a customer <span class="chip bad">broken</span></h2>
+      <p>What it is allowed to do was fixed when it was kept. It cannot ask anyone at 09:00 on a Monday, so it never does more than this.</p>
+      <div class="card kv">
+        <label>Snapshot</label><div>Query <span class="ver">v2</span> · threshold “more than 0 rows” · schedule Mondays 09:00</div>
+        <label>May use</label><div class="row"><span class="chip"><i data-lucide="database"></i>bank · read</span><span class="chip"><i data-lucide="mail"></i>email you</span><span class="muted">nothing else</span></div>
+        <label>What broke</label><div><span class="mono">orders.customer_id</span> no longer exists (now <span class="mono">orders.customer_ref</span>). Last good run: 24 Nov.</div>
+        <label></label><div class="row"><button class="btn primary">Fix it: use customer_ref</button><button class="btn">Open the workspace it came from</button><button class="btn ghost">Turn off</button></div>
+      </div>
+    </div></div>
+  </main>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>

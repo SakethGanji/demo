@@ -19,6 +19,7 @@
       <a class="on" href="#connections"><i data-lucide="database"></i>Connections</a>
       <a href="#files"><i data-lucide="folder"></i>Files</a>
       <a href="#knowledge"><i data-lucide="book-open"></i>Knowledge</a>
+      <a href="#control"><i data-lucide="shield-check"></i>Control</a>
       <a href="#secrets"><i data-lucide="key-round"></i>Secrets</a>
       <a href="#details"><i data-lucide="sliders-horizontal"></i>Details</a>
       <a href="#"><i data-lucide="layers"></i>Environments</a>
@@ -33,6 +34,8 @@
         <div><i data-lucide="database"></i><b>support-prod</b><small>MongoDB · 6 collections</small><span class="grow"></span><span class="chip">read-only</span><span class="chip ok">connected</span><i data-lucide="ellipsis" class="faint"></i></div>
         <div><i data-lucide="database"></i><b>bank</b><small>Postgres · 12 tables</small><span class="grow"></span><span class="chip warn">read and write · asks first</span><span class="chip ok">connected</span><i data-lucide="ellipsis" class="faint"></i></div>
         <div><i data-lucide="plug"></i><b>Payments API</b><small>OpenAPI · 12 endpoints</small><span class="grow"></span><span class="chip warn">1 secret missing</span><i data-lucide="ellipsis" class="faint"></i></div>
+        <div><i data-lucide="git-branch"></i><b>billing-service</b><small>Code repository · indexed main @ 4f2a91c · 2 hours ago · 312 files</small><span class="grow"></span><span class="chip">read-only</span><span class="chip ok">index fresh</span><button class="btn ghost">Re-index</button></div>
+        <div><i data-lucide="book-open"></i><b>Process handbook</b><small>Confluence space · 41 pages</small><span class="grow"></span><span class="chip warn">suggest edits · asks first</span><span class="chip ok">connected</span><i data-lucide="ellipsis" class="faint"></i></div>
         <div><i data-lucide="globe"></i><b>store.example</b><small>Site · 14 pages seen</small><span class="grow"></span><span class="chip ok">reachable</span><i data-lucide="ellipsis" class="faint"></i></div>
       </div>
 
@@ -51,6 +54,22 @@
         <div><i data-lucide="sparkles" style="color:var(--accent)"></i><span class="grow">WhatsApp conversations skip the resolution step since 10 Nov.</span><small>learned from “Missing resolution codes”</small><button class="btn ghost">Keep</button></div>
       </div>
 
+      <h2 id="control">Control <span class="grow"></span><button class="btn" style="color:var(--bad)"><i data-lucide="octagon-pause"></i>Stop all agents</button></h2>
+      <p>What an agent may do without asking, per connection. A bench can make this stricter, never looser.</p>
+      <div class="card"><table class="claims">
+        <thead><tr><th>Connection</th><th>Read</th><th>Write</th><th>Spend / send</th><th>Limit for one approval</th></tr></thead>
+        <tbody>
+          <tr><td><b>support-prod</b></td><td><span class="chip ok">allowed</span></td><td><span class="chip">never</span></td><td>—</td><td>—</td></tr>
+          <tr><td><b>bank</b></td><td><span class="chip ok">allowed</span></td><td><span class="chip warn">asks · refunds manager</span></td><td>—</td><td>up to 50 rows per approval</td></tr>
+          <tr><td><b>Payments API</b></td><td><span class="chip ok">allowed</span></td><td><span class="chip warn">asks · refunds manager</span></td><td><span class="chip warn">asks</span></td><td>up to 2,500.00 per approval</td></tr>
+          <tr><td><b>Process handbook</b></td><td><span class="chip ok">allowed</span></td><td><span class="chip warn">suggests · page owner</span></td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <div class="card kv" style="margin-top:8px">
+        <label>Budget</label><div class="row"><div class="input">$5 per piece of work</div><div class="input">$50 a month for kept things</div><span class="muted">pauses, never stops half-way through a write</span></div>
+        <label>Audit log</label><div class="row"><span class="grow muted">Who approved what, with which connection, and what was written. Cannot be edited.</span><button class="btn ghost">Open</button></div>
+      </div>
+
       <h2 id="secrets">Secrets</h2>
       <p>Write-only. Values never reach the agent or this page.</p>
       <div class="card rows">
@@ -62,7 +81,7 @@
       <div class="card kv">
         <label>Name</label><div class="input">Default project</div>
         <label>About</label><div class="input">Support and refunds operations</div>
-        <label>Ask before</label><div class="input">Any write to a database or a paid API call</div>
+        <label>Glossary</label><div class="input">dunning = retrying failed cards · ledger = finance record · 14 more</div>
       </div>
     </div></div>
   </main>
