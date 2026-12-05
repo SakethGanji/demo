@@ -1,5 +1,4 @@
-/** One renderer per output type. Each takes the head content only; nothing here fetches except the gallery's images. */
-import type { ReactNode } from 'react'
+/** One renderer per output type, in the notebook's own pieces (nb-well, gl-table, nb-st). Only the gallery fetches. */
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { notebookApi } from '@/features/notebook/api'
@@ -8,31 +7,29 @@ import { errText } from './summary'
 import type { CaseItem, Output, OutputContent, StepItem } from './types'
 
 const show = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
-const DOT: Record<string, string> = { passed: 'ok', failed: 'bad', blocked: 'bad', not_run: '', running: 'run' }
+const TONE: Record<string, 'ok' | 'bad' | 'wait' | 'neutral'> = { passed: 'ok', applied: 'ok', failed: 'bad', blocked: 'bad', pending: 'wait' }
+const St = ({ s }: { s: string }) => <span className="nb-st" data-tone={TONE[s] ?? 'neutral'}>{s.replace('_', ' ')}</span>
 
-export function Chip({ tone, children }: { tone?: 'ok' | 'warn' | 'bad' | 'run'; children: ReactNode }) {
-  return <span className={`wsx-chip ${tone ?? ''}`}>{children}</span>
-}
-
-function Table({ c }: { c: OutputContent }) {
+function Table({ c, title }: { c: OutputContent; title: string }) {
   const cols = c.columns ?? []
   const rows = c.rows ?? []
+  const total = c.row_count ?? rows.length
   return (
-    <>
-      <div className="wsx-row wsx-mb">
-        <b>{plural(c.row_count ?? rows.length, 'row')}</b>
-        {(c.row_count ?? 0) > rows.length && <span className="wsx-muted">showing the first {rows.length}</span>}
+    <div className="nb-well">
+      <div className="nb-wh">
+        <span className="nb-wh-t">{plural(total, 'row')}{total > rows.length && <span className="nb-wh-cap">first {rows.length}</span>}</span>
+        <span className="nb-wh-s">{title}</span>
       </div>
-      <div className="wsx-card wsx-scrollx">
-        <table className="wsx-table" data-testid="ws-table">
+      <div className="gl-table gl-table-scroll">
+        <table data-testid="ws-table">
           <thead><tr>{cols.map((k) => <th key={k}>{k}</th>)}</tr></thead>
           <tbody>
-            {rows.map((r, i) => <tr key={i}>{cols.map((k) => <td key={k}>{show(r[k])}</td>)}</tr>)}
-            {rows.length === 0 && <tr><td colSpan={Math.max(cols.length, 1)} className="wsx-muted">No rows.</td></tr>}
+            {rows.map((r, i) => <tr key={i}>{cols.map((k) => <td key={k} data-num={typeof r[k] === 'number' ? '' : undefined} data-null={r[k] === null ? '' : undefined}>{r[k] === null ? 'null' : show(r[k])}</td>)}</tr>)}
+            {rows.length === 0 && <tr><td colSpan={Math.max(cols.length, 1)} data-null="">No rows.</td></tr>}
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -40,19 +37,22 @@ function Cases({ c }: { c: OutputContent }) {
   const items = (c.items ?? []) as CaseItem[]
   const n = (s: string) => items.filter((i) => i.status === s).length
   return (
-    <>
-      <div className="wsx-row wsx-mb"><b>{plural(items.length, 'test case')}</b><span className="wsx-muted">{n('passed')} passed · {n('failed')} failed · {n('not_run')} not run</span></div>
-      <div className="wsx-card wsx-rows" data-testid="ws-cases">
+    <div className="nb-well">
+      <div className="nb-wh">
+        <span className="nb-wh-t">{plural(items.length, 'test case')}</span>
+        <span className="nb-wh-s">{n('passed')} passed · {n('failed')} failed · {n('not_run')} not run</span>
+      </div>
+      <div className="wk-lines" data-testid="ws-cases">
         {items.map((i) => (
           <div key={i.key} data-status={i.status}>
-            <span className={`wsx-dot ${DOT[i.status] ?? ''}`} />
-            <span className="wsx-grow">{i.title}{i.detail && <small className="wsx-block">{i.detail}</small>}</span>
-            {i.method && <small className="wsx-mono">{i.method} {i.http_status ?? ''}</small>}
-            <Chip tone={i.status === 'passed' ? 'ok' : i.status === 'failed' ? 'bad' : undefined}>{i.status.replace('_', ' ')}</Chip>
+            <span className="nb-odt" data-s={i.status === 'passed' ? undefined : i.status === 'failed' ? 'fail' : 'pending'} />
+            <span className="nb-sp">{i.title}{i.detail && <small>{i.detail}</small>}</span>
+            {i.method && <span className="nb-mono nb-faint">{i.method} {i.http_status ?? ''}{i.ms != null ? ` · ${i.ms} ms` : ''}</span>}
+            <St s={i.status} />
           </div>
         ))}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -61,54 +61,52 @@ function Gallery({ c }: { c: OutputContent }) {
   const shots = (c.artifacts ?? []).filter((a) => /\.(png|jpe?g|webp)$/i.test(a.name))
   return (
     <>
-      {c.error && <p className="wsx-banner bad">{errText(c.error)}</p>}
+      {c.error && <div className="nb-card" data-tone="fail">{errText(c.error)}</div>}
       {shots.length > 0 && c.cell_id && (
-        <div className="wsx-shots wsx-mb">
+        <div className="wk-shots">
           {shots.map((a) => (
-            <a key={a.name} className="wsx-card wsx-shot" href={notebookApi.artifactUrl(c.cell_id!, a.name)} target="_blank" rel="noreferrer">
-              <img src={notebookApi.artifactUrl(c.cell_id!, a.name)} alt={a.name} loading="lazy" />
-              <b>{a.name}</b>
+            <a key={a.name} href={notebookApi.artifactUrl(c.cell_id!, a.name)} target="_blank" rel="noreferrer">
+              <img src={notebookApi.artifactUrl(c.cell_id!, a.name)} alt={a.name} loading="lazy" />{a.name}
             </a>
           ))}
         </div>
       )}
-      <div className="wsx-card wsx-rows">
-        {steps.map((s) => (
-          <div key={s.key}><span className={`wsx-dot ${DOT[s.status] ?? ''}`} /><span className="wsx-grow">{s.title}{s.detail && <small className="wsx-block">{s.detail}</small>}</span><Chip>{s.status.replace('_', ' ')}</Chip></div>
-        ))}
-        {steps.length === 0 && <div className="wsx-muted">No steps recorded.</div>}
+      <div className="nb-well">
+        <div className="nb-wh"><span className="nb-wh-t">{plural(steps.length, 'step')}</span><span className="nb-wh-s">{c.status}</span></div>
+        <div className="wk-lines">
+          {steps.map((s) => (
+            <div key={s.key}><span className="nb-odt" data-s={s.status === 'passed' ? undefined : s.status === 'not_run' ? 'pending' : 'fail'} /><span className="nb-sp">{s.title}{s.detail && <small>{s.detail}</small>}</span><St s={s.status} /></div>
+          ))}
+        </div>
       </div>
     </>
   )
 }
 
 function Change({ c }: { c: OutputContent }) {
-  const tone = c.state === 'applied' ? 'ok' : c.state === 'pending' ? 'warn' : undefined
   return (
-    <>
-      <div className="wsx-row wsx-mb"><b>{plural(c.row_count ?? 0, 'row')} in {c.table}</b><Chip tone={tone}>{c.state}</Chip></div>
-      <div className="wsx-card wsx-rows" data-testid="ws-change">
-        {(c.diff ?? []).map((d, i) => (
-          <div key={i}>
-            <span className="wsx-mono">{Object.values(d.key).map(show).join(', ')}</span>
-            <span className="wsx-grow">{d.changes.map((x) => <span key={x.column} className="wsx-diff"><small>{x.column}</small> <del>{show(x.before)}</del> <ins>{show(x.after)}</ins></span>)}</span>
-          </div>
-        ))}
-      </div>
-    </>
+    <div className="gl-diff" data-testid="ws-change">
+      <div className="gl-diff-head"><span>{plural(c.row_count ?? 0, 'row')} {c.state === 'applied' ? 'changed' : c.state === 'pending' ? 'would change' : c.state}</span><span>{c.table}</span></div>
+      {(c.diff ?? []).map((d, i) => (
+        <div key={i} className="wk-lines">
+          <div><span className="nb-mono">{Object.entries(d.key).map(([k, v]) => `${k} ${show(v)}`).join(', ')}</span>
+            <span className="nb-sp wk-diff">{d.changes.map((x) => <span key={x.column}><span className="nb-faint">{x.column} </span><del>{show(x.before)}</del><ins>{show(x.after)}</ins></span>)}</span></div>
+        </div>
+      ))}
+    </div>
   )
 }
 
-export function OutputBody({ output, content }: { output: Output; content?: OutputContent | null }) {
-  const c = content === undefined ? output.content : content
-  if (!c) return <p className="wsx-empty">{output.status === 'building' ? 'Nothing here yet. It fills in when this step has run.' : 'No content.'}</p>
-  if (c.error && output.type !== 'gallery') return <p className="wsx-banner bad">{errText(c.error)}</p>
+export function OutputBody({ output }: { output: Output }) {
+  const c = output.content
+  if (!c) return <p className="wk-empty">{output.status === 'building' ? 'Nothing here yet. It fills in when this step has run.' : 'No content.'}</p>
+  if (c.error && output.type !== 'gallery') return <div className="nb-card" data-tone="fail">{errText(c.error)}</div>
   switch (output.type) {
-    case 'table': return <Table c={c} />
+    case 'table': return <Table c={c} title={output.title} />
     case 'cases': return <Cases c={c} />
     case 'gallery': return <Gallery c={c} />
     case 'change': return <Change c={c} />
-    case 'text': return <div className="wsx-prose"><Markdown remarkPlugins={[remarkGfm]}>{c.markdown ?? ''}</Markdown></div>
-    default: return <pre className="wsx-card wsx-pre">{JSON.stringify(c.value ?? c, null, 2)}</pre>
+    case 'text': return <div className="wk-prose"><Markdown remarkPlugins={[remarkGfm]}>{c.markdown ?? ''}</Markdown></div>
+    default: return <div className="nb-well"><pre className="wk-pre">{JSON.stringify(c.value ?? c, null, 2)}</pre></div>
   }
 }
