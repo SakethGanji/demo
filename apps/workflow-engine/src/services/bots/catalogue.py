@@ -47,6 +47,24 @@ CATALOGUE: dict[str, tuple[dict[str, Any], ...]] = {
 }
 
 
+#: use cases done by several roles in turn. Each step is one role; it reads the output of the step before it.
+CHAINS: tuple[dict[str, Any], ...] = (
+    {"key": "processes-end-to-end", "title": "Check the processes end to end",
+     "description": "Maps what the code and the docs say each process does, tests each one through the site, checks what landed in "
+                    "the data, and shows the three side by side.",
+     "steps": [
+         {"bot": "process-mapper", "title": "Map the processes", "produces": ["Workflows"]},
+         {"bot": "ui-tester", "title": "Test each one in the site", "produces": ["Test cases"]},
+         {"bot": "data-analyst", "title": "Check what landed in the data", "produces": ["Data checks", "Differences"]},
+     ]},
+)
+
+
+def chains() -> list[dict[str, Any]]:
+    """The chains as the studio shows them. A chain needs the agent for every step, so none can be started yet."""
+    return [{**c, "steps": [dict(s) for s in c["steps"]], "available": False, "unavailable_reason": NEEDS_AGENT} for c in CHAINS]
+
+
 def use_cases(bot_slug: str | None) -> list[dict[str, Any]]:
     """The use cases of a bot as the studio shows them: each with ``available`` and, when it is not, the reason."""
     out = []

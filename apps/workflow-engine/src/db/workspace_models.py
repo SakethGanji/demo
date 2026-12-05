@@ -23,6 +23,8 @@ class WorkspacePhaseModel(SQLModel, table=True):
     n: int
     request: str
     bench: str | None = Field(default=None)
+    bot_id: str | None = Field(default=None)  # the role that does this step, when the work is a chain (migration 20261205140000)
+    title: str | None = Field(default=None)  # a short name for the step
     created_by: str | None = Field(default=None)
     created_at: datetime = Field(default_factory=datetime.now)
 

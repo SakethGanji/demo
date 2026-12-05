@@ -12,7 +12,7 @@ import { useBots } from './api'
 import { BotAvatar, BotFrame } from './BotBits'
 import { AskPanel } from './AskPanel'
 import { botState } from './botLib'
-import { BotOptions } from './UseCases'
+import { BotOptions, Chains } from './UseCases'
 import type { BotRow } from './types'
 
 /** All work in the project by state: the same list as the Work screen's left panel, so the two read as one place. */
@@ -98,6 +98,9 @@ export function RosterPage() {
             <p className="wk-empty">No bots are set up for this project yet. The platform team adds them.</p>
           )}
           {list.length > 0 && <div className="bt-cards" data-testid="roster-bots">{list.map((b) => <RosterBot key={b.id} b={b} slug={slug} pid={pid} />)}</div>}
+
+          <h2 className="wk-h">Roles working together</h2>
+          <Chains pid={pid} />
 
           <h2 className="wk-h">Needs you{waiting.length > 0 ? ` · ${waiting.length}` : ''}</h2>
           {waiting.length === 0

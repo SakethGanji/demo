@@ -13,6 +13,13 @@ export interface UseCase {
   available: boolean; unavailable_reason: string | null
 }
 
+/** A use case done by several roles in turn: each step reads the output of the one before. */
+export interface Chain {
+  key: string; title: string; description: string
+  steps: { bot: { id: string | null; name: string; avatar: string | null }; title: string; produces: string[] }[]
+  available: boolean; unavailable_reason: string | null
+}
+
 export interface Bot {
   use_cases: UseCase[]
   id: string; project_id: string; slug: string; name: string; role: string

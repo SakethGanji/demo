@@ -42,7 +42,7 @@ export interface Output {
   source_cells: string[]; sources: OutputSource[]; stale: boolean; changed: boolean; seen_version: number; open_questions: number
 }
 
-export interface Phase { id: string; n: number; request: string; bench: string | null; created_by: string | null; created_at: string; outputs: number }
+export interface Phase { id: string; n: number; request: string; bench: string | null; bot_id: string | null; title: string | null; created_by: string | null; created_at: string; outputs: number }
 
 export interface Thread {
   id: string; notebook_id: string; output_id: string | null; item_key: string | null; kind: 'question' | 'note'; body: string

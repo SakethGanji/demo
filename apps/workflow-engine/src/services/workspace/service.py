@@ -85,9 +85,11 @@ class WorkspaceService:
         await self.s.flush()
         return ph
 
-    async def add_phase(self, nb: NotebookModel, request: str, bench: str | None, by: str | None) -> WorkspacePhaseModel:
+    async def add_phase(self, nb: NotebookModel, request: str, bench: str | None, by: str | None, *, bot_id: str | None = None,
+                        title: str | None = None) -> WorkspacePhaseModel:
         prev = await self.current_phase(nb)
-        ph = WorkspacePhaseModel(id=_id("wph"), notebook_id=nb.id, n=prev.n + 1, request=request.strip(), bench=bench, created_by=by)
+        ph = WorkspacePhaseModel(id=_id("wph"), notebook_id=nb.id, n=prev.n + 1, request=request.strip(), bench=bench, created_by=by,
+                                 bot_id=bot_id, title=title)
         self.s.add(ph)
         self._event(nb.id, "phase", f"Phase {ph.n} started", detail=ph.request, phase_id=ph.id, by=by)
         await self.s.commit()
@@ -243,8 +245,8 @@ class WorkspaceService:
         return {
             "notebook": notebook_base(nb),
             "bot": bot_brief(await self.s.get(BotModel, nb.bot_id) if nb.bot_id else None),  # who does this work, or None
-            "phases": [{"id": p.id, "n": p.n, "request": p.request, "bench": p.bench, "created_by": p.created_by, "created_at": p.created_at,
-                        "outputs": sum(1 for o in outputs if o.phase_id == p.id)} for p in await self._phases(nb.id)],
+            "phases": [{"id": p.id, "n": p.n, "request": p.request, "bench": p.bench, "bot_id": p.bot_id, "title": p.title,
+                        "created_by": p.created_by, "created_at": p.created_at, "outputs": sum(1 for o in outputs if o.phase_id == p.id)} for p in await self._phases(nb.id)],
             "outputs": out_list,
             "threads": [self.thread_out(t) for t in threads],
             "events": [{"id": e.id, "kind": e.kind, "text": e.text, "detail": e.detail, "output_id": e.output_id, "phase_id": e.phase_id,

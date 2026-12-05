@@ -104,6 +104,21 @@ async def list_bots(project: str, session: AsyncSession = Depends(get_db_session
     return await svc.roster(p.id)
 
 
+@router.get("/projects/{project}/chains")
+async def list_chains(project: str, session: AsyncSession = Depends(get_db_session)):
+    """Use cases done by several roles in turn (the platform catalogue), each step with the project's bot for that role."""
+    svc = BotService(session)
+    p = await svc.nb.require_project(project)
+    await svc.ensure_defaults(p.id)
+    by_slug = {b["template_slug"]: b for b in await svc.roster(p.id)}
+    out = catalogue.chains()
+    for c in out:
+        for s in c["steps"]:
+            b = by_slug.get(s["bot"])
+            s["bot"] = {"id": b["id"], "name": b["name"], "avatar": b["avatar"]} if b else {"id": None, "name": s["bot"], "avatar": None}
+    return out
+
+
 @router.post("/projects/{project}/bots", status_code=201)
 async def create_bot(project: str, body: BotCreate, request: Request, session: AsyncSession = Depends(get_db_session)):
     svc = BotService(session)

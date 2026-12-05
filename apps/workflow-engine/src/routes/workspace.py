@@ -42,6 +42,13 @@ class PhaseCreate(_Req):
     bench: str | None = Field(None, max_length=80)
     by: str | None = None
     apply: bool = False  # hand the request to the agent: it plans cells and runs them
+    bot_id: str | None = None  # the role that does this step, when the work is a chain of roles
+    title: str | None = Field(None, max_length=120)
+
+
+class PhasePatch(_Req):
+    bot_id: str | None = None
+    title: str | None = Field(None, max_length=120)
 
 
 class OutputCreate(_Req):
@@ -129,11 +136,24 @@ async def get_workspace(notebook_id: str, viewer: str | None = Query(None, max_l
 async def add_phase(notebook_id: str, body: PhaseCreate, session: AsyncSession = Depends(get_db_session)):
     svc = _svc(session)
     nb = await svc.nb.require_notebook(notebook_id)
-    ph = await svc.add_phase(nb, body.request, body.bench, body.by)
-    out: dict[str, Any] = {"id": ph.id, "n": ph.n, "request": ph.request, "bench": ph.bench}
+    ph = await svc.add_phase(nb, body.request, body.bench, body.by, bot_id=body.bot_id, title=body.title)
+    out: dict[str, Any] = {"id": ph.id, "n": ph.n, "request": ph.request, "bench": ph.bench, "bot_id": ph.bot_id, "title": ph.title}
     if body.apply:
         out["agent"] = await _hand_to_agent(session, notebook_id, body.request, body.by)
     return out
+
+
+@router.patch("/workspace-phases/{phase_id}")
+async def patch_phase(phase_id: str, body: PhasePatch, session: AsyncSession = Depends(get_db_session)):
+    """Say which role does a step of a chain, and what the step is called."""
+    from ..db.workspace_models import WorkspacePhaseModel
+
+    ph = await session.get(WorkspacePhaseModel, phase_id)
+    if ph is None:
+        raise notebook_error(404, "phase_not_found", "no such phase")
+    ph.bot_id, ph.title = body.bot_id, body.title
+    await session.commit()
+    return {"id": ph.id, "n": ph.n, "bot_id": ph.bot_id, "title": ph.title}
 
 
 @router.post("/notebooks/{notebook_id}/outputs", status_code=201)

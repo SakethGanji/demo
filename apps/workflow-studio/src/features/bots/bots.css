@@ -141,3 +141,16 @@
 .wk-pick .bt-opt { padding-left: 14px; }
 .wk-pick .wk-h { display: flex; align-items: center; gap: 8px; }
 .wk-pick .wk-h small { font-weight: 400; font-size: 12.5px; color: var(--muted-foreground); }
+
+/* chains: several roles in turn */
+.bt-chain { padding-left: 14px; }
+.bt-steps { list-style: none; margin: 8px 0 2px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 6px; align-items: stretch; }
+.bt-steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 12px; background: var(--recess); font-size: 12.5px; color: var(--muted-foreground); }
+.bt-steps li + li::before { content: '→'; color: var(--faint); margin: 0 6px 0 -16px; position: relative; left: -8px; }
+.bt-steps li > span { display: grid; }
+.bt-steps li b { font-size: 12.5px; font-weight: 600; color: var(--foreground); }
+.bt-steps li small { font: 500 10.5px var(--font-mono); color: var(--faint); margin: 1px 0 0; }
+.bt-chain[data-off] .bt-opt-m { opacity: 1; }
+.bt-chain[data-off] .bt-opt-m > b, .bt-chain[data-off] .bt-opt-m > p { opacity: .6; }
+.wk-phases .gl-seg > button .bt-av { margin-right: 2px; }
+.wk-phases .gl-seg > button b { font-weight: 600; }

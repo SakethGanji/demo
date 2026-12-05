@@ -1,7 +1,7 @@
 /** Bots API (engine routes/bots.py): one function per endpoint, and the TanStack Query hooks over it. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from '@/shared/api/http'
-import type { AskResult, Bot, BotAccess, BotDetail, BotRow, Entry, EntryVersion, Hit, Learned, Proposal, Routine, RoutineRun, Skill, SkillUse, SkillVersion, Subject, WorkRef } from './types'
+import type { AskResult, Bot, Chain, BotAccess, BotDetail, BotRow, Entry, EntryVersion, Hit, Learned, Proposal, Routine, RoutineRun, Skill, SkillUse, SkillVersion, Subject, WorkRef } from './types'
 
 const enc = encodeURIComponent
 const post = <T,>(url: string, body: unknown = {}) => request<T>(url, { method: 'POST', body })
@@ -10,6 +10,7 @@ export const botsApi = {
   // bots
   list: (p: string) => request<BotRow[]>(`/projects/${enc(p)}/bots`),
   create: (p: string, body: { name: string; role: string; instructions?: string; template_slug?: string | null; avatar?: string | null; by: string }) => post<Bot>(`/projects/${enc(p)}/bots`, body),
+  chains: (p: string) => request<Chain[]>(`/projects/${enc(p)}/chains`),
   get: (id: string) => request<BotDetail>(`/bots/${enc(id)}`),
   patch: (id: string, body: Partial<Pick<Bot, 'name' | 'role' | 'instructions' | 'core_notes' | 'state' | 'avatar' | 'model'>>) => request<Bot>(`/bots/${enc(id)}`, { method: 'PATCH', body }),
   setAccess: (id: string, items: BotAccess[]) => request<BotAccess[]>(`/bots/${enc(id)}/access`, { method: 'PUT', body: { items } }),
@@ -82,6 +83,8 @@ export const useRoutines = (p: string, bot?: string) => useQuery({ queryKey: bot
 export const useLearned = (notebookId: string) => useQuery({ queryKey: botKeys.learned(notebookId), queryFn: () => botsApi.learned(notebookId) })
 
 /** Any change to bots, knowledge, skills or routines refreshes all of them: the lists are small and cross-linked. */
+export const useChains = (p: string) => useQuery({ queryKey: ['bots', p, 'chains'], queryFn: () => botsApi.chains(p), staleTime: 60_000 })
+
 export function useBotsRefresh() {
   const qc = useQueryClient()
   return () => {

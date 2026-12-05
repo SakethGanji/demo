@@ -7,7 +7,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { errorMessage } from '@/shared/api/http'
 import { useConnections } from '@/features/connections/useConnections'
 import { myName } from '@/features/notebook/lib/identity'
-import { botsApi, useBotsRefresh } from './api'
+import { botsApi, useBotsRefresh, useChains } from './api'
+import { BotAvatar } from './BotBits'
 import type { Bot, UseCase } from './types'
 
 const NEEDS: Record<string, string> = { connection: 'a database', site: 'a site', repository: 'a repository' }
@@ -69,4 +70,33 @@ function Option({ bot, u, pid, slug }: { bot: Bot; u: UseCase; pid: string; slug
 export function BotOptions({ bot, pid, slug }: { bot: Bot; pid: string; slug: string }) {
   if (bot.use_cases.length === 0) return <p className="bt-none">The platform team has not given this bot anything to do yet.</p>
   return <div className="bt-opts" data-testid="bot-options">{bot.use_cases.map((u) => <Option key={u.key} bot={bot} u={u} pid={pid} slug={slug} />)}</div>
+}
+
+/** Use cases that several roles do in turn. Each step shows who does it and what it hands to the next. */
+export function Chains({ pid }: { pid: string }) {
+  const chains = useChains(pid).data ?? []
+  if (chains.length === 0) return null
+  return (
+    <div className="nb-well bt-opts" data-testid="bot-chains">
+      {chains.map((c) => (
+        <div key={c.key} className="bt-opt bt-chain" data-off={!c.available || undefined} data-testid="bot-chain">
+          <div className="bt-opt-m">
+            <b>{c.title}</b>
+            <p>{c.description}</p>
+            <ol className="bt-steps">
+              {c.steps.map((s, i) => (
+                <li key={i}>
+                  <BotAvatar bot={s.bot} size="sm" />
+                  <span><b>{s.bot.name}</b>{s.title}<small>gives {s.produces.join(' · ')}</small></span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="bt-opt-a">
+            {c.available ? <button className="gl-btn" data-size="sm">Start</button> : <span className="bt-opt-no">{c.unavailable_reason}</span>}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }

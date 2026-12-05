@@ -19,7 +19,7 @@ import type { NotebookListItem } from '@/features/notebook/types'
 import { botsApi, useBots, useBotsRefresh, useLearned } from '@/features/bots/api'
 import { BotTile } from '@/features/bots/KnowledgeMarks'
 import { BotAvatar } from '@/features/bots/BotBits'
-import { BotOptions } from '@/features/bots/UseCases'
+import { BotOptions, Chains } from '@/features/bots/UseCases'
 import { LearnedPanel } from '@/features/bots/LearnedPanel'
 import { useInbox, useVersions, useWorkspace, useWorkspaceActions } from './api'
 import { OutputBody } from './outputs'
@@ -126,6 +126,12 @@ function NewWork() {
           <div className="nb-well"><BotOptions bot={b} pid={pid} slug={slug} /></div>
         </section>
       ))}
+      {roster.length === all.length && all.length > 0 && (
+        <section className="wk-pick">
+          <h2 className="wk-h">Roles working together</h2>
+          <Chains pid={pid} />
+        </section>
+      )}
       {(inbox.data?.length ?? 0) > 0 && (
         <>
           <h2 className="wk-h">Waiting on someone</h2>
@@ -202,6 +208,10 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
   const v: WorkspaceView | undefined = ws.data
 
   const phase = v?.phases.find((p) => p.id === phaseId) ?? v?.phases[v.phases.length - 1]
+  // a chain: each phase is done by one role, in turn
+  const roster = useBots(pid).data
+  const roleOf = (p: { bot_id: string | null }) => roster?.find((b) => b.id === p.bot_id) ?? null
+  const chain = (v?.phases ?? []).some((p) => p.bot_id)
   const outputs = useMemo(() => (v?.outputs ?? []).filter((o) => !phase || o.phase_id === phase.id || (o.phase_id === null && phase.n === 1)), [v, phase])
   const current = outputs.find((o) => o.id === tab)
   const byId = useMemo(() => new Map((v?.outputs ?? []).map((o) => [o.id, o])), [v])
@@ -267,10 +277,11 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
         </div>
         <div className="nb-status">
           <span className="nb-by"><Who name={nb.created_by} /><b>{nb.created_by ?? 'someone'}</b> started it</span>
-          {learned?.bot && (
+          {learned?.bot && !chain && (
             <span>· <Link className="nb-by wk-botby" to="/p/$project/bots/$botId" params={{ project: slug, botId: learned.bot.id }} title={learned.bot.role} data-testid="ws-bot">
               <BotTile bot={learned.bot} /><b>{learned.bot.name}</b> is on it</Link></span>
           )}
+          {chain && <span>· {v.phases.length} roles in turn</span>}
           <span>· <span className="nb-dot" data-s={stateOf(v).s} /><b>{stateOf(v).text}</b></span>
           <span>· {plural(v.outputs.length, 'output')}{v.cell_count > 0 ? ` from ${plural(v.cell_count, 'step')}` : ''}</span>
           {questions.length > 0 && <span className="nb-chip" data-tone="warn">{plural(questions.length, 'question')} waiting</span>}
@@ -279,11 +290,11 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
           <div className="gl-seg" data-size="sm" role="radiogroup" aria-label="Phases">
             {v.phases.map((p) => (
               <button key={p.id} role="radio" aria-checked={p.id === phase?.id} onClick={() => { setPhaseId(p.id); setTab('overview') }} title={p.request}>
-                <i>{p.n}</i><span>{p.request}</span>
+                <i>{p.n}</i>{roleOf(p) && <BotAvatar bot={roleOf(p)!} size="sm" />}<span>{roleOf(p) ? <><b>{roleOf(p)!.name}</b> · {p.title ?? p.request}</> : p.request}</span>
               </button>
             ))}
           </div>
-          <button className="nb-linkbtn" onClick={() => setTarget('next')}>+ Next request</button>
+          {!chain && <button className="nb-linkbtn" onClick={() => setTarget('next')}>+ Next request</button>}
           {used.length > 0 && (
             <button className="nb-chip wk-used" onClick={() => setSide('learned')} title="See what it used" data-testid="ws-used">Used {plural(used.length, 'thing')} it already knew</button>
           )}
