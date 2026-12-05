@@ -3,9 +3,9 @@
  * Each has its own icon and hue, like an app on a home screen. `overlay` places open as a sheet over the current
  * page instead of navigating (Settings).
  */
-import { CheckCheck, LayoutPanelLeft, CodeXml, Database, FileCode2, FileSpreadsheet, History, KeyRound, NotebookPen, Plug, Settings2, Waypoints, type LucideIcon } from 'lucide-react'
+import { Bot, CheckCheck, LayoutPanelLeft, CodeXml, Database, FileCode2, FileSpreadsheet, History, KeyRound, NotebookPen, Plug, Settings2, Waypoints, type LucideIcon } from 'lucide-react'
 
-export type PlaceKey = 'work' | 'notebooks' | 'runs' | 'approvals' | 'data' | 'backend' | 'code' | 'secrets' | 'knowledge' | 'datasets' | 'apis' | 'settings'
+export type PlaceKey = 'bots' | 'work' | 'notebooks' | 'runs' | 'approvals' | 'data' | 'backend' | 'code' | 'secrets' | 'knowledge' | 'datasets' | 'apis' | 'settings'
 
 export interface Place {
   key: PlaceKey
@@ -19,6 +19,7 @@ export interface Place {
 }
 
 export const PLACES: Place[] = [
+  { key: 'bots', label: 'Bots', Icon: Bot, text: 'text-hue-ai', tint: 'bg-hue-ai/16', to: '/p/$project/bots' },
   { key: 'work', label: 'Work', Icon: LayoutPanelLeft, text: 'text-hue-ai', tint: 'bg-hue-ai/16', to: '/p/$project/work' },
   { key: 'notebooks', label: 'Notebooks', Icon: NotebookPen, text: 'text-hue-ai', tint: 'bg-hue-ai/16', to: '/p/$project/notebooks' },
   { key: 'runs', label: 'Runs', Icon: History, text: 'text-hue-runs', tint: 'bg-hue-runs/16', to: '/p/$project/runs' },

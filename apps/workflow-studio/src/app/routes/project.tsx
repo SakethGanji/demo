@@ -28,6 +28,10 @@ import { aiBuildRoute } from './ai-build'
 import { NotebookManagerPage } from '@/features/notebook/NotebookManagerPage'
 import { NotebookPage } from '@/features/notebook/NotebookPage'
 import { WorkPage } from '@/features/workspace/WorkPage'
+import { RosterPage } from '@/features/bots/RosterPage'
+import { BotPage } from '@/features/bots/BotPage'
+import { SkillPage } from '@/features/bots/SkillPage'
+import { KnowledgePage } from '@/features/bots/KnowledgePage'
 
 const str = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : undefined)
 
@@ -253,6 +257,36 @@ export const workItemRoute = createRoute({
   },
 })
 
+/** Bots (PLAN-BOTS.md): the roster, what the project knows, one bot, one skill. */
+export const botsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'bots', component: () => <RosterPage /> })
+
+export interface KnownSearch { subject?: string; state?: string; bot?: string; q?: string }
+export const knownRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'bots/knowledge',
+  validateSearch: (s: Record<string, unknown>): KnownSearch => ({ subject: str(s.subject), state: str(s.state), bot: str(s.bot), q: str(s.q) }),
+  component: () => <KnowledgePage />,
+})
+
+export interface BotSearch { tab?: string }
+export const botRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'bots/$botId',
+  validateSearch: (s: Record<string, unknown>): BotSearch => ({ tab: str(s.tab) }),
+  component: function BotItem() {
+    return <BotPage botId={botRoute.useParams().botId} />
+  },
+})
+
+export const skillRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'bots/$botId/skills/$skillId',
+  component: function SkillItem() {
+    const { botId, skillId } = skillRoute.useParams()
+    return <SkillPage botId={botId} skillId={skillId} />
+  },
+})
+
 export const appsIndexRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'apps',
@@ -334,6 +368,10 @@ export const projectRouteTree = projectRoute.addChildren([
     notebookRoute,
     workRoute,
     workItemRoute,
+    botsRoute,
+    knownRoute,
+    botRoute,
+    skillRoute,
   ]),
   appsIndexRoute,
   workflowsRoute,
