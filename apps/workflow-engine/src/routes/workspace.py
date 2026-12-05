@@ -27,7 +27,9 @@ from ..schemas.notebook import notebook_error
 
 router = APIRouter()
 
-OutputType = Literal["table", "cases", "gallery", "text", "change", "data"]
+# The first six are projected from cells; the rest are written by a caller (an agent) through POST /outputs.
+OutputType = Literal["table", "cases", "gallery", "text", "change", "data",
+                     "pages", "chart", "check", "claims", "compare", "edits", "answers"]
 
 
 class _Req(BaseModel):

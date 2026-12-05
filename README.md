@@ -435,6 +435,14 @@ Files: engine `db/workspace_models.py`, `db/migrations/20261205120000_workspace_
 studio `features/workspace/` (`WorkPage.tsx`, `outputs.tsx`, `api.ts`, `work.css`).
 Tests: `tests/unit/test_workspace_project.py`, `tests/integration/test_workspace.py`, `features/workspace/summary.test.ts`.
 
+Outputs can also be written straight in with `POST /notebooks/{id}/outputs`, without a step behind them. The
+screen has a view for each type: `pages` (a loop over pages with progress), `chart`, `check` (schedule, threshold
+and a look back over past weeks), `claims` (what the code does, with source and confidence), `compare` (doc says /
+code does), `edits` (proposed documentation changes) and `answers`. A question can sit on one item of an output.
+`python3 apps/workflow-engine/scripts/seed_work_demo.py` loads one example work per use case (site walk and tests,
+data analysis to a Monday check, code against documentation). These examples are display data: nothing produces
+them yet, and the check shown is not scheduled.
+
 Not built yet (designed in the mockups): a plan to approve before work starts, an agent that keeps working and
 writes outputs itself, keeping a single output (Keep is still per notebook), the Kept table, approval policy per
 connection, budgets and audit log, code-repository indexing and the Process map bench.

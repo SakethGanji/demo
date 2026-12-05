@@ -1,7 +1,7 @@
 /** Workspace read model (engine routes/workspace.py): a notebook seen as typed outputs that update in place. */
 import type { Notebook, RunSummary } from '@/features/notebook/types'
 
-export type OutputType = 'table' | 'cases' | 'gallery' | 'text' | 'change' | 'data'
+export type OutputType = 'table' | 'cases' | 'gallery' | 'text' | 'change' | 'data' | 'pages' | 'chart' | 'check' | 'claims' | 'compare' | 'edits' | 'answers'
 export type OutputStatus = 'building' | 'ready' | 'waiting' | 'failed'
 
 export interface CaseItem {
@@ -12,11 +12,22 @@ export interface CaseItem {
 export interface StepItem { key: string; title: string; status: string; detail?: string | null }
 export interface DiffRow { key: Record<string, unknown>; changes: { column: string; before: unknown; after: unknown }[] }
 
+/** Items of the outputs an agent writes itself. Every item has a stable `key`, so a question can sit on one item. */
+export interface PageItem { key: string; title: string; summary?: string; status: 'read' | 'reading' | 'blocked' | 'todo' }
+export interface ClaimItem { key: string; title: string; detail?: string; status: 'matches' | 'differs' | 'undocumented' | 'not_found'; source?: string; sure?: number }
+export interface CompareItem { key: string; title: string; doc: string; doc_source?: string; code: string; code_source?: string; example?: string; sure?: number; ruling?: string; ruled_by?: string }
+export interface EditItem { key: string; page: string; before?: string; after: string; source?: string; owner?: string; status?: string }
+export interface AnswerItem { key: string; question: string; by?: string; on?: string; answer: string; sources?: string[]; sure?: number }
+export interface Point { label: string; value: number; flag?: boolean; passed?: boolean }
+
 export interface OutputContent {
+  // pages / chart / check
+  total?: number; unit?: string; note?: string; query?: string; series?: Point[]
+  threshold?: string; schedule?: string; backtest?: Point[]
   // table
   columns?: string[]; rows?: Record<string, unknown>[]; row_count?: number; truncated?: boolean; cell_id?: string
   // cases / gallery
-  items?: (CaseItem | StepItem)[]; artifacts?: { name: string; content_type?: string }[]; status?: string
+  items?: (CaseItem | StepItem | PageItem | ClaimItem | CompareItem | EditItem | AnswerItem)[]; artifacts?: { name: string; content_type?: string }[]; status?: string
   // change
   table?: string; diff?: DiffRow[]; state?: string
   // text / data / failed

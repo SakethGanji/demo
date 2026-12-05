@@ -29,7 +29,7 @@ from ..notebook import refs
 from ..notebook.service import NotebookService, notebook_base
 from . import project as P
 
-OUTPUT_TYPES = ("table", "cases", "gallery", "text", "change", "data")
+OUTPUT_TYPES = ("table", "cases", "gallery", "text", "change", "data", "pages", "chart", "check", "claims", "compare", "edits", "answers")
 EVENTS_SHOWN = 60
 
 

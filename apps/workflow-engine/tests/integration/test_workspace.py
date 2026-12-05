@@ -184,3 +184,31 @@ def test_a_deleted_cell_hides_its_output_and_deleting_the_notebook_removes_every
     assert api.delete(f"/notebooks/{nb['id']}").status_code == 204
     assert api.get(f"/workspace-outputs/{oid}/versions").status_code == 404
     assert api.get(f"/notebooks/{nb['id']}/workspace").status_code == 404
+
+
+def test_caller_written_output_types_are_stored_and_versioned(nb_api, nb_project):  # noqa: F811
+    api = nb_api
+    nb = new_notebook(api, nb_project)
+    made = {}
+    for typ, content in [("pages", {"total": 2, "items": [{"key": "/", "title": "/", "summary": "Home", "status": "read"}]}),
+                         ("chart", {"unit": "%", "series": [{"label": "w1", "value": 9}]}),
+                         ("check", {"query": "SELECT 1", "threshold": "over 30%", "schedule": "Mondays 09:00", "state": "off", "backtest": []}),
+                         ("claims", {"items": [{"key": "refund", "title": "Refund a payment", "status": "differs"}]}),
+                         ("compare", {"items": [{"key": "limit", "title": "Limit", "doc": "500", "code": "200"}]}),
+                         ("edits", {"items": [{"key": "e1", "page": "Dunning", "before": "4", "after": "3", "status": "draft"}]}),
+                         ("answers", {"items": [{"key": "q1", "question": "Who approves?", "answer": "Refunds managers"}]})]:
+        r = api.post(f"/notebooks/{nb['id']}/outputs", {"type": typ, "title": typ.title(), "key": typ, "content": content})
+        assert r.status_code == 201, r.text
+        made[typ] = r.json()["id"]
+    assert api.post(f"/notebooks/{nb['id']}/outputs", {"type": "nonsense", "title": "x", "content": {}}).status_code == 422
+    v = ws(api, nb)
+    assert [o["type"] for o in v["outputs"]] == list(made)
+    r = api.put(f"/workspace-outputs/{made['pages']}/content", {"by_kind": "agent", "content": {"total": 2, "items": [
+        {"key": "/", "title": "/", "summary": "Home", "status": "read"}, {"key": "/cart", "title": "/cart", "summary": "Cart", "status": "read"}]}})
+    assert r.json() == {"id": made["pages"], "head_version": 2, "change": "1 added"}
+    r = api.put(f"/workspace-outputs/{made['claims']}/content", {"content": {"items": [{"key": "refund", "title": "Refund a payment", "status": "matches"}]}})
+    assert r.json()["change"] == "Refund a payment: differs → matches"
+    # a question can sit on one item of an output
+    t = api.post(f"/notebooks/{nb['id']}/threads", {"kind": "question", "body": "Which is intended?", "output_id": made["compare"],
+                                                   "item_key": "limit", "options": ["The doc is right", "The code is right"], "assignee": "bea"})
+    assert t.status_code == 201 and t.json()["item_key"] == "limit"

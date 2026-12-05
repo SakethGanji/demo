@@ -89,3 +89,43 @@
 .wk-start .nb-composer input { font-size: 16px; }
 .wk-start .wk-out { background-color: var(--glass-fill); background-image: var(--glass-sheen); box-shadow: var(--glass-elevation); border-radius: 18px; padding: 14px 16px; }
 .wk-start .wk-out p { -webkit-line-clamp: 4; }
+
+/* ── outputs an agent writes itself: pages, chart, check, claims, compare, edits, answers ──────────────── */
+.wk-stack { display: grid; gap: 12px; }
+.wk-slot { padding: 10px 12px 12px; } .wk-lines > .wk-slot { display: block; padding: 2px 14px 12px; } .wk-pages ~ .wk-slot { padding: 12px 0 0; }
+.wk-pages { align-items: start; }
+.wk-src { font: 500 10.5px var(--font-mono); color: var(--g-primary-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.wk-sure { display: inline-flex; gap: 2px; vertical-align: middle; flex: none; }
+.wk-sure i { width: 3px; height: 10px; border-radius: 1px; background: color-mix(in srgb, var(--foreground) 14%, transparent); }
+.wk-sure i[data-y] { background: var(--foreground); }
+
+.wk-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.wk-page { display: grid; gap: 5px; align-content: start; padding: 7px; border-radius: 14px; background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); min-width: 0; }
+.wk-page b { font: 500 11px var(--font-mono); }
+.wk-page > span { font-size: 12px; line-height: 1.4; color: var(--muted-foreground); }
+.wk-thumb { height: 86px; border-radius: 9px; background:
+  linear-gradient(var(--hairline), var(--hairline)) 9px 9px / 40% 6px no-repeat,
+  linear-gradient(var(--hairline), var(--hairline)) 9px 24px / calc(100% - 18px) 30px no-repeat,
+  linear-gradient(var(--hairline), var(--hairline)) 9px 62px / 30% 14px no-repeat, var(--recess); }
+.wk-page[data-s="reading"] { box-shadow: inset 0 0 0 1.5px var(--primary); } .wk-page[data-s="reading"] > span { color: var(--g-primary-text); }
+.wk-page[data-s="blocked"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 6%, var(--glass-strong)); }
+.wk-page[data-s="todo"] { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); } .wk-page[data-s="todo"] .wk-thumb { background: var(--recess); opacity: .5; }
+
+.wk-bars { display: flex; align-items: flex-end; gap: 8px; height: 170px; padding: 8px 16px 12px; }
+.wk-bars > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.wk-bars i { width: 100%; max-width: 46px; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--primary) 55%, transparent); }
+.wk-bars > div[data-flag] i { background: color-mix(in srgb, var(--warning) 75%, transparent); }
+.wk-bars small, .wk-bars span { font: 500 10px var(--font-mono); color: var(--faint); white-space: nowrap; }
+.wk-summary { list-style: none; cursor: pointer; padding: 7px 12px; font-size: 12px; } .wk-summary::-webkit-details-marker { display: none; }
+
+.wk-vs { display: grid; grid-template-columns: 1fr 1fr; box-shadow: inset 0 1px 0 var(--hairline), inset 0 -1px 0 var(--hairline); }
+.wk-vs > div { padding: 12px 14px; display: grid; gap: 5px; align-content: start; min-width: 0; }
+.wk-vs > div + div { box-shadow: inset 1px 0 0 var(--hairline); }
+.wk-vs h5 { margin: 0; font: 500 10.5px var(--font-mono); color: var(--faint); text-transform: uppercase; letter-spacing: .03em; }
+.wk-vs p { margin: 0; font-size: 14px; line-height: 1.5; }
+.wk-vs small { font-size: 12px; color: var(--muted-foreground); }
+.wk-edit { padding: 4px 14px 12px; display: grid; gap: 6px; font-size: 14px; line-height: 1.55; }
+.wk-edit del { color: var(--muted-foreground); background: var(--destructive-soft); border-radius: 6px; padding: 2px 8px; }
+.wk-edit ins { text-decoration: none; background: var(--success-soft); border-radius: 6px; padding: 2px 8px; }
+.wk-answer { padding: 12px 14px; display: grid; gap: 8px; font-size: 13.5px; }
+.wk-answer p { margin: 0 0 0 28px; font-size: 14px; line-height: 1.55; } .wk-answer > .nb-row:last-child { margin-left: 28px; }

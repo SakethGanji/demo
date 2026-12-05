@@ -6,7 +6,10 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { AlertTriangle, Code2, History, Images, LayoutDashboard, ListChecks, PencilLine, Table2, Text, type LucideIcon } from 'lucide-react'
+import {
+  AlertTriangle, BarChart3, CalendarCheck, Code2, FilePenLine, GitCompare, History, Images, LayoutDashboard, ListChecks, MessageCircleQuestion,
+  PencilLine, Table2, Text, Workflow, type LucideIcon,
+} from 'lucide-react'
 import { errorMessage } from '@/shared/api/http'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { useCapabilities, useCreateNotebook, useNotebooks, useTemplates } from '@/features/notebook/hooks'
@@ -20,7 +23,16 @@ import type { Output, OutputType, Thread, WorkspaceView } from './types'
 import '@/features/notebook/notebook.css'
 import './work.css'
 
-const ICON: Record<OutputType, LucideIcon> = { table: Table2, cases: ListChecks, gallery: Images, text: Text, change: PencilLine, data: Code2 }
+const ICON: Record<OutputType, LucideIcon> = {
+  table: Table2, cases: ListChecks, gallery: Images, text: Text, change: PencilLine, data: Code2, pages: Images, chart: BarChart3, check: CalendarCheck,
+  claims: Workflow, compare: GitCompare, edits: FilePenLine, answers: MessageCircleQuestion,
+}
+/** A work whose outputs were written straight in has no steps to run: it is ready, or waiting on an answer. */
+const stateOf = (v: WorkspaceView) => {
+  const s = v.notebook.status
+  if (s !== 'idle' || v.cell_count > 0 || v.outputs.length === 0) return { s, text: STATE_TEXT[s] }
+  return v.threads.some((t) => t.state === 'open' && t.kind === 'question') ? { s: 'needs_you', text: 'Needs you' } : { s: 'done', text: 'Ready' }
+}
 const STATE_TEXT: Record<string, string> = { idle: 'Not started', running: 'Working', needs_you: 'Needs you', failed: 'Failed', done: 'Done' }
 const Who = ({ name }: { name: string | null | undefined }) => <span className="nb-avatar" title={name ?? ''}>{(name || '?').trim().charAt(0).toUpperCase()}</span>
 const meterOf = (o: Output, running: boolean) => (o.open_questions ? 'need' : o.status === 'failed' ? 'fail' : o.head_version ? 'no' : running ? 'run' : undefined)
@@ -48,9 +60,9 @@ function LeftPanel({ items, active, slug, view, onRun, onStop }: {
       {nb && view && (
         <div className="nb-agent">
           <span className="nb-agent-k">{nb.title}</span>
-          <span className="nb-agent-stt"><span className="nb-dot" data-s={nb.status} /><b>{STATE_TEXT[nb.status]}</b><span>{nb.updated_at ? `· ${fmtTime(nb.updated_at)}` : ''}</span></span>
+          <span className="nb-agent-stt"><span className="nb-dot" data-s={stateOf(view).s} /><b>{stateOf(view).text}</b><span>{nb.updated_at ? `· ${fmtTime(nb.updated_at)}` : ''}</span></span>
           <div className="nb-meter">{view.outputs.map((o) => <i key={o.id} data-m={meterOf(o, running)} />)}</div>
-          <small>{ready} of {view.outputs.length} outputs ready · {view.cell_count} steps</small>
+          <small>{ready} of {view.outputs.length} outputs ready{view.cell_count > 0 ? ` · ${view.cell_count} steps` : ''}</small>
           <div className="nb-agent-acts">
             {running
               ? <button className="gl-btn" data-size="sm" onClick={onStop} data-testid="ws-stop">Stop</button>
@@ -250,8 +262,8 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
         </div>
         <div className="nb-status">
           <span className="nb-by"><Who name={nb.created_by} /><b>{nb.created_by ?? 'someone'}</b> started it</span>
-          <span>· <span className="nb-dot" data-s={nb.status} /><b>{STATE_TEXT[nb.status]}</b></span>
-          <span>· {plural(v.outputs.length, 'output')} from {plural(v.cell_count, 'step')}</span>
+          <span>· <span className="nb-dot" data-s={stateOf(v).s} /><b>{stateOf(v).text}</b></span>
+          <span>· {plural(v.outputs.length, 'output')}{v.cell_count > 0 ? ` from ${plural(v.cell_count, 'step')}` : ''}</span>
           {questions.length > 0 && <span className="nb-chip" data-tone="warn">{plural(questions.length, 'question')} waiting</span>}
         </div>
         <div className="wk-phases" data-testid="ws-phases">
@@ -339,11 +351,12 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
                   </div>
                 )}
                 {history && <HistoryPanel output={current} onRevert={(to) => act.revert.mutate({ outputId: current.id, to }, { onError: fail })} />}
-                {questions.filter((t) => t.output_id === current.id).map((t) => <div key={t.id} style={{ marginBottom: 12 }}><Question t={t} onAnswer={answer(t)} onReassign={reassign(t)} /></div>)}
+                {questions.filter((t) => t.output_id === current.id && !t.item_key).map((t) => <div key={t.id} style={{ marginBottom: 12 }}><Question t={t} onAnswer={answer(t)} onReassign={reassign(t)} /></div>)}
                 {notes.filter((t) => t.output_id === current.id).map((t) => (
                   <div key={t.id} className="nb-card nb-row" style={{ marginBottom: 12 }}><Who name={t.by} /><span className="nb-sp">{t.body}</span><span className="nb-faint">{t.state === 'applying' ? 'Applying…' : t.answer ?? 'saved'}</span></div>
                 ))}
-                <OutputBody output={current} />
+                <OutputBody output={current} slot={(key) => questions.filter((t) => t.output_id === current.id && t.item_key === key)
+                  .map((t) => <div key={t.id} className="wk-slot"><Question t={t} onAnswer={answer(t)} onReassign={reassign(t)} /></div>)} />
               </div>
             )}
           </div>

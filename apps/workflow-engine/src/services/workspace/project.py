@@ -8,6 +8,15 @@ Output types and their content:
 - ``change``  {table, diff, row_count, state}                              state pending|applied|discarded
 - ``text``    {markdown}
 - ``data``    {value}                                                      anything else, shown as JSON
+
+Written by a caller, never projected (the studio renders them; the engine only stores and versions them):
+- ``pages``   {total, items: [{key, title, summary, status}]}               a loop over pages; status read|reading|blocked|todo
+- ``chart``   {unit, note, query, series: [{label, value, flag}]}
+- ``check``   {query, threshold, schedule, state, backtest: [{label, value, passed}]}   state off|on
+- ``claims``  {items: [{key, title, detail, status, source, sure}]}         status matches|differs|undocumented|not_found
+- ``compare`` {items: [{key, title, doc, doc_source, code, code_source, example, sure, ruling, ruled_by}]}
+- ``edits``   {items: [{key, page, before, after, source, owner, status}]}  suggested changes to a document
+- ``answers`` {items: [{key, question, by, on, answer, sources, sure}]}
 """
 
 from __future__ import annotations
