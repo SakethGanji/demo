@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea: the outputs are the interface · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* Pieces that only this idea needs. Everything else comes from app.css. */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 400px; gap: 16px; padding: 8px 16px 16px; height: calc(100vh - var(--topbar-h)); }
+.shell > * { overflow: auto; }
+
+/* left: work by state */
+.work h4 { font-size: 11.5px; font-weight: 600; color: var(--faint); padding: 14px 8px 6px; display: flex; gap: 6px; }
+.work a { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: var(--r-ctl); }
+.work a.on { background: var(--well); box-shadow: var(--well-shadow); }
+.work a .dot { margin-top: 6px; }
+.work a small { display: block; color: var(--muted); font-size: 12px; }
+.work a svg { margin-top: 3px; }
+
+/* centre: the outputs. Each block is something the agent produced; you can point at any of them. */
+.doc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.block { margin-top: 28px; }
+.block > h2 { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+.block > h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.block > h2 .tools { margin-left: auto; display: flex; gap: 4px; color: var(--faint); }
+.prose { font-size: 14.5px; line-height: 1.6; max-width: 680px; }
+
+/* a loop, shown as one thing with progress, not as N steps */
+.loop { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 12px; border-radius: var(--r-well); background: var(--recess); font-size: 12.5px; }
+.bar { flex: 1; height: 4px; border-radius: 4px; background: rgb(0 0 0 / .08); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 64%; background: var(--primary); }
+.shots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.shot { padding: 6px; border-radius: 10px; background: var(--well); box-shadow: var(--well-shadow); font-size: 12px; }
+.shot b { display: block; font-weight: 550; margin-top: 6px; font-family: var(--mono); font-size: 11px; }
+.shot span { color: var(--muted); font-size: 11.5px; line-height: 1.35; display: block; }
+/* a stand-in for a screenshot: grey bars */
+.thumb { height: 64px; border-radius: 6px; background:
+  linear-gradient(#d9deea, #d9deea) 6px 6px / 40% 6px no-repeat,
+  linear-gradient(#e6e9f2, #e6e9f2) 6px 18px / calc(100% - 12px) 22px no-repeat,
+  linear-gradient(#e6e9f2, #e6e9f2) 6px 46px / 30% 12px no-repeat,
+  linear-gradient(#e6e9f2, #e6e9f2) 40% 46px / 30% 12px no-repeat, #f4f6fb; }
+.shot.now { box-shadow: 0 0 0 1.5px var(--ai); }
+.shot.todo { background: transparent; box-shadow: none; border: 1px dashed var(--slot-line); }
+.shot.todo .thumb { background: transparent; }
+.shot.ask { box-shadow: 0 0 0 1.5px var(--warning); }
+
+/* test cases */
+.tests > * { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--hairline); }
+.tests > *:last-child { border-bottom: 0; }
+.tests small { color: var(--muted); font-size: 12px; }
+
+.pin { grid-column: 2 / -1; display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgb(124 95 230 / .07); box-shadow: inset 0 0 0 1px rgb(124 95 230 / .18); }
+.pin .who { width: 20px; height: 20px; border-radius: 50%; background: var(--fg); color: #fff; font-size: 10px; font-weight: 650; display: grid; place-items: center; flex-shrink: 0; }
+.pin .state { color: var(--ai-text); font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.add { display: flex; align-items: center; gap: 10px; margin-top: 28px; padding: 10px 14px; border-radius: var(--r-well); border: 1px dashed var(--slot-line); color: var(--muted); }
+.keep { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline); display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
+
+/* right: what the agent is looking at now, and the trail of what it did */
+.browser { border-radius: var(--r-well); background: var(--well); box-shadow: var(--well-shadow); overflow: hidden; }
+.browser .url { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--hairline); font: 11.5px var(--mono); color: var(--muted); }
+.browser .view { height: 190px; position: relative; background:
+  linear-gradient(#d9deea, #d9deea) 16px 16px / 90px 10px no-repeat,
+  linear-gradient(#e6e9f2, #e6e9f2) 16px 40px / calc(100% - 32px) 54px no-repeat,
+  linear-gradient(#e6e9f2, #e6e9f2) 16px 106px / calc(100% - 32px) 54px no-repeat, #f7f8fc; }
+.browser .look { position: absolute; left: 12px; top: 102px; right: 12px; height: 62px; border: 1.5px solid var(--ai); border-radius: 8px; }
+.browser .look::after { content: 'reading the price table'; position: absolute; right: 0; top: -20px; padding: 1px 8px; border-radius: 999px; background: var(--ai); color: #fff; font-size: 11px; }
+.trail > * { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; padding: 6px 4px; font-size: 12.5px; }
+.trail .dot { margin-top: 7px; justify-self: center; }
+.trail small { color: var(--muted); font-size: 12px; display: block; }
+.trail .group { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- top bar: one command bar in the middle, the project top right. No page tabs. -->
+<header class="topbar" style="padding:0 16px">
+  <a class="brand" href="index.html" style="padding:0"><span class="logo"><i data-lucide="chevron-right" class="i12"></i></span>Command <span>Studio</span></a>
+  <span class="grow"></span>
+  <span class="search" style="width:440px"><i data-lucide="sparkles" style="color:var(--ai)"></i>Start something new, or jump to runs, data, secrets… <span class="kbd">⌘K</span></span>
+  <span class="grow"></span>
+  <span class="env"><span class="dot warn"></span>default</span>
+  <span class="env"><span class="avatar">D</span>Default project <i data-lucide="chevrons-up-down" class="i12"></i></span>
+</header>
+
+
+<div class="shell">
+
+  <!-- LEFT · work sorted by what it needs from you -->
+  <nav class="tile work" style="padding:8px">
+    <h4><span class="dot warn" style="margin-top:6px"></span>Needs you · 1</h4>
+    <a href="idea-page.html"><span class="dot warn"></span><span>Stuck refunds from last week<small>1 approval · 1 question</small></span></a>
+
+    <h4>Running · 2</h4>
+    <a class="on" href="#"><span class="dot" style="background:var(--ai)"></span><span><b style="font-weight:550">Look over the store and write tests</b><small>9 of 14 pages · 1 question</small></span></a>
+    <a href="#"><span class="dot" style="background:var(--ai)"></span><span>Why did signups drop on Tuesday?<small>Profiling</small></span></a>
+
+    <h4>Done · 2</h4>
+    <a href="#"><span class="dot ok"></span><span>Clean up duplicate customers<small>Yesterday · 31 rows merged</small></span></a>
+    <a href="#"><span class="dot ok"></span><span>October dispute report<small>Mon · report sent</small></span></a>
+
+    <h4 style="border-top:1px solid var(--hairline);margin-top:10px">Kept to reuse</h4>
+    <a href="workflow-page.html"><i data-lucide="workflow" style="color:var(--hue-flow)"></i><span>Prompt Evaluator<small>Workflow · live v1</small></span></a>
+  </nav>
+
+  <!-- CENTRE · what the agent has produced so far. Not its steps: its outputs. They fill in while it works. -->
+  <main class="tile doc">
+    <div class="doc-head">
+      <h1>Look over the store and write tests</h1>
+      <span class="badge ai"><span class="dot" style="background:var(--ai)"></span>Working</span>
+      <span class="grow"></span>
+      <button class="btn"><i data-lucide="pause"></i>Pause</button>
+      <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
+    </div>
+    <p class="lede" style="margin-bottom:0">You asked: <i>"Take a look at store.example, go through each page and summarise it, then write test cases for all of them."</i></p>
+
+    <!-- output 1: text -->
+    <section class="block">
+      <h2><i data-lucide="text"></i>What this site is <small>from 9 pages · still updating</small>
+        <span class="tools"><i data-lucide="message-square-plus"></i><i data-lucide="refresh-cw"></i></span></h2>
+      <p class="prose">A small online shop: a catalogue with search and filters, a product page with variants, a cart, and a three-step checkout. Prices come from one table on <span class="mono">/pricing</span>. Account pages sit behind a login that I have not been able to pass yet.</p>
+    </section>
+
+    <!-- output 2: one loop, shown as progress + a gallery -->
+    <section class="block">
+      <h2><i data-lucide="images"></i>Pages <small>14 found</small>
+        <span class="tools"><i data-lucide="message-square-plus"></i><i data-lucide="refresh-cw"></i></span></h2>
+      <div class="loop"><i data-lucide="repeat"></i>For each page: open, take a screenshot, summarise<span class="bar"><i></i></span><b>9 of 14</b></div>
+      <div class="shots">
+        <div class="shot"><div class="thumb"></div><b>/</b><span>Hero, 6 featured products, newsletter form</span></div>
+        <div class="shot"><div class="thumb"></div><b>/catalog</b><span>Grid with search, 4 filters, paging</span></div>
+        <div class="shot"><div class="thumb"></div><b>/product/:id</b><span>Variants, stock, add to cart</span></div>
+        <div class="shot"><div class="thumb"></div><b>/cart</b><span>Quantity edit, promo code, totals</span></div>
+        <div class="shot now"><div class="thumb"></div><b>/pricing</b><span style="color:var(--ai-text)">Reading now…</span></div>
+        <div class="shot ask"><div class="thumb" style="display:grid;place-items:center;background:rgb(217 119 6 / .08)"><i data-lucide="lock" style="color:var(--warning-text)"></i></div><b>/account</b><span style="color:var(--warning-text)">Needs a login. <a href="#" style="text-decoration:underline">Which account?</a></span></div>
+        <div class="shot todo"><div class="thumb"></div><b>/checkout</b><span>Next</span></div>
+        <div class="shot todo"><div class="thumb"></div><b>/orders</b><span>Waiting</span></div>
+        <div class="shot todo"><div class="thumb"></div><b>/help</b><span>Waiting</span></div>
+        <div class="shot todo" style="display:grid;place-items:center;color:var(--muted)">+ 5 more</div>
+      </div>
+    </section>
+
+    <!-- output 3: test cases, each one runnable -->
+    <section class="block">
+      <h2><i data-lucide="list-checks"></i>Test cases <small>11 written · 6 run</small>
+        <span class="tools"><button class="btn sm"><i data-lucide="play"></i>Run all</button></span></h2>
+      <div class="well tests">
+        <div><span class="dot ok"></span><span>Search for "mug" shows only matching products<small> · /catalog</small></span><span class="badge ok">passed</span><i data-lucide="play" class="faint"></i></div>
+        <div><span class="dot bad"></span><span>Promo code SAVE10 lowers the total by 10%<small> · /cart</small></span><span class="badge" style="color:var(--danger)">failed · total unchanged</span><i data-lucide="play" class="faint"></i></div>
+        <div><span class="dot" style="background:var(--ai)"></span><span>Adding an out-of-stock variant is blocked<small> · /product/:id</small></span><span class="badge ai">rewriting</span><i data-lucide="play" class="faint"></i>
+          <!-- a pin: you pointed at this test and said what to change -->
+          <div class="pin"><span class="who">S</span><div>It should also check the error message says "Out of stock".<div class="state"><i data-lucide="loader"></i>Applying <a class="link" href="#" style="margin-left:8px">Undo</a></div></div></div>
+        </div>
+        <div><span class="dot"></span><span>Quantity 0 removes the line from the cart<small> · /cart</small></span><span class="badge">not run</span><i data-lucide="play" class="faint"></i></div>
+        <div style="color:var(--muted)"><span></span><span>7 more</span><span></span><i data-lucide="chevron-down"></i></div>
+      </div>
+    </section>
+
+    <div class="add"><i data-lucide="plus"></i>Ask for another output from this work: broken links, accessibility issues, a sitemap…<span class="grow"></span><span class="kbd">/</span></div>
+    <div class="keep"><i data-lucide="repeat"></i>Need this again? Keep it as a
+      <a class="link" href="#">test suite</a> · <a class="link" href="#">scheduled check</a> · <a class="link" href="#">workflow</a></div>
+  </main>
+
+  <!-- RIGHT · what the agent is looking at right now, and the trail of what it did -->
+  <aside class="col" style="gap:16px">
+    <section class="tile">
+      <div class="panel-title"><span class="dot bad"></span>Live <span class="meta"><a class="link" href="#">Take over</a></span></div>
+      <div class="browser">
+        <div class="url"><i data-lucide="globe" class="i12"></i>store.example/pricing</div>
+        <div class="view"><div class="look"></div></div>
+      </div>
+    </section>
+
+    <section class="tile grow">
+      <div class="panel-title">Trail <span class="meta">what it did, newest first</span></div>
+      <div class="well trail" style="padding:4px 10px">
+        <div><span class="dot" style="background:var(--ai)"></span><span>Reading /pricing<small>Screenshot taken · summarising</small></span><span class="faint">now</span></div>
+        <div><span class="dot warn"></span><span>/account needs a login<small>Skipped for now, asked you</small></span><span class="faint">1m</span></div>
+        <div class="group"><i data-lucide="chevron-right" class="i12" style="margin-top:4px"></i><span>/cart: opened, screenshot, summary, 3 tests</span><span class="faint">2m</span></div>
+        <div class="group"><i data-lucide="chevron-right" class="i12" style="margin-top:4px"></i><span>/product/:id: opened, screenshot, summary, 2 tests</span><span class="faint">4m</span></div>
+        <div class="group"><i data-lucide="chevron-right" class="i12" style="margin-top:4px"></i><span>/catalog, /: 2 pages, 6 tests</span><span class="faint">7m</span></div>
+        <div><span class="dot"></span><span>Found 14 pages from the site map and links</span><span class="faint">8m</span></div>
+        <div><span class="dot"></span><span>Decided the outputs: summary, pages, test cases<small>From your request</small></span><span class="faint">8m</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
