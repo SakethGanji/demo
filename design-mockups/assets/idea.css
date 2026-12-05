@@ -95,3 +95,6 @@
 .bench .has { display: flex; flex-wrap: wrap; gap: 6px; }
 .bench .has span { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--recess); color: var(--muted); }
 .ask { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px 0 20px; font-size: 16px; color: var(--muted); border-radius: 18px; }
+
+/* a hole: a value the agent could not decide. This is how it asks a question. */
+.hole { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; border: 1.5px dashed var(--warning); background: rgb(217 119 6 / .08); color: var(--warning-text); font-size: 14px; font-weight: 550; line-height: 1.6; cursor: pointer; }
