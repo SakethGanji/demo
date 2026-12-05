@@ -2,7 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { plural } from '@/features/notebook/lib/cells'
-import { botState, hueVar } from './botLib'
+import { botState, hueVar, workSearch } from './botLib'
 import type { BotRow, Skill } from './types'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
@@ -42,11 +42,11 @@ export function BotLeftPanel({ slug, bots, bot, skills, skillId }: { slug: strin
       <Link className="gl-btn wk-new" data-variant="ghost" to="/p/$project/bots" params={{ project: slug }}>All bots</Link>
       {bot && st && (
         <div className="nb-agent">
-          <span className="nb-agent-k">{bot.role || 'Bot'}</span>
+          <span className="nb-agent-k">{bot.name}</span>
           <span className="nb-agent-stt"><span className="nb-dot" data-s={st.s} /><b>{st.text}</b><span>{bot.current ? `· ${bot.current.title}` : ''}</span></span>
           <small>{plural(bot.counts.works, 'work')} · {plural(bot.counts.skills, 'skill')} · {bot.counts.knows} known · {plural(bot.counts.routines, 'routine')}</small>
           <div className="nb-agent-acts">
-            <Link className="gl-btn" data-size="sm" to="/p/$project/work" params={{ project: slug }}>Hand over work</Link>
+            <Link className="gl-btn" data-size="sm" to="/p/$project/work" params={{ project: slug }} search={workSearch(bot.id)}>Hand over work</Link>
           </div>
         </div>
       )}

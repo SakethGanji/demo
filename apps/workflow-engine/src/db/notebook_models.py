@@ -30,6 +30,7 @@ class NotebookModel(SQLModel, table=True):
     active_run_id: str | None = Field(default=None)  # NULL = free (the run lock)
     kept: list[dict[str, Any]] = Field(default_factory=list, sa_column=SAColumn(JSONB, nullable=False, server_default="[]"))
     ai_notes: str | None = Field(default=None)  # Ask's running notes (migration 20261102120000), at most 2000 chars
+    bot_id: str | None = Field(default=None)  # who does this work (bots.id, migration 20261205130000)
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
 

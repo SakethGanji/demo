@@ -5,9 +5,9 @@
  * a note ends as a change to an output or a line in Activity. The steps stay in the notebook view.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import {
-  AlertTriangle, BarChart3, CalendarCheck, Code2, FilePenLine, GitCompare, History, Images, LayoutDashboard, ListChecks, MessageCircleQuestion,
+  AlertTriangle, BarChart3, BookmarkPlus, CalendarCheck, Code2, FilePenLine, GitCompare, History, Images, LayoutDashboard, ListChecks, MessageCircleQuestion,
   PencilLine, Table2, Text, Workflow, type LucideIcon,
 } from 'lucide-react'
 import { errorMessage } from '@/shared/api/http'
@@ -16,6 +16,9 @@ import { useCapabilities, useCreateNotebook, useNotebooks, useTemplates } from '
 import { myName } from '@/features/notebook/lib/identity'
 import { fmtTime, plural } from '@/features/notebook/lib/cells'
 import type { NotebookListItem } from '@/features/notebook/types'
+import { botsApi, useBots, useBotsRefresh, useLearned } from '@/features/bots/api'
+import { BotTile } from '@/features/bots/KnowledgeMarks'
+import { LearnedPanel } from '@/features/bots/LearnedPanel'
 import { useInbox, useVersions, useWorkspace, useWorkspaceActions, wsApi } from './api'
 import { OutputBody } from './outputs'
 import { summaryOf } from './summary'
@@ -35,6 +38,8 @@ const stateOf = (v: WorkspaceView) => {
 }
 const STATE_TEXT: Record<string, string> = { idle: 'Not started', running: 'Working', needs_you: 'Needs you', failed: 'Failed', done: 'Done' }
 const Who = ({ name }: { name: string | null | undefined }) => <span className="nb-avatar" title={name ?? ''}>{(name || '?').trim().charAt(0).toUpperCase()}</span>
+/** Outputs whose content reads as facts about the subject, so it can be proposed as knowledge. */
+const REMEMBERS: OutputType[] = ['pages', 'claims', 'check', 'chart', 'table', 'text']
 const meterOf = (o: Output, running: boolean) => (o.open_questions ? 'need' : o.status === 'failed' ? 'fail' : o.head_version ? 'no' : running ? 'run' : undefined)
 
 /** The left panel: this work's status card, then every piece of work in the project grouped by state. */
@@ -107,6 +112,12 @@ function NewWork() {
   const templates = useTemplates()
   const create = useCreateNotebook(pid)
   const inbox = useInbox(pid)
+  const bots = useBots(pid)
+  const asked = (useSearch({ strict: false }) as { bot?: string }).bot
+  const [picked, setPicked] = useState<string | null>(null)
+  const roster = (bots.data ?? []).filter((b) => b.state !== 'retired')
+  // `?bot=` preselects who does it (Hand over work on the roster); the select overrides it
+  const botId = picked ?? (roster.some((b) => b.id === asked) ? asked! : '')
   const [text, setText] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const ai = caps.data?.ai.available ?? false
@@ -116,6 +127,7 @@ function NewWork() {
     setErr(null)
     try {
       const nb = await create.mutateAsync({ title: (request || title || 'New work').slice(0, 80), description: request || null, template: template ?? null, created_by: myName() })
+      if (botId) await botsApi.assign(nb.id, botId)
       if (request && ai) await wsApi.addThread(nb.id, { kind: 'note', body: request, by: myName(), apply: true })
       void nav({ to: '/p/$project/work/$notebookId', params: { project: slug, notebookId: nb.id } })
     } catch (e) {
@@ -127,6 +139,12 @@ function NewWork() {
       <h1 className="nb-title">What do you want done?</h1>
       <form className="nb-composer" onSubmit={(e) => { e.preventDefault(); void start() }}>
         <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the work…" data-testid="ws-new-input" />
+        {roster.length > 0 && (
+          <select value={botId} onChange={(e) => setPicked(e.target.value)} aria-label="Which bot does it" data-testid="ws-new-bot">
+            <option value="">No bot</option>
+            {roster.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        )}
         <button className="wk-send" disabled={!text.trim() || create.isPending}>✦ Start <span className="nb-kbd">↵</span></button>
       </form>
       {caps.isSuccess && !ai && <p className="nb-gen">No AI is configured here ({caps.data.ai.reason ?? 'unavailable'}), so the work starts empty: add its steps yourself, or start on a bench.</p>}
@@ -173,18 +191,23 @@ function HistoryPanel({ output, onRevert }: { output: Output; onRevert: (to: num
   )
 }
 
-function Question({ t, onAnswer, onReassign, where }: { t: Thread; onAnswer: (a: string) => void; onReassign: (who: string) => void; where?: string }) {
+function Question({ t, onAnswer, onReassign, where }: { t: Thread; onAnswer: (a: string, remember?: boolean) => void; onReassign: (who: string) => void; where?: string }) {
   const [own, setOwn] = useState('')
   const free = t.action !== 'apply_cell' // a change can only be applied or discarded
+  const [remember, setRemember] = useState(true)
+  const give = (a: string) => onAnswer(a, free ? remember : undefined)
   return (
     <div className="nb-card wk-q" data-tone="need" data-testid="ws-question">
       <div className="nb-row nb-faint"><Who name={t.assignee} /><span>for <b>{t.assignee ?? 'anyone'}</b>{where ? ` · on ${where}` : ''}</span><span className="nb-sp" />
         <button className="nb-linkbtn" onClick={() => { const who = window.prompt('Hand this question to', t.assignee ?? ''); if (who?.trim()) onReassign(who.trim()) }}>Reassign</button></div>
       <p>{t.body}</p>
-      <div className="nb-row">{t.options.map((o, i) => <button key={o} className="gl-btn" data-size="sm" data-variant={i === 0 ? 'primary' : 'ghost'} onClick={() => onAnswer(o)} data-testid="ws-answer">{o}</button>)}</div>
+      <div className="nb-row">{t.options.map((o, i) => <button key={o} className="gl-btn" data-size="sm" data-variant={i === 0 ? 'primary' : 'ghost'} onClick={() => give(o)} data-testid="ws-answer">{o}</button>)}</div>
       {free && (
-        <form onSubmit={(e) => { e.preventDefault(); if (own.trim()) onAnswer(own.trim()) }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (own.trim()) give(own.trim()) }}>
           <input className="nb-input" value={own} onChange={(e) => setOwn(e.target.value)} placeholder="Or answer in your own words…" />
+          <label className="wk-remember" title="The answer is kept as a project decision, so no bot asks this again">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} data-testid="ws-remember" />Remember this for the project
+          </label>
         </form>
       )}
     </div>
@@ -196,12 +219,16 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
   const me = myName()
   const ws = useWorkspace(id, me)
   const act = useWorkspaceActions(id, pid, me)
+  // what the work used and learned; the query fails on an engine without bots, and then there is simply nothing to show
+  const learnedQ = useLearned(id)
+  const learned = learnedQ.isError ? undefined : learnedQ.data
+  const refreshLearned = useBotsRefresh()
   const caps = useCapabilities()
   const ai = caps.data?.ai.available ?? false
   const [tab, setTab] = useState('overview')
   const [phaseId, setPhaseId] = useState<string | null>(null)
   const [history, setHistory] = useState(false)
-  const [side, setSide] = useState<'needs' | 'activity'>('needs')
+  const [side, setSide] = useState<'needs' | 'activity' | 'learned'>('needs')
   const [steer, setSteer] = useState('')
   const [target, setTarget] = useState<'job' | 'tab' | 'next'>('job')
   const [msg, setMsg] = useState<string | null>(null)
@@ -215,7 +242,7 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
   useEffect(() => { if (current?.changed) act.seen.mutate(current.id) }, [current?.id, current?.head_version]) // eslint-disable-line react-hooks/exhaustive-deps
   // the left list shows each work's state: refresh it when this one's state moves
   const status = v?.notebook.status
-  useEffect(() => { if (status) act.refresh() }, [status]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (status) { act.refresh(); refreshLearned() } }, [status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fail = (e: unknown) => setMsg(errorMessage(e))
   const run = () => act.run.mutate(undefined, { onError: fail })
@@ -228,7 +255,18 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
   const running = !!nb.active_run_id
   const questions = v.threads.filter((t) => t.kind === 'question' && t.state === 'open')
   const notes = v.threads.filter((t) => t.kind === 'note' && (t.state === 'open' || t.state === 'applying'))
-  const answer = (t: Thread) => (a: string) => act.answer.mutate({ threadId: t.id, answer: a }, { onError: fail })
+  const answer = (t: Thread) => (a: string, remember?: boolean) => act.answer.mutate({ threadId: t.id, answer: a, remember }, { onError: fail, onSettled: refreshLearned })
+  const used = learned?.used ?? []
+  const waiting = (learned?.proposals ?? []).filter((p) => p.state === 'proposed').length
+  const remember = async (o: Output) => {
+    setMsg(null)
+    try {
+      const made = await botsApi.rememberOutput(o.id, me)
+      refreshLearned()
+      setSide('learned')
+      if (made.length === 0) setMsg(`Nothing new to remember from ${o.title}: it is already known or proposed.`)
+    } catch (e) { fail(e) }
+  }
   const reassign = (t: Thread) => (who: string) => act.reassign.mutate({ threadId: t.id, assignee: who })
 
   const send = async () => {
@@ -262,6 +300,10 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
         </div>
         <div className="nb-status">
           <span className="nb-by"><Who name={nb.created_by} /><b>{nb.created_by ?? 'someone'}</b> started it</span>
+          {learned?.bot && (
+            <span>· <Link className="nb-by wk-botby" to="/p/$project/bots/$botId" params={{ project: slug, botId: learned.bot.id }} title={learned.bot.role} data-testid="ws-bot">
+              <BotTile bot={learned.bot} /><b>{learned.bot.name}</b> is on it</Link></span>
+          )}
           <span>· <span className="nb-dot" data-s={stateOf(v).s} /><b>{stateOf(v).text}</b></span>
           <span>· {plural(v.outputs.length, 'output')}{v.cell_count > 0 ? ` from ${plural(v.cell_count, 'step')}` : ''}</span>
           {questions.length > 0 && <span className="nb-chip" data-tone="warn">{plural(questions.length, 'question')} waiting</span>}
@@ -275,6 +317,9 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
             ))}
           </div>
           <button className="nb-linkbtn" onClick={() => setTarget('next')}>+ Next request</button>
+          {used.length > 0 && (
+            <button className="nb-chip wk-used" onClick={() => setSide('learned')} title="See what it used" data-testid="ws-used">Used {plural(used.length, 'thing')} it already knew</button>
+          )}
         </div>
 
         <section className="wk-ws" aria-label="Outputs">
@@ -343,6 +388,9 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
                   <span className="nb-sp" />
                   {current.head_version > 0 && <span className="nb-faint">{fmtTime(current.updated_at)}</span>}
                   {current.head_version > 0 && <button className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => setHistory(!history)} data-testid="ws-history-btn"><History size={12} />History</button>}
+                  {current.head_version > 0 && REMEMBERS.includes(current.type) && (
+                    <button className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => void remember(current)} title="Propose what this output says as project knowledge" data-testid="ws-remember-output"><BookmarkPlus size={12} />Remember</button>
+                  )}
                 </div>
                 {current.stale && (
                   <div className="nb-card nb-row" data-tone="need" style={{ marginBottom: 12 }}>
@@ -375,10 +423,11 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
         </form>
       </div>
 
-      <section className="nb-ws wk-side" aria-label="Needs you and activity" data-testid="ws-activity">
+      <section className="nb-ws wk-side" aria-label="Needs you, activity and what was learned" data-testid="ws-activity">
         <div className="nb-ws-head" role="tablist">
           <button role="tab" className="nb-ws-tab" aria-selected={side === 'needs'} onClick={() => setSide('needs')}>Needs you{questions.length > 0 && <span className="wk-dot" data-need="" />}</button>
           <button role="tab" className="nb-ws-tab" aria-selected={side === 'activity'} onClick={() => setSide('activity')}>Activity</button>
+          <button role="tab" className="nb-ws-tab" aria-selected={side === 'learned'} onClick={() => setSide('learned')} data-testid="ws-learned-tab">Learned{waiting > 0 && <span className="wk-dot" data-need="" />}</button>
         </div>
         <div className="nb-ws-body" role="tabpanel">
           {side === 'needs' && (
@@ -390,6 +439,7 @@ function Workspace({ id, items }: { id: string; items: NotebookListItem[] }) {
             </>
           )}
           {side === 'activity' && <Trail view={v} running={running} />}
+          {side === 'learned' && <LearnedPanel learned={learned} me={me} slug={slug} />}
         </div>
       </section>
     </>

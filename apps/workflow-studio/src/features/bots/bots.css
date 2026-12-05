@@ -1,0 +1,112 @@
+/* Bots: roster, bot page, skill page. The frame, panels, pills and lists are the Work screen's and the notebook's
+   (wk-*, nb-*, gl-*); only the layouts those do not have are here. Glass tokens only. */
+
+/* the tabbed panel without the Work screen's steer box under it */
+.bt-ws .nb-ws-body { padding-bottom: 18px; }
+.bt-ws-plain .nb-ws-body { margin-top: 8px; border-radius: 14px; }
+.bt-ws .nb-ws-tab:disabled { opacity: .45; cursor: default; }
+.bt-ws .nb-ws-body > .wk-h:first-child, .wk-sub + .bt-group .wk-h { margin-top: 4px; }
+.bt-group + .bt-group .wk-h { margin-top: 18px; }
+.bt-ws .wk-empty { padding: 36px 0; }
+.bt-none { margin: 0; padding: 4px 0 2px; font-size: 13px; color: var(--faint); }
+.bt-sub2 { margin-top: 22px; }
+
+/* avatar: a round tile with the bot's initial, tinted by its hue */
+.bt-av { width: 28px; height: 28px; flex: none; border-radius: 99px; display: inline-grid; place-items: center; font: 650 12.5px/1 var(--font-sans); color: var(--bt-hue); background: color-mix(in srgb, var(--bt-hue) 16%, transparent); }
+.bt-av[data-size="sm"] { width: 20px; height: 20px; font-size: 10px; }
+.bt-av[data-size="lg"] { width: 36px; height: 36px; font-size: 16px; }
+.bt-titlerow { align-items: center; gap: 12px; }
+.bt-titlerow .nb-acts { margin-top: 0; }
+
+/* roster: one line per bot, columns shared by every row */
+.bt-bots { display: grid; grid-template-columns: 28px minmax(140px, 220px) 96px minmax(0, 1fr) auto auto auto; column-gap: 14px; }
+.bt-bot { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; column-gap: 14px; padding: 9px 12px 9px 14px; font-size: 13px; cursor: pointer; box-shadow: inset 0 -1px 0 var(--hairline); min-width: 0; }
+.bt-bot:last-child { box-shadow: none; }
+.bt-bot:hover { background: color-mix(in srgb, var(--foreground) 3%, transparent); }
+.bt-bot:focus-visible { outline: none; box-shadow: var(--g-ring-focus); border-radius: 12px; }
+.bt-bot[data-state="paused"] > :not(.gl-btn), .bt-bot[data-state="retired"] > :not(.gl-btn) { opacity: .6; }
+.bt-bot-n, .bt-bot-w { min-width: 0; display: grid; }
+.bt-bot-n b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-bot-n small, .bt-bot-w small { font-size: 12px; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-bot-w > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-bot-s { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; white-space: nowrap; }
+.bt-counts { font: 500 10.5px var(--font-mono); color: var(--faint); white-space: nowrap; }
+.bt-when { min-width: 92px; text-align: right; }
+@media (max-width: 1100px) { .bt-bots { grid-template-columns: 28px minmax(120px, 200px) 96px minmax(0, 1fr) auto auto; column-gap: 14px; } .bt-bot > .bt-counts { display: none; } }
+
+/* list lines: a clipped main text, a mono "where from", a two-line source */
+.bt-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-from { font: 500 10.5px var(--font-mono); color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; flex: none; }
+.bt-for { min-width: 76px; text-align: right; white-space: nowrap; }
+.bt-ws .wk-lines b { font-weight: 600; }
+.bt-entries > div, .bt-routines > div { align-items: flex-start; padding-top: 9px; padding-bottom: 9px; }
+.bt-entries small { line-height: 1.5; margin-top: 1px; }
+.bt-entries > div > .nb-wh-chip, .bt-entries > div > .nb-st { margin-top: 1px; flex: none; }
+.bt-src { flex: none; width: 190px; text-align: right; font-size: 12px; color: var(--muted-foreground); display: grid; justify-items: end; min-width: 0; }
+.bt-src > :first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-src small { font-size: 11.5px; color: var(--faint); }
+
+/* forms: new bot, new skill, settings */
+.bt-form { margin: 0 0 14px; }
+.bt-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+.bt-text { font-family: var(--font-sans); font-size: 13.5px; line-height: 1.55; padding: 8px 10px; }
+.bt-save { margin-top: 8px; }
+.bt-settings { display: grid; gap: 14px; max-width: 760px; }
+.bt-settings .gl-seg { align-self: flex-start; }
+
+/* skills table: rows open the skill */
+.bt-table tbody tr { cursor: pointer; }
+.bt-table tbody tr:hover td { background: color-mix(in srgb, var(--foreground) 3%, transparent); }
+.bt-table tbody tr:last-child td { box-shadow: none; }
+.bt-td-name a { color: inherit; font-weight: 600; text-decoration: none; }
+.bt-td-name a:hover { text-decoration: underline; }
+.bt-table td.bt-td-wide { width: 45%; max-width: 0; color: var(--muted-foreground); }
+.bt-mark { display: inline-flex; vertical-align: -2px; margin-left: 7px; color: var(--faint); }
+.bt-mark svg { width: 12px; height: 12px; }
+
+/* routines: switch, name and schedule, last result, next run, run now */
+.bt-routines .nb-sp small, .bt-rt-last small, .bt-rt-next small { margin-top: 1px; }
+.bt-rt-last { flex: none; width: 250px; display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.bt-rt-last small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-rt-next { flex: none; width: 170px; display: grid; justify-items: end; font: 500 10.5px var(--font-mono); color: var(--muted-foreground); white-space: nowrap; }
+.bt-rt-next small { font: inherit; color: var(--faint); }
+.bt-routines > div > .bt-sw { margin-top: 2px; }
+.bt-routines > div[data-enabled="false"] > .nb-sp { opacity: .6; }
+.bt-sw { all: unset; box-sizing: border-box; flex: none; width: 28px; height: 16px; border-radius: 99px; background: color-mix(in srgb, var(--foreground) 16%, transparent); position: relative; cursor: pointer; transition: background-color .15s; }
+.bt-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 99px; background: var(--glass-strong); box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .15s; }
+.bt-sw[aria-checked="true"] { background: var(--success); }
+.bt-sw[aria-checked="true"]::after { transform: translateX(12px); }
+.bt-sw:focus-visible { box-shadow: var(--g-ring-focus); }
+.bt-sw:disabled { opacity: .6; cursor: default; }
+.bt-access select { min-width: 170px; }
+.bt-access > div > .nb-wh-chip { min-width: 78px; text-align: center; }
+
+/* skill page */
+.bt-desc { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted-foreground); max-width: 760px; }
+.bt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.bt-prose { font-size: 14.5px; }
+.bt-prose h1, .bt-prose h2, .bt-prose h3 { margin: 22px 0 6px; font-size: 15px; line-height: 1.3; font-weight: 650; letter-spacing: -.012em; }
+.bt-prose h1 { font-size: 18px; }
+.bt-prose > :first-child { margin-top: 0; }
+.bt-prose ul, .bt-prose ol { margin: 0 0 10px; padding-left: 22px; list-style: revert; }
+.bt-prose li { margin: 3px 0; }
+.bt-prose li > p { margin: 0; }
+.bt-prose code { font: 500 12.5px var(--font-mono); background: var(--recess); padding: 1px 5px; border-radius: 5px; }
+.bt-prose pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--well); box-shadow: inset 0 0 0 1px var(--hairline); overflow: auto; }
+.bt-prose pre code { background: none; padding: 0; }
+.bt-prose a { color: var(--g-primary-text); }
+.bt-edit { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.bt-edit .nb-textarea { flex: 1; min-height: 320px; font-size: 12.5px; line-height: 1.65; padding: 10px 12px; resize: none; }
+.bt-diff .gl-diff-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bt-diff .gl-diff-line > span { overflow: visible; }
+.bt-diff .gl-diff-line[data-kind="ctx"] { color: var(--muted-foreground); }
+
+/* version list in the right panel */
+.bt-vers { display: flex; flex-direction: column; gap: 1px; }
+.bt-vers > button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; align-items: baseline; padding: 7px 8px; border-radius: 9px; cursor: pointer; font-size: 12.5px; }
+.bt-vers > button:hover, .bt-vers > button:focus-visible { background: var(--recess); }
+.bt-vers > button.nb-cur { background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); }
+.bt-vers small { display: block; font-size: 11.5px; color: var(--muted-foreground); }
+.bt-vers em { font: 500 10px var(--font-mono); font-style: normal; color: var(--faint); }
+.bt-vers .nb-gen { padding: 0 8px; }
+.bt-uses small .nb-st { vertical-align: 0; font-size: 11px; }

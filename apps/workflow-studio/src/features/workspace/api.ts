@@ -13,7 +13,9 @@ export const wsApi = {
     request<Phase & { agent?: AgentResult }>(`/notebooks/${enc(id)}/phases`, { method: 'POST', body }),
   addThread: (id: string, body: { kind: 'note' | 'question'; body: string; output_id?: string | null; item_key?: string | null; by: string; apply?: boolean }) =>
     request<Thread & { agent?: AgentResult }>(`/notebooks/${enc(id)}/threads`, { method: 'POST', body }),
-  answer: (threadId: string, answer: string, by: string) => request<Thread>(`/workspace-threads/${enc(threadId)}/answer`, { method: 'POST', body: { answer, by } }),
+  /** `remember` keeps the answer as a project decision, so it is not asked again; left out, the engine decides */
+  answer: (threadId: string, answer: string, by: string, remember?: boolean) =>
+    request<Thread>(`/workspace-threads/${enc(threadId)}/answer`, { method: 'POST', body: remember === undefined ? { answer, by } : { answer, by, remember } }),
   reassign: (threadId: string, assignee: string, by: string) => request<Thread>(`/workspace-threads/${enc(threadId)}/reassign`, { method: 'POST', body: { assignee, by } }),
   seen: (outputId: string, user: string) => request<{ seen_version: number }>(`/workspace-outputs/${enc(outputId)}/seen`, { method: 'POST', body: { user } }),
   versions: (outputId: string) => request<VersionInfo[]>(`/workspace-outputs/${enc(outputId)}/versions`),
@@ -59,7 +61,7 @@ export function useWorkspaceActions(id: string, pid: string, me: string) {
     cancel: useMutation(m((runId: string) => notebookApi.cancel(runId))),
     note: useMutation(m((a: { body: string; output_id?: string | null; apply: boolean }) => wsApi.addThread(id, { kind: 'note', by: me, ...a }))),
     phase: useMutation(m((a: { request: string; apply: boolean }) => wsApi.addPhase(id, { by: me, ...a }))),
-    answer: useMutation(m((a: { threadId: string; answer: string }) => wsApi.answer(a.threadId, a.answer, me))),
+    answer: useMutation(m((a: { threadId: string; answer: string; remember?: boolean }) => wsApi.answer(a.threadId, a.answer, me, a.remember))),
     reassign: useMutation(m((a: { threadId: string; assignee: string }) => wsApi.reassign(a.threadId, a.assignee, me))),
     seen: useMutation({ mutationFn: (outputId: string) => wsApi.seen(outputId, me), onSuccess: () => qc.invalidateQueries({ queryKey: wsKeys.view(id) }) }),
     revert: useMutation(m((a: { outputId: string; to: number }) => wsApi.revert(a.outputId, a.to, me))),

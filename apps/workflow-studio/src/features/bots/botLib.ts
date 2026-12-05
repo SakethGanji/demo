@@ -45,3 +45,6 @@ export const hueVar = (avatar: string | null | undefined) => `var(--hue-${avatar
 export const SKILL_TEMPLATE = `## When to use\n\n\n## Steps\n\n1. \n\n## Pitfalls\n\n- \n\n## How to verify\n\n`
 
 export const usesLine = (s: { uses: number; finished: number }) => (s.uses === 0 ? 'not used yet' : `${s.uses} ${s.uses === 1 ? 'use' : 'uses'} · ${s.finished} finished`)
+
+/** `?bot=` preselects who does it on the New work screen. The work route declares no search of its own, so the typed Link needs the cast. */
+export const workSearch = (botId: string) => ({ bot: botId }) as never

@@ -20,6 +20,8 @@ const STATUS: Record<string, { tone: 'ok' | 'wait' | 'neutral'; text: string }> 
   answered: { tone: 'ok', text: 'answered' }, partly: { tone: 'wait', text: 'partly known' }, unknown: { tone: 'neutral', text: 'not known' },
 }
 /** the search marks its matches with <b> or ** **: show the words, not the markup */
+/** `?bot=` preselects the bot on the New work screen; the work route declares no search of its own */
+const startSearch = (bot: string | null) => (bot ? { bot } : {}) as never
 const plain = (s: string) => s.replace(/<\/?[a-z][^>]*>/gi, '').replace(/\*\*/g, '')
 
 export function AskPanel({ project }: { project: string }) {
@@ -41,7 +43,7 @@ export function AskPanel({ project }: { project: string }) {
           <div className="nb-row kn-asked"><span className="nb-sp">{asked}</span>{r.sources.length > 0 && <span className="nb-st" data-tone={STATUS[r.status]?.tone ?? 'neutral'}>{STATUS[r.status]?.text ?? r.status}</span>}</div>
           {r.answer && <p className="kn-answer-t">{r.answer}</p>}
           {r.sources.length === 0 ? (
-            <p className="kn-none">Nothing known about this yet. <Link className="nb-linkbtn" to="/p/$project/work" params={{ project: slug }} search={r.suggest_bot_id ? { bot: r.suggest_bot_id } : {}}>Start a work to find out</Link></p>
+            <p className="kn-none">Nothing known about this yet. <Link className="nb-linkbtn" to="/p/$project/work" params={{ project: slug }} search={startSearch(r.suggest_bot_id)}>Start a work to find out</Link></p>
           ) : (
             <>
               {!r.ai && <p className="kn-hint">No AI is configured here, so this is a search of what the project knows.</p>}
@@ -53,17 +55,15 @@ export function AskPanel({ project }: { project: string }) {
                       <span className="kn-src-t"><b>{h.title}</b><i>{KIND[h.kind] ?? h.kind}</i></span>
                       {h.snippet && <p>{plain(h.snippet)}</p>}
                       <small>
-                        {h.work_id
-                          ? <>from <Link className="nb-linkbtn" to="/p/$project/work/$notebookId" params={{ project: slug, notebookId: h.work_id }}>{h.work_title ?? 'a work'}</Link></>
-                          : h.kind === 'entry' ? 'added by hand' : h.kind === 'skill' ? 'a skill' : null}
-                        {h.when && <>{h.work_id || h.kind !== 'output' ? ' · ' : ''}{dayText(h.when)}</>}
+                        {h.work_id && <>from <Link className="nb-linkbtn" to="/p/$project/work/$notebookId" params={{ project: slug, notebookId: h.work_id }}>{h.work_title ?? 'a work'}</Link></>}
+                        {h.work_id && h.when ? ' · ' : ''}{dayText(h.when)}
                       </small>
                     </div>
                   </li>
                 ))}
               </ol>
               {r.status !== 'answered' && (
-                <p className="kn-hint">Not the whole answer? <Link className="nb-linkbtn" to="/p/$project/work" params={{ project: slug }} search={r.suggest_bot_id ? { bot: r.suggest_bot_id } : {}}>Start a work to find out</Link></p>
+                <p className="kn-hint">Not the whole answer? <Link className="nb-linkbtn" to="/p/$project/work" params={{ project: slug }} search={startSearch(r.suggest_bot_id)}>Start a work to find out</Link></p>
               )}
             </>
           )}

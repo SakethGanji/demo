@@ -1,0 +1,118 @@
+/* Knowledge, Ask and the Work screen's Learned tab. The frame, wells, pills, dots and tabs are the Work screen's own
+   (nb-*, gl-*, wk-*); only the layout those do not have is here. Glass tokens only. */
+
+/* marks */
+.kn-origin { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.kn-origin svg { width: 11px; height: 11px; flex: none; opacity: .8; }
+.kn-origin[data-o="outside"] { color: var(--warning-text); }
+.kn-bot { --kn-hue: var(--hue-home); width: 20px; height: 20px; flex: none; border-radius: 99px; display: inline-grid; place-items: center; font: 650 9.5px/1 var(--font-sans); color: var(--kn-hue); background: color-mix(in srgb, var(--kn-hue) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kn-hue) 30%, transparent); }
+
+/* page: the Work grid with a wider right panel, and a middle column whose list scrolls */
+.kn-grid { grid-template-columns: 228px minmax(0, 1fr) 360px; }
+@media (max-width: 1279px) { .kn-grid { grid-template-columns: 228px minmax(0, 1fr); } }
+.kn-grid .kn-ol li button { grid-template-columns: minmax(0, 1fr) auto; }
+.kn-grid .kn-olb li button { grid-template-columns: 16px minmax(0, 1fr) auto; }
+.kn-olb .kn-bot { width: 16px; height: 16px; font-size: 8px; }
+.kn-main .nb-acts { gap: 10px; }
+.kn-lede { margin: 8px 0 0; font-size: 13px; color: var(--muted-foreground); }
+.kn-search { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 8px 12px; border-radius: 12px; background: var(--glass-strong); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--raised-ring); }
+.kn-search:focus-within { box-shadow: var(--g-ring-focus); }
+.kn-search svg { width: 14px; height: 14px; color: var(--faint); flex: none; }
+.kn-search input { all: unset; flex: 1; min-width: 0; font-size: 13.5px; color: var(--foreground); }
+.kn-search input::placeholder { color: var(--faint); }
+.kn-search .nb-linkbtn { font-size: 12px; }
+.kn-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 12px -10px 0; padding: 2px 10px 24px; scrollbar-width: thin; }
+.kn-scroll > section:first-child .wk-h { margin-top: 4px; }
+.kn-scroll .wk-h { display: flex; gap: 8px; }
+.kn-scroll .wk-h span { color: var(--faint); opacity: .7; }
+.kn-well[data-tone="need"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 35%, transparent); background: color-mix(in srgb, var(--warning) 6%, var(--glass-strong)); }
+.kn-well .nb-wh { box-shadow: inset 0 -1px 0 var(--hairline); padding: 9px 14px; }
+
+/* one entry: title, the fact in two lines, then where it came from and how it is doing */
+.kn-line { display: flex; align-items: center; gap: 14px; padding: 9px 14px 10px; box-shadow: inset 0 -1px 0 var(--hairline); cursor: pointer; min-width: 0; outline: 0; }
+.kn-line:last-child { box-shadow: none; }
+.kn-line:hover, .kn-line:focus-visible { background: var(--recess); }
+.kn-line[aria-current] { background: color-mix(in srgb, var(--primary) 7%, transparent); box-shadow: inset 2px 0 0 var(--primary), inset 0 -1px 0 var(--hairline); }
+.kn-line[data-state="forgotten"] .kn-line-b { opacity: .55; }
+.kn-line-b { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.kn-line-t { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+.kn-line-t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-line-t .nb-st { flex: none; }
+.kn-line p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kn-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin-top: 1px; font-size: 11.5px; color: var(--faint); cursor: default; }
+.kn-meta > *:not(:last-child)::after { content: "·"; margin: 0 6px; color: var(--faint); }
+.kn-meta a { color: var(--g-primary-text); text-decoration: none; }
+.kn-meta a:hover { text-decoration: underline; }
+.kn-line-a { display: flex; gap: 6px; flex: none; }
+
+/* add a fact by hand */
+.kn-add { margin: 2px 0 14px; }
+.kn-add-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; }
+.kn-text { font-family: var(--font-sans); font-size: 13px; line-height: 1.5; min-height: 0; }
+
+/* right panel: the selected entry */
+.kn-entry-t { margin: 2px 0 6px; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
+.kn-entry-x { margin: 0; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kn-form { display: grid; gap: 10px; }
+.kn-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); font-size: 12.5px; }
+.kn-facts dt { color: var(--faint); }
+.kn-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--muted-foreground); }
+.kn-facts .kn-origin { white-space: normal; }
+.kn-entry .nb-ws-sub .nb-sp { flex: 1; }
+.kn-entry .nb-ws-sub .nb-linkbtn { font-size: 12px; }
+.kn-acts { margin-top: 12px; }
+.kn-hh { margin-top: 20px; }
+.kn-hh .wk-h { margin: 0; }
+.kn-hh .nb-linkbtn { font-size: 12px; }
+.kn-hh .nb-linkbtn:disabled { opacity: .5; cursor: default; }
+.kn-versions { display: grid; gap: 12px; margin-top: 8px; }
+.kn-version { display: grid; gap: 6px; }
+.kn-vby { font-size: 12.5px; color: var(--muted-foreground); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-vnote { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted-foreground); }
+.kn-diff { font-size: 11.5px; line-height: 1.6; padding: 4px 0; }
+.kn-diff .gl-diff-line { white-space: normal; padding: 1px 10px; }
+.kn-diff .gl-diff-line > span { overflow: visible; overflow-wrap: anywhere; }
+
+/* ask */
+.kn-ask { display: grid; gap: 10px; min-width: 0; }
+.kn-askbar { display: flex; gap: 6px; }
+.kn-askbar .nb-input { flex: 1; padding: 6px 10px; }
+.kn-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--faint); }
+.kn-answer { display: grid; gap: 8px; min-width: 0; }
+.kn-asked { font-size: 13px; font-weight: 600; flex-wrap: nowrap; align-items: flex-start; }
+.kn-asked .nb-sp { min-width: 0; overflow-wrap: anywhere; }
+.kn-asked .nb-st { flex: none; margin-top: 1px; }
+.kn-answer-t { margin: 0; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; }
+.kn-none { margin: 0; padding: 18px 0; font-size: 13px; color: var(--muted-foreground); }
+.kn-sources { list-style: none; margin: 0; padding: 0; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); overflow: hidden; }
+.kn-sources li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start; padding: 8px 11px 9px; box-shadow: inset 0 -1px 0 var(--hairline); }
+.kn-sources li:last-child { box-shadow: none; }
+.kn-sources li > div { display: grid; gap: 2px; min-width: 0; }
+.kn-src-t { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12.5px; }
+.kn-src-t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-src-t i { font: 500 10px var(--font-mono); font-style: normal; color: var(--faint); flex: none; }
+.kn-sources p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.kn-sources small { font-size: 11.5px; color: var(--faint); }
+.kn-sources small:empty { display: none; }
+
+/* Work screen: the Learned tab */
+.kn-learned > .wk-h:first-child { margin-top: 4px; }
+.kn-learned > .kn-hint { margin: 0 0 4px; }
+.kn-used { margin: 0 -6px; }
+.kn-used { display: flex; flex-direction: column; gap: 1px; }
+.kn-used > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 9px; padding: 5px 6px; border-radius: 8px; font-size: 12.5px; align-items: baseline; }
+.kn-used > div:hover { background: var(--recess); }
+.kn-used > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-used i { font: 500 10px var(--font-mono); font-style: normal; color: var(--faint); }
+.kn-used i[data-k="skill"] { color: var(--ai-text); }
+.kn-used time { font: 500 10px var(--font-mono); color: var(--faint); white-space: nowrap; }
+.kn-prop { margin-top: 0; padding: 9px 11px 10px; display: grid; gap: 5px; }
+.kn-prop + .kn-prop { margin-top: 8px; }
+.kn-prop b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.kn-prop p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kn-prop .kn-meta { margin: 0; }
+.kn-prop .nb-row { margin-top: 3px; }
+.kn-prop[data-state="discarded"], .kn-prop[data-state="undone"] { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
+.kn-prop[data-state="discarded"] > b, .kn-prop[data-state="discarded"] > p, .kn-prop[data-state="undone"] > b, .kn-prop[data-state="undone"] > p { opacity: .55; }
+.kn-kept { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 550; color: var(--success-text); }
+.kn-kept svg { width: 12px; height: 12px; }
