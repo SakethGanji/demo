@@ -27,6 +27,7 @@ import { TaskDetailPage } from '@/features/approvals/TaskDetailPage'
 import { aiBuildRoute } from './ai-build'
 import { NotebookManagerPage } from '@/features/notebook/NotebookManagerPage'
 import { NotebookPage } from '@/features/notebook/NotebookPage'
+import { WorkPage } from '@/features/workspace/WorkPage'
 
 const str = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : undefined)
 
@@ -237,6 +238,21 @@ export const notebookRoute = createRoute({
   component: NotebookPage,
 })
 
+/** Work: every notebook as a workspace of tabbed outputs. No id = new work, in the same frame. */
+export const workRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'work',
+  component: () => <WorkPage />,
+})
+
+export const workItemRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'work/$notebookId',
+  component: function WorkItem() {
+    return <WorkPage notebookId={workItemRoute.useParams().notebookId} />
+  },
+})
+
 export const appsIndexRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'apps',
@@ -316,6 +332,8 @@ export const projectRouteTree = projectRoute.addChildren([
     approvalTaskRoute,
     notebooksRoute,
     notebookRoute,
+    workRoute,
+    workItemRoute,
   ]),
   appsIndexRoute,
   workflowsRoute,

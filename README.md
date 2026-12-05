@@ -407,6 +407,38 @@ These scenarios all pass here. The driver scripts are not in the repo; recreate 
 
 ---
 
+### 3.6 Work: a notebook as tabbed outputs
+
+`/p/<project>/work` shows every notebook as a **workspace**: all work on the left by state, one piece of work in the
+middle with **one tab per output**, and what needs you plus an activity trail on the right. The notebook view stays
+as "the steps that produce these outputs". Mockups of the full design are in `design-mockups/ws-*.html`.
+
+What is built:
+
+- **Outputs are stored and versioned.** On every read of a workspace the engine projects each top-level cell into a
+  typed output (`table`, `cases`, `gallery`, `text`, `change`, `data`; all http cells share one "Test cases" output).
+  A new version is written only when the content differs; each version has a one-line description of what changed
+  and what caused it. A caller can also write its own outputs (`POST /notebooks/{id}/outputs`).
+- **Changed since you looked** is per person (`viewer=` on the read, `POST /workspace-outputs/{id}/seen`).
+- **Undo** is a new version with an old version's content. It changes what is shown, not what was written to a database.
+- **Lineage.** An output records which outputs it was built from (from `{{cells.cN…}}` references) and at which
+  version; it is marked stale when a source moved on or an earlier cell was edited.
+- **Questions and notes.** A change waiting for approval becomes a question on its output, addressed to the
+  notebook's creator; answering "Apply" or "Discard" applies or discards it. Questions can be reassigned and take a
+  free-text answer. A note is attached to an output or to the whole job; with AI configured it is handed to Ask,
+  which plans cells and starts a run.
+- **Phases.** A new request on the same work opens a phase; outputs created after that belong to it.
+- **Inbox.** `GET /projects/{project}/workspace/inbox` lists open questions across all work.
+
+Files: engine `db/workspace_models.py`, `db/migrations/20261205120000_workspace_outputs.sql`,
+`services/workspace/project.py` (pure projection), `services/workspace/service.py`, `routes/workspace.py`;
+studio `features/workspace/` (`WorkPage.tsx`, `outputs.tsx`, `api.ts`, `work.css`).
+Tests: `tests/unit/test_workspace_project.py`, `tests/integration/test_workspace.py`, `features/workspace/summary.test.ts`.
+
+Not built yet (designed in the mockups): a plan to approve before work starts, an agent that keeps working and
+writes outputs itself, keeping a single output (Keep is still per notebook), the Kept table, approval policy per
+connection, budgets and audit log, code-repository indexing and the Process map bench.
+
 ## 4. Design: Studio glass
 
 Both the editor and the Notebook use the Studio glass look. The values live in `apps/workflow-studio/src/index.css`. The page layer is `src/shared/glass/glass.css`; it adds the sky, mono kind labels, value tokens, the run rail, diff lines, chips, sheets and the drawer. Use the components in `shared/glass/`, not new CSS. `npm run design:check` enforces the rules, and `apps/workflow-studio/DESIGN-STANDARD.md` lists which component or utility to use.
