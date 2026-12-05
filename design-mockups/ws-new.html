@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New work · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="new">
+<header class="titlebar"></header>
+
+<div class="frame two">
+  <nav class="side"></nav>
+
+  <!-- there is no start page: "New work" is just an empty workspace in the same frame, with all your work still visible on the left -->
+  <main class="ws">
+    <div class="panels" style="display:grid;place-items:center">
+      <div style="width:min(760px,90%);padding:24px 0">
+        <h1 style="font-size:20px;font-weight:650;letter-spacing:-.02em;margin-bottom:12px">What do you want done?</h1>
+        <div class="card ask"><i data-lucide="sparkles" style="color:var(--accent)"></i>Describe the work…<span class="grow"></span>
+          <span class="chip"><i data-lucide="database"></i>support-prod</span><span class="chip"><i data-lucide="paperclip"></i>Attach</span>
+          <button class="btn primary icon"><i data-lucide="arrow-up"></i></button></div>
+
+        <h2 style="font-size:12px;font-weight:600;color:var(--muted);margin:20px 0 8px">Or start on a bench</h2>
+        <div class="benches">
+        <a class="card bench" href="ws-workspace.html"><h3><i data-lucide="monitor-check"></i>UI test</h3><p>Walk a site, take screenshots, write test cases.</p></a>
+        <a class="card bench" href="ws-workspace.html"><h3><i data-lucide="database"></i>Data</h3><p>Profile a collection, ask questions, turn a finding into a check.</p></a>
+        <a class="card bench" href="ws-workspace.html"><h3><i data-lucide="plug"></i>API</h3><p>Try the calls from a spec, generate negative tests.</p></a>
+        <a class="card bench" href="ws-workspace.html"><h3><i data-lucide="user-check"></i>Ops task</h3><p>Read, check, change, ask a person.</p></a>
+        <a class="card bench" href="ws-workspace.html"><h3><i data-lucide="users"></i>Refund review</h3><p>Saved by your team.</p></a>
+        <a class="card bench" href="ws-workspace.html"><h3><i data-lucide="square-dashed"></i>Blank</h3><p>The agent picks the tools.</p></a>
+        </div>
+
+        <h2 style="font-size:12px;font-weight:600;color:var(--muted);margin:20px 0 8px">Pick up where you left off</h2>
+        <div class="card rows">
+          <a href="#"><span class="dot warn"></span><span class="grow">Stuck refunds from last week</span><small>waiting on your approval</small><i data-lucide="arrow-right" class="faint"></i></a>
+          <a href="ws-workspace.html"><span class="dot run"></span><span class="grow">Look over the store, write tests</span><small>9 of 14 pages · 1 question</small><i data-lucide="arrow-right" class="faint"></i></a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>

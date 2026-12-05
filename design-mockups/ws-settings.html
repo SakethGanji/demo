@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project settings · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="settings">
+<header class="titlebar"></header>
+
+<div class="frame two">
+  <nav class="side"></nav>
+
+  <!-- everything that is about the project rather than a piece of work lives here -->
+  <main class="settings" style="overflow:hidden">
+    <nav>
+      <h4>Default project</h4>
+      <a class="on" href="#connections"><i data-lucide="database"></i>Connections</a>
+      <a href="#files"><i data-lucide="folder"></i>Files</a>
+      <a href="#knowledge"><i data-lucide="book-open"></i>Knowledge</a>
+      <a href="#secrets"><i data-lucide="key-round"></i>Secrets</a>
+      <a href="#details"><i data-lucide="sliders-horizontal"></i>Details</a>
+      <a href="#"><i data-lucide="layers"></i>Environments</a>
+      <a href="#"><i data-lucide="users"></i>People</a>
+      <a href="#"><i data-lucide="layout-template"></i>Benches</a>
+    </nav>
+
+    <div class="body"><div>
+      <h2 id="connections">Connections <span class="grow"></span><button class="btn"><i data-lucide="plus"></i>Add connection</button></h2>
+      <p>What the agent can reach. Read-only unless you say otherwise.</p>
+      <div class="card rows">
+        <div><i data-lucide="database"></i><b>support-prod</b><small>MongoDB · 6 collections</small><span class="grow"></span><span class="chip">read-only</span><span class="chip ok">connected</span><i data-lucide="ellipsis" class="faint"></i></div>
+        <div><i data-lucide="database"></i><b>bank</b><small>Postgres · 12 tables</small><span class="grow"></span><span class="chip warn">read and write · asks first</span><span class="chip ok">connected</span><i data-lucide="ellipsis" class="faint"></i></div>
+        <div><i data-lucide="plug"></i><b>Payments API</b><small>OpenAPI · 12 endpoints</small><span class="grow"></span><span class="chip warn">1 secret missing</span><i data-lucide="ellipsis" class="faint"></i></div>
+        <div><i data-lucide="globe"></i><b>store.example</b><small>Site · 14 pages seen</small><span class="grow"></span><span class="chip ok">reachable</span><i data-lucide="ellipsis" class="faint"></i></div>
+      </div>
+
+      <h2 id="files">Files <span class="grow"></span><button class="btn"><i data-lucide="upload"></i>Upload</button></h2>
+      <p>Datasets and documents any piece of work can use.</p>
+      <div class="card rows">
+        <div><i data-lucide="file-spreadsheet"></i><b>brands_accountmanagement_sample.csv</b><small>1,204 rows · 18 columns</small><span class="grow"></span><small>used by 2</small><i data-lucide="ellipsis" class="faint"></i></div>
+        <div><i data-lucide="file-text"></i><b>refund-policy-2026.pdf</b><small>9 pages</small><span class="grow"></span><small>used by 1</small><i data-lucide="ellipsis" class="faint"></i></div>
+      </div>
+
+      <h2 id="knowledge">Knowledge <span class="grow"></span><button class="btn"><i data-lucide="plus"></i>Add a note</button></h2>
+      <p>What the agent should know about this project before it starts any work.</p>
+      <div class="card rows">
+        <div><i data-lucide="sticky-note"></i><span class="grow">Refunds over 500 always need the refunds manager.</span><small>you · 2 days ago</small></div>
+        <div><i data-lucide="sticky-note"></i><span class="grow">In conversations, <span class="mono">closed_at</span> is UTC; reports are in Eastern time.</span><small>you · last week</small></div>
+        <div><i data-lucide="sparkles" style="color:var(--accent)"></i><span class="grow">WhatsApp conversations skip the resolution step since 10 Nov.</span><small>learned from “Missing resolution codes”</small><button class="btn ghost">Keep</button></div>
+      </div>
+
+      <h2 id="secrets">Secrets</h2>
+      <p>Write-only. Values never reach the agent or this page.</p>
+      <div class="card rows">
+        <div><i data-lucide="key-round"></i><span class="mono grow">DEMO_API_TOKEN</span><span class="chip warn">missing in default</span><button class="btn">Add</button></div>
+      </div>
+
+      <h2 id="details">Details</h2>
+      <p>Name, description and how the agent should behave here.</p>
+      <div class="card kv">
+        <label>Name</label><div class="input">Default project</div>
+        <label>About</label><div class="input">Support and refunds operations</div>
+        <label>Ask before</label><div class="input">Any write to a database or a paid API call</div>
+      </div>
+    </div></div>
+  </main>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>

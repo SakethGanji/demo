@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace · Command Studio</title>
+<link rel="stylesheet" href="assets/ws.css">
+</head>
+<body data-active="store">
+<header class="titlebar"></header>
+
+<div class="frame">
+  <nav class="side"></nav>
+
+  <!-- the workspace: a header, then one tab per output. Tabs show a blue dot when they changed and an amber dot when they wait on you. -->
+  <main class="ws">
+    <div class="ws-head">
+      <h1>Look over the store and write tests</h1>
+      <span class="chip run"><span class="dot run"></span>Working</span>
+      <span class="chip"><i data-lucide="monitor-check"></i>UI test bench</span>
+      <span class="grow"></span>
+      <button class="btn"><i data-lucide="pause"></i>Pause</button>
+      <button class="btn ghost icon"><i data-lucide="ellipsis"></i></button>
+    </div>
+    <p class="ws-ask">“Take a look at store.example, go through each page and summarise it, then write test cases for all of them.”</p>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="overview"><i data-lucide="layout-dashboard"></i>Overview</button>
+      <button class="tab" data-tab="summary"><i data-lucide="text"></i>Summary<span class="new"></span></button>
+      <button class="tab" data-tab="pages"><i data-lucide="images"></i>Pages<span class="n">9/14</span><span class="need"></span></button>
+      <button class="tab" data-tab="tests"><i data-lucide="list-checks"></i>Test cases<span class="n">11</span><span class="new"></span></button>
+      <button class="tab" data-tab="browser"><span class="dot bad"></span>Browser</button>
+      <button class="tab add" title="Ask for another output: it opens as a new tab"><i data-lucide="plus"></i></button>
+    </div>
+
+    <div class="panels">
+
+      <!-- OVERVIEW · one card per output, so you see everything at once -->
+      <section class="panel on" data-panel="overview">
+        <div class="outs">
+          <button class="card out" data-open="summary">
+            <span class="t"><i data-lucide="text"></i>Summary<span class="grow"></span><span class="chip run">updated</span></span>
+            <span class="muted" style="font-size:12.5px">A small online shop: catalogue, product page, cart and a three-step checkout…</span>
+          </button>
+          <button class="card out" data-open="pages">
+            <span class="t"><i data-lucide="images"></i>Pages<span class="grow"></span><span class="chip warn">1 question</span></span>
+            <span class="big">9<small>of 14 read</small></span>
+            <span class="meter"><i style="width:64%"></i></span>
+          </button>
+          <button class="card out" data-open="tests">
+            <span class="t"><i data-lucide="list-checks"></i>Test cases<span class="grow"></span><span class="chip run">3 new</span></span>
+            <span class="big">11<small>written · 5 passed · 1 failed · 5 not run</small></span>
+            <span class="split"><i style="flex:5;background:var(--ok)"></i><i style="flex:1;background:var(--bad)"></i><i style="flex:5;background:var(--line-strong)"></i></span>
+          </button>
+        </div>
+
+        <h2>What it found so far</h2>
+        <div class="card rows">
+          <div><span class="dot bad"></span><span class="grow">Promo code SAVE10 does not change the cart total</span><small>/cart</small><button class="btn ghost" data-open="tests">Open test</button></div>
+          <div><span class="dot warn"></span><span class="grow">Account pages are behind a login it cannot pass</span><small>/account</small><button class="btn ghost" data-open="pages">Answer</button></div>
+          <div><span class="dot"></span><span class="grow">All prices come from one table on the pricing page</span><small>/pricing</small></div>
+        </div>
+
+        <h2>Keep <small>optional</small></h2>
+        <div class="row"><button class="btn"><i data-lucide="list-checks"></i>Keep tests as a suite</button><button class="btn"><i data-lucide="calendar-check"></i>Run them every night</button><button class="btn ghost">Open as a workflow</button></div>
+      </section>
+
+      <!-- SUMMARY -->
+      <section class="panel" data-panel="summary">
+        <h2>What this site is <small>from 9 pages · still updating</small></h2>
+        <p class="prose">A small online shop: a catalogue with search and filters, a product page with variants, a cart, and a three-step checkout. Prices come from one table on <span class="mono">/pricing</span>. Account pages sit behind a login that it has not been able to pass yet.</p>
+        <h2>Main flows</h2>
+        <div class="card rows">
+          <div><span class="mono faint">1</span><span class="grow">Browse → product → add to cart → checkout</span><small>4 pages · 6 tests</small></div>
+          <div><span class="mono faint">2</span><span class="grow">Search and filter the catalogue</span><small>1 page · 3 tests</small></div>
+          <div><span class="mono faint">3</span><span class="grow">Sign in and see past orders</span><small class="chip warn">blocked by login</small></div>
+        </div>
+      </section>
+
+      <!-- PAGES · the loop, as a gallery -->
+      <section class="panel" data-panel="pages">
+        <div class="row" style="margin-bottom:10px"><i data-lucide="repeat"></i><span>For each page: open, take a screenshot, summarise</span><span class="meter grow"><i style="width:64%"></i></span><b>9 of 14</b></div>
+        <div class="shots">
+          <div class="card shot"><div class="thumb"></div><b>/</b><span>Hero, 6 featured products, newsletter form</span></div>
+          <div class="card shot"><div class="thumb"></div><b>/catalog</b><span>Grid with search, 4 filters, paging</span></div>
+          <div class="card shot"><div class="thumb"></div><b>/product/:id</b><span>Variants, stock, add to cart</span></div>
+          <div class="card shot"><div class="thumb"></div><b>/cart</b><span>Quantity edit, promo code, totals</span></div>
+          <div class="card shot now"><div class="thumb"></div><b>/pricing</b><span class="link">Reading now…</span></div>
+          <div class="card shot need"><div class="thumb" style="display:grid;place-items:center;background:var(--warn-soft)"><i data-lucide="lock" style="color:var(--warn)"></i></div><b>/account</b><span style="color:var(--warn)">Needs a login. Which account?</span></div>
+          <div class="card shot todo"><div class="thumb"></div><b>/checkout</b><span>Next</span></div>
+          <div class="card shot todo"><div class="thumb"></div><b>/orders</b><span>Waiting</span></div>
+          <div class="card shot todo"><div class="thumb"></div><b>/help</b><span>Waiting</span></div>
+          <div class="card shot todo"><div class="thumb" style="display:grid;place-items:center" class="muted">+ 5 more</div></div>
+        </div>
+      </section>
+
+      <!-- TEST CASES -->
+      <section class="panel" data-panel="tests">
+        <div class="row" style="margin-bottom:10px"><b>11 test cases</b><span class="muted">5 passed · 1 failed · 5 not run</span><span class="grow"></span><button class="btn"><i data-lucide="play"></i>Run all</button></div>
+        <div class="card rows">
+          <div><span class="dot ok"></span><span class="grow">Search for “mug” shows only matching products</span><small>/catalog</small><span class="chip ok">passed</span><i data-lucide="play" class="faint"></i></div>
+          <div><span class="dot bad"></span><span class="grow">Promo code SAVE10 lowers the total by 10%</span><small>/cart</small><span class="chip bad">failed · total unchanged</span><i data-lucide="play" class="faint"></i></div>
+          <div><span class="dot run"></span><span class="grow">Adding an out-of-stock variant is blocked</span><small>/product/:id</small><span class="chip run">rewriting</span><i data-lucide="play" class="faint"></i></div>
+          <!-- your note on that test: applied, then it disappears -->
+          <p class="note" style="border:0;min-height:0"><span class="avatar" style="background:var(--fg);color:var(--pane);border-radius:50%">S</span>It should also check the error message says “Out of stock”.<span class="grow"></span><span class="link">Applying…</span><a class="muted" href="#">Undo</a></p>
+          <div><span class="dot"></span><span class="grow">Quantity 0 removes the line from the cart</span><small>/cart</small><span class="chip">not run</span><i data-lucide="play" class="faint"></i></div>
+          <div><span class="dot ok"></span><span class="grow">Filter by price keeps the search term</span><small>/catalog</small><span class="chip ok">passed</span><i data-lucide="play" class="faint"></i></div>
+          <div><span class="dot"></span><span class="grow">Newsletter form rejects an address without @</span><small>/</small><span class="chip">not run</span><i data-lucide="play" class="faint"></i></div>
+          <div class="muted"><span></span><span class="grow">5 more</span><i data-lucide="chevron-down"></i></div>
+        </div>
+      </section>
+
+      <!-- BROWSER · what the agent is looking at right now -->
+      <section class="panel" data-panel="browser">
+        <div class="row" style="margin-bottom:10px"><span class="dot bad"></span><b>Live</b><span class="muted">the agent is driving</span><span class="grow"></span><button class="btn">Take over</button></div>
+        <div class="card browser">
+          <div class="url"><i data-lucide="globe"></i>store.example/pricing</div>
+          <div class="view"><div class="look"></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- activity: what needs you, then what it did -->
+  <aside class="act">
+    <section>
+      <h3><span class="dot warn"></span>Needs you<span>1</span></h3>
+      <div class="need-card">
+        <p><b>/account needs a login.</b> Which account should it use?</p>
+        <div class="row"><button class="btn">Test user (default)</button><button class="btn">Add one…</button><button class="btn ghost">Skip</button></div>
+      </div>
+    </section>
+    <section>
+      <h3>Activity<span>newest first</span></h3>
+      <div class="trail">
+        <div><span class="dot run"></span><span>Reading /pricing<small>Screenshot taken · summarising</small></span><span class="t">now</span></div>
+        <div><span class="dot"></span><span>Rewriting a test from your note<small>Out-of-stock variant</small></span><span class="t">1m</span></div>
+        <div><span class="dot warn"></span><span>/account needs a login<small>Skipped for now</small></span><span class="t">1m</span></div>
+        <div><span class="dot"></span><span>/cart<small>Screenshot, summary, 3 tests · 1 failed</small></span><span class="t">2m</span></div>
+        <div><span class="dot"></span><span>/product/:id<small>Screenshot, summary, 2 tests</small></span><span class="t">4m</span></div>
+        <div><span class="dot"></span><span>/catalog and /<small>2 pages, 6 tests</small></span><span class="t">7m</span></div>
+        <div><span class="dot"></span><span>Found 14 pages<small>From the site map and links</small></span><span class="t">8m</span></div>
+        <div><span class="dot"></span><span>Opened three tabs<small>Summary, Pages, Test cases</small></span><span class="t">8m</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/ws.js"></script>
+</body>
+</html>
