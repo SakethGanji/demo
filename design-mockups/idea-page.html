@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea: the page is the interface · Command Studio mockup</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* Pieces that only this idea needs. Everything else comes from app.css. */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 400px; gap: 16px; padding: 8px 16px 16px; height: calc(100vh - var(--topbar-h)); }
+.shell > * { overflow: auto; }
+
+/* left: work by state */
+.work h4 { font-size: 11.5px; font-weight: 600; color: var(--faint); padding: 14px 8px 6px; display: flex; gap: 6px; }
+.work a { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: var(--r-ctl); }
+.work a:hover { background: var(--recess); }
+.work a.on { background: var(--well); box-shadow: var(--well-shadow); }
+.work a .dot { margin-top: 6px; }
+.work a small { display: block; color: var(--muted); font-size: 12px; }
+.work a svg { margin-top: 3px; }
+
+/* centre: the page */
+.doc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.step .result { margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.step.branch { margin-left: 40px; }
+.step .marker i.done { background: var(--success); box-shadow: none; display: grid; place-items: center; color: #fff; }
+.step .marker i.ask { background: var(--warning); box-shadow: 0 0 0 4px rgb(217 119 6 / .16); }
+.step .marker i.busy { background: var(--ai); box-shadow: 0 0 0 4px rgb(124 95 230 / .16); }
+
+/* a hole: a value the agent could not decide. This is how it asks a question. */
+.hole { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border-radius: 999px; border: 1.5px dashed var(--warning); background: rgb(217 119 6 / .08); color: var(--warning-text); font-size: 14px; font-weight: 550; cursor: pointer; position: relative; }
+.picker { position: absolute; left: 0; top: 30px; width: 280px; padding: 6px; background: #fff; z-index: 5; font-size: 13px; font-weight: 400; color: var(--fg); }
+.picker > * { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-ctl); }
+.picker > .on { background: var(--brand-soft); }
+.picker > .why { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--hairline); border-radius: 0; margin-bottom: 4px; }
+
+/* a pin: an instruction attached to one step. It goes away once it is applied. */
+.pin { margin-top: 10px; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-well); background: rgb(124 95 230 / .07); box-shadow: inset 0 0 0 1px rgb(124 95 230 / .18); max-width: 520px; }
+.pin .who { width: 20px; height: 20px; border-radius: 50%; background: var(--fg); color: #fff; font-size: 10px; font-weight: 650; display: grid; place-items: center; flex-shrink: 0; }
+.pin .state { color: var(--ai-text); font-size: 12px; display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.diff del { color: var(--danger); text-decoration: line-through; } .diff ins { color: var(--success-text); text-decoration: none; background: rgb(22 163 74 / .1); padding: 0 3px; border-radius: 3px; }
+
+/* the "add a step" line at the end of the page: a place in the document, not a chat box */
+.add { display: flex; align-items: center; gap: 10px; margin-left: 48px; padding: 10px 14px; border-radius: var(--r-well); border: 1px dashed var(--slot-line); color: var(--muted); }
+
+/* right: stage + history */
+.stage .canvas { height: 250px; border-radius: var(--r-well); background-color: var(--well); box-shadow: var(--well-shadow); }
+.mini { position: absolute; padding: 5px 9px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px rgb(80 100 170 / .25); font-size: 11px; font-weight: 550; display: flex; gap: 6px; align-items: center; }
+.mini.ask { box-shadow: inset 0 0 0 1.5px var(--warning); }
+.timeline > * { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; padding: 8px 4px; align-items: start; }
+.timeline .dot { margin-top: 6px; justify-self: center; }
+.timeline small { color: var(--muted); font-size: 12px; display: block; }
+.note { position: fixed; left: 16px; bottom: 12px; font-size: 11.5px; color: var(--faint); }
+</style>
+</head>
+<body>
+
+<!-- top bar: one command bar in the middle, the project top right. No page tabs. -->
+<header class="topbar" style="padding:0 16px">
+  <a class="brand" href="index.html" style="padding:0"><span class="logo"><i data-lucide="chevron-right" class="i12"></i></span>Command <span>Studio</span></a>
+  <span class="grow"></span>
+  <span class="search" style="width:440px"><i data-lucide="sparkles" style="color:var(--ai)"></i>Start something new, or jump to runs, data, secrets… <span class="kbd">⌘K</span></span>
+  <span class="grow"></span>
+  <span class="env"><span class="dot warn"></span>default</span>
+  <span class="env"><span class="avatar">D</span>Default project <i data-lucide="chevrons-up-down" class="i12"></i></span>
+</header>
+
+<div class="shell">
+
+  <!-- LEFT · work sorted by what it needs from you, then what has been built -->
+  <nav class="tile work" style="padding:8px">
+    <h4><span class="dot warn" style="margin-top:6px"></span>Needs you · 2</h4>
+    <a class="on" href="#"><span class="dot warn"></span><span><b style="font-weight:550">Refund triage</b><small>2 open questions</small></span></a>
+    <a href="#"><span class="dot warn"></span><span>KYC review<small>Approval waiting · 12 min</small></span></a>
+
+    <h4>Running · 1</h4>
+    <a href="#"><span class="dot" style="background:var(--ai)"></span><span>Weekly dataset report<small>Step 3 of 5 · profiling</small></span></a>
+
+    <h4>Drafts · 1</h4>
+    <a href="#"><span class="dot"></span><span>Loan pre-check<small>Edited yesterday</small></span></a>
+
+    <h4 style="border-top:1px solid var(--hairline);margin-top:10px">Built</h4>
+    <a href="workflow-page.html"><i data-lucide="workflow" style="color:var(--hue-flow)"></i><span>Prompt Evaluator<small>Workflow · live v1</small></span></a>
+    <a href="#"><i data-lucide="workflow" style="color:var(--hue-flow)"></i><span>PromptLab<small>Workflow · live v1</small></span></a>
+    <a href="#"><i data-lucide="app-window" style="color:var(--hue-apps)"></i><span>Refunds desk<small>App · draft</small></span></a>
+  </nav>
+
+  <!-- CENTRE · the page. The agent's draft, its questions (holes) and your instructions (pins) all live here. -->
+  <main class="tile doc">
+    <div class="doc-head">
+      <h1>Refund triage</h1>
+      <span class="badge warn"><span class="dot warn"></span>Draft · 2 questions</span>
+      <span class="grow"></span>
+      <button class="btn"><i data-lucide="play"></i>Try it</button>
+      <button class="btn primary">Keep as<i data-lucide="chevron-down"></i></button>
+    </div>
+    <p class="lede">You asked: <i>"Handle refund requests, pay the small ones, send big ones to a manager."</i><br>
+      <span class="faint" style="font-size:12px">The agent wrote 6 steps and could not decide 2 values. Click anything to change it.</span></p>
+
+    <ol class="steps">
+      <li class="step">
+        <div class="marker"><i class="done"><svg data-lucide="check" class="i12"></svg></i>1</div>
+        <div><div class="kind">WHEN</div>
+          <p class="sentence">When a <span class="token">POST</span> request arrives at <span class="token">/refunds</span>.</p>
+          <span class="result"><span class="dot ok"></span>Tried with 42 sample requests</span></div>
+      </li>
+
+      <li class="step">
+        <div class="marker"><i class="ask"></i>2</div>
+        <div><div class="kind">READ</div>
+          <p class="sentence">Look up the order in
+            <span class="hole"><i data-lucide="circle-help"></i>which table?
+              <!-- the hole, opened: the agent's question and its suggested answers -->
+              <span class="overlay picker">
+                <span class="why">Two tables have an order id. Which one holds orders?</span>
+                <span class="on"><i data-lucide="table-2" style="color:var(--hue-data)"></i>orders<span class="grow"></span><span class="faint">5 rows · suggested</span></span>
+                <span><i data-lucide="table-2" style="color:var(--hue-data)"></i>refunds<span class="grow"></span><span class="faint">3 rows</span></span>
+                <span><i data-lucide="plus"></i>Connect a database…</span>
+              </span>
+            </span>
+            by <span class="token ref">body.order_id</span>.</p></div>
+      </li>
+
+      <li class="step" style="padding-top:128px">
+        <div class="marker"><i class="busy"></i>3</div>
+        <div><div class="kind">IF</div>
+          <p class="sentence diff">If <span class="token ref">amount</span> is over <del>500</del> <ins>250 for new customers, 500 otherwise</ins>:</p>
+          <!-- a pin: you pointed at this step and said what to change -->
+          <div class="pin">
+            <span class="who">S</span>
+            <div>Make this 250 for customers who joined in the last 30 days.
+              <div class="state"><i data-lucide="loader"></i>Applying · adds a "customer age" lookup before this step <a class="link" href="#" style="margin-left:8px">Undo</a></div></div>
+          </div></div>
+      </li>
+
+      <li class="step branch">
+        <div class="marker"><i class="ask"></i>4</div>
+        <div><div class="kind">ASK A PERSON</div>
+          <p class="sentence">Ask <span class="hole"><i data-lucide="circle-help"></i>who approves?</span> to approve, and wait up to <span class="token">2 days</span>.</p></div>
+      </li>
+
+      <li class="step">
+        <div class="marker"><i></i>5</div>
+        <div><div class="kind">CALL API</div>
+          <p class="sentence">Pay the refund with <span class="token">Payments API</span> <span class="method post">POST</span> <span class="mono">/refunds</span>.</p>
+          <span class="result"><i data-lucide="key-round" style="color:var(--hue-secrets)"></i>Needs secret PAYMENTS_TOKEN · set in default</span></div>
+      </li>
+
+      <li class="step">
+        <div class="marker"><i></i>6</div>
+        <div><div class="kind">REPLY</div>
+          <p class="sentence">Reply with status <span class="token">200</span> and the <span class="token ref">refund id</span>.</p></div>
+      </li>
+    </ol>
+
+    <div class="add"><i data-lucide="plus"></i>Add a step here, or describe what should happen next<span class="grow"></span><span class="kbd">/</span></div>
+  </main>
+
+  <!-- RIGHT · the stage (what is being made) and the history (what changed, instead of a transcript) -->
+  <aside class="col stage" style="gap:16px">
+    <section class="tile">
+      <div class="panel-title">Stage
+        <div class="seg" style="margin-left:auto;font-size:12px;font-weight:400"><span class="on">Canvas</span><span>Sample data</span><span>App</span></div>
+      </div>
+      <div class="canvas">
+        <svg class="wires"><path d="M60 112H84"/><path d="M130 112H156"/><path d="M184 112H262"/><path d="M184 112C200 112 196 52 212 52"/><path d="M262 52C278 52 250 112 262 112"/><path d="M302 112H318"/></svg>
+        <span class="mini" style="left:10px;top:100px"><i data-lucide="zap" class="i12"></i>When</span>
+        <span class="mini ask" style="left:84px;top:100px">Read</span>
+        <span class="mini" style="left:156px;top:100px">If</span>
+        <span class="mini ask" style="left:204px;top:40px"><i data-lucide="user-check" class="i12"></i>Ask</span>
+        <span class="mini" style="left:262px;top:100px">Pay</span>
+        <span class="mini" style="left:318px;top:100px">Reply</span>
+        <span class="float faint" style="left:8px;bottom:4px;font-size:11.5px"><span class="dot warn"></span>2 steps are waiting for an answer</span>
+      </div>
+    </section>
+
+    <section class="tile grow">
+      <div class="panel-title">History <span class="meta">every change, undoable</span></div>
+      <div class="well timeline" style="padding:4px 10px">
+        <div><span class="dot" style="background:var(--ai)"></span><span>Changing the threshold on step 3<small>From your note · in progress</small></span><span class="faint">now</span></div>
+        <div><span class="dot"></span><span>You set the wait to 2 days<small>Step 4</small></span><a class="link" href="#">Undo</a></div>
+        <div><span class="dot"></span><span>Agent added "Pay the refund"<small>Picked Payments API from the catalog</small></span><a class="link" href="#">Undo</a></div>
+        <div><span class="dot"></span><span>Agent drafted 6 steps<small>From "Handle refund requests…"</small></span><span class="faint">2m</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="assets/lucide.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
