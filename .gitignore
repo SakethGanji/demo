@@ -12,3 +12,4 @@ apps/analytics-service/web/node_modules/
 apps/analytics-service/web/dist/
 apps/analytics-service/.coverage
 test-results/
+reference/
