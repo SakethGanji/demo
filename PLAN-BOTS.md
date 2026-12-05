@@ -34,6 +34,43 @@ What we are not building: a general chat assistant, a personal assistant for one
 desktop. Our bots work on a project's systems (its site, data, code, docs) and deliver typed outputs.
 
 
+## 1a. Operating model: the platform team owns the bots
+
+This runs inside a bank. Teams do not create bots or workflows. The platform team defines them; teams use them in
+their projects and teach them.
+
+| Layer | Owned by | A project user can |
+|---|---|---|
+| **Bot definition**: instructions, tool set, use cases with their outputs, hard limits | Platform team, versioned in a catalogue | Read it |
+| **Access**: which approved connections and logins a bot may use in this project | Project owner | Owner only |
+| **Project brief**: what the project is, its systems, its terms, what must not be touched | Learned by the bot, confirmed by people | Confirm, correct |
+| **Knowledge and skills** learned here | Proposed by the bot, kept by a person; rules and skills need a second approver | Keep, discard, edit, undo |
+| **Work**: what is asked of the bot, within its use cases | Anyone on the project | Yes |
+
+What follows from this:
+
+- **One definition, many projects.** A bot is the same everywhere; what differs per project is what it has learned
+  there. Nothing learned in one project reaches another unless the platform team promotes it into the definition.
+- **Audit by construction.** Every action is one of the definition's listed tool calls, recorded with who asked, in
+  which project, with what arguments and result. An auditor reviews one definition, not many user-made agents.
+- **First work in any project: "Get to know this project."** The bot reads what it has access to (schema, pages,
+  repository layout, documents), asks a short set of questions, and writes the project brief and a glossary of the
+  project's terms. People confirm it. The brief is loaded into every later work and kept up to date by the review.
+- **Capability requests.** When a bot is blocked because a tool, connection or output type does not exist, it records
+  what it needed, in which work, and why. People can add requests too. The platform team sees one queue across all
+  projects, ranked by how often each thing was needed. "Turn into a workflow" is such a request, not a button that
+  creates a workflow.
+- **Idle time.** With nothing to do, a bot re-checks entries that may be out of date and reads parts of the project
+  it has not seen, read-only, so it does not only learn when asked.
+- **Tested before trusted.** A changed skill is replayed against past works that used it; it is adopted only if the
+  results still match.
+
+Built so far reflects this in the screens: there is no "New bot" for project users and a bot's definition is
+read-only. Not built yet: the catalogue with versions, tool sets and use cases on a definition, the project brief,
+the capability request queue, the second approver, idle exploration and replay tests. The engine still accepts
+`POST /projects/{p}/bots`; it will be limited to the platform team once roles exist.
+
+
 ## 2. What the reference projects do
 
 Both are single-user agents that live in a folder of files on one person's machine. They converge on the same
@@ -207,7 +244,7 @@ The glass design and the Work screen stay. Three places are added and the Work s
 ### 5.1 Project home: the roster
 
 ```
-┌ Bots ─────────────────────────────────────────────────────────────── + New bot ┐
+┌ Bots ──────────────────────────────────────────────────────────────────────────┐
 │ ● UI tester        Working   Look over the store · 4 of 14 pages    1 question │
 │ ● Data analyst     Idle      Last: Missing resolution codes · Monday check on  │
 │ ● Process mapper   Needs you What does billing really do? · 3 questions        │
@@ -219,7 +256,8 @@ The glass design and the Work screen stay. Three places are added and the Work s
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- One row per bot: status dot, state, current or last work, what it is waiting on.
+- One row per bot: status dot, state, current or last work, what it is waiting on. No "New bot": the platform
+  team adds bots.
 - The project inbox (already built) sits under it.
 - "Hand over work" on a row is the existing New work composer with the bot preselected.
 
@@ -234,7 +272,7 @@ Tabs, each a list in the existing `nb-well` style:
 | **Skills** | Name, description, uses, success, last changed, state (draft, active, stale, locked) | Open, edit, history and undo, lock, turn into a workflow |
 | **Routines** | Schedule, what it runs, last result, next run | Pause, run now, edit |
 | **Access** | Connections and logins it may use; which actions need approval | Grant, revoke, set approval rule |
-| **Settings** | Name, role, instructions, model, budget | Edit, duplicate, retire |
+| **Definition** | Name, role, instructions, model, as set by the platform team | Read only; pause or resume in this project |
 
 A skill opens as a document with four parts (When to use, Steps, Pitfalls, How to verify), a version list with
 diffs (the `gl-diff` component), and its use history.
@@ -550,8 +588,8 @@ Where to look in `reference/` when building each part.
 
 ## 10. Open questions
 
-1. **Can one bot work in several projects?** The plan says no for now: a bot belongs to one project, and
-   "duplicate into another project" copies instructions and skills but not knowledge.
+1. **One definition, many projects** is settled (section 1a). Open: how a definition is versioned and rolled out,
+   and whether a project can stay on an older version.
 2. **Who may keep a proposal?** Anyone in the project to start; rules and logins could need the project owner once
    roles exist.
 3. **Bots handing work to each other** (UI tester asks Data analyst to check a number). Left out of the first nine

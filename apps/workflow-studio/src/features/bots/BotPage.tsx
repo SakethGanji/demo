@@ -16,7 +16,7 @@ import type { Bot, BotAccess, BotDetail, Routine, Skill } from './types'
 
 const TABS: [BotTab, string, LucideIcon][] = [
   ['work', 'Work', LayoutPanelLeft], ['knows', 'Knows', BookOpen], ['skills', 'Skills', ListChecks],
-  ['routines', 'Routines', CalendarClock], ['access', 'Access', KeyRound], ['settings', 'Settings', Settings2],
+  ['routines', 'Routines', CalendarClock], ['access', 'Access', KeyRound], ['settings', 'Definition', Settings2],
 ]
 type Act = ReturnType<typeof useBotAct>
 
@@ -221,42 +221,35 @@ function BotAccessTab({ bot, act }: { bot: BotDetail; act: Act }) {
 }
 
 function BotSettingsTab({ bot, act }: { bot: BotDetail; act: Act }) {
-  const [d, setD] = useState<Partial<Pick<Bot, 'name' | 'role' | 'instructions' | 'state'>>>({})
-  const [saved, setSaved] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const v = { name: bot.name, role: bot.role, instructions: bot.instructions, state: bot.state, ...d }
-  const dirty = v.name !== bot.name || v.role !== bot.role || v.instructions !== bot.instructions || v.state !== bot.state
-  const edit = (p: typeof d) => { setD({ ...d, ...p }); setSaved(false) }
-  const save = () => {
+  const setState = (state: Bot['state']) => {
     setErr(null)
-    act.mutate(() => botsApi.patch(bot.id, { name: v.name.trim(), role: v.role.trim(), instructions: v.instructions, state: v.state }), {
-      onSuccess: () => { setD({}); setSaved(true) }, onError: (e) => setErr(errorMessage(e)),
-    })
+    act.mutate(() => botsApi.patch(bot.id, { state }), { onError: (e) => setErr(errorMessage(e)) })
   }
   return (
-    <form className="bt-settings" onSubmit={(e) => { e.preventDefault(); if (dirty && v.name.trim()) save() }} data-testid="bot-settings">
-      <div className="bt-form-row">
-        <label className="nb-field">Name<input className="nb-input" value={v.name} onChange={(e) => edit({ name: e.target.value })} data-testid="bot-set-name" /></label>
-        <label className="nb-field">Role<input className="nb-input" value={v.role} onChange={(e) => edit({ role: e.target.value })} data-testid="bot-set-role" /></label>
+    <div className="bt-settings" data-testid="bot-settings">
+      <p className="nb-gen">This bot is defined by the platform team and is the same in every project. What it learns here stays in this project. To change what it does or the tools it has, ask the platform team.</p>
+      <div className="nb-well">
+        <div className="wk-lines">
+          <div><span className="bt-def-k">Name</span><span className="nb-sp">{bot.name}</span></div>
+          <div><span className="bt-def-k">Role</span><span className="nb-sp">{bot.role}</span></div>
+          <div><span className="bt-def-k">Based on</span><span className="nb-sp">{bot.template_slug ?? 'a platform definition'}</span></div>
+          <div><span className="bt-def-k">Model</span><span className="nb-sp">{bot.model ?? 'Platform default'}</span></div>
+        </div>
       </div>
-      <label className="nb-field">Instructions<textarea className="nb-textarea bt-text" rows={9} value={v.instructions} onChange={(e) => edit({ instructions: e.target.value })} placeholder="How it should work, what to be careful with, when to ask." /></label>
-      <div className="nb-field">State
+      <div className="nb-field">Instructions
+        <div className="nb-well bt-def-text" data-testid="bot-def-instructions">{bot.instructions || 'No instructions set.'}</div>
+      </div>
+      <div className="nb-field">In this project
         <div className="nb-row">
           <div className="gl-seg" role="radiogroup" aria-label="State">
-            {(['active', 'paused', 'retired'] as const).map((s) => <button key={s} type="button" role="radio" aria-checked={v.state === s} onClick={() => edit({ state: s })}>{s.charAt(0).toUpperCase() + s.slice(1)}</button>)}
+            {(['active', 'paused'] as const).map((s) => <button key={s} type="button" role="radio" aria-checked={bot.state === s} onClick={() => setState(s)} data-testid={`bot-state-${s}`}>{s.charAt(0).toUpperCase() + s.slice(1)}</button>)}
           </div>
-          <span className="nb-faint">{v.state === 'active' ? 'Takes work and runs its routines.' : v.state === 'paused' ? 'Keeps everything, takes no new work.' : 'Off the roster. What it learned stays in the project.'}</span>
+          <span className="nb-faint">{bot.state === 'active' ? 'Takes work and runs its routines.' : 'Keeps everything it learned, takes no new work.'}</span>
         </div>
       </div>
       {err && <p className="nb-err">{err}</p>}
-      <div className="nb-row">
-        <button className="gl-btn" data-variant="primary" data-size="sm" disabled={!dirty || !v.name.trim() || act.isPending} data-testid="bot-set-save">Save</button>
-        {dirty && <button type="button" className="nb-linkbtn" onClick={() => setD({})}>Discard</button>}
-        {saved && !dirty && <span className="nb-faint" data-testid="bot-set-saved">Saved</span>}
-        <span className="nb-sp" />
-        <span className="nb-faint">Created {fmtDay(bot.created_at)}{bot.created_by ? ` by ${bot.created_by}` : ''}{bot.model ? ` · model ${bot.model}` : ''}</span>
-      </div>
-    </form>
+    </div>
   )
 }
 

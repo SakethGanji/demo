@@ -2,19 +2,17 @@
  * `/p/$project/bots`: who works in this project. One line per bot (what it is on, what it waits for), the questions
  * waiting on people, and a box that asks what the project already knows without running anything.
  */
-import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { errorMessage } from '@/shared/api/http'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { useNotebooks } from '@/features/notebook/hooks'
-import { myName } from '@/features/notebook/lib/identity'
 import { plural } from '@/features/notebook/lib/cells'
 import { useInbox } from '@/features/workspace/api'
-import { botsApi, useBotAct, useBots } from './api'
+import { useBots } from './api'
 import { BotAvatar, BotFrame } from './BotBits'
 import { AskPanel } from './AskPanel'
 import { botState, workSearch } from './botLib'
-import type { Bot, BotRow } from './types'
+import type { BotRow } from './types'
 
 /** All work in the project by state: the same list as the Work screen's left panel, so the two read as one place. */
 function RosterLeftPanel({ slug, pid }: { slug: string; pid: string }) {
@@ -38,35 +36,6 @@ function RosterLeftPanel({ slug, pid }: { slug: string; pid: string }) {
         </div>
       ))}
     </aside>
-  )
-}
-
-function RosterNewBot({ pid, onDone }: { pid: string; onDone: (bot?: Bot) => void }) {
-  const act = useBotAct()
-  const [name, setName] = useState('')
-  const [role, setRole] = useState('')
-  const [instructions, setInstructions] = useState('')
-  const [err, setErr] = useState<string | null>(null)
-  const create = () => {
-    if (!name.trim()) return
-    setErr(null)
-    act.mutate(() => botsApi.create(pid, { name: name.trim(), role: role.trim(), instructions: instructions.trim(), by: myName() }), {
-      onSuccess: (b) => onDone(b as Bot), onError: (e) => setErr(errorMessage(e)),
-    })
-  }
-  return (
-    <form className="nb-draft bt-form" onSubmit={(e) => { e.preventDefault(); create() }} data-testid="roster-new-form">
-      <div className="bt-form-row">
-        <label className="nb-field">Name<input className="nb-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Billing checker" data-testid="roster-new-name" /></label>
-        <label className="nb-field">Role<input className="nb-input" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Checks invoices against the ledger" /></label>
-      </div>
-      <label className="nb-field">Instructions<textarea className="nb-textarea bt-text" rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="How it should work, what to be careful with, when to ask." /></label>
-      {err && <p className="nb-err">{err}</p>}
-      <div className="nb-row">
-        <button className="gl-btn" data-size="sm" data-variant="primary" disabled={!name.trim() || act.isPending}>Create bot</button>
-        <button type="button" className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => onDone()}>Cancel</button>
-      </div>
-    </form>
   )
 }
 
@@ -97,7 +66,6 @@ export function RosterPage() {
   const nav = useNavigate()
   const bots = useBots(pid)
   const inbox = useInbox(pid)
-  const [adding, setAdding] = useState(false)
   const list = bots.data ?? []
   const waiting = inbox.data ?? []
   const working = list.filter((b) => b.state === 'active' && b.status === 'working').length
@@ -114,7 +82,6 @@ export function RosterPage() {
             <button role="radio" aria-checked="true">Bots</button>
             <button role="radio" aria-checked="false" onClick={() => void nav({ to: '/p/$project/bots/knowledge', params: { project: slug }, search: {} })} data-testid="roster-to-knowledge">Knowledge</button>
           </div>
-          <button className="gl-btn" data-variant="ghost" onClick={() => setAdding(true)} disabled={adding} data-testid="roster-new">+ New bot</button>
         </div>
       </div>
       <div className="nb-status">
@@ -126,10 +93,9 @@ export function RosterPage() {
 
       <section className="wk-ws bt-ws bt-ws-plain" aria-label="Bots">
         <div className="nb-ws-body">
-          {adding && <RosterNewBot pid={pid} onDone={(b) => { setAdding(false); if (b) void nav({ to: '/p/$project/bots/$botId', params: { project: slug, botId: b.id }, search: { tab: 'settings' } }) }} />}
           {bots.isError && <p className="nb-err">{errorMessage(bots.error)}</p>}
-          {bots.isSuccess && list.length === 0 && !adding && (
-            <p className="wk-empty">No bots yet. <button className="nb-linkbtn" onClick={() => setAdding(true)}>Add one</button> and hand it its first work.</p>
+          {bots.isSuccess && list.length === 0 && (
+            <p className="wk-empty">No bots are set up for this project yet. The platform team adds them.</p>
           )}
           {list.length > 0 && <div className="nb-well bt-bots" data-testid="roster-bots">{list.map((b) => <RosterRow key={b.id} b={b} slug={slug} />)}</div>}
 

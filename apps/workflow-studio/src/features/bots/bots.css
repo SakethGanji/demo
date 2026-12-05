@@ -111,3 +111,7 @@
 .bt-vers .nb-gen { padding: 0 8px; }
 .bt-uses small .nb-st { vertical-align: 0; font-size: 11px; }
 .bt-card .nb-agent-stt b { white-space: nowrap; }
+
+/* Definition tab: read-only facts about the bot */
+.bt-def-k { width: 110px; flex: none; color: var(--muted-foreground); font-size: 12.5px; }
+.bt-def-text { padding: 12px 14px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }

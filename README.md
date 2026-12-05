@@ -447,6 +447,24 @@ Not built yet (designed in the mockups): a plan to approve before work starts, a
 writes outputs itself, keeping a single output (Keep is still per notebook), the Kept table, approval policy per
 connection, budgets and audit log, code-repository indexing and the Process map bench.
 
+### 3.7 Bots: who does a work, and what the project has learned
+
+Design in `PLAN-BOTS.md` (product, data, phases) and `PLAN-BOTS-BACKEND.md` (processes, queue, safety, scaling).
+Built so far is the storage layer and the screens; no agent runs yet, so bots do not do work by themselves.
+
+- **Screens** (`apps/workflow-studio/src/features/bots`): the roster (`/p/<project>/bots`), a bot (work, what it
+  knows, skills, routines, access, definition), a skill with its versions and uses, and the project's knowledge
+  (`/p/<project>/bots/knowledge`) with search and Ask. The Work screen shows which bot is on a work, what it already
+  knew, and a "Learned" tab with keep, discard and undo.
+- **Engine** (`src/routes/bots.py`, `src/services/bots/`, migration `20261205130000_bots.sql`): bots, knowledge
+  entries with versions, skills with versions, uses, proposals, routines. An answered question becomes a remembered
+  decision; "Remember" on an output proposes its content as knowledge. Routines that target a notebook are fired by
+  the engine's scheduler; other targets are stored only. Search is Postgres full-text; Ask returns search results
+  and no written answer, because no AI call is made.
+- **Demo data:** `python3 apps/workflow-engine/scripts/seed_bots_demo.py` loads three bots with works, knowledge,
+  skills and routines. It is example data, not something a bot produced.
+- Bots are defined by the platform team: the screens have no way to create a bot or edit its definition.
+
 ## 4. Design: Studio glass
 
 Both the editor and the Notebook use the Studio glass look. The values live in `apps/workflow-studio/src/index.css`. The page layer is `src/shared/glass/glass.css`; it adds the sky, mono kind labels, value tokens, the run rail, diff lines, chips, sheets and the drawer. Use the components in `shared/glass/`, not new CSS. `npm run design:check` enforces the rules, and `apps/workflow-studio/DESIGN-STANDARD.md` lists which component or utility to use.
