@@ -24,7 +24,7 @@ POST /routines/{id}/runs, and the optional fields marked "beyond the contract" o
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal, get_args
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -179,11 +179,16 @@ class EntryPatch(_Req):
 
 
 @router.get("/projects/{project}/memory")
-async def list_entries(project: str, subject: Subject | None = Query(None), state: EntryState | None = Query(None),
+async def list_entries(project: str, subject: str | None = Query(None), state: str | None = Query(None),
                        bot: str | None = Query(None, max_length=80), q: str | None = Query(None, max_length=300),
                        session: AsyncSession = Depends(get_db_session)):
+    """Entries that are not forgotten, or those in ``state``. An empty filter (``?state=``) is the same as none."""
+    if subject and subject not in get_args(Subject):
+        raise notebook_error(422, "invalid", f"subject is one of: {', '.join(get_args(Subject))}")
+    if state and state not in get_args(EntryState):
+        raise notebook_error(422, "invalid", f"state is one of: {', '.join(get_args(EntryState))}")
     p = await BotService(session).nb.require_project(project)
-    return await MemoryService(session).list(p.id, subject=subject, state=state, bot=bot, q=q)
+    return await MemoryService(session).list(p.id, subject=subject or None, state=state or None, bot=bot or None, q=q)
 
 
 @router.post("/projects/{project}/memory", status_code=201)

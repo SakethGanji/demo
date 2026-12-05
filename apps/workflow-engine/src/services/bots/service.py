@@ -19,7 +19,7 @@ from ...db.notebook_models import NotebookModel
 from ...db.workspace_models import WorkspaceOutputModel, WorkspaceOutputVersionModel, WorkspaceThreadModel
 from ...schemas.notebook import notebook_error
 from ..notebook.service import NotebookService
-from .common import free_slug, new_id, slugify
+from .common import free_slug, new_id
 
 CORE_NOTES_MAX = 2000
 
@@ -177,7 +177,7 @@ class BotService:
         await self.s.execute(delete(BotAccessModel).where(BotAccessModel.bot_id == b.id))
         unique = {(i["kind"], i["ref_id"]): i for i in items}
         for pos, i in enumerate(unique.values()):
-            self.s.add(BotAccessModel(bot_id=b.id, kind=i["kind"], ref_id=i["ref_id"], label=i.get("label") or slugify(i["ref_id"]),
+            self.s.add(BotAccessModel(bot_id=b.id, kind=i["kind"], ref_id=i["ref_id"], label=i.get("label") or i["ref_id"],
                                       approval=i["approval"], position=pos))
         await self.s.commit()
         return await self.access(b)
