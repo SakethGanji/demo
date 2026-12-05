@@ -20,10 +20,13 @@ from ...db.workspace_models import WorkspaceOutputModel, WorkspaceOutputVersionM
 from ...schemas.notebook import notebook_error
 from ..notebook.service import NotebookService
 from .common import free_slug, new_id
+from . import catalogue
 
 CORE_NOTES_MAX = 2000
 
 # The first bots of a project: created the first time its roster is read.
+
+
 DEFAULT_BOTS: tuple[dict[str, str], ...] = (
     {"slug": "ui-tester", "name": "UI tester", "role": "Walks a site and writes its tests", "avatar": "apps",
      "instructions": "Open the site, go through every page you can reach and say in one line what each page is for. "
@@ -40,7 +43,8 @@ DEFAULT_BOTS: tuple[dict[str, str], ...] = (
 def bot_out(b: BotModel) -> dict[str, Any]:
     return {"id": b.id, "project_id": b.project_id, "slug": b.slug, "name": b.name, "role": b.role, "avatar": b.avatar,
             "instructions": b.instructions, "core_notes": b.core_notes, "template_slug": b.template_slug, "model": b.model,
-            "state": b.state, "created_by": b.created_by, "created_at": b.created_at, "updated_at": b.updated_at}
+            "state": b.state, "created_by": b.created_by, "created_at": b.created_at, "updated_at": b.updated_at,
+            "use_cases": catalogue.use_cases(b.template_slug)}
 
 
 def bot_brief(b: BotModel | None) -> dict[str, Any] | None:

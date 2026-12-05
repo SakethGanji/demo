@@ -5,6 +5,7 @@ The shapes are the contract in the studio's ``features/bots/types.ts``; every fu
 GET/POST  /projects/{p}/bots                      the roster (the first read creates the three template bots)
 GET/PATCH /bots/{id}                              PUT /bots/{id}/access      GET /bots/{id}/works
 PUT       /notebooks/{id}/bot                     who does a work
+POST      /bots/{id}/start                        start one of the bot's use cases as a work, and run it
 GET/POST  /projects/{p}/memory                    PATCH /memory/{id}
 POST      /memory/{id}/keep | discard | forget | undo | checked              GET /memory/{id}/versions
 GET/POST  /projects/{p}/skills                    GET/PATCH /skills/{id}
@@ -34,6 +35,7 @@ from ..core.dependencies import get_db_session
 from ..db import bot_models, notebook_models, workspace_models  # noqa: F401  (registers the tables on SQLModel.metadata)
 from ..schemas.notebook import notebook_error
 from ..services import authz
+from ..services.bots import catalogue
 from ..services.bots.learning import LearnService, proposal_out
 from ..services.bots.memory import MemoryService
 from ..services.bots.routines import RoutineService, run_out
@@ -141,6 +143,50 @@ async def bot_works(bot_id: str, session: AsyncSession = Depends(get_db_session)
     svc = BotService(session)
     b = await svc.require_bot(bot_id)
     return (await svc.works(b.project_id, b.id)).get(b.id, [])
+
+class StartRequest(_Req):
+    use_case: str = Field(..., min_length=1, max_length=80)
+    connection: str | None = Field(None, max_length=120)
+    by: str | None = By
+
+
+@router.post("/bots/{bot_id}/start", status_code=201)
+async def start_use_case(bot_id: str, body: StartRequest, request: Request, session: AsyncSession = Depends(get_db_session)):
+    """Start one of the bot's use cases: a work with that use case's steps, assigned to the bot, and its first run.
+
+    The use case comes from the platform catalogue (``services/bots/catalogue.py``); a project cannot hand a bot
+    anything else. One that changes a real system needs a writable connection, and still stops for a person to apply."""
+    from ..db.connection_models import ProjectConnectionModel
+    from ..db.models import ProjectModel
+    from ..schemas.notebook import NotebookCreate, RunCreate
+    from ..services.notebook import runner
+    from ..services.notebook.service import NotebookService
+    from sqlalchemy import select
+
+    svc = BotService(session)
+    b = await svc.require_bot(bot_id)
+    authz.authorize(request, "work.start", {"project_id": b.project_id, "bot_id": b.id})
+    if b.state != "active":
+        raise notebook_error(409, "bot_paused", "this bot is paused in this project")
+    uc = next((u for u in catalogue.use_cases(b.template_slug) if u["key"] == body.use_case), None)
+    if uc is None:
+        raise notebook_error(404, "use_case_not_found", f"{b.name} does not offer '{body.use_case}'")
+    if not uc["available"]:
+        raise notebook_error(409, "use_case_unavailable", uc["unavailable_reason"])
+    if uc["needs"] == "connection":
+        conn = (await session.execute(select(ProjectConnectionModel).where(
+            ProjectConnectionModel.project_id == b.project_id, ProjectConnectionModel.name == (body.connection or "")))).scalars().first()
+        if conn is None:
+            raise notebook_error(422, "connection_required", "choose one of the project's connections")
+        if uc["writes"] and conn.readonly:
+            raise notebook_error(422, "connection_read_only", f"'{conn.name}' is read-only and this use case proposes a change")
+    project = await session.get(ProjectModel, b.project_id)
+    bot_name, project_id = b.name, b.project_id
+    nb = await NotebookService(session).create(project, NotebookCreate(
+        title=uc["title"], template=catalogue.find(b.template_slug, uc["key"])["template"], connection=body.connection,
+        created_by=body.by, description=uc["description"], bot_id=b.id))
+    run = await runner.start_run(session, nb, RunCreate(triggered_by=body.by, via_agent="bot", continue_on_fail=True))
+    return {"notebook_id": nb.id, "run_id": run.id, "bot": bot_name, "project_id": project_id}
 
 
 @router.put("/notebooks/{notebook_id}/bot")

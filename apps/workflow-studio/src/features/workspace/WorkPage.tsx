@@ -12,14 +12,16 @@ import {
 } from 'lucide-react'
 import { errorMessage } from '@/shared/api/http'
 import { useProjectCtx } from '@/features/project/ProjectContext'
-import { useCapabilities, useCreateNotebook, useNotebooks, useTemplates } from '@/features/notebook/hooks'
+import { useCapabilities, useNotebooks } from '@/features/notebook/hooks'
 import { myName } from '@/features/notebook/lib/identity'
 import { fmtTime, plural } from '@/features/notebook/lib/cells'
 import type { NotebookListItem } from '@/features/notebook/types'
 import { botsApi, useBots, useBotsRefresh, useLearned } from '@/features/bots/api'
 import { BotTile } from '@/features/bots/KnowledgeMarks'
+import { BotAvatar } from '@/features/bots/BotBits'
+import { BotOptions } from '@/features/bots/UseCases'
 import { LearnedPanel } from '@/features/bots/LearnedPanel'
-import { useInbox, useVersions, useWorkspace, useWorkspaceActions, wsApi } from './api'
+import { useInbox, useVersions, useWorkspace, useWorkspaceActions } from './api'
 import { OutputBody } from './outputs'
 import { summaryOf } from './summary'
 import type { Output, OutputType, Thread, WorkspaceView } from './types'
@@ -107,58 +109,23 @@ function LeftPanel({ items, active, slug, view, onRun, onStop }: {
 /** No start page: new work is the same frame with nothing open yet. */
 function NewWork() {
   const { pid, slug } = useProjectCtx()
-  const nav = useNavigate()
-  const caps = useCapabilities()
-  const templates = useTemplates()
-  const create = useCreateNotebook(pid)
   const inbox = useInbox(pid)
   const bots = useBots(pid)
   const asked = (useSearch({ strict: false }) as { bot?: string }).bot
-  const [picked, setPicked] = useState<string | null>(null)
-  const roster = (bots.data ?? []).filter((b) => b.state !== 'retired')
-  // `?bot=` preselects who does it (Hand over work on the roster); the select overrides it
-  const botId = picked ?? (roster.some((b) => b.id === asked) ? asked! : '')
-  const [text, setText] = useState('')
-  const [err, setErr] = useState<string | null>(null)
-  const ai = caps.data?.ai.available ?? false
-  const start = async (template?: string, title?: string) => {
-    const request = text.trim()
-    if (!template && !request) return
-    setErr(null)
-    try {
-      const nb = await create.mutateAsync({ title: (request || title || 'New work').slice(0, 80), description: request || null, template: template ?? null, created_by: myName() })
-      if (botId) await botsApi.assign(nb.id, botId)
-      if (request && ai) await wsApi.addThread(nb.id, { kind: 'note', body: request, by: myName(), apply: true })
-      void nav({ to: '/p/$project/work/$notebookId', params: { project: slug, notebookId: nb.id } })
-    } catch (e) {
-      setErr(errorMessage(e))
-    }
-  }
+  const all = (bots.data ?? []).filter((b) => b.state === 'active')
+  // `?bot=` narrows the list to one bot (New work on a bot's page)
+  const roster = all.some((b) => b.id === asked) ? all.filter((b) => b.id === asked) : all
   return (
     <div className="wk-start" data-testid="ws-new">
       <h1 className="nb-title">What do you want done?</h1>
-      <form className="nb-composer" onSubmit={(e) => { e.preventDefault(); void start() }}>
-        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the work…" data-testid="ws-new-input" />
-        {roster.length > 0 && (
-          <select value={botId} onChange={(e) => setPicked(e.target.value)} aria-label="Which bot does it" data-testid="ws-new-bot">
-            <option value="">No bot</option>
-            {roster.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        )}
-        <button className="wk-send" disabled={!text.trim() || create.isPending}>✦ Start <span className="nb-kbd">↵</span></button>
-      </form>
-      {caps.isSuccess && !ai && <p className="nb-gen">No AI is configured here ({caps.data.ai.reason ?? 'unavailable'}), so the work starts empty: add its steps yourself, or start on a bench.</p>}
-      {err && <p className="nb-err">{err}</p>}
-      <h2 className="wk-h">Or start on a bench</h2>
-      <div className="wk-outs">
-        {(templates.data ?? []).map((t) => (
-          <button key={t.slug} className="wk-out" onClick={() => void start(t.slug, t.title)} data-testid="ws-bench">
-            <span className="wk-out-t"><span>{t.title}</span></span>
-            <p>{t.description}</p>
-            <footer>{plural(t.cells.length, 'step')}{t.keeps_as ? ` · keeps as ${t.keeps_as.replace('_', ' ')}` : ''}</footer>
-          </button>
-        ))}
-      </div>
+      <p className="nb-gen">Pick one of the things a bot is set up to do. The platform team owns this list; ask them when you need something that is not on it.</p>
+      {bots.isSuccess && roster.length === 0 && <p className="wk-empty">No bots are set up for this project yet. The platform team adds them.</p>}
+      {roster.map((b) => (
+        <section key={b.id} className="wk-pick" data-testid="ws-new-bot">
+          <h2 className="wk-h"><BotAvatar bot={b} size="sm" />{b.name}<small>{b.role}</small></h2>
+          <div className="nb-well"><BotOptions bot={b} pid={pid} slug={slug} /></div>
+        </section>
+      ))}
       {(inbox.data?.length ?? 0) > 0 && (
         <>
           <h2 className="wk-h">Waiting on someone</h2>

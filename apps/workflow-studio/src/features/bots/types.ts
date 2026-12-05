@@ -3,7 +3,18 @@
  * the engine (routes/bots.py): the engine returns exactly these shapes.
  */
 
+/** One thing a bot can be asked to do. The platform team defines the list; a project cannot add to it. */
+export interface UseCase {
+  key: string; title: string; description: string
+  needs: 'connection' | 'site' | 'repository' | null
+  /** it can propose a change to a real system (a person still applies it) */
+  writes: boolean
+  produces: string[]
+  available: boolean; unavailable_reason: string | null
+}
+
 export interface Bot {
+  use_cases: UseCase[]
   id: string; project_id: string; slug: string; name: string; role: string
   /** a hue key: 'ai' | 'data' | 'flow' | 'backend' | 'apps' | 'release' | 'runs' | 'secrets' | 'home' */
   avatar: string | null

@@ -71,6 +71,16 @@ the capability request queue, the second approver, idle exploration and replay t
 `POST /projects/{p}/bots`; it will be limited to the platform team once roles exist.
 
 
+
+### Use cases are a fixed catalogue (built)
+
+A bot is not handed free text. `apps/workflow-engine/src/services/bots/catalogue.py` lists what each bot may be asked
+to do: the steps it runs, what it needs from the project (a connection), whether it can propose a change, and the
+outputs it gives. The roster and the New work screen show that list; `POST /api/bots/{id}/start` starts one. A use case
+with no steps yet is listed as unavailable with the reason. To add or change one, the platform team edits the file.
+How learning stays bounded over years is in PLAN-BOTS-BACKEND.md section 13.
+
+
 ## 2. What the reference projects do
 
 Both are single-user agents that live in a folder of files on one person's machine. They converge on the same

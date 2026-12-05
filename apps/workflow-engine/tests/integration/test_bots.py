@@ -443,3 +443,34 @@ def test_search_and_ask(nb_api, project):  # noqa: F811
     assert asked["sources"][0]["id"] == e["id"]
     nothing = ok(api.post(f"/projects/{project['id']}/ask", {"q": "zebra crossing", "by": "alice"}))
     assert nothing == {"status": "unknown", "answer": None, "ai": False, "sources": [], "suggest_bot_id": ui["id"]}
+
+
+def test_a_bot_only_starts_the_use_cases_the_platform_gave_it(nb_api, nb_project, bank_db):  # noqa: F811
+    api = nb_api
+    data = bots_of(api, nb_project)["data-analyst"]
+    cases = {u["key"]: u for u in data["use_cases"]}
+    assert list(cases) == ["stuck-payments", "missing-codes", "explain-table"]
+    assert cases["stuck-payments"]["available"] and cases["stuck-payments"]["writes"] and not cases["missing-codes"]["writes"]
+    assert not cases["explain-table"]["available"] and cases["explain-table"]["unavailable_reason"]
+
+    start = lambda **body: api.post(f"/bots/{data['id']}/start", {"by": "bea", **body})  # noqa: E731
+    assert start(use_case="anything-else", connection="bank").status_code == 404
+    assert start(use_case="explain-table", connection="bank").status_code == 409
+    assert start(use_case="stuck-payments").status_code == 422
+    assert start(use_case="stuck-payments", connection="bank").status_code == 422  # read-only, and it proposes a change
+
+    made = ok(start(use_case="stuck-payments", connection="bank_rw"), 201)
+    assert made["run_id"] and made["bot"] == "Data analyst"
+    for _ in range(60):
+        cur = bots_of(api, nb_project)["data-analyst"]["current"]
+        if cur and cur["status"] in ("needs_you", "done", "failed"):
+            break
+        time.sleep(0.5)
+    assert (cur["id"], cur["title"], cur["status"]) == (made["notebook_id"], "Stuck payments check", "needs_you")
+    # reading the work turns its steps into outputs, and the pending change into a question for a person
+    ws = ok(api.get(f"/notebooks/{made['notebook_id']}/workspace"))
+    assert len(ws["outputs"]) == 4 and [t["kind"] for t in ws["threads"] if t["state"] == "open"] == ["question"]
+    assert bots_of(api, nb_project)["data-analyst"]["status"] == "needs_you"
+
+    ok(api.patch(f"/bots/{data['id']}", {"state": "paused"}))
+    assert start(use_case="stuck-payments", connection="bank_rw").status_code == 409

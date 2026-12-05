@@ -1,5 +1,5 @@
 /**
- * `/p/$project/bots`: who works in this project. One line per bot (what it is on, what it waits for), the questions
+ * `/p/$project/bots`: who works in this project. Each bot with what it is on and the fixed list of things it can be asked to do, the questions
  * waiting on people, and a box that asks what the project already knows without running anything.
  */
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -11,7 +11,8 @@ import { useInbox } from '@/features/workspace/api'
 import { useBots } from './api'
 import { BotAvatar, BotFrame } from './BotBits'
 import { AskPanel } from './AskPanel'
-import { botState, workSearch } from './botLib'
+import { botState } from './botLib'
+import { BotOptions } from './UseCases'
 import type { BotRow } from './types'
 
 /** All work in the project by state: the same list as the Work screen's left panel, so the two read as one place. */
@@ -39,25 +40,24 @@ function RosterLeftPanel({ slug, pid }: { slug: string; pid: string }) {
   )
 }
 
-function RosterRow({ b, slug }: { b: BotRow; slug: string }) {
-  const nav = useNavigate()
+function RosterBot({ b, slug, pid }: { b: BotRow; slug: string; pid: string }) {
   const st = botState(b)
   const w = b.current
   const on = b.status === 'working' || b.status === 'needs_you'
   return (
-    <div className="bt-bot" role="link" tabIndex={0} data-testid="roster-bot" data-state={b.state}
-      onClick={() => void nav({ to: '/p/$project/bots/$botId', params: { project: slug, botId: b.id }, search: {} })}
-      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) void nav({ to: '/p/$project/bots/$botId', params: { project: slug, botId: b.id }, search: {} }) }}>
-      <BotAvatar bot={b} />
-      <span className="bt-bot-n"><b>{b.name}</b><small>{b.role}</small></span>
-      <span className="bt-bot-s"><span className="nb-dot" data-s={st.s} />{st.text}</span>
-      <span className="bt-bot-w">
-        {w ? <><span>{on ? '' : 'Last: '}{w.title}</span>{w.progress && <small>{w.progress}</small>}</> : <small>No work yet</small>}
-      </span>
-      {b.open_questions > 0 ? <span className="nb-chip" data-tone="warn">{plural(b.open_questions, 'question')}</span> : <span />}
-      <span className="bt-counts">{plural(b.counts.skills, 'skill')} · {b.counts.knows} known · {plural(b.counts.routines, 'routine')}</span>
-      <Link className="gl-btn" data-size="sm" data-variant="ghost" to="/p/$project/work" params={{ project: slug }} search={workSearch(b.id)} onClick={(e) => e.stopPropagation()} data-testid="roster-hand-over">Hand over work</Link>
-    </div>
+    <section className="nb-well bt-card" data-testid="roster-bot" data-state={b.state}>
+      <Link className="bt-card-h" to="/p/$project/bots/$botId" params={{ project: slug, botId: b.id }} search={{}}>
+        <BotAvatar bot={b} />
+        <span className="bt-bot-n"><b>{b.name}</b><small>{b.role}</small></span>
+        <span className="bt-bot-s"><span className="nb-dot" data-s={st.s} />{st.text}</span>
+        <span className="bt-bot-w">
+          {w ? <><span>{on ? '' : 'Last: '}{w.title}</span>{w.progress && <small>{w.progress}</small>}</> : <small>No work yet</small>}
+        </span>
+        {b.open_questions > 0 && <span className="nb-chip" data-tone="warn">{plural(b.open_questions, 'question')}</span>}
+        <span className="bt-counts">{plural(b.counts.skills, 'skill')} · {b.counts.knows} known · {plural(b.counts.routines, 'routine')}</span>
+      </Link>
+      <BotOptions bot={b} pid={pid} slug={slug} />
+    </section>
   )
 }
 
@@ -97,7 +97,7 @@ export function RosterPage() {
           {bots.isSuccess && list.length === 0 && (
             <p className="wk-empty">No bots are set up for this project yet. The platform team adds them.</p>
           )}
-          {list.length > 0 && <div className="nb-well bt-bots" data-testid="roster-bots">{list.map((b) => <RosterRow key={b.id} b={b} slug={slug} />)}</div>}
+          {list.length > 0 && <div className="bt-cards" data-testid="roster-bots">{list.map((b) => <RosterBot key={b.id} b={b} slug={slug} pid={pid} />)}</div>}
 
           <h2 className="wk-h">Needs you{waiting.length > 0 ? ` · ${waiting.length}` : ''}</h2>
           {waiting.length === 0

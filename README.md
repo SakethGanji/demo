@@ -465,6 +465,11 @@ Built so far is the storage layer and the screens; no agent runs yet, so bots do
   skills and routines. It is example data, not something a bot produced.
 - Bots are defined by the platform team: the screens have no way to create a bot or edit its definition.
 
+Each bot offers a fixed list of use cases (`src/services/bots/catalogue.py` in the engine). People pick one on the Bots
+page or on New work, choose a connection, and it starts as a work; there is no free-text request. To try it with real
+data run `python3 apps/workflow-engine/scripts/seed_bank_demo.py`, which builds the `bank_demo` database and the `bank`
+and `bank_rw` connections.
+
 ## 4. Design: Studio glass
 
 Both the editor and the Notebook use the Studio glass look. The values live in `apps/workflow-studio/src/index.css`. The page layer is `src/shared/glass/glass.css`; it adds the sky, mono kind labels, value tokens, the run rail, diff lines, chips, sheets and the drawer. Use the components in `shared/glass/`, not new CSS. `npm run design:check` enforces the rules, and `apps/workflow-studio/DESIGN-STANDARD.md` lists which component or utility to use.

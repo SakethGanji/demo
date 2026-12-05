@@ -13,6 +13,8 @@ export const botsApi = {
   get: (id: string) => request<BotDetail>(`/bots/${enc(id)}`),
   patch: (id: string, body: Partial<Pick<Bot, 'name' | 'role' | 'instructions' | 'core_notes' | 'state' | 'avatar' | 'model'>>) => request<Bot>(`/bots/${enc(id)}`, { method: 'PATCH', body }),
   setAccess: (id: string, items: BotAccess[]) => request<BotAccess[]>(`/bots/${enc(id)}/access`, { method: 'PUT', body: { items } }),
+  /** start one of the bot's use cases as a work, and run it */
+  start: (id: string, body: { use_case: string; connection?: string | null; by: string }) => post<{ notebook_id: string; run_id: string | null }>(`/bots/${enc(id)}/start`, body),
   works: (id: string) => request<WorkRef[]>(`/bots/${enc(id)}/works`),
   /** who does a work; null takes the bot off it */
   assign: (notebookId: string, botId: string | null) => request<{ bot_id: string | null }>(`/notebooks/${enc(notebookId)}/bot`, { method: 'PUT', body: { bot_id: botId } }),
@@ -57,6 +59,8 @@ export const botsApi = {
 export const botKeys = {
   list: (p: string) => ['bots', p] as const,
   bot: (id: string) => ['bot', id] as const,
+  /** start one of the bot's use cases as a work, and run it */
+  start: (id: string, body: { use_case: string; connection?: string | null; by: string }) => post<{ notebook_id: string; run_id: string | null }>(`/bots/${enc(id)}/start`, body),
   works: (id: string) => ['bot-works', id] as const,
   entries: (p: string, q: object = {}) => ['memory', p, q] as const,
   entryVersions: (id: string) => ['memory-versions', id] as const,

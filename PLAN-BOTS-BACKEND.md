@@ -332,3 +332,106 @@ routines, search) are storage and screens and are being built first.
 7. Repository cache and index; the Process mapper end to end.
 8. Live updates over server-sent events for the roster and the Work screen.
 9. Split workers out of the engine process; budgets per bot and project; the audit view.
+
+## 13. Running for years
+
+A project may use the same bots for years, and a data team will keep asking new things of the same tables. Without
+limits, the store grows until the bot is slower, costlier and less right than on day one (see PLAN-BOTS.md 4.6: old
+notes that were once true are the main cause of wrong answers). The rules below keep learning bounded. None of them
+needs a person to tidy up by hand.
+
+### 13.1 What a bot is allowed to learn
+
+A bot does not learn "anything it sees". Each use case in the catalogue (`services/bots/catalogue.py`) declares the
+kinds of thing it may record:
+
+| Use case | May record | Never records |
+|---|---|---|
+| Stuck payments check | which tables and columns hold payments, the settlement window, decisions people gave ("leave bot-closed wires out") | row values, account numbers, amounts |
+| Missing resolution codes | which column means "closed", known gaps (a week the feed was down), thresholds people chose | conversation text, customer ids |
+| Walk a site | what each page is for, how to log in, flows that work | passwords, personal data seen on a page |
+
+The review worker drops any proposal outside that list before a person sees it. So learning is flexible inside a use
+case and closed outside it, which is the same rule the bots follow for work.
+
+### 13.2 Limits
+
+| Limit | Default | When it is hit |
+|---|---|---|
+| Core notes (always in the prompt) | 2,000 characters per bot | the bot must replace or shorten a line to add one |
+| Entries per subject (one table, one page) | 40 | the consolidation job merges before new ones are kept |
+| Active entries per project | 5,000 | oldest unused entries go out of date first |
+| Skills per bot | 50 active | a new skill needs an old one archived |
+| Proposals per work | 10 | the review pass keeps the 10 with the most evidence |
+| Proposals waiting on people | 30 per project | the review pass stops proposing until the queue is worked down |
+| Review-pass model spend | a daily budget per project | the pass is skipped and the skip is logged |
+
+The limits live in the bot definition, so the platform team sets them and a project cannot raise them.
+
+### 13.3 How an entry ages
+
+Every entry carries `last_used_at`, `last_confirmed_at` and a fingerprint of what it was learned from (a table's
+columns, a page's structure, a file's hash).
+
+1. **Fingerprint changed** (a column was dropped, a page was rebuilt): the entry is marked out of date at once and is
+   no longer given to the bot. The next work on that subject re-checks it.
+2. **Not used for 180 days**: it moves to `stale`. Search still finds it, the bot does not get it.
+3. **Stale for 180 more days**: it moves to `archived`. It stays in the database for audit and leaves the search index.
+4. **Decisions from people** do not expire by time. They get a re-confirm date (one year by default) and the person
+   who gave the decision, or the project owner, is asked "is this still right?" in the Needs you list.
+5. **Forgotten** entries are excluded in the query itself on every read path, so nothing can read one by accident.
+
+### 13.4 Consolidation
+
+A nightly job per project, run as a `bot_jobs` row like any other work:
+
+- finds entries about the same subject that say the same thing and merges them into one, keeping every source link;
+- finds entries that contradict each other and opens one question for a person, instead of keeping both;
+- rewrites a subject with more than 40 entries into a short summary entry plus the detail entries, so the bot reads
+  the summary first and opens detail only when it needs it;
+- recomputes each skill's success rate from `knowledge_uses`, and moves a skill that failed 3 times in a row to
+  "needs review".
+
+The job proposes; merges of entries that came from a person's decision wait for that person.
+
+### 13.5 What the bot reads at the start of a work
+
+The cost of a work must not grow with the size of the store. At the start the bot is given a fixed budget:
+
+- its definition and core notes (fixed size);
+- the project brief (fixed size);
+- the top entries for the subjects this use case touches, ranked by text match, how recently they were confirmed and
+  how often they helped, cut off at about 2,000 tokens;
+- the titles of the skills that match, not their text.
+
+Everything else it fetches with a search tool call when it needs it. So a project with 50 entries and one with 5,000
+start a work with the same prompt size.
+
+### 13.6 Storage growth
+
+| Table | Growth | Plan |
+|---|---|---|
+| `memory_entries`, `skills` | bounded by 13.2 | nothing needed |
+| `*_versions` | a few per entry per year | keep all (audit) |
+| `knowledge_uses` | one row per entry per work | partition by month; keep 24 months online, then roll up to counts |
+| `tool_calls` | hundreds per work | partition by month; 13 months in Postgres, then to object storage as files, per the bank's retention rule |
+| `learn_proposals` | up to 10 per work | discarded ones deleted after 90 days; kept ones stay |
+| output versions | one per changed output per run | keep the last 20 versions per output plus any version a person kept |
+
+Full-text search in Postgres is enough to about 100,000 active entries per project. The per-project cap is 5,000, so
+vector search is an improvement to recall, not something scale forces.
+
+### 13.7 What to watch over years
+
+- active entries per project, and the share that is stale or out of date;
+- the share of works that used at least one entry (should rise, then level off);
+- the share of used entries that were later corrected (should fall; a rise means the store is rotting);
+- proposals kept against proposals discarded (below one in three kept means the bot proposes noise; tighten 13.1);
+- prompt size at the start of a work (should be flat over time);
+- time people spend on the Needs you list.
+
+### 13.8 Known gap today
+
+A work's outputs and its questions are written when someone opens the work, not when its run ends. Until then the
+roster shows the bot as idle. For routines that run unattended this must move to the end of the run (build step with
+the bot worker).

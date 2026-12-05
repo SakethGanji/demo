@@ -1,0 +1,37 @@
+{
+  "slug": "missing-codes",
+  "title": "Missing resolution codes",
+  "description": "Show how often closed conversations have no resolution code, week by week and by channel, and list the weeks over 30%.",
+  "icon": "check",
+  "keeps_as": "scheduled_check",
+  "placeholders": ["__CONNECTION__"],
+  "cells": [
+    {
+      "kind": "query",
+      "title": "Missing by week",
+      "spec": {
+        "connection": "__CONNECTION__",
+        "sql": "SELECT to_char(date_trunc('week', closed_at), 'YYYY-MM-DD') AS week, count(*) AS closed, count(*) FILTER (WHERE resolution_code IS NULL) AS missing, round(100.0 * count(*) FILTER (WHERE resolution_code IS NULL) / count(*), 1)::float AS missing_pct FROM bank.conversations WHERE status = 'closed' GROUP BY 1 ORDER BY 1",
+        "limit": 100
+      }
+    },
+    {
+      "kind": "query",
+      "title": "By channel, last four weeks",
+      "spec": {
+        "connection": "__CONNECTION__",
+        "sql": "SELECT channel, count(*) AS closed, count(*) FILTER (WHERE resolution_code IS NULL) AS missing, round(100.0 * count(*) FILTER (WHERE resolution_code IS NULL) / count(*), 1)::float AS missing_pct FROM bank.conversations WHERE status = 'closed' AND closed_at >= now() - interval '28 days' GROUP BY 1 ORDER BY 4 DESC",
+        "limit": 100
+      }
+    },
+    {
+      "kind": "rule",
+      "title": "Weeks over 30%",
+      "spec": {
+        "op": "filter",
+        "left": "{{cells.c1.rows}}",
+        "where": [{ "field": "missing_pct", "op": "gt", "value": 30 }]
+      }
+    }
+  ]
+}
