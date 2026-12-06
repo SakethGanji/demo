@@ -255,7 +255,74 @@ decide now: no run state in worker memory, a project id on every row, sessions a
 | Do runs survive a restart? | Kill the engine mid-run | "Interrupted, continue", not a spinner |
 | Is the source database safe? | Schedule 200 queries in the same minute | Queued, not fired together |
 
-## 12. Not checked
+## 12. Covering the cases that did not fit
+
+Three kinds of request did not fit the first design. Each gets a planned answer so nothing is left open.
+
+| Case | Example | Planned answer |
+|---|---|---|
+| Do the same thing for many items | Check 25 sampled accounts on screen | A "for each" step in the chain runner. Each item is its own small run with its own budget; the chain collects results and shows "22 passed, 3 failed". Capped at 50 items for the PoC |
+| Several inputs, one verdict | Release validation across process, tests and data checks | `accepts` allows several inputs. A "join" step waits for all of them. A new type `verdict` lists each part with its status and coverage, and its own screen part. A release or build id is carried by the chain |
+| More than one subject in a request | Reconcile two datasets; process plus the site that implements it | A request has one main subject and optional extra subjects, taken from bindings or picked by the person. Tools take a subject argument. Comparing two results is `run.compare`, already planned |
+| A site never seen before | "Here is a new address, tell me what is there" | A "map this site" use case: a person records sign-in and one walk in take-over mode; the bot observes and names screens. Free exploration stays out |
+| A subject with nothing documented | A dataset on day one | The "document this dataset" use case. Answers on undocumented columns carry a visible warning |
+| Only one side exists | A handbook with no code | Coverage says "code side: no source". The outcome is an explanation or a process, never "no differences" |
+| A question with no data behind it | "How are we doing on complaints?" with no complaints table | Clarify with options, or refuse saying what was searched and not found |
+| A plain definition question | "What does code 7 mean?" | An `explain` part that cites a dictionary entry or a section, with no run needed |
+| A follow-up or correction | "No, exclude closed accounts" | Same thread; earlier results are available by handle |
+| "Why did the number change?" | 312 yesterday, 298 today | `run.compare` names the cause: data date, query version, or both |
+| A long job | Site walk, 300-page ingest | A run with progress, cancel and "partial, continue". Bulk extraction is a fixed job, not agent steps |
+| Something upstream changed | Handbook v8, query v3, a screen changed | Dependents are marked "needs review"; a chain shows "stale"; a new handoff covers only the changed parts |
+| A step fails or half-finishes in a chain | 9 of 14 steps tested | Status "partial" with coverage; the next step runs on the subset only if a person confirms |
+| A use case that needs something new | Accessibility check | Follow the rule in section 7: a new tool only for a new way to observe. Expected and allowed, but counted |
+| A request no use case matches | Anything else | A default "free question" use case per bot with the read-only tools, or clarify with the nearest candidates |
+| A fourth bot | API tester, Document reviewer | Remove the five hard-coded assumptions in section 8 during step 1, and move document reading to a shared library |
+
+## 13. Types that can be handed over
+
+Replaces the list in BACKEND 16.1. Every type has a schema version, a screen part, a difference view and a
+parts function. Only kept object versions are handed over.
+
+| Type | Produced by | Accepted by |
+|---|---|---|
+| `metric` | Data analyst | Data analyst |
+| `saved-query` | Data analyst | Data analyst, workflows |
+| `result` (a kept run) | Data analyst | UI tester (sample to check), Process analyst (evidence) |
+| `table` | any | any, apps |
+| `screen-flow` | UI tester | UI tester, Process analyst |
+| `test-suite` | UI tester | UI tester, workflows |
+| `test-result` (a kept run) | UI tester | Data analyst (what the tests left behind) |
+| `finding` | UI tester, Data analyst | Data analyst (count affected), Process analyst |
+| `process` | Process analyst | UI tester (steps to test), Data analyst (steps to evidence) |
+| `rule` | Process analyst | Data analyst (count violations), UI tester (edge values) |
+| `difference` (a pair of claims) | Process analyst | UI tester, Data analyst |
+| `verdict` | chain runner | people |
+
+## 14. Use cases planned, per bot
+
+All are a manifest on the toolkits above unless marked.
+
+| Bot | Use cases |
+|---|---|
+| Data analyst | Document this dataset · Answer a question · Explain a column or code · Compare two periods · Explain a changed number · Save and version a query · Weekly figure with alert · Reconcile to a known total · Pre-fill a tracker from a result · Count violations of a rule (needs binding) · Count customers affected by a finding (needs binding) · Reconcile two datasets (needs extra subject) |
+| UI tester | Map this site (person-led) · Walk and document a flow · Propose tests for a flow · Run kept tests · Validate a release (read-only) · Scheduled smoke check · Reproduce a reported issue · What changed since a date or build · Maker-checker flow (two roles) · Flow needing test data · Check a screen against a process (needs binding) · Check sampled accounts on screen (needs "for each") · Accessibility check (needs one new tool) |
+| Process analyst | Explain a process · Map a process from documents · Compare handbook with code · Find every place a rule appears · What a handbook update affects · Compare two versions of a document · Turn a process into test steps (handoff) · Turn a rule into a data check (handoff) · Trace an anomaly to a rule |
+| Chains | Process to tests · Rule to data check · Finding to affected customers · Data sample to screen check · Release validation (all three, one verdict) |
+
+## 15. Tables to plan for
+
+| Group | Tables |
+|---|---|
+| Kept things | `objects`, `object_versions`, `links` |
+| Work | `runs`, `run_steps`, `threads` |
+| Catalogue | manifests as files, loaded and checked at start; `usecase_versions` for what a run used |
+| Cross-bot | `bindings`, `handoffs`, `chain_runs`, `chain_steps` |
+| Data analyst side tables | column dictionary, join paths, freshness and volume, result rows |
+| UI tester side tables | screens, states, elements and locators, transitions, baselines |
+| Process analyst side tables | sources, sections, code units, claims, coverage |
+| Files, not Postgres | screenshots, recordings, full tool results, original documents |
+
+## 16. Not checked
 
 - No tool was built or run; tool counts and the 80-element cap are proposals.
 - Browser memory per session is an estimate.

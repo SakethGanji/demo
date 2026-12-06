@@ -438,6 +438,11 @@ the bot worker).
 
 ## 14. Proof of concept: the agent loop and its tools
 
+> **Superseded in part.** Tool lists, tables, limits and the type list in this section are replaced by
+> `PLAN-BOTS-TOOLKIT.md` (tools, manifest, chains, infrastructure) and `PLAN-BOTS-FLOW.md` section 12 (stores).
+> The principles here still stand.
+
+
 How one typed request on a subject is handled, and the exact tools a role has. Nothing in this section is built;
 the right-hand column of 14.4 says what already exists in the engine to build on.
 
@@ -594,6 +599,11 @@ workflow results; it has no query of its own.
 
 ## 15. UI tester: the browser and the site map
 
+> **Superseded in part.** Tool lists, tables, limits and the type list in this section are replaced by
+> `PLAN-BOTS-TOOLKIT.md` (tools, manifest, chains, infrastructure) and `PLAN-BOTS-FLOW.md` section 12 (stores).
+> The principles here still stand.
+
+
 Not built. The jobs service already drives Playwright; this is what is added around it.
 
 ### 15.1 What a step is
@@ -654,6 +664,11 @@ One sign-in per subject; test environments only; forms are submitted only when t
 it; a walk stops at 40 steps or 10 minutes.
 
 ## 16. One role's output as another role's input
+
+> **Superseded in part.** Tool lists, tables, limits and the type list in this section are replaced by
+> `PLAN-BOTS-TOOLKIT.md` (tools, manifest, chains, infrastructure) and `PLAN-BOTS-FLOW.md` section 12 (stores).
+> The principles here still stand.
+
 
 Not built. The three roles are Data analyst, UI tester and Process analyst (slug still `process-mapper`).
 
