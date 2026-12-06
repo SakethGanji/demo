@@ -17,7 +17,7 @@ same screens (each Ask outcome, each tab) and only matter when you build that st
 | `img/NN-name.jpg` | a picture of each page at 1440 × 1100 |
 | `export.js` | regenerates all of the above from the running studio |
 
-Page numbers: 01–27 Data analyst and the screens every role shares, 30–38 UI tester, 40 Process mapper,
+Page numbers: 01–27 Data analyst and the screens every role shares, 30–38 UI tester, 40 Process analyst,
 50–54 project-wide places, 60–63 around the project.
 
 ## Where the source is
@@ -42,7 +42,7 @@ tables, notes and facts, and the workflow and app builders.
 |---|---|---|---|
 | Data analyst | a dataset | `schema.describe`, `query.search/get/run/save/new_version` | saved queries with versions, query runs |
 | UI tester | a site | `browser.open/act/read`, `site.pages/page/path/describe`, `test.save/run/explain` | site map (pages, elements, links, page versions), kept tests, test runs |
-| Process mapper | a process | `doc.list/read/search`, `repo.read/search`, `process.save` | processes and their steps, each step with its source |
+| Process analyst | a process | `doc.list/read/search`, `repo.read/search`, `process.save` | processes and their steps, each step with its source |
 
 Shared by all three: `table.*`, `note.save`, `fact.*`, `usecase.*`, `workflow.*`, `app.*`, and the seven
 `finish.*` outcomes.

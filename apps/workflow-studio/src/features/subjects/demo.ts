@@ -133,7 +133,7 @@ export const SUBJECTS: Subject[] = [
       { title: 'Processes', big: '6', small: '2 differ from the docs', foot: 'v9 · re-read 3 changed files', variant: 'Docs against code' },
       { title: 'Differences', big: '3', small: '1 ruled, 2 open', foot: 'v9 · refund limit, retry count, old ledger', variant: 'Docs against code' },
     ],
-    variants: [{ id: 'b1', name: 'Docs against code', useCase: 'Compare the docs with the code', version: 'v1', role: 'Process mapper', schedule: 'Every Friday 18:00', last: 'Fri 4 Dec · run 9', state: 'wait', stateText: 'Needs you', params: [{ key: 'folder', label: 'Folder', value: 'billing/', bounds: 'a folder in the repository' }] }],
+    variants: [{ id: 'b1', name: 'Docs against code', useCase: 'Compare the docs with the code', version: 'v1', role: 'Process analyst', schedule: 'Every Friday 18:00', last: 'Fri 4 Dec · run 9', state: 'wait', stateText: 'Needs you', params: [{ key: 'folder', label: 'Folder', value: 'billing/', bounds: 'a folder in the repository' }] }],
     facts: [], tests: [], runs: [],
   },
 ]
@@ -164,7 +164,7 @@ export const TEAM = {
 export const ROLES = [
   { key: 'D', hue: 'data', name: 'Data analyst', def: 'v7', cases: 3, projects: 41, here: { subjects: 'Support conversations', facts: 5, assumed: 1, skills: 1, runs: 17 } },
   { key: 'U', hue: 'ai', name: 'UI tester', def: 'v5', cases: 2, projects: 28, here: { subjects: 'Online store', facts: 3, assumed: 1, skills: 2, runs: 58 } },
-  { key: 'P', hue: 'backend', name: 'Process mapper', def: 'v3', cases: 1, projects: 12, here: { subjects: 'Billing processes', facts: 0, assumed: 0, skills: 2, runs: 9 } },
+  { key: 'P', hue: 'backend', name: 'Process analyst', def: 'v3', cases: 1, projects: 12, here: { subjects: 'Billing processes', facts: 0, assumed: 0, skills: 2, runs: 9 } },
 ]
 export const BANK = {
   cases: [
@@ -172,7 +172,7 @@ export const BANK = {
     { name: 'Stuck payments check', role: 'Data analyst', version: 'v2', settings: 'window, review limit', projects: 17, onOld: 0 },
     { name: 'Run the kept tests again', role: 'UI tester', version: 'v4', settings: 'signed in as, screen', projects: 28, onOld: 2 },
     { name: 'Walk a site and write its tests', role: 'UI tester', version: 'v2', settings: 'start page, depth', projects: 22, onOld: 0 },
-    { name: 'Compare the docs with the code', role: 'Process mapper', version: 'v1', settings: 'folder', projects: 12, onOld: 0 },
+    { name: 'Compare the docs with the code', role: 'Process analyst', version: 'v1', settings: 'folder', projects: 12, onOld: 0 },
   ],
   shared: [
     { title: 'Amounts in the core ledger are stored in pence', from: 'promoted from Refunds · reviewed by platform, 3 Nov', used: 23 },
@@ -238,7 +238,7 @@ export const ACTIVITY: Record<string, [string, string, string, string][]> = {
 export const FINDINGS = [
   { subject: 'IVR responses', kind: 'Issue', title: 'Amount is missing the cents', detail: '1.8% this week · over its limit', by: 'Data analyst', when: 'today 07:00', state: 'bad', kept: true },
   { subject: 'Online store', kind: 'Test', title: 'Promo code SAVE10 lowers the total by 10%', detail: 'failed on run 58 · expected result never confirmed', by: 'UI tester', when: 'today 06:00', state: 'bad', kept: true },
-  { subject: 'Billing processes', kind: 'Difference', title: 'Refund auto-approval limit: doc says 500, code says 200', detail: 'waiting for a ruling from bea', by: 'Process mapper', when: 'Fri 4 Dec', state: 'wait', kept: true },
+  { subject: 'Billing processes', kind: 'Difference', title: 'Refund auto-approval limit: doc says 500, code says 200', detail: 'waiting for a ruling from bea', by: 'Process analyst', when: 'Fri 4 Dec', state: 'wait', kept: true },
   { subject: 'IVR responses', kind: 'Answer', title: 'Missing cents by prompt version', detail: 'draft · expires in 7 days', by: 'you asked', when: 'today 09:12', state: 'neutral', kept: false },
   { subject: 'Support conversations', kind: 'Table', title: 'Weeks over the limit', detail: 'your correction differs from the new result', by: 'Data analyst', when: 'Mon 30 Nov', state: 'wait', kept: true },
   { subject: 'Online store', kind: 'Page', title: '/cart and /checkout changed', detail: 're-read on run 58', by: 'UI tester', when: 'today 06:00', state: 'neutral', kept: true },
@@ -248,7 +248,7 @@ export const CHECKS = [
   { name: 'Missing cents above 0.5%', subject: 'ivr', focus: 'wf-cents' as string | null, steps: ['Schedule', 'Run saved query', 'If', 'Add row', 'Send email', 'Approval', 'HTTP request'], by: 'Data analyst, from priya’s request', template: 'Check with alert and approval', from: 'Issue · Amount is missing the cents', pin: 'query v2', newer: 'v3 available', schedule: 'Every day 07:00', last: 'today 07:00 · alert sent to priya', state: 'bad', stateText: 'over its limit' },
   { name: 'Due date read as a number', subject: 'ivr', focus: 'wf-due' as string | null, steps: ['Schedule', 'Run saved query', 'If', 'Send email'], by: 'Data analyst, from jon’s request', template: 'Scheduled check', from: 'Issue · Due date read as a number', pin: 'query v1', newer: null, schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · 0.3%', state: 'ok', stateText: 'within limit' },
   { name: 'Online store release gate', subject: 'store', focus: null as string | null, steps: ['Webhook', 'Run kept tests', 'If', 'Respond'], by: 'UI tester, from a platform recipe', template: 'Release gate', from: '31 kept tests that count for sign-off', pin: 'suite v12', newer: 'v13 available · 1 test added', schedule: 'Before every UAT release', last: 'today 06:00 · blocked build 2026.12.04-2', state: 'bad', stateText: 'blocking' },
-  { name: 'Handbook: refund limit', subject: 'billing', focus: null as string | null, steps: ['Start', 'Approval', 'Send email'], by: 'Process mapper, from a platform recipe', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
+  { name: 'Handbook: refund limit', subject: 'billing', focus: null as string | null, steps: ['Start', 'Approval', 'Send email'], by: 'Process analyst, from a platform recipe', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
 ]
 export const TASKS = [
   { what: 'Approve the follow-up: open a ticket for the prompt team about missing cents', from: 'Check · Missing cents above 0.5%', who: 'priya', kind: 'Approval', due: 'today' },

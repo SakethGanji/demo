@@ -30,7 +30,7 @@ ME = "you"
 # key -> (bot name, the title of its demo work, the seed_work_demo function that creates the work)
 CAST = {"ui": ("UI tester", "Look over the store and write tests", work_demo.ui_test),
         "data": ("Data analyst", "Missing resolution codes", work_demo.data_chain),
-        "map": ("Process mapper", "What does billing really do?", work_demo.process_map)}
+        "map": ("Process analyst", "What does billing really do?", work_demo.process_map)}
 
 
 def call(method: str, path: str, body: dict | None = None) -> Any:
@@ -185,7 +185,7 @@ def skills(bots: dict[str, str], works: dict[str, str]) -> tuple[dict[str, str],
                      "Write both side by side. Mark each pair: matches, differs, not found.", "For each difference ask a person which side is intended."],
                     ["A constant can be overridden by configuration: check before you quote a number.", "No code found is not proof that it does not exist: say where you looked."],
                     ["Every claim has a file and line, or the list of places searched.", "A sample of real records agrees with what you say the code does."]),
-         {"by_kind": "bot", "by": "Process mapper"}),
+         {"by_kind": "bot", "by": "Process analyst"}),
         ("map", "Read the nightly ledger export", "Check that the file for finance was written last night and has the usual number of lines.",
          skill_body("Finance asks whether the old ledger export still runs.",
                     ["Find the last run of legacy/export.py in the job log.", "Compare the line count of its file with the day before."],

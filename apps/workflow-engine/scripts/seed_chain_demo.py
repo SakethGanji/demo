@@ -1,4 +1,4 @@
-"""Demo of a chain of roles on one work: the process mapper lists the processes, the UI tester tests each one in the
+"""Demo of a chain of roles on one work: the process analyst lists the processes, the UI tester tests each one in the
 site, the data analyst checks what landed in the data. Written through the API an agent would use, so it shows what
 the screen displays for a chain; the engine cannot run a chain by itself yet (it needs the agent).
 

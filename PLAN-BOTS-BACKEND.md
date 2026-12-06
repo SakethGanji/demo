@@ -198,7 +198,7 @@ persist (below).
 
 A bot's working files (downloads, exports, screenshots, generated documents) go to the engine's file storage under
 the work, and appear as outputs. A repository is cloned read-only into a per-connection cache keyed by commit, shared
-by every bot that reads it; the Process mapper's index of that repository is knowledge with the commit as its
+by every bot that reads it; the Process analyst's index of that repository is knowledge with the commit as its
 fingerprint.
 
 ### 4.9 Model gateway
@@ -329,7 +329,7 @@ routines, search) are storage and screens and are being built first.
 4. Review worker: rule-based first (already in the storage slice), then the model review with validation.
 5. Routines on the scheduler with run records and delivery.
 6. Stored browser state per connection; the UI tester end to end.
-7. Repository cache and index; the Process mapper end to end.
+7. Repository cache and index; the Process analyst end to end.
 8. Live updates over server-sent events for the roster and the Work screen.
 9. Split workers out of the engine process; budgets per bot and project; the audit view.
 
@@ -519,7 +519,7 @@ UI tester:
 | `test.run` | tests or filter, screen, sign-in | run id, pass/fail per test, traces | R | jobs service |
 | `test.explain` | run, test | step where it diverged, evidence | R | jobs service |
 
-Process mapper:
+Process analyst:
 
 | Tool | Arguments | Returns | Effect | Built on |
 |---|---|---|---|---|
@@ -590,7 +590,7 @@ workflow results; it has no query of its own.
 2. The loop with the common and Data analyst tools, on the IVR subject.
 3. The Run saved query node, then `workflow.plan` through the existing builder.
 4. `app.plan` through the existing composer.
-5. UI tester tools on the jobs service; then Process mapper.
+5. UI tester tools on the jobs service; then Process analyst.
 
 ## 15. UI tester: the browser and the site map
 
@@ -652,3 +652,75 @@ only called again to explain a failure against the site map's change record.
 
 One sign-in per subject; test environments only; forms are submitted only when the use case's settings allow
 it; a walk stops at 40 steps or 10 minutes.
+
+## 16. One role's output as another role's input
+
+Not built. The three roles are Data analyst, UI tester and Process analyst (slug still `process-mapper`).
+
+### 16.1 Typed outputs
+
+Every kept thing a role produces has a type. The types are few and fixed:
+
+| Type | Produced by | What it is |
+|---|---|---|
+| `process` | Process analyst | steps with actor, action, branch, source |
+| `difference-list` | Process analyst, Data analyst | rows: what was expected, what was found, evidence |
+| `site-flow` | UI tester | an ordered path through the site map |
+| `test-suite` | UI tester | kept tests, versioned as a set |
+| `test-run` | UI tester | results per test, with what each test did (orders placed, forms sent) |
+| `saved-query` | Data analyst | versioned SQL with its meaning |
+| `query-result` | Data analyst | rows from one run |
+| `table` | any role | a generic table |
+
+### 16.2 The contract
+
+Each use case in the catalogue declares what it accepts and what it produces:
+
+| Use case | Role | Accepts | Produces |
+|---|---|---|---|
+| Compare the docs with the code | Process analyst | (none) | `process`, `difference-list` |
+| Test a process through the site | UI tester | `process` | `site-flow`, `test-suite` |
+| Run the kept tests again | UI tester | `test-suite` | `test-run` |
+| Check what a test run left in the data | Data analyst | `test-run` | `difference-list` |
+| Reproduce a data issue in the site | UI tester | `saved-query` or `query-result` | `site-flow`, `test-suite` |
+| Count how often a process step is skipped | Data analyst | `process` | `saved-query`, `query-result` |
+| Compare what the site does with the process | Process analyst | `site-flow` | `difference-list` |
+
+A handoff is allowed exactly when the type of the thing being handed over is in the receiving use case's
+`accepts`. Adding a combination later means adding one use case with its `accepts`; nothing else is wired.
+
+### 16.3 The handoff
+
+`handoffs`: id, from object and its version, to use case, to subject, settings, status (proposed, confirmed,
+running, done), resulting run.
+
+1. A handoff is proposed in one of three ways: a person presses "Send to…" on a kept thing; a role calls
+   `handoff.propose(object, use_case, to_subject, settings)` at the end of a turn; or a chain reaches its next
+   step.
+2. A person confirms it. The receiving role never starts by itself outside a chain the person started.
+3. The run starts on the target subject with the handed-over thing loaded into context, the same way a
+   workflow is loaded into the Ask bar (section 14). The receiving role reads it through one tool,
+   `handoff.input()`, which returns the object in its typed shape. It does not see the other role's tools,
+   storage or conversation.
+4. What the run produces is linked back as `derived-from` the exact version handed over.
+
+The target subject must be in the same project. The project wall is unchanged.
+
+### 16.4 When the source changes
+
+Because the link records the version, a change upstream is visible downstream with no extra machinery:
+the refund process gets a new version, and the test suite derived from it shows "built on process v2, v3
+available: 1 step added". Moving to v3 is a new handoff for the changed steps only.
+
+### 16.5 Chains
+
+A chain is a saved sequence of use cases whose types line up, defined in the catalogue (`CHAINS` exists
+today with one chain: map the processes, test each in the site, check what landed in the data). The engine
+checks `produces` against the next step's `accepts` when the catalogue loads, so a chain that cannot work
+is rejected before anyone runs it. Each step still waits for a person unless the chain's settings say the
+step may start by itself.
+
+### 16.6 What is deliberately missing
+
+No coordinating agent. Which role receives a handoff is fixed by the use case, and which use cases are
+possible is fixed by the types. A model chooses only whether to propose a handoff, and a person confirms it.

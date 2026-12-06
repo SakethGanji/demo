@@ -18,7 +18,7 @@ Contents: 1 Goal · 2 What the reference projects do · 3 Concepts · 4 How lear
 
 Target features, in the order a user meets them:
 
-1. **Roster.** A project has bots (UI tester, Data analyst, Process mapper, or your own). The roster shows what each
+1. **Roster.** A project has bots (UI tester, Data analyst, Process analyst, or your own). The roster shows what each
    is doing and what it is waiting on.
 2. **Hand over work.** One sentence starts a work. The work is the tabbed outputs screen we already have.
 3. **It asks once.** A question answered once is remembered for the project and not asked again.
@@ -257,10 +257,10 @@ The glass design and the Work screen stay. Three places are added and the Work s
 ┌ Bots ──────────────────────────────────────────────────────────────────────────┐
 │ ● UI tester        Working   Look over the store · 4 of 14 pages    1 question │
 │ ● Data analyst     Idle      Last: Missing resolution codes · Monday check on  │
-│ ● Process mapper   Needs you What does billing really do? · 3 questions        │
+│ ● Process analyst   Needs you What does billing really do? · 3 questions        │
 ├ Needs you (4) ─────────────────────────────────────────────────────────────────┤
 │ /account needs a login. Which account?            UI tester · for you          │
-│ Which is intended: 200 or 500?                    Process mapper · for bea     │
+│ Which is intended: 200 or 500?                    Process analyst · for bea     │
 ├ Ask this project ──────────────────────────────────────────────────────────────┤
 │ [ What happens when a card fails?                                        Ask ] │
 └────────────────────────────────────────────────────────────────────────────────┘
@@ -536,7 +536,7 @@ GET/POST   /projects/{p}/routines             PATCH /routines/{id}   POST /routi
 | Instruction-injection patterns | Port of Hermes `approval/threat_patterns.py` | Nearly standalone, MIT, saves writing our own list. |
 | Skill format | The public `SKILL.md` layout (name, description, body, files) | Lets us import existing skills and export ours. |
 | Browser | Playwright, as today | Already drives the browser step. |
-| Code indexing | `tree-sitter`, already a dependency | For the Process mapper's reading of a repository. |
+| Code indexing | `tree-sitter`, already a dependency | For the Process analyst's reading of a repository. |
 | Scheduling | `croniter` and the engine's scheduler, as today | Already in use for module schedules. |
 | Job queue | The engine's existing background runner first; `arq` or `procrastinate` (Postgres-backed) if we need retries and concurrency limits | Avoid a new service until it is needed. |
 
@@ -557,7 +557,7 @@ Each phase ships something a person can use. Phases 1 to 4 need no AI provider.
 | 5 | **Agent loop** | Tools of 6.7; item-level output updates; a bot does a work end to end for the Data analyst (its steps already run for real); budgets and stop | AI provider key |
 | 6 | **Review pass** | Model-written proposals with the validation rules; auto-keep policy; skill patches from use; outcome per skill use | 5 |
 | 7 | **Ask** | Answer with sources over search; "Start a work to find out" | 4, AI provider key |
-| 8 | **Not twice** | Fingerprints for pages, files, schemas; skip and re-read logic; stored browser state per connection; UI tester and Process mapper end to end | 5, 6 |
+| 8 | **Not twice** | Fingerprints for pages, files, schemas; skip and re-read logic; stored browser state per connection; UI tester and Process analyst end to end | 5, 6 |
 | 9 | **Control** | Per-bot approval rules, hard limits, audit view, stale and archive job, permissions through `authorize` | 3, 6 |
 
 Tests for each phase follow the existing split: unit tests for pure functions (operation validation, promotion

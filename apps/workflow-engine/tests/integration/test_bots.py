@@ -48,7 +48,7 @@ def test_default_bots_are_created_once_and_status_follows_the_works(nb_api, proj
     api = nb_api
     first = ok(api.get(f"/projects/{project['id']}/bots"))
     assert [(b["name"], b["avatar"], b["status"], b["current"]) for b in first] == [
-        ("UI tester", "apps", "idle", None), ("Data analyst", "data", "idle", None), ("Process mapper", "backend", "idle", None)]
+        ("UI tester", "apps", "idle", None), ("Data analyst", "data", "idle", None), ("Process analyst", "backend", "idle", None)]
     assert first[0]["role"] == "Walks a site and writes its tests" and first[0]["instructions"]
     assert first[0]["counts"] == {"works": 0, "skills": 0, "knows": 0, "routines": 0}
     assert [b["id"] for b in ok(api.get(f"/projects/{project['id']}/bots"))] == [b["id"] for b in first], "a second read creates nothing"
