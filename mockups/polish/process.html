@@ -16,37 +16,37 @@
   <a class="pp-proc" role="listitem" href="#"><b>Issue an invoice</b><span class="pp-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pp-proc-m"><span>v1 · 6 steps</span><em>agrees</em></span></a>
   <a class="pp-proc" role="listitem" href="#"><b>Close a billing period</b><span class="pp-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pp-proc-m"><span>v3 · 9 steps</span><em>agrees</em></span></a>
   <a class="pp-proc" role="listitem" href="#"><b>Dispute a charge</b><span class="pp-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pp-proc-m"><span>v1 · 8 steps</span><em>agrees</em></span></a>
-  <a class="pp-proc" role="listitem" data-state="draft" href="#"><b>Change a payment method</b><span class="pp-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="pp-proc-m"><span>draft · 4 steps</span><em>not compared yet</em></span></a>
+  <a class="pp-proc" role="listitem" data-state="draft" href="#"><b>Update a saved card</b><span class="pp-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="pp-proc-m"><span>draft · 4 steps</span><em>new</em></span></a>
 </div>
 
 <div class="pp-bench">
   <section class="pp-flow" aria-label="Process flow">
     <header class="pp-flow-h">
-      <div><h2>Refund a payment <span class="pp-ver">v2</span></h2><p>7 steps · 3 actors · 1 branch · read from the handbook and billing-service on Fri 4 Dec</p></div>
+      <div><h2>Refund a payment <span class="pp-ver">v2</span></h2><p>7 steps · 3 actors · 1 branch · read Fri 4 Dec</p></div>
       <div class="pp-acts"><button class="gl-btn" data-size="sm" data-variant="ghost">History</button><button class="gl-btn" data-size="sm">Send to…</button></div>
     </header>
     <div class="pp-ledger">
       <div class="pp-lhead"><span></span><span class="pp-lanes"><span>Agent</span><span>Service</span><span>Manager</span></span><span>Step</span><span>Source</span><span></span></div>
       <div class="pp-lbody">
-        <svg class="pp-graph" width="132" height="466" viewBox="0 0 132 466" aria-hidden="true">
-          <g class="pp-g-lane"><path d="M22 0V466M66 0V466M110 0V466"/></g>
-          <g class="pp-g-line"><path d="M22 31V50C22 66 66 58 66 74V93V155V311V373V390C66 408 22 400 22 418V435"/><path d="M66 155V190C66 208 110 200 110 218V249V266C110 284 66 276 66 294V311"/></g>
+        <svg class="pp-graph" width="144" height="420" viewBox="0 0 144 420" aria-hidden="true">
+          <g class="pp-g-lane"><path d="M24 0V420M72 0V420M120 0V420"/></g>
+          <g class="pp-g-line"><path d="M24 28V44C24 60 72 52 72 68V84V140V280V336V352C72 368 24 360 24 376V392"/><path d="M72 140V170C72 186 120 178 120 194V224V240C120 256 72 248 72 264V280"/></g>
           <g class="pp-g-node">
-            <circle cx="22" cy="31" r="5"/><circle cx="66" cy="93" r="5"/>
-            <circle class="pp-g-halo" cx="66" cy="155" r="12"/><rect class="pp-g-sel" x="60" y="149" width="12" height="12" rx="1.5" transform="rotate(45 66 155)"/>
-            <circle cx="110" cy="249" r="5"/><circle cx="66" cy="311" r="5"/>
-            <circle class="pp-g-ruled" cx="66" cy="373" r="9"/><circle cx="66" cy="373" r="5"/>
-            <circle cx="22" cy="435" r="5"/>
+            <circle cx="24" cy="28" r="5"/><circle cx="72" cy="84" r="5"/>
+            <circle class="pp-g-halo" cx="72" cy="140" r="12"/><rect class="pp-g-sel" x="66" y="134" width="12" height="12" rx="1.5" transform="rotate(45 72 140)"/>
+            <circle cx="120" cy="224" r="5"/><circle cx="72" cy="280" r="5"/>
+            <circle class="pp-g-ruled" cx="72" cy="336" r="9"/><circle cx="72" cy="336" r="5"/>
+            <circle cx="24" cy="392" r="5"/>
           </g>
         </svg>
         <div class="pp-row"><span class="pp-no">1</span><span></span><div class="pp-act"><b>Open the refund request from the ticket</b><small>Support agent</small></div><div class="pp-src"><span><i>doc</i>p.12 §3.1</span><span><i>tkt</i>BILL-2204 +11</span></div><span class="pp-eq">=</span></div>
         <div class="pp-row"><span class="pp-no">2</span><span></span><div class="pp-act"><b>Check the payment is settled and not already refunded</b><small>billing-service</small></div><div class="pp-src"><span><i>doc</i>p.12 §3.1</span><span><i>code</i>validate.py:31</span></div><span class="pp-eq">=</span></div>
         <div class="pp-row" data-diff="open" data-on="true"><span class="pp-no">3</span><span></span><div class="pp-act"><b>Compare the amount with the auto-approval limit</b><small>billing-service · decision</small></div><div class="pp-src"><span><i>doc</i>p.14 §3.2<em>500</em></span><span><i>code</i>policy.py:18<em>200</em></span></div><span class="pp-eq" data-d="open" title="Handbook and code differ, open">≠</span></div>
-        <div class="pp-fork"><span></span><span></span><div><span class="pp-fork-a">over the limit</span> to step 4 <span class="pp-fork-s">·</span> <span class="pp-fork-a">at or under</span> straight to step 5</div></div>
-        <div class="pp-row"><span class="pp-no">4</span><span></span><div class="pp-act"><b>Approve or reject the refund</b><small>Billing manager · rejected ends at step 7</small></div><div class="pp-src"><span><i>doc</i>p.14 §3.2</span><span><i>code</i>approval.py:52</span></div><span class="pp-eq">=</span></div>
+        <div class="pp-fork"><span></span><span></span><div>over the limit <b>→ 4</b><span class="pp-fork-s">·</span>otherwise <b>→ 5</b></div></div>
+        <div class="pp-row"><span class="pp-no">4</span><span></span><div class="pp-act"><b>Approve or reject the refund</b><small>Billing manager · if rejected → 7</small></div><div class="pp-src"><span><i>doc</i>p.14 §3.2</span><span><i>code</i>approval.py:52</span></div><span class="pp-eq">=</span></div>
         <div class="pp-row"><span class="pp-no">5</span><span></span><div class="pp-act"><b>Send the refund to the card processor</b><small>billing-service</small></div><div class="pp-src"><span><i>doc</i>p.15 §3.3</span><span><i>code</i>processor.py:77</span></div><span class="pp-eq">=</span></div>
-        <div class="pp-row" data-diff="ruled"><span class="pp-no">6</span><span></span><div class="pp-act"><b>Write the refund to the ledger</b><small>billing-service</small></div><div class="pp-src"><span><i>doc</i>p.16 §3.4<em>new only</em></span><span><i>code</i>ledger.py:64<em>new + old</em></span></div><span class="pp-eq" data-d="ruled" title="Handbook and code differ, ruled">≠</span></div>
-        <div class="pp-row"><span class="pp-no">7</span><span></span><div class="pp-act"><b>Tell the customer and close the ticket</b><small>Support agent</small></div><div class="pp-src"><span><i>doc</i>p.16 §3.5</span><span data-none="true"><i>code</i>none, done by hand</span></div><span class="pp-eq" data-d="na">–</span></div>
+        <div class="pp-row" data-diff="ruled"><span class="pp-no">6</span><span></span><div class="pp-act"><b>Write the refund to the ledger</b><small>billing-service</small></div><div class="pp-src"><span><i>doc</i>p.16 §3.4</span><span><i>code</i>ledger.py:64</span></div><span class="pp-eq" data-d="ruled" title="Handbook and code differ, ruled">≠</span></div>
+        <div class="pp-row"><span class="pp-no">7</span><span></span><div class="pp-act"><b>Tell the customer and close the ticket</b><small>Support agent</small></div><div class="pp-src"><span><i>doc</i>p.16 §3.5</span><span data-none="true"><i>code</i>by hand</span></div><span class="pp-eq" data-d="na">–</span></div>
       </div>
       <footer class="pp-legend"><span><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4"/></svg>step</span><span><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1" transform="rotate(45 6 6)"/></svg>decision</span><span><b class="pp-eq" data-d="open">≠</b>handbook and code differ, open</span><span><b class="pp-eq" data-d="ruled">≠</b>differ, ruled</span><span><b class="pp-eq">=</b>agree</span></footer>
     </div>
@@ -59,17 +59,13 @@
     </header>
     <div class="pp-pair">
       <div class="pp-side" data-kind="doc">
-        <div class="pp-side-h"><span class="pp-kind">Handbook says</span><span class="pp-ref">Process handbook.pdf · p.14 · §3.2</span></div>
+        <div class="pp-side-h"><span class="pp-kind">Handbook says</span><span class="pp-ref">page 14 · §3.2 Refunds</span></div>
         <blockquote>Refunds of up to <mark>500.00</mark> are approved automatically. A refund above this amount must be approved by a billing manager before it is sent.</blockquote>
         <div class="pp-side-f">revised 3 Mar · bea</div>
       </div>
       <div class="pp-side" data-kind="code">
         <div class="pp-side-h"><span class="pp-kind">Code does</span><span class="pp-ref">billing-service · refunds/policy.py</span></div>
-        <pre class="pp-code"><span><i>17</i># refunds above this wait</span>
-<span data-hit="true"><i>18</i>AUTO_APPROVE_LIMIT = <mark>200</mark></span>
-<span class="pp-gap"><i>⋮</i></span>
-<span><i>41</i>if amount &gt; AUTO_APPROVE_LIMIT:</span>
-<span><i>42</i>  return send_to_manager(r)</span></pre>
+        <pre class="pp-code"><span><i>17</i># above this, a manager decides</span><span data-hit="true"><i>18</i>AUTO_APPROVE_LIMIT = <mark>200</mark></span><span class="pp-gap"><i>⋮</i></span><span><i>41</i>if amount &gt; AUTO_APPROVE_LIMIT:</span><span><i>42</i>  return send_to_manager(r)</span></pre>
         <div class="pp-side-f">line 18 changed 12 Aug · a41c9e2 · jon</div>
       </div>
       <div class="pp-delta">
@@ -79,12 +75,11 @@
     </div>
     <dl class="pp-facts">
       <div><dt>Also found</dt><dd>3 tickets mention the wait: <span class="pp-mono">BILL-2204</span>, <span class="pp-mono">BILL-2231</span>, <span class="pp-mono">BILL-2260</span></dd></div>
-      <div><dt>Status</dt><dd><span class="pp-st" data-s="open">open</span><span class="pp-who"><i>P</i>priya</span><span class="pp-dim">found Fri 4 Dec · run v9</span></dd></div>
+      <div><dt>Status</dt><dd class="pp-facts-r"><span class="pp-st" data-s="open">open</span><span class="pp-who"><i>P</i>priya</span><span class="pp-dim">found Fri 4 Dec</span><span class="nb-sp"></span><button class="nb-linkbtn">In Differences</button></dd></div>
     </dl>
     <footer class="pp-rule">
-      <span>Which one is right?</span>
+      <span>Which one is right?</span><span class="nb-sp"></span>
       <button class="gl-btn" data-size="sm">Handbook</button><button class="gl-btn" data-size="sm">Code</button><button class="gl-btn" data-size="sm" data-variant="ghost">Ask someone…</button>
-      <span class="nb-sp"></span><button class="nb-linkbtn">Open in Differences</button>
     </footer>
   </aside>
 </div>

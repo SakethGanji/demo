@@ -56,7 +56,7 @@
 /* step timeline */
 .pt-timeline { min-width: 0; }
 .pt-h { padding: 0 0 8px 2px; }
-.pt-h-plan { padding-top: 10px; margin-top: 2px; }
+.pt-h-plan { padding: 9px 0 5px 42px; }
 .pt-steps { list-style: none; margin: 0; padding: 0; }
 .pt-steps li { position: relative; }
 .pt-steps li > button, .pt-steps li[data-state="todo"] { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; width: 100%; padding: 5px 10px 6px 8px; border-radius: 12px; cursor: pointer; font-family: var(--font-sans); }
@@ -136,19 +136,19 @@
 .pt-learned > header { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 7px; font-size: 13px; }
 .pt-learned > header b { font-weight: 600; }
 .pt-learned > header span { font-size: 12px; color: var(--faint); }
-.pt-ledger { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--raised-ring); background: var(--well); overflow: hidden; }
-.pt-ledger-col { padding: 10px 14px 6px; min-width: 0; }
+.pt-ledger { display: grid; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--raised-ring); background: var(--well); overflow: hidden; }
+.pt-ledger-col { padding: 9px 14px 4px; min-width: 0; }
 .pt-ledger-col + .pt-ledger-col { box-shadow: inset 1px 0 0 var(--hairline); }
 .pt-ledger-col[data-src="assumed"] { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--warning) 5%, transparent) 6px 7px); }
 .pt-ledger h6 { margin: 0 0 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; font: 600 12px var(--font-sans); }
-.pt-ledger h6 small { font: 400 11.5px var(--font-sans); color: var(--faint); margin-left: auto; }
+.pt-ledger h6 small { font: 400 11.5px var(--font-sans); color: var(--faint); flex: 1 0 100%; margin: -2px 0 0 16px; }
 .pt-ledger h6 i, .pt-note i { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 99px; display: inline-block; }
 .pt-ledger-col[data-src="recorded"] h6 { color: var(--success-text); }
 .pt-ledger-col[data-src="recorded"] h6 i, .pt-note i[data-src="recorded"] { background: var(--success); }
 .pt-ledger-col[data-src="assumed"] h6 { color: var(--warning-text); }
 .pt-ledger-col[data-src="assumed"] h6 i, .pt-note i[data-src="assumed"] { box-shadow: inset 0 0 0 1.5px var(--warning); }
 .pt-ledger ul { list-style: none; margin: 0; padding: 0; }
-.pt-ledger li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 12.5px; line-height: 1.45; box-shadow: inset 0 1px 0 var(--hairline); }
+.pt-ledger li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 12.5px; line-height: 1.45; box-shadow: inset 0 1px 0 var(--hairline); }
 
 /* ======================= 2. SITE MAP ======================= */
 .pt-site { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -201,7 +201,7 @@ i[data-r="n"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground)
 .pt-here text { font: 600 10.5px var(--font-sans); fill: var(--ai-text); }
 
 /* inspector for the selected page */
-.pt-insp { display: grid; grid-template-columns: 258px minmax(0, 1fr) 462px; gap: 0; border-radius: 14px; background: var(--raise); box-shadow: 0 0 0 1px var(--raised-ring), 0 8px 24px -18px rgb(16 24 56 / .2); }
+.pt-insp { display: grid; grid-template-columns: 252px minmax(0, 1fr) 440px; gap: 0; border-radius: 14px; background: var(--raise); box-shadow: 0 0 0 1px var(--raised-ring), 0 8px 24px -18px rgb(16 24 56 / .2); }
 .pt-insp > div { padding: 13px 16px 12px; min-width: 0; display: grid; gap: 11px; align-content: start; }
 .pt-insp > div + div { box-shadow: inset 1px 0 0 var(--hairline); }
 .pt-insp h3 { margin: 3px 0 5px; display: flex; align-items: center; gap: 10px; font: 600 19px/1.2 var(--font-mono); letter-spacing: -0.02em; }
@@ -221,9 +221,9 @@ i[data-r="n"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground)
 .pt-change-hit i { margin-right: 6px; vertical-align: 1px; }
 .pt-goes { display: grid; gap: 4px; }
 .pt-goes ul { list-style: none; margin: 0; padding: 0; }
-.pt-goes li { display: grid; grid-template-columns: minmax(0, 1fr) 16px 86px 50px; align-items: center; column-gap: 10px; padding: 4px 0; font-size: 12.5px; box-shadow: inset 0 -1px 0 var(--hairline); }
+.pt-goes li { display: grid; grid-template-columns: minmax(0, 1fr) 16px 104px; align-items: center; column-gap: 10px; padding: 5px 0; font-size: 12.5px; box-shadow: inset 0 -1px 0 var(--hairline); }
 .pt-goes li:last-child { box-shadow: none; }
-.pt-goes svg { width: 16px; height: 8px; fill: none; stroke: var(--faint); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.pt-goes li > svg { width: 16px; height: 8px; fill: none; stroke: var(--faint); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 .pt-dest { border: 0; background: transparent; padding: 0; text-align: left; font: 600 12px var(--font-mono); color: var(--foreground); cursor: pointer; }
 .pt-dest:hover { text-decoration: underline; }
 .pt-goes small { font: 600 10.5px var(--font-sans); color: var(--warning-text); white-space: nowrap; text-align: right; }
@@ -237,7 +237,8 @@ i[data-r="n"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground)
 .pt-els .pt-num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; width: 36px; }
 .pt-use { display: inline-block; width: 40px; height: 4px; margin-right: 8px; border-radius: 9px; background: var(--recess); vertical-align: 2px; overflow: hidden; }
 .pt-use i { display: block; height: 100%; background: color-mix(in srgb, var(--foreground) 45%, transparent); }
-.pt-delta { width: 11px; height: 11px; margin-left: 6px; vertical-align: -1px; fill: var(--warning); }
+.pt-delta { display: inline-block; width: 11px; height: 11px; margin-left: 6px; vertical-align: -1px; fill: var(--warning); }
 .pt-note { margin: 0; display: flex; gap: 18px; font-size: 12px; line-height: 1.45; color: var(--faint); }
 .pt-note span { flex: 1 1 0; }
 .pt-note i { margin-right: 6px; width: 8px; height: 8px; }
+.pt-mapbar > .nb-sp { flex: 1 1 0; }
