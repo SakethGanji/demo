@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router'
 import { CheckCheck, Database, Globe, LayoutDashboard, Lightbulb, Settings2, Shapes, Workflow } from 'lucide-react'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { BotAvatar, BotFrame } from '@/features/bots/BotBits'
-import { ACTIVITY, ASKS, BANK, CHECKS, FINDINGS, LOADABLE, PROOF, RECENT, ROLES, SOURCES, SUBJECTS, TABLES, TASKS, TEAM, type AskCard, type KeptTable, type Loadable, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
+import { ACTIVITY, ASKS, BANK, CHECKS, FINDINGS, LIVE, LOADABLE, PROOF, RECENT, ROLES, SITE, SOURCES, SUBJECTS, TABLES, TASKS, TEAM, type AskCard, type KeptTable, type Loadable, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
 import '@/features/bots/bots.css'
@@ -22,7 +22,7 @@ const BASIS: Record<Basis, { text: string; tone: string; tip: string }> = {
   assumed: { text: 'Assumed', tone: 'wait', tip: 'The bot’s own reading. Outputs built on it say so until an owner confirms.' },
 }
 const EXPECTED = { requirement: ['Requirement', 'ok'], decision: ['Decision', 'ok'], observed: ['Only observed', 'wait'] } as const
-type Tab = 'activity' | 'issues' | 'now' | 'variants' | 'knowledge' | 'tests' | 'runs'
+type Tab = 'live' | 'site' | 'activity' | 'issues' | 'now' | 'variants' | 'knowledge' | 'tests' | 'runs'
 
 function St({ tone, children }: { tone: string; children: React.ReactNode }) { return <span className="nb-st" data-tone={tone}>{children}</span> }
 
@@ -64,7 +64,7 @@ const ASK_KIND: Record<AskCard['kind'], [string, string]> = {
 }
 
 /** The typed front door. Anything can be typed; what happens is always one of six outcomes, shown before it runs or is saved. */
-function Ask({ s, goIssue, focus, setFocus }: { s: Subject; goIssue: () => void; focus: Loadable | null; setFocus: (id: string | null) => void }) {
+function Ask({ s, goIssue, goLive, focus, setFocus }: { s: Subject; goIssue: () => void; goLive: () => void; focus: Loadable | null; setFocus: (id: string | null) => void }) {
   const asks = focus?.asks ?? ASKS[s.id] ?? []
   const things = LOADABLE[s.id] ?? []
   const [picking, setPicking] = useState(false)
@@ -80,7 +80,7 @@ function Ask({ s, goIssue, focus, setFocus }: { s: Subject; goIssue: () => void;
         <span className="sj-ctx-k">Working on</span>
         {focus
           ? <><span className="nb-wh-chip">{focus.kind}</span><b>{focus.name}</b><span className="nb-faint">{focus.state}</span><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => setShowLoaded(!showLoaded)}>{showLoaded ? 'Hide what is loaded' : 'What is loaded'}</button><button className="gl-btn" data-size="sm" onClick={() => { setFocus(null); setCard(null); setText('') }} data-testid="sj-ctx-new">Start something new</button></>
-          : <><b>Nothing in particular</b><span className="nb-faint">the role knows this subject: {1 + (TABLES[s.id]?.length ?? 0)} tables, {things.filter((t) => t.kind === 'Query').length + 3} saved queries, {things.filter((t) => t.kind === 'Workflow').length} workflows, {s.facts.length} facts</span><span className="nb-sp" />{things.length > 0 && <button className="gl-btn" data-size="sm" onClick={() => setPicking(!picking)} data-testid="sj-ctx-load">Load something</button>}</>}
+          : <><b>Nothing in particular</b><span className="nb-faint">the role knows this subject: {s.kind === 'Site' ? `${SITE.length} pages, 44 kept tests, ${s.facts.length} facts` : `${1 + (TABLES[s.id]?.length ?? 0)} tables, ${things.filter((t) => t.kind === 'Query').length + 3} saved queries, ${things.filter((t) => t.kind === 'Workflow').length} workflows, ${s.facts.length} facts`}</span><span className="nb-sp" />{things.length > 0 && <button className="gl-btn" data-size="sm" onClick={() => setPicking(!picking)} data-testid="sj-ctx-load">Load something</button>}</>}
       </div>
       {focus && showLoaded && <dl className="sj-manifest sj-slots sj-loaded" data-testid="sj-loaded">{focus.loaded.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>Always known</dt><dd>the subject’s schema, tables, saved queries and facts</dd></div></dl>}
       {!focus && picking && <div className="nb-well wk-lines sj-pick" data-testid="sj-pick">{things.map((t) => <button key={t.id} className="sj-line" onClick={() => { setFocus(t.id); setPicking(false); setCard(null); setText('') }}><span className="nb-wh-chip">{t.kind}</span><span className="nb-sp"><b>{t.name}</b></span><span className="bt-from">{t.state}</span></button>)}</div>}
@@ -100,7 +100,7 @@ function Ask({ s, goIssue, focus, setFocus }: { s: Subject; goIssue: () => void;
           <div className="nb-row sj-acts sj-card-a">
             {card.kind === 'answer' && <><button className="gl-btn" data-size="sm" onClick={() => setDone('Kept as a note on the issue, with the query version it used.')}>Keep as a note</button><button className="gl-btn" data-size="sm" onClick={() => setDone('Added to the issue list as a draft for you to confirm.')}>Track as an issue</button><button className="gl-btn" data-size="sm" data-variant="ghost">Show the query</button><span className="nb-faint">{card.foot} · expires in 7 days unless kept</span></>}
             {card.kind === 'open' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={goIssue}>Open it</button><button className="gl-btn" data-size="sm" onClick={() => setDone('Your call was added to the issue as example 21.')}>Add my call as an example</button><button className="gl-btn" data-size="sm" data-variant="ghost">It is something different</button></>}
-            {card.kind === 'run' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone('Started as a draft. It appears under Now when it finishes.')}>Confirm and run</button><button className="gl-btn" data-size="sm">Change settings</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
+            {card.kind === 'run' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => { if (s.kind === 'Site' && /walk/i.test(card.text)) goLive(); else setDone('Started as a draft. It appears under Now when it finishes.') }} data-testid="sj-run-go">Confirm and run</button><button className="gl-btn" data-size="sm">Change settings</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
             {card.kind === 'track' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone('Tracked. You are its owner.')}>Confirm</button><button className="gl-btn" data-size="sm">Change</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
             {card.kind === 'build' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone(card.changed ? 'Applied. The previous version is kept and can be restored from History.' : card.makes === 'app' ? 'Built as a draft app. Only you can open it until you share it. It is listed under Apps.' : 'Built as a draft workflow. Test run on yesterday’s data passed: rate 1.8%, 1 alert would be sent. It is off until you switch it on under Workflows.')}>{card.changed ? 'Apply to the live workflow' : 'Approve the plan and build'}</button><button className="gl-btn" data-size="sm">Change the plan</button><button className="gl-btn" data-size="sm" data-variant="ghost">{card.makes === 'app' ? 'Open in the app builder' : 'Open in the workflow editor'}</button></>}
             {card.kind === 'refuse' && <><button className="gl-btn" data-size="sm">Send a request</button><button className="gl-btn" data-size="sm" data-variant="ghost">Leave test calls out of counts instead</button></>}
@@ -426,6 +426,62 @@ function Issues({ s }: { s: Subject }) {
   )
 }
 
+/** Watching the UI tester drive a browser: its steps on the left, what it reads on the page on the right, what it learned underneath. */
+function LiveRun() {
+  const [at, setAt] = useState(LIVE.steps.length - 1)
+  const st = LIVE.steps[at]
+  return (
+    <div data-testid="sj-live">
+      <div className="wk-sub"><St tone="wait">running</St><b>{LIVE.title}</b><span className="nb-faint">{LIVE.by} · signed in as {LIVE.signedIn}</span><span className="nb-sp" /><button className="gl-btn" data-size="sm">Pause</button><button className="gl-btn" data-size="sm">Stop</button></div>
+      <div className="sj-live">
+        <ol className="sj-live-steps">
+          {LIVE.steps.map((x, i) => <li key={i} data-on={at === i || undefined} data-now={i === LIVE.steps.length - 1 || undefined}><button onClick={() => setAt(i)} data-testid="sj-live-step"><span className="sj-n">{i + 1}</span><span><code>{x.tool}</code><b>{x.arg}</b><small>{x.found}</small></span></button></li>)}
+          {LIVE.left.map((t, i) => <li key={t} data-todo><span className="sj-n">{LIVE.steps.length + i + 1}</span><span><small>{t}</small></span></li>)}
+        </ol>
+        <div className="sj-live-main">
+          <div className="sj-browser">
+            <header><i /><i /><i /><span>{st.url}</span><em>step {at + 1} · screenshot and video saved</em></header>
+            <div className="sj-wire">{st.wire.map(([kind, label, hot], i) => <div key={i} data-kind={kind} data-hot={hot || undefined}>{label}</div>)}</div>
+            <footer>This is what the tester reads: the page’s headings, fields, buttons and tables by name. The outlined item is what this step used.</footer>
+          </div>
+          <div className="nb-well wk-lines sj-learned"><div><b>Learned on this step</b><span className="nb-sp" /><span className="nb-faint">added to the site map as it goes</span></div>
+            {st.learned.map(([t, basis]) => <div key={t}><span className="nb-sp">{t}</span><St tone={basis === 'observed' ? 'ok' : 'wait'}>{basis === 'observed' ? 'recorded by the platform' : 'the tester’s reading · assumed'}</St></div>)}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const PAGE_TONE = { same: ['same as before', 'neutral'], changed: ['changed', 'wait'], new: ['new · this run', 'ok'], unreached: ['not reached', 'bad'] } as const
+function SiteMap() {
+  const [open, setOpen] = useState('/cart')
+  const pg = SITE.find((p) => p.path === open)!
+  const n = (k: string) => SITE.filter((p) => p.state === k).length
+  return (
+    <div data-testid="sj-site">
+      <div className="wk-sub"><span className="nb-ws-k">{SITE.length} pages</span><span>{n('new')} new in the run going on now · {n('changed')} changed since the last read · {n('unreached')} not reached</span><span className="nb-sp" /><button className="gl-btn" data-size="sm">Read the whole site again</button></div>
+      <div className="sj-site">
+        <div className="nb-well sj-tree">
+          {SITE.map((p) => <button key={p.path} className="sj-page-row" data-on={open === p.path || undefined} style={{ paddingLeft: 14 + p.depth * 22 }} onClick={() => setOpen(p.path)} data-testid="sj-site-page">
+            <span className="bt-bot-n"><b>{p.path}</b><small>{p.title} · {p.via}</small></span><span className="nb-faint">{p.has}</span><span className="nb-faint">{p.tests} tests</span><St tone={PAGE_TONE[p.state][1]}>{PAGE_TONE[p.state][0]}</St></button>)}
+        </div>
+        <div className="nb-well sj-page-d" data-testid="sj-site-detail">
+          <header><b>{pg.path}</b><span className="nb-faint">{pg.title} · last read {pg.read}</span></header>
+          {pg.purpose && <p>{pg.purpose} <St tone="wait">assumed</St></p>}
+          {pg.change && <div className="sj-changed"><b>Changed.</b> {pg.change}</div>}
+          {pg.elements ? <>
+            <h6>What is on it</h6>
+            <div className="sj-grid" style={{ gridTemplateColumns: '1.1fr 1fr 1.6fr auto' }}>{['Name', 'Kind', 'Found by', 'Tests'].map((h) => <span key={h} className="sj-grid-h">{h}</span>)}{pg.elements.flatMap((r, i) => r.map((c, j) => <span key={`${i}-${j}`}>{c}</span>))}</div>
+            <h6>Where it goes</h6>
+            <div className="sj-grid" style={{ gridTemplateColumns: '1.4fr 1fr' }}>{pg.goes!.flatMap(([a, to], i) => [<span key={`a${i}`}>{a}</span>, <span key={`t${i}`}><button className="nb-linkbtn" onClick={() => setOpen(to)}>{to}</button></span>])}</div>
+          </> : <p className="nb-faint">{pg.state === 'unreached' ? 'The link exists but test-customer is not allowed in. Give the tester a sign-in that can open it, or mark it out of scope.' : `Reached by: ${pg.via}. On it: ${pg.has}. Open /cart in this demo for the full detail.`}</p>}
+        </div>
+      </div>
+      <p className="bt-none sj-hint">The map is built as the tester moves. The platform records each page the browser lands on, what is on it and how it got there. The tester only adds what a page is for, marked “assumed” until someone confirms. On every later run each page is compared with the map, so a change shows up here before a test fails.</p>
+    </div>
+  )
+}
+
 /** Any other table the subject keeps: same component, whatever the columns are. */
 function TableCard({ t }: { t: KeptTable }) {
   const [adding, setAdding] = useState(false)
@@ -458,17 +514,19 @@ function SubjectView({ s, back, focusId, setFocus }: { s: Subject; back: () => v
   const focus = (LOADABLE[s.id] ?? []).find((t) => t.id === focusId) ?? null
   const { project, slug } = useProjectCtx()
   const [tab, setTab] = useState<Tab>(s.issues ? 'issues' : 'now')
-  const tabs: [Tab, string][] = [...(s.issues ? [['issues', `Tables · ${1 + (TABLES[s.id]?.length ?? 0)}`] as [Tab, string]] : []), ['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs'], ...(ACTIVITY[s.id] ? [['activity', 'Activity'] as [Tab, string]] : [])]
+  const tabs: [Tab, string][] = [...(s.kind === 'Site' ? [['live', 'Live run'] as [Tab, string], ['site', `Site map · ${SITE.length}`] as [Tab, string]] : []), ...(s.issues ? [['issues', `Tables · ${1 + (TABLES[s.id]?.length ?? 0)}`] as [Tab, string]] : []), ['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs'], ...(ACTIVITY[s.id] ? [['activity', 'Activity'] as [Tab, string]] : [])]
   const I = ICON[s.kind]
   return (
     <>
       <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workplace</button><span className="nb-sl">›</span><b>{s.name}</b></nav>
       <div className="wk-titlerow bt-titlerow"><span className="sj-ico" data-size="lg"><I /></span><h1 className="nb-title">{s.name}</h1><span className="nb-wh-chip" data-tone={s.env === 'prod' ? 'warn' : undefined}>{s.env}</span></div>
       <div className="nb-status"><span>{s.kind}</span><span>· {s.where}</span><span>· {s.team}</span><span>· {s.summary}</span>{s.questions > 0 && <span className="nb-chip" data-tone="warn">{s.questions} for you</span>}</div>
-      <Ask key={focusId ?? 'none'} s={s} goIssue={() => setTab('issues')} focus={focus} setFocus={setFocus} />
+      <Ask key={focusId ?? 'none'} s={s} goIssue={() => setTab('issues')} goLive={() => setTab('live')} focus={focus} setFocus={setFocus} />
       <section className="wk-ws bt-ws">
         <div className="nb-ws-head" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className="nb-ws-tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid="sj-tab" data-tab={k}>{label}</button>)}</div>
         <div className="nb-ws-body" role="tabpanel">
+          {tab === 'live' && <LiveRun />}
+          {tab === 'site' && <SiteMap />}
           {tab === 'activity' && <Activity s={s} />}
           {tab === 'issues' && <Tables s={s} />}
           {tab === 'now' && <Now s={s} />}

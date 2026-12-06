@@ -591,3 +591,64 @@ workflow results; it has no query of its own.
 3. The Run saved query node, then `workflow.plan` through the existing builder.
 4. `app.plan` through the existing composer.
 5. UI tester tools on the jobs service; then Process mapper.
+
+## 15. UI tester: the browser and the site map
+
+Not built. The jobs service already drives Playwright; this is what is added around it.
+
+### 15.1 What a step is
+
+The tester does not look at pixels. On each step the platform gives it the page as a list of named things
+(headings, links, fields, buttons, tables, taken from the accessibility tree) and the tester answers with one
+`browser.act` or `browser.read`. The platform performs the action, saves a screenshot and the video segment, and
+streams the step to the Live run screen.
+
+### 15.2 The site map
+
+| Table | Holds |
+|---|---|
+| `site_pages` | subject, path pattern (`/product/:id`), title, structure fingerprint, last read, state |
+| `site_elements` | page, name, kind, how it is found (role and name, label, or test id), first and last seen |
+| `site_links` | from page, action (click link "Returns"), to page |
+| `site_page_versions` | page, fingerprint, what changed, build it was seen on |
+
+Who writes what:
+
+- The platform writes pages, elements and links, from what the browser actually landed on. The model has no
+  tool that adds a page or an element.
+- The tester adds one thing: `site.describe(page, purpose)`, a sentence on what the page is for, stored as an
+  assumed fact until a person confirms it.
+- Two addresses are the same page when their path pattern and structure fingerprint match, so `/product/17`
+  and `/product/23` are one row.
+
+### 15.3 How it builds up
+
+1. First walk: the tester starts at the start page and follows links to a depth and step limit. Every page it
+   lands on is recorded.
+2. Every later run, of any kind, compares each page it touches with the map. Same fingerprint: nothing happens.
+   Different: a new page version is written, the page is marked changed, and the kept tests that use an element
+   on it are listed.
+3. A page whose link exists but could not be opened is recorded as not reached, with the reason.
+4. Before a run, the tester gets the map's outline in its brief (paths, titles, how to get to each), and looks
+   up a page's elements with `site.page` only when it needs them. It does not re-explore what it already knows.
+
+### 15.4 Tools added to 14.4
+
+| Tool | Arguments | Returns | Effect |
+|---|---|---|---|
+| `site.pages` | subject | outline: path, title, reached by, state | R |
+| `site.page` | page | elements, links out, tests using it, last change | R |
+| `site.path` | from, to | the shortest known sequence of actions | R |
+| `site.describe` | page, purpose | assumed fact | D |
+
+### 15.5 From a walk to kept tests
+
+At the end of a walk the tester calls `test.save` for each test it proposes. A saved test is the recorded
+sequence of actions with the elements' stored locators and one expected result. It is a draft until a person
+confirms the expected result. Kept tests then run as plain Playwright scripts with no model, and the model is
+only called again to explain a failure against the site map's change record.
+
+### 15.6 Limits in the proof of concept
+
+One sign-in per subject; test environments only; forms are submitted only when the use case's settings allow
+it; a walk stops at 40 steps or 10 minutes.

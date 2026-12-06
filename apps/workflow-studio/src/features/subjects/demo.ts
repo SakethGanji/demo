@@ -219,6 +219,8 @@ export const ASKS: Record<string, AskCard[]> = {
       calls: [['ask.refuse', 'no tool can write to a source', 'none']] },
   ],
   store: [
+    { text: 'Walk the returns flow and write tests for it', match: /walk|returns/i, kind: 'run', title: 'Run “Walk a part of the site and write its tests”', body: 'The UI tester opens a browser signed in as test-customer and goes through the flow. You can watch it. Pages it finds are added to the site map. Tests it writes are drafts until you confirm them.', slots: [['Start at', '/account → Returns'], ['Signed in as', 'test-customer'], ['May submit forms', 'yes, on test orders only'], ['Stops after', '40 steps or 10 minutes']],
+      calls: [['site.pages', 'Online store → 10 pages, none under /returns', 'read'], ['usecase.propose', 'Walk a part of the site · start /account', 'draft']] },
     { text: 'Why did the promo code test fail?', match: /why|fail/i, kind: 'answer', title: 'Promo code SAVE10 lowers the total by 10%: failed on run 58', body: 'The total stayed at 48.00 after the code was applied. The test passed on runs 12 to 57. Build 2026.12.04-2 changed the cart page. The expected result of this test was only observed, never confirmed.',
       cols: ['Step', 'Expected', 'Seen'], rows: [['Add a mug to the cart', 'total 48.00', 'total 48.00'], ['Enter SAVE10', 'code accepted', 'code accepted'], ['Read the total', '43.20', '48.00']], foot: 'run 58 · trace, video and 3 screenshots attached' },
     { text: 'Add a test: a locked account cannot use a promo code', match: /add a test|locked/i, kind: 'track', title: 'Add this as a kept test', body: 'The UI tester writes the steps once and shows them to you. After that it runs as a frozen script.',
@@ -306,3 +308,42 @@ export const RECENT = [
   { subject: 'ivr', focus: null, kind: 'Answer', name: 'Missing cents by prompt version', state: 'draft · gone in 7 days unless kept', when: 'today 09:12' },
   { subject: 'store', focus: null, kind: 'Test', name: 'A locked account cannot use a promo code', state: 'draft · waiting for you to confirm the steps', when: 'yesterday 15:02' },
 ]
+
+/** What the UI tester knows about a site: pages, what is on them, and how you get from one to the next. Recorded by the platform as the browser moves. */
+export interface SitePage { path: string; title: string; depth: number; via: string; has: string; tests: number; read: string; state: 'same' | 'changed' | 'new' | 'unreached'; purpose?: string
+  elements?: [name: string, kind: string, foundBy: string, tests: string][]; goes?: [action: string, to: string][]; change?: string }
+export const SITE: SitePage[] = [
+  { path: '/', title: 'Home', depth: 0, via: 'start page', has: '1 form · 6 links', tests: 3, read: 'today 06:00', state: 'same' },
+  { path: '/login', title: 'Sign in', depth: 1, via: 'link “Sign in”', has: '1 form · 2 links', tests: 3, read: 'today 06:00', state: 'same' },
+  { path: '/products', title: 'Products', depth: 1, via: 'link “Shop”', has: '1 filter · 24 product cards', tests: 4, read: 'today 06:00', state: 'same' },
+  { path: '/product/:id', title: 'Product', depth: 2, via: 'click a product card', has: '1 form · 1 button', tests: 5, read: 'today 06:00', state: 'same' },
+  { path: '/cart', title: 'Cart', depth: 2, via: 'button “Add to cart”, or the cart icon', has: '1 form · 3 buttons · 1 table', tests: 9, read: 'today 06:00', state: 'changed', purpose: 'Shows what is in the cart, takes a promo code, leads to checkout.',
+    elements: [['Promo code', 'text field', 'label “Promo code”', '3'], ['Apply', 'button', 'role button, name “Apply”', '3'], ['Total', 'text', 'test id cart-total', '7'], ['Checkout', 'button', 'role button, name “Checkout”', '6'], ['Remove', 'button, one per row', 'role button, name “Remove”', '2']],
+    goes: [['click “Checkout”', '/checkout'], ['click a product name', '/product/:id'], ['click “Continue shopping”', '/products']],
+    change: 'Build 2026.12.04-2: “Total” moved under a new “Summary” heading and is now filled in after a short delay. 1 kept test failed after this change (Promo code SAVE10).' },
+  { path: '/checkout', title: 'Checkout', depth: 3, via: 'button “Checkout” on /cart', has: '3 steps · 2 forms · 1 date picker', tests: 7, read: 'today 06:00', state: 'changed' },
+  { path: '/checkout/done', title: 'Order placed', depth: 4, via: 'button “Place order”', has: '1 link', tests: 2, read: 'today 06:00', state: 'same' },
+  { path: '/account', title: 'Account', depth: 1, via: 'link “Account” (signed in)', has: '5 links', tests: 2, read: 'today 06:00', state: 'same' },
+  { path: '/orders', title: 'Orders', depth: 2, via: 'link “Orders”', has: '1 date filter · 1 table', tests: 4, read: 'today 06:00', state: 'same' },
+  { path: '/returns', title: 'Returns', depth: 2, via: 'link “Returns”', has: '1 table · 1 button per row', tests: 0, read: 'now', state: 'new' },
+  { path: '/returns/new', title: 'Start a return', depth: 3, via: 'button “Return this”', has: '1 form, 3 fields', tests: 0, read: 'now', state: 'new' },
+  { path: '/admin', title: 'Admin', depth: 1, via: 'link in the footer', has: 'not read', tests: 0, read: 'never', state: 'unreached' },
+]
+export interface LiveStep { tool: string; arg: string; found: string; url: string; title: string; wire: [kind: 'nav' | 'h' | 'field' | 'button' | 'table' | 'text', label: string, hot?: boolean][]; learned: [text: string, basis: 'observed' | 'assumed'][] }
+export const LIVE = {
+  title: 'Walk the returns flow and write its tests', by: 'UI tester · started by you, 2 minutes ago', signedIn: 'test-customer', left: ['Read the confirmation page', 'Try to submit with no reason chosen', 'Try an order older than 30 days', 'Write the tests and show them to you'],
+  steps: [
+    { tool: 'browser.open', arg: '/account', found: 'Known page. Same as on run 58.', url: 'store.uat.example/account', title: 'Account',
+      wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Your account'], ['button', 'Orders'], ['button', 'Returns', true], ['button', 'Addresses'], ['button', 'Payment methods']], learned: [['Nothing new on this page', 'observed']] },
+    { tool: 'browser.act', arg: 'click link “Returns”', found: 'New page: /returns', url: 'store.uat.example/returns', title: 'Returns',
+      wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Returns'], ['text', 'Orders you can still return'], ['table', 'Order · Date · Total · (Return this)', true]], learned: [['Page /returns, reached from /account by link “Returns”', 'observed'], ['It lists orders that can be returned', 'assumed']] },
+    { tool: 'browser.read', arg: '/returns', found: '1 table with 3 rows, 1 button in each row', url: 'store.uat.example/returns', title: 'Returns',
+      wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Returns'], ['table', '10432 · 28 Nov · 48.00 · (Return this)'], ['table', '10418 · 21 Nov · 19.50 · (Return this)'], ['table', '10377 · 2 Nov · 72.00 · (Return this)', true]], learned: [['Table “orders”: order, date, total', 'observed'], ['Button “Return this”, one per row', 'observed'], ['Orders older than 30 days may not be returnable: 10377 is listed but 34 days old', 'assumed']] },
+    { tool: 'browser.act', arg: 'click “Return this” on order 10432', found: 'New page: /returns/new', url: 'store.uat.example/returns/new?order=10432', title: 'Start a return',
+      wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Return order 10432'], ['field', 'Reason (choose one)'], ['field', 'Comment'], ['field', 'Refund to: card / store credit'], ['button', 'Send return', true]], learned: [['Page /returns/new, reached from /returns by button “Return this”', 'observed'], ['The page takes the order number from the address', 'observed']] },
+    { tool: 'browser.read', arg: '/returns/new', found: '1 form: 3 fields, 1 button', url: 'store.uat.example/returns/new?order=10432', title: 'Start a return',
+      wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Return order 10432'], ['field', 'Reason: Damaged / Wrong item / Too late / Changed my mind / Other', true], ['field', 'Comment (optional)'], ['field', 'Refund to: card / store credit'], ['button', 'Send return']], learned: [['Field “Reason”: 5 choices, required', 'observed'], ['Field “Comment”: optional text', 'observed'], ['Field “Refund to”: card or store credit, card chosen', 'observed']] },
+    { tool: 'browser.act', arg: 'choose “Damaged”, click “Send return”', found: 'Waiting for the next page…', url: 'store.uat.example/returns/new?order=10432', title: 'Start a return',
+      wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Return order 10432'], ['field', 'Reason: Damaged'], ['field', 'Comment (optional)'], ['field', 'Refund to: card'], ['button', 'Send return', true]], learned: [['This sends a real return in UAT for test order 10432', 'observed']] },
+  ] as LiveStep[],
+}
