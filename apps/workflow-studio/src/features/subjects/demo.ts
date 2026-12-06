@@ -28,7 +28,7 @@ const manifest = (v: string, params: string, facts: string): [string, string][] 
 const IVR_ISSUES: Issue[] = [
   { id: 'cents', name: 'Amount is missing the cents', rule: 'A reply states a dollar amount with no cents, and the account balance has cents.', rate: '1.8%', count: '412 of 22,940 this week',
     trend: [2, 2, 3, 2, 3, 9, 14, 18], since: 'first seen 12 Nov · jumped on 17 Nov with prompt v41', state: 'alert', owner: 'priya', schedule: 'Every day 07:00', limit: 'tell me above 0.5%',
-    query: "SELECT date_trunc('day', created_at) AS day,\n       count(*) FILTER (WHERE reply ~ '\\$\\d+(?!\\.\\d{2})' AND balance_cents % 100 <> 0) AS hits,\n       count(*) AS total\nFROM ivr.responses\nWHERE intent = 'balance' AND language = 'en'\nGROUP BY 1 ORDER BY 1",
+    query: "SELECT date_trunc('day', created_at) AS day,\n       count(*) FILTER (WHERE spoken_cents IS NULL AND balance_cents % 100 <> 0) AS hits,\n       count(*) AS total\nFROM ivr.responses\nWHERE intent = 'balance' AND language = 'en'\nGROUP BY 1 ORDER BY 1",
     versions: [
       { v: 3, when: '2 Dec', by: 'priya', why: 'Whole-dollar balances were being counted as errors.', rule: 'Only count when the balance really has cents.', effect: '−1,204 hits over 8 weeks · all 20 checked examples still correct' },
       { v: 2, when: '24 Nov', by: 'Data analyst, confirmed by priya', why: 'Spanish replies write amounts differently.', rule: 'English replies only; Spanish tracked as its own issue.', effect: '−310 hits · history recounted from 1 Oct' },
@@ -183,4 +183,66 @@ export const BANK = {
     { title: 'Let the UI tester run on a phone-sized screen', from: 'Onboarding checks · priya', state: 'shipped in v4' },
     { title: 'A use case that compares two months of refunds', from: 'Refunds · maya', state: 'under review' },
   ],
+}
+
+/** What the Ask bar does with a typed request: always one of six outcomes, shown before anything runs or is saved. */
+export type AskKind = 'open' | 'answer' | 'run' | 'track' | 'clarify' | 'refuse'
+export interface AskCard {
+  text: string; match: RegExp; kind: AskKind; title: string; body: string
+  rows?: [string, string, string][]; cols?: [string, string, string]; slots?: [string, string][]; options?: string[]; foot?: string
+}
+export const ASKS: Record<string, AskCard[]> = {
+  ivr: [
+    { text: 'Break the missing cents down by prompt version', match: /prompt|break/i, kind: 'answer', title: 'Missing cents by prompt version, last 8 weeks', body: 'Answered with one read-only query on the tracked issue (query v3). Nothing was saved.',
+      cols: ['Prompt version', 'Replies', 'Missing cents'], rows: [['v39', '61,204', '0.2%'], ['v40', '48,117', '0.3%'], ['v41 · from 17 Nov', '70,366', '1.7%']], foot: 'query v3 · 8 weeks · run just now' },
+    { text: 'I heard “forty two dollars” for a balance of 42.17', match: /heard|forty|balance of/i, kind: 'open', title: 'This is already tracked: Amount is missing the cents', body: '412 replies this week, 1.8%, over its limit. Tracked since 18 Nov, owner priya. Your call can be added to it as an example.' },
+    { text: 'How often is the due date wrong? Last 12 weeks', match: /due date|how often/i, kind: 'run', title: 'Run “Track an issue in the data”', body: 'It will write a query for this, show you 20 examples to confirm, then count 12 weeks. About 2 minutes. Nothing is kept unless you keep it.',
+      slots: [['Table', 'ivr.responses'], ['What to count', 'the due date in the reply differs from the due date on the account'], ['Weeks', '12 (allowed 4–26)'], ['Role', 'Data analyst']] },
+    { text: 'Tell me if calls handed to an agent go above 15%', match: /tell me|above|alert/i, kind: 'track', title: 'Track this as a watch', body: 'Checks the weekly volume output every Monday and tells you when the share is above 15%. Ends on 6 March unless renewed.',
+      slots: [['Watch', 'Calls handed to an agent, weekly'], ['Tell me when', 'above 15% (now 12%)'], ['Until', '6 Mar 2027'], ['Owner', 'you']] },
+    { text: 'Keep an eye on Spanish replies', match: /spanish|keep an eye/i, kind: 'clarify', title: 'What about Spanish replies?', body: 'Pick one and I will set it up for you to confirm.', options: ['The missing cents issue, Spanish only', 'How many replies are in Spanish each week', 'Replies in the wrong language (already tracked)'] },
+    { text: 'Delete the test calls from the table', match: /delete|remove|update/i, kind: 'refuse', title: 'Not something a role here can do', body: 'This subject is read only, and no role changes production data. You can send a request to the data owner, or ask me to leave test calls out of every count instead.' },
+  ],
+  store: [
+    { text: 'Why did the promo code test fail?', match: /why|fail/i, kind: 'answer', title: 'Promo code SAVE10 lowers the total by 10%: failed on run 58', body: 'The total stayed at 48.00 after the code was applied. The test passed on runs 12 to 57. Build 2026.12.04-2 changed the cart page. The expected result of this test was only observed, never confirmed.',
+      cols: ['Step', 'Expected', 'Seen'], rows: [['Add a mug to the cart', 'total 48.00', 'total 48.00'], ['Enter SAVE10', 'code accepted', 'code accepted'], ['Read the total', '43.20', '48.00']], foot: 'run 58 · trace, video and 3 screenshots attached' },
+    { text: 'Add a test: a locked account cannot use a promo code', match: /add a test|locked/i, kind: 'track', title: 'Add this as a kept test', body: 'The UI tester writes the steps once and shows them to you. After that it runs as a frozen script.',
+      slots: [['Flow', 'Cart'], ['Expected result', 'the code is refused with “account locked”'], ['Expected comes from', 'you, today (a decision). Counts for sign-off once a second person confirms'], ['Signed in as', 'test-locked-customer']] },
+    { text: 'Run only the checkout tests on a phone screen', match: /checkout|phone|only/i, kind: 'run', title: 'Run “Run the kept tests again”', body: '7 of 44 kept tests match. About 3 minutes. No model is used to run them.', slots: [['Tests', 'flow is Checkout · 7 tests'], ['Screen', 'Phone'], ['Signed in as', 'test-customer'], ['Save this selection as', 'Checkout on phone']] },
+    { text: 'Which pages have a date picker?', match: /which pages|date picker/i, kind: 'answer', title: '2 of 14 known pages have a date picker', body: 'Answered from what the UI tester read on run 58. Nothing was run.', cols: ['Page', 'Where', 'Tests covering it'], rows: [['/checkout', 'delivery date', '2'], ['/orders', 'filter by date', '0']], foot: 'pages last read today 06:00' },
+    { text: 'Watch the login page until Friday', match: /watch|login/i, kind: 'track', title: 'Track this as a watch', body: 'Re-reads /login every hour and tells you if the page or its 3 kept tests change.', slots: [['Watch', '/login · page and 3 tests'], ['How often', 'every hour'], ['Until', 'Fri 11 Dec'], ['Owner', 'you']] },
+    { text: 'Fix the checkout label on the site', match: /fix|change the site/i, kind: 'refuse', title: 'Not something a role here can do', body: 'The UI tester reads and tests the site; it does not change it. You can keep this as an issue for the site team, with the screenshot from run 58.' },
+  ],
+}
+export const ACTIVITY: Record<string, [string, string, string, string][]> = {
+  ivr: [['you', 'Today 09:12', 'Break the missing cents down by prompt version', 'answered · not kept'], ['priya', 'Yesterday 16:40', 'Only count when the balance really has cents', 'changed what counts · query v3'], ['jon', 'Yesterday 11:05', 'Is the date issue worse on Mondays?', 'answered · kept as a note'], ['you', 'Mon 08:50', 'I heard “forty two dollars” for 42.17', 'opened Amount is missing the cents']],
+  store: [['priya', 'Today 08:30', 'Why did the promo code test fail?', 'answered · not kept'], ['you', 'Yesterday 15:02', 'Run only the checkout tests on a phone screen', 'ran 7 tests · saved as Checkout on phone']],
+}
+export const FINDINGS = [
+  { subject: 'IVR responses', kind: 'Issue', title: 'Amount is missing the cents', detail: '1.8% this week · over its limit', by: 'Data analyst', when: 'today 07:00', state: 'bad', kept: true },
+  { subject: 'Online store', kind: 'Test', title: 'Promo code SAVE10 lowers the total by 10%', detail: 'failed on run 58 · expected result never confirmed', by: 'UI tester', when: 'today 06:00', state: 'bad', kept: true },
+  { subject: 'Billing processes', kind: 'Difference', title: 'Refund auto-approval limit: doc says 500, code says 200', detail: 'waiting for a ruling from bea', by: 'Process mapper', when: 'Fri 4 Dec', state: 'wait', kept: true },
+  { subject: 'IVR responses', kind: 'Answer', title: 'Missing cents by prompt version', detail: 'draft · expires in 7 days', by: 'you asked', when: 'today 09:12', state: 'neutral', kept: false },
+  { subject: 'Support conversations', kind: 'Table', title: 'Weeks over the limit', detail: 'your correction differs from the new result', by: 'Data analyst', when: 'Mon 30 Nov', state: 'wait', kept: true },
+  { subject: 'Online store', kind: 'Page', title: '/cart and /checkout changed', detail: 're-read on run 58', by: 'UI tester', when: 'today 06:00', state: 'neutral', kept: true },
+]
+export const CHECKS = [
+  { name: 'Missing cents above 0.5%', template: 'Check with alert and approval', from: 'Issue · Amount is missing the cents', pin: 'query v2', newer: 'v3 available', schedule: 'Every day 07:00', last: 'today 07:00 · alert sent to priya', state: 'bad', stateText: 'over its limit' },
+  { name: 'Due date read as a number', template: 'Scheduled check', from: 'Issue · Due date read as a number', pin: 'query v1', newer: null, schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · 0.3%', state: 'ok', stateText: 'within limit' },
+  { name: 'Online store release gate', template: 'Release gate', from: '31 kept tests that count for sign-off', pin: 'suite v12', newer: 'v13 available · 1 test added', schedule: 'Before every UAT release', last: 'today 06:00 · blocked build 2026.12.04-2', state: 'bad', stateText: 'blocking' },
+  { name: 'Handbook: refund limit', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
+]
+export const TASKS = [
+  { what: 'Approve the follow-up: open a ticket for the prompt team about missing cents', from: 'Check · Missing cents above 0.5%', who: 'priya', kind: 'Approval', due: 'today' },
+  { what: 'Which is intended, a refund limit of 200 or 500?', from: 'Billing processes · Differences', who: 'bea', kind: 'Question', due: 'Mon 7 Dec' },
+  { what: 'Confirm the expected result: checkout step 2 says “Shipping” or “Delivery”?', from: 'Online store · Tests', who: 'you', kind: 'Confirm', due: 'before the release' },
+  { what: 'Second approver: “bot-closed conversations are left out”', from: 'Support conversations · Knowledge', who: 'maya', kind: 'Second approval', due: 'Wed 9 Dec' },
+  { what: 'Accept query v2 for “Last four digits repeated twice” (a column was renamed)', from: 'IVR responses · Issues', who: 'jon', kind: 'Approval', due: 'today' },
+  { what: 'Is “other” a filled resolution code?', from: 'Support conversations · Knowledge', who: 'Data owner', kind: 'Question', due: 'no date' },
+]
+export const SOURCES = {
+  databases: [['ivr-prod', 'prod · read only', 'IVR responses'], ['support-prod', 'prod · read only', 'Support conversations']],
+  sites: [['store.uat.example', 'UAT · sign-in: test-customer, test-agent', 'Online store']],
+  repos: [['billing-service', 'folder billing/ · read only', 'Billing processes']],
+  files: [['Process handbook 2026.pdf', 'handbook · uploaded by bea, 2 Nov', 'Billing processes'], ['Store requirements v8.xlsx', 'requirements · uploaded by priya, 20 Nov', 'Online store'], ['IVR prompt changelog.md', 'release notes · uploaded by jon, 1 Dec', 'IVR responses']],
 }

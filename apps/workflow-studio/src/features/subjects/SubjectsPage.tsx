@@ -6,10 +6,10 @@
  */
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Database, Globe, Workflow } from 'lucide-react'
+import { CheckCheck, Database, Globe, LayoutDashboard, ListChecks, Lightbulb, Settings2, Shapes, Workflow } from 'lucide-react'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { BotAvatar, BotFrame } from '@/features/bots/BotBits'
-import { BANK, PROOF, ROLES, SUBJECTS, TEAM, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
+import { ACTIVITY, ASKS, BANK, CHECKS, FINDINGS, PROOF, ROLES, SOURCES, SUBJECTS, TASKS, TEAM, type AskCard, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
 import '@/features/bots/bots.css'
@@ -22,18 +22,22 @@ const BASIS: Record<Basis, { text: string; tone: string; tip: string }> = {
   assumed: { text: 'Assumed', tone: 'wait', tip: 'The bot’s own reading. Outputs built on it say so until an owner confirms.' },
 }
 const EXPECTED = { requirement: ['Requirement', 'ok'], decision: ['Decision', 'ok'], observed: ['Only observed', 'wait'] } as const
-type Tab = 'issues' | 'now' | 'variants' | 'knowledge' | 'tests' | 'runs'
+type Tab = 'activity' | 'issues' | 'now' | 'variants' | 'knowledge' | 'tests' | 'runs'
 
 function St({ tone, children }: { tone: string; children: React.ReactNode }) { return <span className="nb-st" data-tone={tone}>{children}</span> }
 
+const PLACES = [[null, 'Subjects', Shapes], ['findings', 'Findings', Lightbulb], ['checks', 'Checks', ListChecks], ['tasks', 'Tasks', CheckCheck], ['pages', 'Pages', LayoutDashboard], ['project', 'Project', Settings2]] as const
+const COUNT: Record<string, number> = { findings: FINDINGS.length, checks: CHECKS.length, tasks: TASKS.length, pages: 1 }
+
 function Left({ pick, open }: { pick: string | null; open: (id: string | null) => void }) {
+  const inSubject = SUBJECTS.some((s) => s.id === pick)
   return (
     <aside className="nb-outline" data-testid="sj-left">
-      <div className="nb-ol wk-ol sj-levels"><h6>Where you are</h6><ol>
-        <li data-on={pick === 'bank' || undefined}><button onClick={() => open('bank')}><span className="nb-dot" data-s="idle" /><span className="nb-ot">The bank</span><small>platform</small></button></li>
-        <li data-on={pick === 'team' || undefined}><button onClick={() => open('team')}><span className="nb-dot" data-s="idle" /><span className="nb-ot">{TEAM.name}</span><small>team</small></button></li>
-        <li data-on={pick === null || undefined}><button onClick={() => open(null)}><span className="nb-dot" data-s="idle" /><span className="nb-ot">Support quality</span><small>project</small></button></li>
-        <li data-on={pick === 'roles' || undefined}><button onClick={() => open('roles')}><span className="nb-dot" data-s="idle" /><span className="nb-ot">Roles here</span><small>3</small></button></li>
+      <div className="nb-ol wk-ol sj-places"><ol>
+        {PLACES.map(([k, label, I]) => (
+          <li key={label} data-on={pick === k || (k === null && inSubject) || undefined}><button onClick={() => open(k)} data-testid="sj-place" data-place={label}>
+            <I className="sj-pi" /><span className="nb-ot">{label}</span><small>{k === null ? SUBJECTS.length : COUNT[k] ?? ''}</small></button></li>
+        ))}
       </ol></div>
       {(['Dataset', 'Site', 'Process'] as const).map((k) => (
         <div key={k} className="nb-ol wk-ol">
@@ -45,8 +49,78 @@ function Left({ pick, open }: { pick: string | null; open: (id: string | null) =
           ))}</ol>
         </div>
       ))}
-      <div className="nb-ol wk-ol"><h6>Proof</h6><ol><li data-on={pick === 'proof' || undefined}><button onClick={() => open('proof')}><span className="nb-dot" data-s="done" /><span className="nb-ot">Does it get better?</span></button></li></ol></div>
+      <div className="nb-ol wk-ol"><h6>Around this project</h6><ol>
+        {([['roles', 'Roles here'], ['proof', 'Does it get better?'], ['team', TEAM.name], ['bank', 'The bank']] as const).map(([k, label]) => (
+          <li key={k} data-on={pick === k || undefined}><button onClick={() => open(k)}><span className="nb-dot" data-s="idle" /><span className="nb-ot">{label}</span></button></li>
+        ))}
+      </ol></div>
     </aside>
+  )
+}
+
+const ASK_KIND: Record<AskCard['kind'], [string, string]> = {
+  open: ['Already kept', 'ok'], answer: ['Answer · nothing run or saved', 'neutral'], run: ['Run a check · confirm first', 'wait'],
+  track: ['Track it · confirm first', 'wait'], clarify: ['One question back', 'neutral'], refuse: ['Cannot do this', 'bad'],
+}
+
+/** The typed front door. Anything can be typed; what happens is always one of six outcomes, shown before it runs or is saved. */
+function Ask({ s, goIssue }: { s: Subject; goIssue: () => void }) {
+  const asks = ASKS[s.id] ?? []
+  const [text, setText] = useState('')
+  const [card, setCard] = useState<AskCard | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const ask = (t: string) => { setText(t); setDone(null); setCard(asks.find((a) => a.match.test(t)) ?? asks.find((a) => a.kind === 'clarify') ?? null) }
+  if (asks.length === 0) return null
+  return (
+    <div className="sj-ask" data-testid="sj-ask">
+      <form className="nb-composer sj-askbar" onSubmit={(e) => { e.preventDefault(); if (text.trim()) ask(text) }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Ask about ${s.name}, or say what you saw…`} data-testid="sj-ask-input" />
+        <button className="wk-send" disabled={!text.trim()}>Ask <span className="nb-kbd">↵</span></button>
+      </form>
+      {!card && <div className="sj-chips"><span>It can answer, run a check, or track something. Try:</span>{asks.map((a) => <button key={a.text} className="nb-chip" onClick={() => ask(a.text)} data-testid="sj-ask-chip" data-kind={a.kind}>{a.text}</button>)}</div>}
+      {card && (
+        <div className="nb-well sj-card" data-kind={card.kind} data-testid="sj-ask-card">
+          <div className="sj-card-h"><St tone={ASK_KIND[card.kind][1]}>{ASK_KIND[card.kind][0]}</St><b>{card.title}</b><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => { setCard(null); setText('') }}>Close</button></div>
+          <p>{card.body}</p>
+          {card.rows && <div className="sj-mini"><div className="sj-mini-h">{card.cols!.map((c) => <span key={c}>{c}</span>)}</div>{card.rows.map((r) => <div key={r[0]}>{r.map((c, i) => <span key={i}>{c}</span>)}</div>)}</div>}
+          {card.slots && <dl className="sj-manifest sj-slots">{card.slots.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+          {card.options && <div className="nb-row sj-acts">{card.options.map((o) => <button key={o} className="gl-btn" data-size="sm" onClick={() => setDone(`Set up “${o}” for you to confirm.`)}>{o}</button>)}</div>}
+          <div className="nb-row sj-acts sj-card-a">
+            {card.kind === 'answer' && <><button className="gl-btn" data-size="sm" onClick={() => setDone('Kept as a note on the issue, with the query version it used.')}>Keep as a note</button><button className="gl-btn" data-size="sm" onClick={() => setDone('Added to the issue list as a draft for you to confirm.')}>Track as an issue</button><button className="gl-btn" data-size="sm" data-variant="ghost">Show the query</button><span className="nb-faint">{card.foot} · expires in 7 days unless kept</span></>}
+            {card.kind === 'open' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={goIssue}>Open it</button><button className="gl-btn" data-size="sm" onClick={() => setDone('Your call was added to the issue as example 21.')}>Add my call as an example</button><button className="gl-btn" data-size="sm" data-variant="ghost">It is something different</button></>}
+            {card.kind === 'run' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone('Started as a draft. It appears under Now when it finishes.')}>Confirm and run</button><button className="gl-btn" data-size="sm">Change settings</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
+            {card.kind === 'track' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone('Tracked. You are its owner.')}>Confirm</button><button className="gl-btn" data-size="sm">Change</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
+            {card.kind === 'refuse' && <><button className="gl-btn" data-size="sm">Send a request</button><button className="gl-btn" data-size="sm" data-variant="ghost">Leave test calls out of counts instead</button></>}
+          </div>
+          {done && <p className="sj-done">{done} <button className="nb-linkbtn" onClick={() => setDone(null)}>Undo</button></p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Activity({ s }: { s: Subject }) {
+  const rows = ACTIVITY[s.id] ?? []
+  return (
+    <>
+      <div className="wk-sub"><span className="nb-ws-k">{rows.length} asks</span><span>What was typed and what it became. A log, not a memory: roles read kept items and knowledge, never this list.</span></div>
+      <div className="nb-well wk-lines">{rows.map(([who, when, text, became]) => <div key={when + text}><b>{who}</b><span className="nb-faint">{when}</span><span className="nb-sp">“{text}”</span><span className="bt-from">{became}</span></div>)}</div>
+    </>
+  )
+}
+
+function KeepAsCheck({ x, onClose }: { x: Issue; onClose: () => void }) {
+  return (
+    <form className="sj-form sj-issue-edit" onSubmit={(e) => { e.preventDefault(); onClose() }} data-testid="sj-check-form">
+      <div className="sj-form-h"><b>Keep as a check</b><span>Built from the platform template “Check with alert and approval”. You fill in the blanks; the steps are fixed.</span></div>
+      <label><span>Counts with</span><input readOnly value={`query v${x.versions[0].v} · passes 20 of 20 examples`} /><small>pinned: a later version is offered, never applied silently</small></label>
+      <label><span>Runs</span><select defaultValue={x.schedule}><option>{x.schedule}</option><option>Every hour</option><option>Every Monday 09:00</option></select><small>from the allowed list</small></label>
+      <label><span>Tell</span><input defaultValue={`${x.owner}, voice-channel leads`} /><small>people in this project</small></label>
+      <label><span>When</span><input defaultValue="above 0.5% for one day" /><small>allowed 0.1–10%</small></label>
+      <label><span>Then ask to approve</span><select><option>Open a ticket for the prompt team</option><option>Nothing, only tell</option><option>Pause the prompt release (needs a second approver)</option></select><small>fixed choices</small></label>
+      <label><span>Approver</span><input defaultValue="priya" /><small>not the person who set it up</small></label>
+      <div className="nb-row sj-acts"><span className="nb-faint">It will show on Checks, and on the IVR tracker page.</span><span className="nb-sp" /><button type="button" className="gl-btn" data-size="sm" data-variant="ghost" onClick={onClose}>Cancel</button><button className="gl-btn" data-size="sm" data-variant="primary">Preview, then switch on</button></div>
+    </form>
   )
 }
 
@@ -257,6 +331,7 @@ function Spark({ data, tone }: { data: number[]; tone: string }) {
 
 function IssueDetail({ x }: { x: Issue }) {
   const [edit, setEdit] = useState(false)
+  const [check, setCheck] = useState(false)
   return (
     <div className="sj-issue-d" data-testid="sj-issue-detail">
       {x.note && <div className="sj-changed"><b>The table changed.</b> {x.note} <button className="gl-btn" data-size="sm" data-variant="primary">Accept v2</button> <button className="gl-btn" data-size="sm">See the change</button></div>}
@@ -267,9 +342,11 @@ function IssueDetail({ x }: { x: Issue }) {
           <pre className="sj-sql">{x.query}</pre>
           <div className="nb-row sj-acts">
             <button className="gl-btn" data-size="sm" onClick={() => setEdit(!edit)} data-testid="sj-issue-change">Change what counts</button>
+            <button className="gl-btn" data-size="sm" onClick={() => setCheck(!check)} data-testid="sj-issue-check">Keep as a check</button>
             <button className="gl-btn" data-size="sm" data-variant="ghost">See 20 examples</button>
             <span className="nb-faint">{x.schedule} · {x.limit}</span>
           </div>
+          {check && <KeepAsCheck x={x} onClose={() => setCheck(false)} />}
           {edit && (
             <div className="sj-form sj-issue-edit">
               <label className="sj-wide"><span>Say what should change</span><input defaultValue="Also count replies that round the amount up to the next dollar" /></label>
@@ -329,16 +406,18 @@ function Issues({ s }: { s: Subject }) {
 function SubjectView({ s, back }: { s: Subject; back: () => void }) {
   const { project, slug } = useProjectCtx()
   const [tab, setTab] = useState<Tab>(s.issues ? 'issues' : 'now')
-  const tabs: [Tab, string][] = [...(s.issues ? [['issues', `Issues · ${s.issues.length}`] as [Tab, string]] : []), ['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs']]
+  const tabs: [Tab, string][] = [...(s.issues ? [['issues', `Issues · ${s.issues.length}`] as [Tab, string]] : []), ['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs'], ...(ACTIVITY[s.id] ? [['activity', 'Activity'] as [Tab, string]] : [])]
   const I = ICON[s.kind]
   return (
     <>
       <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workplace</button><span className="nb-sl">›</span><b>{s.name}</b></nav>
       <div className="wk-titlerow bt-titlerow"><span className="sj-ico" data-size="lg"><I /></span><h1 className="nb-title">{s.name}</h1><span className="nb-wh-chip" data-tone={s.env === 'prod' ? 'warn' : undefined}>{s.env}</span></div>
       <div className="nb-status"><span>{s.kind}</span><span>· {s.where}</span><span>· {s.team}</span><span>· {s.summary}</span>{s.questions > 0 && <span className="nb-chip" data-tone="warn">{s.questions} for you</span>}</div>
+      <Ask s={s} goIssue={() => setTab('issues')} />
       <section className="wk-ws bt-ws">
         <div className="nb-ws-head" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className="nb-ws-tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid="sj-tab" data-tab={k}>{label}</button>)}</div>
         <div className="nb-ws-body" role="tabpanel">
+          {tab === 'activity' && <Activity s={s} />}
           {tab === 'issues' && <Issues s={s} />}
           {tab === 'now' && <Now s={s} />}
           {tab === 'variants' && <Variants s={s} />}
@@ -462,13 +541,104 @@ function BankView() {
   )
 }
 
+function Place({ title, status, children, testId }: { title: string; status: React.ReactNode; children: React.ReactNode; testId: string }) {
+  return (
+    <>
+      <nav className="nb-crumb"><span>Support quality</span><span className="nb-sl">›</span><b>{title}</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">{title}</h1></div>
+      <div className="nb-status">{status}</div>
+      <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body" data-testid={testId}>{children}</div></section>
+    </>
+  )
+}
+
+function FindingsView() {
+  return (
+    <Place title="Findings" testId="sj-findings" status={<><span><b>{FINDINGS.length} since you last looked</b></span><span>· what the roles produced, across every subject</span><span>· drafts disappear unless kept</span></>}>
+      <div className="nb-well wk-lines sj-find">
+        {FINDINGS.map((f) => (
+          <div key={f.title}><span className="nb-wh-chip">{f.kind}</span><span className="nb-sp"><b>{f.title}</b><small>{f.detail}</small></span><span className="bt-from">{f.subject}</span>
+            <span className="bt-src"><span>{f.by}</span><small>{f.when}</small></span>{f.kept ? <St tone={f.state}>kept</St> : <button className="gl-btn" data-size="sm">Keep</button>}</div>
+        ))}
+      </div>
+    </Place>
+  )
+}
+
+function ChecksView() {
+  return (
+    <Place title="Checks" testId="sj-checks" status={<><span><b>{CHECKS.length} checks</b></span><span>· things that run by themselves</span><span>· each is a platform template with the blanks filled in</span></>}>
+      <div className="nb-well sj-checks">
+        <div className="sj-issues-h"><span>Check</span><span>Built on</span><span>Runs</span><span>Last result</span><span /></div>
+        {CHECKS.map((c) => (
+          <div key={c.name} className="sj-check"><span className="bt-bot-n"><b>{c.name}</b><small>{c.template}</small></span>
+            <span className="bt-bot-n"><span>{c.from}</span><small><span className="nb-wh-chip">{c.pin}</span>{c.newer && <> <span className="nb-wh-chip" data-tone="warn">{c.newer}</span> <button className="nb-linkbtn">See what changes</button></>}</small></span>
+            <span>{c.schedule}</span><span className="nb-faint">{c.last}</span><St tone={c.state}>{c.stateText}</St></div>
+        ))}
+      </div>
+      <p className="bt-none sj-hint">A check keeps using the exact version it was built on. When the query or the test suite changes, the new version is offered here with what would change, and moving to it is recorded.</p>
+      <h2 className="wk-h">Templates you can use</h2>
+      <div className="nb-well wk-lines">{[['Scheduled check', 'a tracked query, a schedule, a limit'], ['Check with alert and approval', 'the above, who is told, an approver, a follow-up from a fixed list'], ['Release gate', 'a kept test suite, an environment, block the release or not'], ['Doc-change task', 'a confirmed difference, the document owner, a due date']].map(([t, d]) => <div key={t}><b>{t}</b><span className="nb-sp nb-faint">you fill in: {d}</span><span className="bt-from">owned by the platform team</span></div>)}</div>
+    </Place>
+  )
+}
+
+function TasksView() {
+  return (
+    <Place title="Tasks" testId="sj-tasks" status={<><span><b>{TASKS.length} waiting on people</b></span><span>· approvals, questions from the roles, confirmations</span><span className="nb-chip" data-tone="warn">1 for you</span></>}>
+      <div className="nb-well wk-lines sj-find">
+        {TASKS.map((t) => <div key={t.what} data-mine={t.who === 'you' || undefined}><span className="nb-wh-chip" data-tone={t.kind.includes('pproval') ? 'warn' : undefined}>{t.kind}</span><span className="nb-sp"><b>{t.what}</b><small>{t.from}</small></span><span className="bt-src"><span>for {t.who}</span><small>{t.due}</small></span><button className="gl-btn" data-size="sm">Open</button></div>)}
+      </div>
+    </Place>
+  )
+}
+
+function PagesView() {
+  const issues = SUBJECTS[0].issues ?? []
+  return (
+    <Place title="Pages" testId="sj-pages" status={<><span><b>1 page</b></span><span>· a page shows what you keep; it reads check results and never runs a query itself</span></>}>
+      <div className="nb-well sj-page">
+        <header><b>IVR quality</b><span className="nb-faint">template: Tracker page · shows 2 checks and the issue list · updated today 07:00</span><span className="nb-sp" /><button className="gl-btn" data-size="sm">Share with the team</button></header>
+        <div className="wk-outs">
+          <div className="wk-out sj-tile"><span className="wk-out-t"><span>Missing cents</span><St tone="bad">over its limit</St></span><span className="nb-count"><b>1.8%</b>limit 0.5%</span><footer>check on query v2 · v3 available</footer></div>
+          <div className="wk-out sj-tile"><span className="wk-out-t"><span>Due date as a number</span></span><span className="nb-count"><b>0.3%</b>limit 1%</span><footer>check on query v1</footer></div>
+          <div className="wk-out sj-tile"><span className="wk-out-t"><span>Open issues</span></span><span className="nb-count"><b>3</b>of 4 tracked</span><footer>1 needs a person</footer></div>
+        </div>
+        <div className="sj-page-list">{issues.map((x) => <div key={x.id}><span className="nb-sp">{x.name}</span><Spark data={x.trend} tone={ISSUE_TONE[x.state]} /><b>{x.rate}</b><St tone={ISSUE_TONE[x.state]}>{x.state === 'alert' ? 'over its limit' : x.state}</St></div>)}</div>
+      </div>
+      <p className="bt-none sj-hint">Other page templates: Test and release page, Process difference board. A new kind of page is a request to the platform team.</p>
+    </Place>
+  )
+}
+
+function ProjectView({ open }: { open: (id: string | null) => void }) {
+  const group = (title: string, rows: string[][], add: string) => (
+    <>
+      <div className="wk-sub sj-src-h"><span className="nb-ws-k">{title}</span><span className="nb-sp" /><button className="gl-btn" data-size="sm">{add}</button></div>
+      <div className="nb-well wk-lines">{rows.map(([n, d, sub]) => <div key={n}><b>{n}</b><span className="nb-sp nb-faint">{d}</span><span className="bt-from">used by {sub}</span></div>)}</div>
+    </>
+  )
+  return (
+    <Place title="Project" testId="sj-project" status={<><span><b>Support quality</b></span><span>· {TEAM.name}</span><span>· 6 members</span><button className="nb-linkbtn" onClick={() => open('roles')}>3 roles</button></>}>
+      <h2 className="wk-h">Sources · what subjects are built on</h2>
+      {group('Databases', SOURCES.databases, 'Add a connection')}
+      {group('Sites', SOURCES.sites, 'Add a site')}
+      {group('Repositories', SOURCES.repos, 'Add a folder')}
+      {group('Files', SOURCES.files, 'Upload a file')}
+      <p className="bt-none sj-hint">An uploaded file counts as “stated” by whoever uploaded it. Replacing a file flags everything that was built on the old one.</p>
+      <h2 className="wk-h">Settings</h2>
+      <div className="nb-well wk-lines">{[['Members', 'you, bea, priya, jon, maya, sam'], ['Second approver for rules and writes', 'required · anyone but the person who asked'], ['Drafts', 'removed after 7 days unless kept'], ['Limits', '40 facts and 20 tracked items per subject · set by the platform team']].map(([k, v]) => <div key={k}><b>{k}</b><span className="nb-sp nb-faint">{v}</span></div>)}</div>
+    </Place>
+  )
+}
+
 export function SubjectsPage() {
   const [pick, setPick] = useState<string | null>(null)
   const s = SUBJECTS.find((x) => x.id === pick)
   return (
     <BotFrame testId="subjects-page" left={<Left pick={pick} open={setPick} />}>
-      <div className="sj-demo">Demo data. This is the flow the review recommends; the tables behind it are not built.</div>
-      {pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} /> : <Home open={setPick} />}
+      <div className="sj-demo">Demo data. The final design from the reviews; the engine behind these screens is not built.</div>
+      {pick === 'findings' ? <FindingsView /> : pick === 'checks' ? <ChecksView /> : pick === 'tasks' ? <TasksView /> : pick === 'pages' ? <PagesView /> : pick === 'project' ? <ProjectView open={setPick} /> : pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} /> : <Home open={setPick} />}
     </BotFrame>
   )
 }
