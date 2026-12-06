@@ -132,3 +132,13 @@
 .sj-grid-h { font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); } .sj-grid-h small { margin-left: 6px; text-transform: none; letter-spacing: 0; opacity: .8; }
 .sj-chain { display: flex; flex-wrap: wrap; gap: 4px 12px; } .sj-chain i { font: 500 11px var(--font-mono); font-style: normal; position: relative; } .sj-chain i:not(:last-child)::after { content: '→'; position: absolute; right: -11px; color: var(--faint); }
 .sj-check small, .sj-check .bt-bot-n b { white-space: normal; }
+
+.sj-ctx { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 6px 8px 6px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hairline); min-height: 40px; }
+.sj-ctx[data-loaded] { background: color-mix(in srgb, var(--ai) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ai) 35%, transparent); }
+.sj-ctx-k { font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); } .sj-ctx b { font-weight: 600; }
+.sj-loaded { max-width: none; margin: 0 4px; } .sj-pick { max-width: 720px; } .sj-pick .sj-line { width: 100%; }
+.sj-steps li[data-changed] { box-shadow: inset 0 0 0 2px var(--ai); background: color-mix(in srgb, var(--ai) 10%, var(--well)); }
+.sj-recent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.sj-recent-c { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); justify-items: start; }
+.sj-recent-c:hover { box-shadow: inset 0 0 0 1px var(--raised-ring), var(--glass-elevation); } .sj-recent-c b { font-size: 14px; font-weight: 600; } .sj-recent-c small { font-size: 12.5px; color: var(--muted-foreground); } .sj-recent-c footer { font: 500 10.5px var(--font-mono); color: var(--faint); margin-top: 4px; }
+.wk-lines > .sj-line { display: flex; align-items: center; gap: 12px; padding: 9px 14px; width: 100%; font-size: 13.5px; box-shadow: inset 0 -1px 0 var(--hairline); } .wk-lines > .sj-line:last-child { box-shadow: none; } .wk-lines > .sj-line:hover { background: color-mix(in srgb, var(--foreground) 3%, transparent); } .sj-line .nb-sp { flex: 1; min-width: 0; }

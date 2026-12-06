@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router'
 import { CheckCheck, Database, Globe, LayoutDashboard, Lightbulb, Settings2, Shapes, Workflow } from 'lucide-react'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { BotAvatar, BotFrame } from '@/features/bots/BotBits'
-import { ACTIVITY, ASKS, BANK, CHECKS, FINDINGS, PROOF, ROLES, SOURCES, SUBJECTS, TABLES, TASKS, TEAM, type AskCard, type KeptTable, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
+import { ACTIVITY, ASKS, BANK, CHECKS, FINDINGS, LOADABLE, PROOF, RECENT, ROLES, SOURCES, SUBJECTS, TABLES, TASKS, TEAM, type AskCard, type KeptTable, type Loadable, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
 import '@/features/bots/bots.css'
@@ -64,8 +64,11 @@ const ASK_KIND: Record<AskCard['kind'], [string, string]> = {
 }
 
 /** The typed front door. Anything can be typed; what happens is always one of six outcomes, shown before it runs or is saved. */
-function Ask({ s, goIssue }: { s: Subject; goIssue: () => void }) {
-  const asks = ASKS[s.id] ?? []
+function Ask({ s, goIssue, focus, setFocus }: { s: Subject; goIssue: () => void; focus: Loadable | null; setFocus: (id: string | null) => void }) {
+  const asks = focus?.asks ?? ASKS[s.id] ?? []
+  const things = LOADABLE[s.id] ?? []
+  const [picking, setPicking] = useState(false)
+  const [showLoaded, setShowLoaded] = useState(true)
   const [text, setText] = useState('')
   const [card, setCard] = useState<AskCard | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -73,17 +76,25 @@ function Ask({ s, goIssue }: { s: Subject; goIssue: () => void }) {
   if (asks.length === 0) return null
   return (
     <div className="sj-ask" data-testid="sj-ask">
+      <div className="sj-ctx" data-loaded={focus ? true : undefined} data-testid="sj-ctx">
+        <span className="sj-ctx-k">Working on</span>
+        {focus
+          ? <><span className="nb-wh-chip">{focus.kind}</span><b>{focus.name}</b><span className="nb-faint">{focus.state}</span><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => setShowLoaded(!showLoaded)}>{showLoaded ? 'Hide what is loaded' : 'What is loaded'}</button><button className="gl-btn" data-size="sm" onClick={() => { setFocus(null); setCard(null); setText('') }} data-testid="sj-ctx-new">Start something new</button></>
+          : <><b>Nothing in particular</b><span className="nb-faint">the role knows this subject: {1 + (TABLES[s.id]?.length ?? 0)} tables, {things.filter((t) => t.kind === 'Query').length + 3} saved queries, {things.filter((t) => t.kind === 'Workflow').length} workflows, {s.facts.length} facts</span><span className="nb-sp" />{things.length > 0 && <button className="gl-btn" data-size="sm" onClick={() => setPicking(!picking)} data-testid="sj-ctx-load">Load something</button>}</>}
+      </div>
+      {focus && showLoaded && <dl className="sj-manifest sj-slots sj-loaded" data-testid="sj-loaded">{focus.loaded.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>Always known</dt><dd>the subject’s schema, tables, saved queries and facts</dd></div></dl>}
+      {!focus && picking && <div className="nb-well wk-lines sj-pick" data-testid="sj-pick">{things.map((t) => <button key={t.id} className="sj-line" onClick={() => { setFocus(t.id); setPicking(false); setCard(null); setText('') }}><span className="nb-wh-chip">{t.kind}</span><span className="nb-sp"><b>{t.name}</b></span><span className="bt-from">{t.state}</span></button>)}</div>}
       <form className="nb-composer sj-askbar" onSubmit={(e) => { e.preventDefault(); if (text.trim()) ask(text) }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Ask about ${s.name}, or say what you saw…`} data-testid="sj-ask-input" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={focus ? `Ask about “${focus.name}”, or say what to change…` : `Ask about ${s.name}, say what you saw, or describe a workflow or app…`} data-testid="sj-ask-input" />
         <button className="wk-send" disabled={!text.trim()}>Ask <span className="nb-kbd">↵</span></button>
       </form>
-      {!card && <div className="sj-chips"><span>It can answer, track something, run a use case, or build a workflow or an app. Try:</span>{asks.map((a) => <button key={a.text} className="nb-chip" onClick={() => ask(a.text)} data-testid="sj-ask-chip" data-kind={a.kind}>{a.text}</button>)}</div>}
+      {!card && <div className="sj-chips"><span>{focus ? `“It” now means this ${focus.kind.toLowerCase()}. Try:` : 'It can answer, track something, run a use case, or build a workflow or an app. Try:'}</span>{asks.map((a) => <button key={a.text} className="nb-chip" onClick={() => ask(a.text)} data-testid="sj-ask-chip" data-kind={a.kind}>{a.text}</button>)}</div>}
       {card && (
         <div className="nb-well sj-card" data-kind={card.kind} data-testid="sj-ask-card">
           <div className="sj-card-h"><St tone={ASK_KIND[card.kind][1]}>{ASK_KIND[card.kind][0]}</St><b>{card.title}</b><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => { setCard(null); setText('') }}>Close</button></div>
           <p>{card.body}</p>
           {card.rows && <div className="sj-mini"><div className="sj-mini-h">{card.cols!.map((c) => <span key={c}>{c}</span>)}</div>{card.rows.map((r) => <div key={r[0]}>{r.map((c, i) => <span key={i}>{c}</span>)}</div>)}</div>}
-          {card.steps && <ol className="sj-steps" data-makes={card.makes}>{card.steps.map(([n, does], i) => <li key={i}><b>{n}</b><span>{does}</span></li>)}</ol>}
+          {card.steps && <ol className="sj-steps" data-makes={card.makes}>{card.steps.map(([n, does], i) => <li key={i} data-changed={card.changed?.includes(i) || undefined}><b>{n}</b><span>{does}</span></li>)}</ol>}
           {card.slots && <dl className="sj-manifest sj-slots">{card.slots.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           {card.options && <div className="nb-row sj-acts">{card.options.map((o) => <button key={o} className="gl-btn" data-size="sm" onClick={() => setDone(`Set up “${o}” for you to confirm.`)}>{o}</button>)}</div>}
           <div className="nb-row sj-acts sj-card-a">
@@ -91,7 +102,7 @@ function Ask({ s, goIssue }: { s: Subject; goIssue: () => void }) {
             {card.kind === 'open' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={goIssue}>Open it</button><button className="gl-btn" data-size="sm" onClick={() => setDone('Your call was added to the issue as example 21.')}>Add my call as an example</button><button className="gl-btn" data-size="sm" data-variant="ghost">It is something different</button></>}
             {card.kind === 'run' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone('Started as a draft. It appears under Now when it finishes.')}>Confirm and run</button><button className="gl-btn" data-size="sm">Change settings</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
             {card.kind === 'track' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone('Tracked. You are its owner.')}>Confirm</button><button className="gl-btn" data-size="sm">Change</button><button className="gl-btn" data-size="sm" data-variant="ghost">Not what I meant</button></>}
-            {card.kind === 'build' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone(card.makes === 'app' ? 'Built as a draft app. Only you can open it until you share it. It is listed under Apps.' : 'Built as a draft workflow. Test run on yesterday’s data passed: rate 1.8%, 1 alert would be sent. It is off until you switch it on under Workflows.')}>Approve the plan and build</button><button className="gl-btn" data-size="sm">Change the plan</button><button className="gl-btn" data-size="sm" data-variant="ghost">{card.makes === 'app' ? 'Open in the app builder' : 'Open in the workflow editor'}</button></>}
+            {card.kind === 'build' && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setDone(card.changed ? 'Applied. The previous version is kept and can be restored from History.' : card.makes === 'app' ? 'Built as a draft app. Only you can open it until you share it. It is listed under Apps.' : 'Built as a draft workflow. Test run on yesterday’s data passed: rate 1.8%, 1 alert would be sent. It is off until you switch it on under Workflows.')}>{card.changed ? 'Apply to the live workflow' : 'Approve the plan and build'}</button><button className="gl-btn" data-size="sm">Change the plan</button><button className="gl-btn" data-size="sm" data-variant="ghost">{card.makes === 'app' ? 'Open in the app builder' : 'Open in the workflow editor'}</button></>}
             {card.kind === 'refuse' && <><button className="gl-btn" data-size="sm">Send a request</button><button className="gl-btn" data-size="sm" data-variant="ghost">Leave test calls out of counts instead</button></>}
           </div>
           {card.calls && (
@@ -132,7 +143,7 @@ function KeepAsCheck({ x, onClose }: { x: Issue; onClose: () => void }) {
   )
 }
 
-function Home({ open }: { open: (id: string) => void }) {
+function Home({ open }: { open: (id: string, focus?: string | null) => void }) {
   const q = SUBJECTS.reduce((n, s) => n + s.questions, 0)
   return (
     <>
@@ -140,7 +151,11 @@ function Home({ open }: { open: (id: string) => void }) {
       <div className="wk-titlerow"><h1 className="nb-title">Support quality</h1></div>
       <div className="nb-status"><span><b>{SUBJECTS.length} subjects</b></span><span>· 4 variants live</span><span>· 3 schedules</span><span className="nb-chip" data-tone="warn">{q} questions waiting</span></div>
       <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body">
-        <h2 className="wk-h">What you look after</h2>
+        <h2 className="wk-h">Pick up where you left off</h2>
+        <div className="sj-recent" data-testid="sj-recent">
+          {RECENT.map((r) => <button key={r.name} className="nb-well sj-recent-c" onClick={() => open(r.subject, r.focus)} data-testid="sj-recent-c"><span className="nb-wh-chip">{r.kind}</span><b>{r.name}</b><small>{r.state}</small><footer>{SUBJECTS.find((x) => x.id === r.subject)?.name} · {r.when}</footer></button>)}
+        </div>
+        <h2 className="wk-h">Or start from a subject</h2>
         <div className="nb-well sj-subjects" data-testid="sj-subjects">
           {SUBJECTS.map((s) => { const I = ICON[s.kind]; const assumed = s.facts.filter((f) => f.basis === 'assumed').length
             return (
@@ -154,7 +169,7 @@ function Home({ open }: { open: (id: string) => void }) {
               </button>
             ) })}
         </div>
-        <p className="bt-none sj-hint">A subject is one site, one dataset or one process in one environment. The platform team adds them; you choose what runs on them and with which settings.</p>
+        <p className="bt-none sj-hint">Open a subject to ask about it or build on it. Everything kept on a subject is known to the roles each time, so you never have to explain it again.</p>
 
         <h2 className="wk-h">Needs you · {q}</h2>
         <div className="nb-well wk-lines">
@@ -439,7 +454,8 @@ function Tables({ s }: { s: Subject }) {
   )
 }
 
-function SubjectView({ s, back }: { s: Subject; back: () => void }) {
+function SubjectView({ s, back, focusId, setFocus }: { s: Subject; back: () => void; focusId: string | null; setFocus: (id: string | null) => void }) {
+  const focus = (LOADABLE[s.id] ?? []).find((t) => t.id === focusId) ?? null
   const { project, slug } = useProjectCtx()
   const [tab, setTab] = useState<Tab>(s.issues ? 'issues' : 'now')
   const tabs: [Tab, string][] = [...(s.issues ? [['issues', `Tables · ${1 + (TABLES[s.id]?.length ?? 0)}`] as [Tab, string]] : []), ['now', 'Now'], ['variants', `Variants · ${s.variants.length}`], ['knowledge', `Knowledge · ${s.facts.length}`], ...(s.tests.length ? [['tests', 'Tests · 44'] as [Tab, string]] : []), ['runs', 'Runs'], ...(ACTIVITY[s.id] ? [['activity', 'Activity'] as [Tab, string]] : [])]
@@ -449,7 +465,7 @@ function SubjectView({ s, back }: { s: Subject; back: () => void }) {
       <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workplace</button><span className="nb-sl">›</span><b>{s.name}</b></nav>
       <div className="wk-titlerow bt-titlerow"><span className="sj-ico" data-size="lg"><I /></span><h1 className="nb-title">{s.name}</h1><span className="nb-wh-chip" data-tone={s.env === 'prod' ? 'warn' : undefined}>{s.env}</span></div>
       <div className="nb-status"><span>{s.kind}</span><span>· {s.where}</span><span>· {s.team}</span><span>· {s.summary}</span>{s.questions > 0 && <span className="nb-chip" data-tone="warn">{s.questions} for you</span>}</div>
-      <Ask s={s} goIssue={() => setTab('issues')} />
+      <Ask key={focusId ?? 'none'} s={s} goIssue={() => setTab('issues')} focus={focus} setFocus={setFocus} />
       <section className="wk-ws bt-ws">
         <div className="nb-ws-head" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className="nb-ws-tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid="sj-tab" data-tab={k}>{label}</button>)}</div>
         <div className="nb-ws-body" role="tabpanel">
@@ -601,13 +617,13 @@ function FindingsView() {
   )
 }
 
-function ChecksView() {
+function ChecksView({ open }: { open: (id: string, focus?: string | null) => void }) {
   return (
     <Place title="Workflows" testId="sj-checks" status={<><span><b>{CHECKS.length} workflows</b></span><span>· built by a role from a request, from steps the platform allows</span><span>· they run in the workflow engine, not in the model</span></>}>
       <div className="nb-well sj-checks">
         <div className="sj-issues-h"><span>Workflow</span><span>Steps</span><span>Runs</span><span>Last result</span><span /></div>
         {CHECKS.map((c) => (
-          <div key={c.name} className="sj-check"><span className="bt-bot-n"><b>{c.name}</b><small>built by {c.by}</small><small><button className="nb-linkbtn">Open in the workflow editor</button></small></span>
+          <div key={c.name} className="sj-check"><span className="bt-bot-n"><b>{c.name}</b><small>built by {c.by}</small><small><button className="nb-linkbtn" onClick={() => open(c.subject, c.focus)} data-testid="sj-wf-load">Load into Ask</button> · <button className="nb-linkbtn">Open in the workflow editor</button></small></span>
             <span className="bt-bot-n"><span className="sj-chain">{c.steps.map((n, i) => <i key={i}>{n}</i>)}</span><small>{c.from} · <span className="nb-wh-chip">{c.pin}</span>{c.newer && <> <span className="nb-wh-chip" data-tone="warn">{c.newer}</span> <button className="nb-linkbtn">See what changes</button></>}</small></span>
             <span>{c.schedule}</span><span className="nb-faint">{c.last}</span><St tone={c.state}>{c.stateText}</St></div>
         ))}
@@ -669,12 +685,14 @@ function ProjectView({ open }: { open: (id: string | null) => void }) {
 }
 
 export function SubjectsPage() {
-  const [pick, setPick] = useState<string | null>(null)
+  const [pick, setPickRaw] = useState<string | null>(null)
+  const [focusId, setFocus] = useState<string | null>(null)
+  const setPick = (id: string | null, focus: string | null = null) => { setPickRaw(id); setFocus(focus) }
   const s = SUBJECTS.find((x) => x.id === pick)
   return (
     <BotFrame testId="subjects-page" left={<Left pick={pick} open={setPick} />}>
       <div className="sj-demo">Demo data. The tool calls, tables, workflows and apps shown here are not wired to the engine yet.</div>
-      {pick === 'findings' ? <FindingsView /> : pick === 'checks' ? <ChecksView /> : pick === 'tasks' ? <TasksView /> : pick === 'pages' ? <PagesView /> : pick === 'project' ? <ProjectView open={setPick} /> : pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} /> : <Home open={setPick} />}
+      {pick === 'findings' ? <FindingsView /> : pick === 'checks' ? <ChecksView open={setPick} /> : pick === 'tasks' ? <TasksView /> : pick === 'pages' ? <PagesView /> : pick === 'project' ? <ProjectView open={setPick} /> : pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} focusId={focusId} setFocus={setFocus} /> : <Home open={setPick} />}
     </BotFrame>
   )
 }

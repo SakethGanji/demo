@@ -192,7 +192,7 @@ export type Call = [tool: string, arg: string, effect: 'read' | 'draft' | 'none'
 export interface AskCard {
   text: string; match: RegExp; kind: AskKind; title: string; body: string
   rows?: [string, string, string][]; cols?: [string, string, string]; slots?: [string, string][]; options?: string[]; foot?: string
-  steps?: [node: string, does: string][]; makes?: string; calls?: Call[]
+  steps?: [node: string, does: string][]; makes?: string; calls?: Call[]; changed?: number[]
 }
 export const ASKS: Record<string, AskCard[]> = {
   ivr: [
@@ -243,10 +243,10 @@ export const FINDINGS = [
 ]
 /** Workflows in the engine that were built from what subjects keep. `steps` is the node chain. */
 export const CHECKS = [
-  { name: 'Missing cents above 0.5%', steps: ['Schedule', 'Run saved query', 'If', 'Add row', 'Send email', 'Approval', 'HTTP request'], by: 'Data analyst, from priya’s request', template: 'Check with alert and approval', from: 'Issue · Amount is missing the cents', pin: 'query v2', newer: 'v3 available', schedule: 'Every day 07:00', last: 'today 07:00 · alert sent to priya', state: 'bad', stateText: 'over its limit' },
-  { name: 'Due date read as a number', steps: ['Schedule', 'Run saved query', 'If', 'Send email'], by: 'Data analyst, from jon’s request', template: 'Scheduled check', from: 'Issue · Due date read as a number', pin: 'query v1', newer: null, schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · 0.3%', state: 'ok', stateText: 'within limit' },
-  { name: 'Online store release gate', steps: ['Webhook', 'Run kept tests', 'If', 'Respond'], by: 'UI tester, from a platform recipe', template: 'Release gate', from: '31 kept tests that count for sign-off', pin: 'suite v12', newer: 'v13 available · 1 test added', schedule: 'Before every UAT release', last: 'today 06:00 · blocked build 2026.12.04-2', state: 'bad', stateText: 'blocking' },
-  { name: 'Handbook: refund limit', steps: ['Start', 'Approval', 'Send email'], by: 'Process mapper, from a platform recipe', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
+  { name: 'Missing cents above 0.5%', subject: 'ivr', focus: 'wf-cents' as string | null, steps: ['Schedule', 'Run saved query', 'If', 'Add row', 'Send email', 'Approval', 'HTTP request'], by: 'Data analyst, from priya’s request', template: 'Check with alert and approval', from: 'Issue · Amount is missing the cents', pin: 'query v2', newer: 'v3 available', schedule: 'Every day 07:00', last: 'today 07:00 · alert sent to priya', state: 'bad', stateText: 'over its limit' },
+  { name: 'Due date read as a number', subject: 'ivr', focus: 'wf-due' as string | null, steps: ['Schedule', 'Run saved query', 'If', 'Send email'], by: 'Data analyst, from jon’s request', template: 'Scheduled check', from: 'Issue · Due date read as a number', pin: 'query v1', newer: null, schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · 0.3%', state: 'ok', stateText: 'within limit' },
+  { name: 'Online store release gate', subject: 'store', focus: null as string | null, steps: ['Webhook', 'Run kept tests', 'If', 'Respond'], by: 'UI tester, from a platform recipe', template: 'Release gate', from: '31 kept tests that count for sign-off', pin: 'suite v12', newer: 'v13 available · 1 test added', schedule: 'Before every UAT release', last: 'today 06:00 · blocked build 2026.12.04-2', state: 'bad', stateText: 'blocking' },
+  { name: 'Handbook: refund limit', subject: 'billing', focus: null as string | null, steps: ['Start', 'Approval', 'Send email'], by: 'Process mapper, from a platform recipe', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
 ]
 export const TASKS = [
   { what: 'Approve the follow-up: open a ticket for the prompt team about missing cents', from: 'Check · Missing cents above 0.5%', who: 'priya', kind: 'Approval', due: 'today' },
@@ -273,3 +273,36 @@ export const TABLES: Record<string, KeptTable[]> = {
       rows: [['Sat 5 Dec', '1.8%', 'priya', 'waiting for approval'], ['Fri 4 Dec', '1.9%', 'priya', 'VOICE-2214'], ['Thu 3 Dec', '1.6%', 'priya', 'VOICE-2214']] },
   ],
 }
+
+/** Things on a subject that can be loaded into the Ask bar. Loading one makes it what “it” means; the subject itself is always known. */
+export interface Loadable { id: string; kind: 'Workflow' | 'App' | 'Table' | 'Query'; name: string; state: string; loaded: [string, string][]; asks?: AskCard[] }
+const WF_STEPS: [string, string][] = [['Schedule', 'every day 07:00'], ['Run saved query', 'Amount is missing the cents · pinned to v2'], ['If', 'rate above 0.5%'], ['Add row', 'table “Alerts sent”'], ['Send email', 'priya, voice-channel leads'], ['Approval', 'priya: open a ticket for the prompt team?'], ['HTTP request', 'ticket system · create ticket']]
+export const LOADABLE: Record<string, Loadable[]> = {
+  ivr: [
+    { id: 'wf-cents', kind: 'Workflow', name: 'Missing cents above 0.5%', state: 'on · every day 07:00',
+      loaded: [['Steps', '7 · Schedule → Run saved query → If → Add row → Send email → Approval → HTTP request'], ['Built on', 'query “Amount is missing the cents” v2 (v3 available) · table “Alerts sent”'], ['Last 3 runs', 'today 1.8% alert sent · Fri 1.9% alert sent · Thu 1.6% alert sent'], ['Earlier requests about it', '2 · priya, 18 Nov and 24 Nov']],
+      asks: [
+        { text: 'Also send it to jon', match: /jon|also send/i, kind: 'build', makes: 'workflow', title: 'Change the workflow: 1 step changes', body: 'This is a draft copy. The live workflow keeps running as it is until you apply the change.',
+          steps: WF_STEPS.map(([n, x], i) => [n, i === 4 ? 'priya, jon, voice-channel leads' : x] as [string, string]), changed: [4],
+          calls: [['workflow.get', 'Missing cents above 0.5% → 7 steps', 'read'], ['workflow.revise', 'step 5 · add recipient jon', 'draft']] },
+        { text: 'Move it to query v3', match: /v3|move/i, kind: 'build', makes: 'workflow', title: 'Change the workflow: use query v3', body: 'v3 only counts replies where the balance really has cents. Recounted over the last 14 days: 14 alerts under v2, 13 under v3. Thursday 26 Nov would not have alerted. Draft copy; the live one keeps running on v2.',
+          steps: WF_STEPS.map(([n, x], i) => [n, i === 1 ? 'Amount is missing the cents · pinned to v3' : x] as [string, string]), changed: [1],
+          calls: [['workflow.get', 'Missing cents above 0.5% → pinned to v2', 'read'], ['query.run', 'v2 and v3 · last 14 days → 14 and 13 days over', 'read'], ['workflow.revise', 'step 2 · pin v3', 'draft']] },
+        { text: 'Why did it alert yesterday?', match: /why|yesterday/i, kind: 'answer', title: 'Friday 4 Dec: 1.9%, above the 0.5% limit', body: 'Answered from the workflow’s own run record. Nothing was run again.',
+          cols: ['Step', 'Result', 'When'], rows: [['Run saved query v2', '436 of 22,810 · 1.9%', '07:00:04'], ['If above 0.5%', 'yes', '07:00:04'], ['Send email', 'priya + 3', '07:00:06'], ['Approval', 'priya approved · ticket VOICE-2214', '09:41']], foot: 'run of Fri 4 Dec',
+          calls: [['workflow.get', 'Missing cents above 0.5% · run of 4 Dec', 'read']] },
+        { text: 'Turn it off', match: /turn|off|delete/i, kind: 'refuse', title: 'That one is yours to do', body: 'A role cannot switch a workflow on or off. Use the switch on the Workflows page; it takes effect at once and is recorded under your name.',
+          calls: [['ask.refuse', 'no tool switches a workflow', 'none']] },
+      ] },
+    { id: 'wf-due', kind: 'Workflow', name: 'Due date read as a number', state: 'on · every Monday 09:00', loaded: [['Steps', '4 · Schedule → Run saved query → If → Send email'], ['Built on', 'query “Due date read as a number” v1'], ['Last run', 'Mon 30 Nov · 0.3% · no alert']] },
+    { id: 'app-ivr', kind: 'App', name: 'IVR quality', state: 'shared with the team', loaded: [['Parts', '3 tiles · 1 table view'], ['Reads', '2 workflows · table “Issues”'], ['Opened', '31 times this week']] },
+    { id: 'tb-issues', kind: 'Table', name: 'Issues', state: '4 rows', loaded: [['Columns', 'issue, this week, trend, query, owner, status'], ['Rows', '4'], ['Used by', '1 app · 2 workflows']] },
+    { id: 'tb-prompts', kind: 'Table', name: 'Prompt changes', state: '3 rows', loaded: [['Columns', 'version, released, what changed, missing cents after'], ['Rows', '3'], ['Used by', 'nothing yet']] },
+    { id: 'q-cents', kind: 'Query', name: 'Amount is missing the cents', state: 'v3', loaded: [['Versions', '3 · latest 2 Dec by priya'], ['Used by', 'workflow “Missing cents above 0.5%” (still on v2) · table “Issues”'], ['Checked against', '20 examples']] },
+  ],
+}
+export const RECENT = [
+  { subject: 'ivr', focus: 'wf-cents', kind: 'Workflow', name: 'Missing cents above 0.5%', state: 'you changed it yesterday · v3 of its query is available', when: 'yesterday 16:40' },
+  { subject: 'ivr', focus: null, kind: 'Answer', name: 'Missing cents by prompt version', state: 'draft · gone in 7 days unless kept', when: 'today 09:12' },
+  { subject: 'store', focus: null, kind: 'Test', name: 'A locked account cannot use a promo code', state: 'draft · waiting for you to confirm the steps', when: 'yesterday 15:02' },
+]
