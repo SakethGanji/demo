@@ -3,7 +3,8 @@
 46 static HTML pages, one per screen state, for porting to another code base. Demo data only: nothing here
 calls a backend and the buttons do nothing.
 
-Open `index.html` for a thumbnail list of every page.
+Open `index.html`. The first 14 pages listed there define the design; the other 32 are further states of the
+same screens (each Ask outcome, each tab) and only matter when you build that state.
 
 ## What is in this folder
 
