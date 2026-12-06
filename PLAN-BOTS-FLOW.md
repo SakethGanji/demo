@@ -218,9 +218,9 @@ The database itself is not the limit. All three bots store thousands of rows per
 | Piece | Hunch | Why |
 |---|---|---|
 | The ask loop with tools and outcome cards | likely fine | a well-trodden pattern |
-| Saved queries, versions, runs | likely fine | plain storage; the engine already runs read-only queries |
+| Saved queries, versions, runs | storage likely fine; correctness uncertain | plain storage, but a query can be stored perfectly and still be wrong (section 12) |
 | Schedules and workflows | likely fine | the workflow engine exists |
-| Site map storage and change detection | likely fine | plain tables and a hash |
+| Site map storage and change detection | uncertain | storage is plain tables, but telling pages apart and telling real change from noise is the hardest part (section 12) |
 | Kept tests re-run as scripts | likely fine | the browser service exists |
 | Letting the bot explore a site by itself | uncertain | works on simple flows, gets lost on complex ones |
 | Extracting a process from documents | uncertain | depends on how well the documents are written |
@@ -244,3 +244,169 @@ well-written handbook.
 
 After step 1 we know whether the design holds. After step 3 we know whether the combination is worth more
 than the parts.
+
+## 12. Adversarial review and what it changes
+
+Four reviewers were asked to break sections 1 to 11: one per bot's storage and one for the shared half.
+What follows replaces the earlier sections where they disagree. Section 5's exact-hash fingerprint,
+section 6's "a saved query is the memory" and section 7's "a process is an ordered list" do not survive.
+
+### 12.1 What held
+
+- The model never computes numbers or comparisons; the platform does.
+- Draft until kept; kept things re-run without the model.
+- Links pinned to a version ("built on v2, v3 available").
+- The platform, not the model, writes the site map.
+- Plain Postgres. Named flows before free exploration.
+
+### 12.2 Shared half: one envelope for every kept thing
+
+The design had a table per kind of thing, a separate drafts table, and links without version columns.
+Replace with three tables used by every bot:
+
+| Table | Holds |
+|---|---|
+| `objects` | id, type, project, subject, owner, pointer to the live version, health (ok, needs review, stale) |
+| `object_versions` | never edited after writing: number, parent version, state (draft, kept, discarded), the payload, a fingerprint, which request created it, which playbook version |
+| `links` | from a version to an object, pinned to a version or following the live one, with the part used (column, element, section) |
+
+What falls out for free, for every type: a draft is a version in state draft; a branch is a draft whose
+parent is the live version; keeping it moves the live pointer and undo moves it back; "what depends on
+this" is one query; "v3 available" means the pinned version is not the live one.
+
+Each bot still has its own side tables for bulky, searchable internals (page elements, table rows, document
+sections). Runs are evidence, not objects.
+
+Other corrections to the shared half:
+
+- **A request is a run, not a quick turn.** A site walk takes minutes and far more than 12 tool calls. A
+  run has a status, a step budget set by the use case, progress the screen can show, cancel, and a
+  "partial, can resume" ending.
+- **An outcome can have parts.** "Answer this and save it" is an answer plus a draft, in one card.
+- **Follow-ups need a thread.** "No, exclude closed accounts" must see the previous tool results.
+- **The outline must say what it left out.** "40 of 312 saved queries shown, search for the rest."
+  A cut-off outline that looks complete makes the bot create duplicates. The platform should search on the
+  request text before the model's first step, not hope the model searches.
+- **A pack is more than four boxes.** Besides Look, Remember, Notice, Show it needs: a rule for when two
+  things are the same thing; an outline builder with a size budget; search over its own objects; a runner
+  for kept things that uses no model; a way to say which parts an object depends on; a way to draw a
+  difference; a fixed set of test requests to check it against.
+- **Stamp a version on everything**: payload shape, fingerprint method, playbook, tool, catalogue. Changing
+  the fingerprint method otherwise marks the whole world as changed.
+
+### 12.3 UI tester: stores
+
+"Page" is the wrong dot on the map, and an exact hash is the wrong test of sameness. The same address
+shows different things depending on who is signed in, whether a list is empty, whether a dialog is open,
+or whether the session expired.
+
+| Store | Holds | Why |
+|---|---|---|
+| Screens | route pattern and a skeleton of the main area, matched by similarity | identity that survives small changes |
+| States | a screen plus what is open (dialog, tab, wizard step) and the kind of data (empty, filled, error) | one address, several real situations |
+| Views per context | which elements exist for which sign-in role and feature flag | an approver sees a button a clerk does not |
+| Elements, with several locators each | name, kind, and ranked ways to find it, with how often each worked | one locator breaks; a fallback is used and reported |
+| Transitions | from state, action, to state, with conditions; one action may have several results | "Submit" can succeed or show an error |
+| Flows | a named path with what must be true before it starts | tests hang off flows, not pages |
+| Sign-in recipes | how to sign in as each role | bank flows need two people (maker and checker) |
+| Test data recipes | how to create and clean up what a test needs | without them kept tests stop working within days |
+| Baselines | the approved reading of each state | what "changed" is compared against |
+| Varies and flaky list | regions and tests known to be unstable | stops repeat false alarms |
+| Tests, runs, recordings | as before | |
+
+Change detection in layers, cheapest first:
+
+1. On every step: which build is this; did we land on the sign-in page or an error page (decide this
+   before comparing anything); wait for the page to settle; compare the set of elements with a tolerance.
+2. When something drifts or fails: compare against the baseline in detail; try the next locator and record
+   that a fallback was used; retry once to rule out a fluke.
+3. On a schedule or before a release: visit every known state for every role; picture comparison.
+
+At the moment of acting the bot must read the live page. The stored map tells it where to go and what to
+expect; it must never click from memory. A route from the map is replayed and checked step by step.
+
+### 12.4 Data analyst: stores
+
+A whole saved query mixes four things that change separately: what is measured, at what grain, with which
+filters, over which period. The same "failed call" rule ends up copied into several queries and drifts.
+
+| Store | Holds | Why |
+|---|---|---|
+| Metric definitions | a named measure, its table and time column, its fixed filters, allowed breakdowns, an owner | one place that says what "missing cents" means |
+| Saved queries | runnable SQL, declaring which metric versions it uses | still the thing a workflow runs |
+| Verified examples | a question, its SQL, the expected result | how the bot finds an existing definition when the wording differs |
+| Column dictionary | meaning, unit, timezone, what each code value means | most wrong queries come from guessing these |
+| Join paths | which keys join which tables, and whether one row matches one or many | stops silent double counting |
+| Table notes | when it loads, how late data arrives, known gaps | one line each in the outline |
+| Golden cases | a fixed period and the rows expected | run by the platform on every new version |
+| Known totals | an outside figure to reconcile against | catches quiet breakage |
+| Runs | version, parameters, result, and "data as of" | every number has a date it was true |
+| Alert snapshots | the result, threshold and version that fired an alert, never changed | an alert stays explainable after the query changes |
+| Freshness and volume | latest load time and daily row counts per table | cheap guards before a scheduled run |
+| Sensitive columns | which columns are personal data and how to mask them | results are copied into our own database and into prompts |
+
+Change detection in layers: columns changed; data not loaded yet; row volume outside its usual band; a
+new code value in a column the query filters on; a join key no longer unique; last week recomputed and
+different from what was stored (meaning history was rewritten); a known total no longer matches.
+
+History, honestly: each point on a trend carries the query version and data date. A chart shows where the
+definition changed. A recount is a second line marked "restated", never an overwrite. Some sources keep no
+history, so their queries are marked "cannot be recounted".
+
+### 12.5 Process analyst: stores
+
+An ordered list cannot show two things happening at once, a loop back, a timer, or an exception, and the
+model will flatten them into something that looks complete. And most differences are about a number or a
+condition, not about a step.
+
+| Store | Holds | Why |
+|---|---|---|
+| Sources | each document, repository, config file; which wins when they disagree; from when it applies | "the handbook is right" needs a rule |
+| Sections | text keyed by its heading path, not its page number | a re-flowed PDF must not look like a rewrite |
+| Code units | one function or one config key, at a commit | a file is too coarse; a moved function is not a change |
+| Claims | one statement from one source in a fixed form (what, comparison, value, unit, who it applies to, must or may) with the exact quote | the unit that gets compared |
+| Rules | a named limit or condition and the value each source gives it | the refund limit is one rule used by several processes |
+| Glossary | the handbook's word, the code's name, the screen's label for the same thing | "goodwill credit" is `REFUND_AUTO` |
+| Processes | a small graph: steps with a kind (task, decision, wait, sub-process, end) and arrows with conditions | a straight list is just the simplest case |
+| Differences | a pair of claims, a type, a status | not a free-form table row |
+| Rulings | a person's decision on a difference, with an end date | applied automatically on later runs |
+| Coverage | which sections and files were actually read | without it "no differences" proves nothing |
+
+The comparison changes: each side is extracted separately into claims, the quote is checked word for word
+against its source or the claim is thrown out, and the platform compares the values. A code value records
+where it comes from (written in the code, a config file, a database, a switch), so "set at run time,
+unknown" is a valid answer instead of a false difference.
+
+For a handoff to be usable, a step also needs: what must be true before it, what you can observe after it,
+which role does it, the edge values worth testing (499, 500, 501), and for the Data analyst which table and
+status value show that the step happened.
+
+### 12.6 The cost claim, corrected
+
+"The model's share shrinks" is not safe to promise. Kept things need upkeep that uses the model: working
+out why a test failed, repairing a locator, explaining a change, re-reading a changed handbook. Upkeep
+grows with the number of kept things times how often their sources change. Measure from the first day:
+cost per request tagged by reason (new, triage, repair, re-check), how long a kept thing survives, how many
+"needs review" items are waiting, and how often each change detector raises a false alarm.
+
+### 12.7 Before writing code
+
+1. One envelope for objects and versions, with pinned links and draft as a state.
+2. Requests as runs with progress, budgets per use case, partial endings and multi-part outcomes.
+3. Per bot, the stores above at their smallest useful size:
+   Data analyst: metric definitions, column dictionary, data-as-of on runs, alert snapshots.
+   UI tester: screens and states with similarity matching, sign-in recipes, landing check, several locators.
+   Process analyst: claims and rules, process as a small graph, quote checking, coverage.
+4. Measurement of cost and quality, and a fixed set of test requests per bot.
+5. Version stamps on everything.
+
+Put off on purpose: free site exploration, picture comparison, generating SQL from metric definitions,
+meaning-based search (start with word search and aliases, measure how often it misses), chains that start
+by themselves, bot-built apps, full process notation.
+
+### 12.8 What this does to the plan
+
+The first version is larger than section 11 implied, mostly in the shared half and in the Data analyst's
+stores. The order still holds: shared half and Data analyst first, then the UI tester on one named flow,
+then one handoff. The strategy holds too, and the review strengthens the case for it: every one of these
+stores is specific to one kind of work, which is exactly what a generic assistant cannot have.
