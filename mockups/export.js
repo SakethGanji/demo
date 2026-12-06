@@ -68,8 +68,8 @@ const out = __dirname;
   await ask('Add a test', '37-site-add-test', 'UI tester: add a kept test', '');
   await ask('Why did the promo', '38-site-why-failed', 'UI tester: why a test failed', '');
 
-  // Process mapper
-  await left('Billing processes'); await save('40-process-subject', 'Process subject', 'Process mapper: processes and differences from the handbook.');
+  // Process analyst
+  await left('Billing processes'); await save('40-process-subject', 'Process subject', 'Process analyst: processes and differences from the handbook.');
 
   // Project-wide places
   await place('Findings'); await save('50-findings', 'Findings', 'Everything the roles produced, across subjects; drafts and kept.');
