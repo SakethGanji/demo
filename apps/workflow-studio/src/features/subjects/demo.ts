@@ -186,22 +186,37 @@ export const BANK = {
 }
 
 /** What the Ask bar does with a typed request: always one of six outcomes, shown before anything runs or is saved. */
-export type AskKind = 'open' | 'answer' | 'run' | 'track' | 'clarify' | 'refuse'
+export type AskKind = 'open' | 'answer' | 'run' | 'track' | 'build' | 'clarify' | 'refuse'
+/** One tool call a role made for a request: the tool, what it was called with, and whether it only read, proposed a draft, or asked a person. */
+export type Call = [tool: string, arg: string, effect: 'read' | 'draft' | 'none']
 export interface AskCard {
   text: string; match: RegExp; kind: AskKind; title: string; body: string
   rows?: [string, string, string][]; cols?: [string, string, string]; slots?: [string, string][]; options?: string[]; foot?: string
+  steps?: [node: string, does: string][]; makes?: string; calls?: Call[]
 }
 export const ASKS: Record<string, AskCard[]> = {
   ivr: [
+    { text: 'Every morning, check the missing cents and tell priya when it is above 0.5%', match: /every morning|workflow/i, kind: 'build', makes: 'workflow', title: 'Build a workflow: Missing cents daily alert', body: 'Here is the plan. Nothing is built until you approve it. It is then built as a draft workflow, test-run once on yesterday’s data, and stays off until you switch it on.',
+      steps: [['Schedule', 'every day 07:00'], ['Run saved query', 'Amount is missing the cents · pinned to v3'], ['If', 'rate above 0.5%'], ['Add row', 'table “Alerts sent”'], ['Send email', 'priya, voice-channel leads'], ['Approval', 'priya: open a ticket for the prompt team?'], ['HTTP request', 'ticket system · create ticket']],
+      calls: [['table.read', 'Issues · “missing cents”', 'read'], ['query.get', 'Amount is missing the cents → v3', 'read'], ['workflow.nodes', 'steps this role may use → 9', 'read'], ['workflow.plan', '7 steps', 'draft']] },
+    { text: 'Make an app the team can open that shows these issues', match: /\bapp\b|team can open/i, kind: 'build', makes: 'app', title: 'Build an app: IVR quality', body: 'A small app on top of what this subject already keeps. It reads tables and workflow results; it never runs its own queries. Built as a draft you can open before anyone else sees it.',
+      steps: [['Tiles', '2 numbers: missing cents, due date · from workflow results'], ['Table view', 'table “Issues” · trend, owner, status'], ['Table view', 'table “Alerts sent” · last 30 days'], ['Button', '“I saw something” → adds a draft row to Issues']],
+      calls: [['table.list', 'IVR responses → 3 tables', 'read'], ['workflow.list', 'IVR responses → 2 workflows', 'read'], ['app.plan', '1 page, 4 parts', 'draft']] },
     { text: 'Break the missing cents down by prompt version', match: /prompt|break/i, kind: 'answer', title: 'Missing cents by prompt version, last 8 weeks', body: 'Answered with one read-only query on the tracked issue (query v3). Nothing was saved.',
-      cols: ['Prompt version', 'Replies', 'Missing cents'], rows: [['v39', '61,204', '0.2%'], ['v40', '48,117', '0.3%'], ['v41 · from 17 Nov', '70,366', '1.7%']], foot: 'query v3 · 8 weeks · run just now' },
-    { text: 'I heard “forty two dollars” for a balance of 42.17', match: /heard|forty|balance of/i, kind: 'open', title: 'This is already tracked: Amount is missing the cents', body: '412 replies this week, 1.8%, over its limit. Tracked since 18 Nov, owner priya. Your call can be added to it as an example.' },
+      cols: ['Prompt version', 'Replies', 'Missing cents'], rows: [['v39', '61,204', '0.2%'], ['v40', '48,117', '0.3%'], ['v41 · from 17 Nov', '70,366', '1.7%']], foot: 'query v3 · 8 weeks · run just now',
+      calls: [['table.read', 'Issues · “missing cents” → 1 row', 'read'], ['query.get', 'Amount is missing the cents → v3', 'read'], ['query.run', 'v3 grouped by prompt_version · 8 weeks → 3 rows', 'read']] },
+    { text: 'I heard “forty two dollars” for a balance of 42.17', match: /heard|forty|balance of/i, kind: 'open', title: 'This is already tracked: Amount is missing the cents', body: '412 replies this week, 1.8%, over its limit. Tracked since 18 Nov, owner priya. Your call can be added to it as an example.',
+      calls: [['table.read', 'Issues · “forty two dollars, balance 42.17” → 1 match', 'read'], ['fact.search', 'cents → 1 fact', 'read']] },
     { text: 'How often is the due date wrong? Last 12 weeks', match: /due date|how often/i, kind: 'run', title: 'Run “Track an issue in the data”', body: 'It will write a query for this, show you 20 examples to confirm, then count 12 weeks. About 2 minutes. Nothing is kept unless you keep it.',
-      slots: [['Table', 'ivr.responses'], ['What to count', 'the due date in the reply differs from the due date on the account'], ['Weeks', '12 (allowed 4–26)'], ['Role', 'Data analyst']] },
+      slots: [['Table', 'ivr.responses'], ['What to count', 'the due date in the reply differs from the due date on the account'], ['Weeks', '12 (allowed 4–26)'], ['Role', 'Data analyst']],
+      calls: [['table.read', 'Issues · “due date” → 1 near match (Due date read as a number)', 'read'], ['usecase.propose', 'Track an issue in the data · weeks 12', 'draft']] },
     { text: 'Tell me if calls handed to an agent go above 15%', match: /tell me|above|alert/i, kind: 'track', title: 'Track this as a watch', body: 'Checks the weekly volume output every Monday and tells you when the share is above 15%. Ends on 6 March unless renewed.',
-      slots: [['Watch', 'Calls handed to an agent, weekly'], ['Tell me when', 'above 15% (now 12%)'], ['Until', '6 Mar 2027'], ['Owner', 'you']] },
-    { text: 'Keep an eye on Spanish replies', match: /spanish|keep an eye/i, kind: 'clarify', title: 'What about Spanish replies?', body: 'Pick one and I will set it up for you to confirm.', options: ['The missing cents issue, Spanish only', 'How many replies are in Spanish each week', 'Replies in the wrong language (already tracked)'] },
-    { text: 'Delete the test calls from the table', match: /delete|remove|update/i, kind: 'refuse', title: 'Not something a role here can do', body: 'This subject is read only, and no role changes production data. You can send a request to the data owner, or ask me to leave test calls out of every count instead.' },
+      slots: [['Watch', 'Calls handed to an agent, weekly'], ['Tell me when', 'above 15% (now 12%)'], ['Until', '6 Mar 2027'], ['Owner', 'you']],
+      calls: [['query.search', '“handed to an agent” → Weekly volume by outcome', 'read'], ['query.run', 'last week → 12%', 'read'], ['table.add_row', 'Watches · draft row', 'draft']] },
+    { text: 'Keep an eye on Spanish replies', match: /spanish|keep an eye/i, kind: 'clarify', title: 'What about Spanish replies?', body: 'Pick one and I will set it up for you to confirm.', options: ['The missing cents issue, Spanish only', 'How many replies are in Spanish each week', 'Replies in the wrong language (already tracked)'],
+      calls: [['table.read', 'Issues · “spanish” → 2 rows', 'read'], ['ask.clarify', '3 options', 'none']] },
+    { text: 'Delete the test calls from the table', match: /delete|remove|update/i, kind: 'refuse', title: 'Not something a role here can do', body: 'This subject is read only, and no role changes production data. You can send a request to the data owner, or ask me to leave test calls out of every count instead.',
+      calls: [['ask.refuse', 'no tool can write to a source', 'none']] },
   ],
   store: [
     { text: 'Why did the promo code test fail?', match: /why|fail/i, kind: 'answer', title: 'Promo code SAVE10 lowers the total by 10%: failed on run 58', body: 'The total stayed at 48.00 after the code was applied. The test passed on runs 12 to 57. Build 2026.12.04-2 changed the cart page. The expected result of this test was only observed, never confirmed.',
@@ -226,11 +241,12 @@ export const FINDINGS = [
   { subject: 'Support conversations', kind: 'Table', title: 'Weeks over the limit', detail: 'your correction differs from the new result', by: 'Data analyst', when: 'Mon 30 Nov', state: 'wait', kept: true },
   { subject: 'Online store', kind: 'Page', title: '/cart and /checkout changed', detail: 're-read on run 58', by: 'UI tester', when: 'today 06:00', state: 'neutral', kept: true },
 ]
+/** Workflows in the engine that were built from what subjects keep. `steps` is the node chain. */
 export const CHECKS = [
-  { name: 'Missing cents above 0.5%', template: 'Check with alert and approval', from: 'Issue · Amount is missing the cents', pin: 'query v2', newer: 'v3 available', schedule: 'Every day 07:00', last: 'today 07:00 · alert sent to priya', state: 'bad', stateText: 'over its limit' },
-  { name: 'Due date read as a number', template: 'Scheduled check', from: 'Issue · Due date read as a number', pin: 'query v1', newer: null, schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · 0.3%', state: 'ok', stateText: 'within limit' },
-  { name: 'Online store release gate', template: 'Release gate', from: '31 kept tests that count for sign-off', pin: 'suite v12', newer: 'v13 available · 1 test added', schedule: 'Before every UAT release', last: 'today 06:00 · blocked build 2026.12.04-2', state: 'bad', stateText: 'blocking' },
-  { name: 'Handbook: refund limit', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
+  { name: 'Missing cents above 0.5%', steps: ['Schedule', 'Run saved query', 'If', 'Add row', 'Send email', 'Approval', 'HTTP request'], by: 'Data analyst, from priya’s request', template: 'Check with alert and approval', from: 'Issue · Amount is missing the cents', pin: 'query v2', newer: 'v3 available', schedule: 'Every day 07:00', last: 'today 07:00 · alert sent to priya', state: 'bad', stateText: 'over its limit' },
+  { name: 'Due date read as a number', steps: ['Schedule', 'Run saved query', 'If', 'Send email'], by: 'Data analyst, from jon’s request', template: 'Scheduled check', from: 'Issue · Due date read as a number', pin: 'query v1', newer: null, schedule: 'Every Monday 09:00', last: 'Mon 30 Nov · 0.3%', state: 'ok', stateText: 'within limit' },
+  { name: 'Online store release gate', steps: ['Webhook', 'Run kept tests', 'If', 'Respond'], by: 'UI tester, from a platform recipe', template: 'Release gate', from: '31 kept tests that count for sign-off', pin: 'suite v12', newer: 'v13 available · 1 test added', schedule: 'Before every UAT release', last: 'today 06:00 · blocked build 2026.12.04-2', state: 'bad', stateText: 'blocking' },
+  { name: 'Handbook: refund limit', steps: ['Start', 'Approval', 'Send email'], by: 'Process mapper, from a platform recipe', template: 'Doc-change task', from: 'Difference · refund auto-approval limit', pin: 'ruling pending', newer: null, schedule: 'opens when ruled', last: 'not started', state: 'wait', stateText: 'waiting' },
 ]
 export const TASKS = [
   { what: 'Approve the follow-up: open a ticket for the prompt team about missing cents', from: 'Check · Missing cents above 0.5%', who: 'priya', kind: 'Approval', due: 'today' },
@@ -245,4 +261,15 @@ export const SOURCES = {
   sites: [['store.uat.example', 'UAT · sign-in: test-customer, test-agent', 'Online store']],
   repos: [['billing-service', 'folder billing/ · read only', 'Billing processes']],
   files: [['Process handbook 2026.pdf', 'handbook · uploaded by bea, 2 Nov', 'Billing processes'], ['Store requirements v8.xlsx', 'requirements · uploaded by priya, 20 Nov', 'Online store'], ['IVR prompt changelog.md', 'release notes · uploaded by jon, 1 Dec', 'IVR responses']],
+}
+
+/** Tables a subject keeps. One component draws them all; a column has one of a fixed set of types. Issues is the first of them. */
+export interface KeptTable { name: string; by: string; note: string; cols: [name: string, type: string][]; rows: string[][]; draftCol?: string }
+export const TABLES: Record<string, KeptTable[]> = {
+  ivr: [
+    { name: 'Prompt changes', by: 'jon · filled from “IVR prompt changelog.md”', note: 'kept 1 Dec · 3 rows', cols: [['Version', 'text'], ['Released', 'date'], ['What changed', 'text'], ['Missing cents after', 'query']],
+      rows: [['v41', '17 Nov', 'Shorter balance sentence', '1.7%'], ['v40', '3 Nov', 'Spanish greeting fixed', '0.3%'], ['v39', '20 Oct', 'New due-date wording', '0.2%']], draftCol: 'Owner · person' },
+    { name: 'Alerts sent', by: 'workflow “Missing cents daily alert”', note: 'written by a workflow step · 6 rows', cols: [['Day', 'date'], ['Rate', 'number'], ['Told', 'person'], ['Ticket', 'text']],
+      rows: [['Sat 5 Dec', '1.8%', 'priya', 'waiting for approval'], ['Fri 4 Dec', '1.9%', 'priya', 'VOICE-2214'], ['Thu 3 Dec', '1.6%', 'priya', 'VOICE-2214']] },
+  ],
 }

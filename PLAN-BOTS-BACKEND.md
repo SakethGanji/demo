@@ -435,3 +435,159 @@ vector search is an improvement to recall, not something scale forces.
 A work's outputs and its questions are written when someone opens the work, not when its run ends. Until then the
 roster shows the bot as idle. For routines that run unattended this must move to the end of the run (build step with
 the bot worker).
+
+## 14. Proof of concept: the agent loop and its tools
+
+How one typed request on a subject is handled, and the exact tools a role has. Nothing in this section is built;
+the right-hand column of 14.4 says what already exists in the engine to build on.
+
+### 14.1 One request, step by step
+
+1. `POST /api/subjects/{id}/ask {text}` creates an `ask` row and starts a turn.
+2. The engine builds the prompt from four parts: the role playbook (platform-written), the subject brief (14.3),
+   the last few asks on this subject, and the tool list for this role.
+3. The model replies with tool calls. The engine validates each call against its schema, runs it, records it in
+   `tool_calls`, and returns the result. This repeats, capped at 12 calls per turn.
+4. The turn must end with exactly one `finish.*` call. That is the outcome card the user sees.
+5. Anything the turn created is a draft. `POST /api/drafts/{id}/keep` or `/discard` is a person's action; the
+   model has no tool for it.
+
+The model never returns free text to the screen. The card is drawn from the `finish.*` arguments and from the
+results the platform computed.
+
+### 14.2 What is stored
+
+| Table | Holds |
+|---|---|
+| `subjects` | project, kind (dataset, site, process), source connection, environment |
+| `saved_queries`, `saved_query_versions` | SQL text, parameters, who, why, schema fingerprint it was written against |
+| `query_runs` | query version, parameters, row count, result hash, small result, when |
+| `data_tables`, `data_table_rows`, table migrations | already exist: the generic tables, their rows and column changes |
+| `memory_entries`, versions | already exist: notes and facts, with basis, owner, review date |
+| `kept_tests`, `test_runs` | frozen browser scripts and their results |
+| `links` | from-object, to-object, kind (uses, built-from): gives "what depends on this" |
+| `drafts` | object kind, object id or proposed change, created by which ask, expires |
+| `asks`, `tool_calls` | every request and every call, with arguments and result summary |
+| workflows, executions, apps | already exist in the workflow engine |
+
+### 14.3 The subject brief
+
+Loaded on every turn, capped at about 1,500 tokens: source and environment; schema (table and column names and
+types); names of the subject's tables, saved queries, workflows and apps; up to 10 facts chosen by recent use.
+Everything else is fetched by a tool when needed.
+
+### 14.4 Tools
+
+Effect: R reads only. D creates or changes a draft. P proposes a plan a person must approve before anything is
+built. None of the tools can keep, delete, switch on, or write to a source.
+
+Common to every role:
+
+| Tool | Arguments | Returns | Effect | Built on |
+|---|---|---|---|---|
+| `table.list` | subject | names, columns, row counts | R | data tables |
+| `table.read` | table, filter?, search?, limit | rows | R | data tables |
+| `table.create` | subject, name, columns[{name, type}] | table id | D | data tables |
+| `table.add_rows` | table, rows[] | row ids | D | data tables |
+| `table.update_row` | table, row, values | row | D | data tables |
+| `table.change_columns` | table, ops[add, rename, retype, hide] | dry-run report: rows affected, dependents | D | table migrate with `dry_run` |
+| `note.save` | subject, title, text, about? | note id | D | memory entries |
+| `fact.search` | subject, text | facts | R | memory search |
+| `fact.propose` | subject, statement, basis, evidence (run id or file) | fact id | D | learn proposals |
+| `links.dependents` | object | what uses it | R | new |
+| `usecase.list` | role | catalogue use cases and their settings | R | catalogue |
+| `usecase.propose` | key, settings | a filled-in start form | P | `POST /bots/{id}/start` |
+
+Data analyst:
+
+| Tool | Arguments | Returns | Effect | Built on |
+|---|---|---|---|---|
+| `schema.describe` | subject, table? | columns, types, sample values | R | external db |
+| `query.search` | subject, text | saved queries | R | new |
+| `query.get` | query, version? | SQL, parameters, history | R | new |
+| `query.run` | query + version + params, or ad hoc SQL | run id, columns, up to 200 rows | R | `external_db.run_readonly` (SELECT only, row limit, timeout) |
+| `query.save` | subject, name, sql, params, meaning | query id, v1 | D | new |
+| `query.new_version` | query, sql, why | version; old and new counts side by side | D | new |
+
+UI tester:
+
+| Tool | Arguments | Returns | Effect | Built on |
+|---|---|---|---|---|
+| `site.pages` | subject | pages known from the last read | R | jobs service |
+| `browser.open`, `browser.act`, `browser.read` | url; step; selector | page state, screenshot id | R on the site's test environment | jobs service (Playwright) |
+| `test.save` | subject, title, steps, expected, expected source | test id | D | new |
+| `test.run` | tests or filter, screen, sign-in | run id, pass/fail per test, traces | R | jobs service |
+| `test.explain` | run, test | step where it diverged, evidence | R | jobs service |
+
+Process mapper:
+
+| Tool | Arguments | Returns | Effect | Built on |
+|---|---|---|---|---|
+| `doc.list`, `doc.read`, `doc.search` | subject; file, section; text | text with page or line references | R | project files |
+| `repo.read`, `repo.search` | path; text | code with file and line | R | project files |
+| `process.save` | subject, name, steps[{actor, action, source}] | process id | D | new |
+
+A found difference is a row in a table (`table.add_rows`), not its own tool.
+
+Building (every role):
+
+| Tool | Arguments | Returns | Effect | Built on |
+|---|---|---|---|---|
+| `workflow.nodes` | role | node types this role may use, with parameter schemas | R | node registry, filtered |
+| `workflow.list`, `workflow.get` | subject; id | workflows and their steps | R | workflows |
+| `workflow.plan` | subject, name, steps[{node, params}], reads[objects] | proposal id, validation result | P | `POST /ai/builder/spec` |
+| `workflow.revise` | workflow or proposal, change | new proposal as a draft copy | P | `/ai/proposals/{id}/revise` |
+| `app.parts` | | parts the app builder has (tiles, table view, chart, form, button) | R | app kit |
+| `app.plan` | subject, name, pages[{part, reads}] | app proposal id | P | `POST /ai/apps` |
+
+Ending a turn (exactly one):
+
+| Tool | Arguments | Card shown |
+|---|---|---|
+| `finish.open` | object | already kept: here it is |
+| `finish.answer` | run ids, one-line summary | result table from the runs; expires in 7 days |
+| `finish.run` | use case proposal | confirm and run |
+| `finish.track` | draft ids | confirm to keep |
+| `finish.build` | workflow or app proposal | plan to approve |
+| `finish.clarify` | question, 2 to 4 options | one question back |
+| `finish.refuse` | reason, alternative? | cannot do this |
+
+### 14.5 Building a workflow or an app
+
+The engine already has both builders; a role is a new way in to them.
+
+1. `workflow.plan` hands the steps to the existing builder as a spec. The builder validates node types against
+   the allow-list and parameters against each node's schema. A node outside the list fails the call.
+2. The person sees the plan on the card and approves it (`/ai/proposals/{id}/spec/approve`, a person's call).
+3. The builder builds the workflow as a draft and test-runs it once with sends and writes mocked.
+4. The person keeps it (`/ai/proposals/{id}/keep`) and switches it on. Undo exists already.
+5. The workflow then runs in the workflow engine on its trigger. No model is involved in a run unless a step is
+   an AI node, which roles may not add in the proof of concept.
+
+Two new nodes are needed so a workflow can use what a subject keeps: **Run saved query** (query id, pinned
+version, parameters) and **Run kept tests** (suite, pinned version). Table read and write nodes exist already.
+`workflow.plan` records a `built-from` link to each query, table or test suite it uses, which is how a new query
+version shows up as "v3 available" on the workflow.
+
+Allowed nodes: Schedule, Webhook, Form, Start; Run saved query, Read table, Run kept tests; If, Switch, Loop,
+Wait, Merge; Add row, Update row; Send email, Approval; HTTP request to a connection the project already has.
+Not allowed: Code, Python step, raw Postgres, AI agent.
+
+Apps follow the same path through the app composer (`plan → approve → build → keep`). An app reads tables and
+workflow results; it has no query of its own.
+
+### 14.6 Changing things later
+
+- A query: `query.new_version`, shown with old and new counts; dependents are listed, and stay on the old
+  version until moved.
+- A table: `table.change_columns` returns a dry run first; applying it is a person's action.
+- A workflow or app: `workflow.revise` makes a draft copy; the live one keeps running until the copy is kept.
+- Every one of these is reversible to the previous version.
+
+### 14.7 Build order
+
+1. `subjects`, `saved_queries`, `query_runs`, `drafts`, `asks`, `tool_calls`, `links`.
+2. The loop with the common and Data analyst tools, on the IVR subject.
+3. The Run saved query node, then `workflow.plan` through the existing builder.
+4. `app.plan` through the existing composer.
+5. UI tester tools on the jobs service; then Process mapper.
