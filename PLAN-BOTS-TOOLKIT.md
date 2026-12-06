@@ -322,7 +322,114 @@ All are a manifest on the toolkits above unless marked.
 | Process analyst side tables | sources, sections, code units, claims, coverage |
 | Files, not Postgres | screenshots, recordings, full tool results, original documents |
 
-## 16. Not checked
+## 16. Second review: decisions that close the gaps
+
+Four more reviewers read the plan cold: a plain-terms explainer, a sweep of 40 requests from twelve bank
+areas, a test of every bot-to-bot combination, and a sceptical stakeholder. They found contradictions and
+holes. Each is settled here; where this section disagrees with an earlier one, this section wins.
+
+### 16.1 Contradictions settled
+
+| Was unclear | Decision |
+|---|---|
+| Seven cards, one `finish.*`, or nine parts | One `finish(parts[])`; nine part kinds |
+| 12 calls or 40 steps | Budget per use case. Defaults: 15 steps for a question, 60 for a walk |
+| A request that is two use cases ("answer, and alert me weekly") | The router may pick a use case plus follow-on parts from the same bot; the card also offers computed "next steps" |
+| Is an alert, workflow or app a kept thing | Yes. `alert`, `workflow` and `app` are types in the envelope, so they can be pinned and go stale |
+| Who runs scheduled things | The existing workflow engine's scheduler, through the new `runs` queue with a per-source limit |
+| No tool saves a rule or a Data analyst finding | `rule.save` for the Process analyst; `finding.report` moves to the shared tools |
+| Runs are evidence, yet a result is handed over | A person "keeps" a run; that creates a `result` object pointing at it, exempt from deletion |
+| `table.add_rows` | The model may add rows only through `run.to_table` or with text a person typed; never numbers of its own |
+| Chains starting by themselves | Not in the PoC |
+| Step 6 hands over a process before the Process analyst exists | Step 6 uses a hand-written process. The browser spike moves to run alongside step 1 |
+| Personal data in samples | Columns marked sensitive are masked before any row reaches the model |
+| A rejected digit | One retry with the reason, then the run ends "partial". Dates and ids copied from the request are allowed |
+| Searching before the model starts | The platform searches the request text against kept things and puts the hits in the first prompt |
+| How long things live | Drafts 30 days, threads and run steps 90 days, anything kept or referenced by a chain: until discarded |
+| "Needs review" against "stale" | Needs review: a source it reads changed. Stale: something it was built from has a newer version |
+| Two people on one subject | Two drafts from the same parent are allowed; the second keep shows the difference and asks. Test sign-ins are booked per run |
+| Two projects in one request | Out. Things are shared by copying a kept version into the other project |
+
+### 16.2 Bindings, specified
+
+A binding says "this is the same thing over there": process step to screen flow, rule to table and column,
+handbook term to column to screen label, dataset to site. Each has an environment (test or production) and
+is a versioned object. `binding.propose` drafts one with evidence; a person confirms on a small form.
+`handoff.propose` reports a missing binding and opens that form.
+
+### 16.3 Chains, specified
+
+- A chain is a manifest too: aliases, test requests, steps as use-case ids, required bindings, and for a
+  join the rule that combines results (for example "any failed part fails the verdict; partial is shown as partial").
+- Chain manifests sit in the same routing funnel. When a request matches one, the platform shows a **plan
+  card**: the steps, the subjects, any missing bindings. One approval starts it; each step still asks before it runs.
+- Step kinds: single, fork (one thing to two bots), for each, join.
+- A chain carries a context: environment, build, period and data-as-of date. Every step reads it.
+- For each: an item is a pinned row reference; `sample.draw` picks items with a recorded seed; one
+  confirmation covers the batch; flows take parameters; the collected output is a typed result.
+- After any run the card lists possible next steps, computed from what was produced, who accepts it, and
+  which bindings exist. No model decides this.
+- A broad request with no subject open ("check refunds are working") is looked up through bindings to its
+  process, site and dataset, then matched to a chain or answered with 3 to 5 options.
+
+### 16.4 Who accepts what (replaces section 13)
+
+| Type | Made by | Data analyst accepts | UI tester accepts | Process analyst accepts |
+|---|---|---|---|---|
+| `metric` | Data | yes | to check a figure on screen | to check against the handbook |
+| `saved-query` | Data | yes | | |
+| `result` | Data | compare, reconcile | sample to check | as evidence |
+| `finding` | any | count affected | reproduce, make a test | trace to a rule |
+| `screen-flow` | UI | | yes | compare with process |
+| `test-suite` | UI | | yes | |
+| `test-result` | UI | what the tests left behind | re-run failures | as evidence |
+| `process` | Process | steps to evidence | steps to test | yes |
+| `rule` | Process | count violations | edge values | yes |
+| `difference` | Process | count cases | check on screen | yes |
+| `alert`, `workflow`, `app` | any | shown as dependents; go stale | same | same |
+| `verdict` | chain | | | exported, or attached to an evidence pack |
+| `evidence-pack` | a person | a bundle of kept results, runs and screenshots that is never deleted and can be exported as a file | | |
+
+`table` is no longer accepted "by anyone": a use case must name the columns it needs.
+Every pair of bots, in both directions and to itself, now has at least one carrying type.
+
+### 16.5 Additions from the bank sweep
+
+Of 40 realistic requests: 12 work on one bot, 7 need a chain, 5 should be refused, and 16 were real gaps.
+The gaps had three causes, each with an addition:
+
+| Cause | Addition | When |
+|---|---|---|
+| Input is a file someone hands over | "Uploaded file" as an extra subject for the Data analyst: CSV, spreadsheet or text PDF table loaded into a temporary table with the same profiling and warnings | PoC |
+| Output must last or leave | `evidence-pack` type and export; `sample.draw` (seeded, by group) | PoC, both small |
+| Evidence lives in another system | A read-only connector as a Data analyst source (ticketing first, logs second); one outbound notify channel in workflows | Design for; build one if time allows |
+| Something that is not a database, site or document | The fourth-bot seam (API tester first; terminal and mobile later) | Design for only |
+
+Still out: audio, scanned images, native mobile apps, mainframe screens, external sites.
+
+### 16.6 What it will not do, said plainly
+
+1. Act on production: release payments, key in data, raise tickets.
+2. Give judgements: "compliant", "top risks", "confusing". It gives counts, differences and evidence.
+3. Read what is not registered in the project.
+4. Combine bots in ways nobody defined, or start a chain by itself.
+5. Answer with no data or definition behind it. It asks or declines.
+
+The sentence to say to a stakeholder: "It answers questions about the datasets, web applications and
+documented processes we have registered, using use cases we add one at a time. It combines bots along
+chains we have defined, with a person confirming each step. Anything else it says it cannot do."
+
+### 16.7 Still open, for people to decide
+
+| Decision | Recommendation |
+|---|---|
+| Who owns kept things and clears "needs review" | A named steward per subject |
+| Who documents the first dataset | An operations expert, with hours agreed first |
+| Cost ceiling per request | Measure for two weeks under hard caps, then set it |
+| What happens when a go/stop test fails | Narrow that bot's scope once and retest, then stop |
+| How long each build step takes | Not sized yet |
+
+## 17. Not checked
 
 - No tool was built or run; tool counts and the 80-element cap are proposals.
 - Browser memory per session is an estimate.
