@@ -52,3 +52,20 @@ Full definitions:
 - `PLAN-BOTS-BACKEND.md` section 14: the agent loop, storage, and every tool with arguments and effect
 - `PLAN-BOTS-BACKEND.md` section 15: the UI tester's browser steps and site map
 - `PLAN-BOTS-REVIEW.md` sections 5 and 6: the reviews the design came from, use cases, risks
+
+## Polished direction (`polish/`)
+
+Eight pages that redo the key screens with more care, two per bot plus the shared screens. They use the same
+tokens and app shell (`../mockups.css`) plus one stylesheet each. Where a polished page exists, port it instead
+of the first version.
+
+| Page | Shows | New components (class prefix) |
+|---|---|---|
+| `home.html`, `home-2.html` | entry; Ask bar with a loaded workflow and a change plan | shared, `ph-`: entry card, bot presence, Ask unit, outcome card, step chain, tool-call trace, outcome chips |
+| `analyst.html`, `analyst-2.html` | an answer; a tracked issue open | Data analyst, `pa-`: result table, trend with limit line, weekly chart, saved-query card, version timeline, "built on" pin |
+| `tester.html`, `tester-2.html` | live run; site map | UI tester, `pt-`: run header with limits, step timeline, browser frame "as read", learned ledgers, node-link site map, page inspector |
+| `process.html`, `process-2.html` | a process; differences and handoff | Process analyst, `pp-`: process strip, step ledger with lanes, sources side by side, differences table; shared handoff card and downstream marker |
+
+Known loose ends: the four stylesheets define overlapping shared pieces (Ask unit, status chips, buttons) under
+different prefixes and need merging into one shared set; some demo numbers were added and differ slightly from
+the first version; dark theme was not checked.
