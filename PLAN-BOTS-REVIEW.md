@@ -101,3 +101,108 @@ The same known-answer set then runs on every change to knowledge, skills, a defi
 3. Run the pilot with a minimal agent loop. Do not build the review pass, consolidation, skills-to-workflow or chains
    first.
 4. Build the rest only if the pilot passes.
+
+## 5. Second review: six user and design perspectives
+
+Six more reviewers each took one view: a QA lead, a production monitoring analyst, a process owner, a designer on
+"keep asking it", a tool designer, and an architect joining the roles to the existing workflow and app builder.
+
+### 5.1 The model in one paragraph
+
+You work on a **subject** (a dataset, a site, a process). You can type anything into its **Ask** bar. What happens
+next is always one of six things, shown before anything runs or is saved. The roles produce **findings**. When you
+trust one you **keep** it as a tracked thing, and when it should run by itself it becomes a **check** built from a
+platform template. When a check needs a person it opens a **task**. A **page** shows what you keep.
+
+### 5.2 The Ask bar: free input, fixed outcomes
+
+| # | Outcome | Example |
+|---|---|---|
+| 1 | Open a kept item that already covers it | "Is login still working?" opens the kept login test |
+| 2 | Answer from current knowledge and the latest outputs, with sources. No run | "Which pages have a date picker?" |
+| 3 | A use case with settings filled in, to confirm | "Same as last week but only retail" |
+| 4 | Offer to track it (issue, test, watch, note) | "The confirm button is hidden on mobile" |
+| 5 | One clarifying question with options | "Keep an eye on duplicates" |
+| 6 | Refuse and offer a request to the platform team | "Delete the old rows" |
+
+The model may choose the outcome, the use case, settings inside the allowed range and the wording. It may not run
+without Confirm, save knowledge, create a schedule, or widen scope. Follow-ups act on the last answer ("break that
+down by prompt version"). Answers are throwaway cards that expire unless kept; each ends with Keep as a note, Track
+as an issue, Make this the rule, or Schedule it. Each subject has an activity log of asks and what each became; the
+model does not read the log as memory.
+
+### 5.3 Tracked things
+
+Issue, kept test, watch (time-limited), question with answer, note, saved view. Each has an owner, evidence, a status
+and a review date. All are rows in one generic tracker table per subject, with the columns declared by the use case.
+
+### 5.4 Tools for the roles
+
+| Group | Tools |
+|---|---|
+| Read | query_readonly, describe_table, sample_rows, open_page, read_file / search_code |
+| Remember | search_knowledge, note_observation, propose_fact / propose_skill |
+| Track | create_tracker, add_row, update_row, list_rows |
+| Produce | write_output, attach_evidence |
+| People | ask_person, request_approval, notify (inside the project only) |
+| Schedule | propose_schedule, set_threshold (a person switches them on) |
+| Hand over | propose_check, request_capability |
+| Analysis | compare_runs, explain_change, backfill (preview only), find_similar, sample_and_classify, diff_page, replay_test, impact_of |
+
+Not given: SQL that writes, shell, arbitrary web requests, sending email, switching on its own schedule, editing its
+own instructions, deleting.
+
+Ten are enough for a proof of concept: open_page, read_file/search_code, query_readonly, describe_table,
+search_knowledge, propose_fact, the tracker family, write_output, attach_evidence, ask_person.
+
+A tracker row holding SQL stays valid by: a check of the columns it reads before every run; a new version on every
+edit, with author and reason; a preview before saving; a recount of history with a marker on the trend; and 20
+labelled examples (should count, should not) that every version must pass.
+
+### 5.5 From a finding to a workflow or a page
+
+The existing product already turns a notebook into a workflow, test suite or scheduled check with no AI
+(`services/notebook/keep.py`). The join uses the same idea with platform-owned templates; users fill in slots and
+never open the workflow canvas.
+
+| Template | Slots |
+|---|---|
+| Scheduled check | query (pinned version), connection, schedule, limit |
+| Check with alert and approval | the above, who is told, approver, follow-up action |
+| Release gate | kept test suite and version, environment, block the release or not |
+| Doc-change task | the confirmed difference, document owner, due date |
+| Tracker page | which checks, time window, layout |
+| Test and release page | test suite, release gate |
+| Process difference board | process subject, owner |
+
+A check points at an exact query version. When the query changes the check shows "built on v3, v4 available" and
+moving it is a recorded act.
+
+Missing in the engine today: a tracker table, a link from a query version to a workflow, an alert step, a workflow
+step that runs a kept browser test, a page that reads a tracker.
+
+### 5.6 Navigation for a project
+
+Subjects (home), Findings, Checks, Tasks, Pages, Project (sources, access, settings). The workflow editor, the
+template catalogue and the role catalogue move to a platform admin area.
+
+### 5.7 What each persona could not do with the demo screens
+
+- **QA lead:** add or edit a test by hand; run a subset (checkout on phone); open the trace of a failure; export an
+  evidence pack for the release board; watch one page for a week; handle 30 failures from one redesign as one cause.
+- **Monitoring analyst:** ask any follow-up at all (there was no Ask bar); merge, split or revert an issue; attach an
+  example call; hand an issue to another team; a one-time reminder; "what spiked that nobody reported".
+- **Process owner:** a control register; "what did it say on 3 March"; an owner per process; a visible ruling with
+  who and when; a state for doc edits; compare UAT with prod.
+
+### 5.8 More use cases the same model serves
+
+Control testing, reconciliation breaks, complaint themes, policy-to-procedure mapping, access reviews (prepare the
+list only), API contract checks, release notes, data quality rules. Not for: control sign-off, decisions that grant
+access, anything that moves money, regulatory figures.
+
+### 5.9 A defect in the demo, kept as a lesson
+
+The demo's query for "amount is missing the cents" is wrong in two ways: its pattern also matches "$4" inside
+"$42.17", and it looks for a "$" sign in text the IVR speaks as words. This is the wrong-query-trusted failure, and
+it is why every query version must pass labelled examples before it is saved.
