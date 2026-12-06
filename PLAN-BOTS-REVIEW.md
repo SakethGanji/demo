@@ -206,3 +206,148 @@ access, anything that moves money, regulatory figures.
 The demo's query for "amount is missing the cents" is wrong in two ways: its pattern also matches "$4" inside
 "$42.17", and it looks for a "$" sign in text the IVR speaks as words. This is the wrong-query-trusted failure, and
 it is why every query version must pass labelled examples before it is saved.
+
+## 6. Third review: use cases, competitors, sceptic, bank risk
+
+Four independent reviewers (use-case expansion, competitive research, hostile
+engineer, bank second line) were given the design from section 5 plus the
+generic table / saved query blocks. Competitive findings come from search
+summaries of vendor pages and are positioning, not verified behaviour.
+
+### 6.1 What we are solving
+
+Analysts, testers and operations staff repeatedly re-derive the same system
+knowledge and re-run the same checks by hand, and the answers are not
+reproducible. Real, but its frequency is unmeasured: nobody has counted hours
+per week lost.
+
+### 6.2 Use cases (34 tested)
+
+Fit as designed: recurring data-quality and IVR checks; SLA and reconciliation
+breaks as query + table + check; definitions as facts with supersede and
+impact; release gate on kept tests; "what do we know about X" for new joiners;
+one-off counts and breakdowns.
+
+Fit with a stretch: tests triggered by a release (needs an event trigger);
+process map output (needs a diagram block); accessibility or QA findings
+(needs a findings shape with severity and evidence); committee reports and
+audit evidence packs (need sign-off and export); ownership and reminders
+(need a notification channel); questions about our own usage (needs run
+history as a subject).
+
+Do not fit, refuse for now: anything that writes back or approves in a
+business system; reconciliation across two systems or projects; scoring
+transcripts against a rubric (a model-made number); real-time limits,
+forecasting, stress tests; lookups of one named customer.
+
+Missing blocks several cases needed: a read path across subjects inside a
+project; a findings shape; a diagram block; typed links between objects;
+event triggers and a delivery channel; export and sign-off; an explicit rule
+for model judgement on unstructured text with a person scoring.
+
+### 6.3 What already exists
+
+| Product group | Already does | Does not do |
+|---|---|---|
+| ChatGPT Enterprise | projects with project-only memory, scheduled tasks, agent mode, connectors | structured facts, pinned checks, fixed catalogue |
+| Microsoft Copilot / Agent 365, Gemini Enterprise | agent identity, inventory, governance, distribution | a kept-knowledge model |
+| Databricks Genie, Snowflake Cortex Analyst | text-to-SQL grounded in verified queries, semantic layer | work outside their own platform; per-version who and why (unverified) |
+| Playwright agents, Momentic, mabl, QA Wolf | test generation, self-healing, tests kept in the repo | facts about the site, project wall |
+| Celonis | process mining from event logs | documents and tickets versus the handbook (unverified) |
+| Glean, Hebbia | enterprise search and document work | SQL, browser testing, checks |
+
+Commodity: projects, scheduled tasks, connectors, free-form memory, skills as
+playbooks, agent governance, UI test generation, verified-query text-to-SQL.
+The three roles themselves are commodity.
+
+Possibly ours: facts with evidence, owner, review date and an impact list;
+checks pinned to a query version; numbers only from a run; draft until kept;
+the fixed outcome contract; one auditable ledger across all three kinds of
+work. No vendor shows these together, and none of it is proven valuable.
+
+### 6.4 Why it has not been built
+
+- The value lives in curated knowledge, and nobody is paid to curate.
+- The saving is diffuse (minutes per person per week); the cost is a
+  platform team, a security review and permanent upkeep.
+- The buyer (a platform team) is not the person who benefits.
+- Memory shared between people is a compliance object in a bank.
+- It has been built in pieces: data catalogues, semantic layers, shared SQL
+  repositories, wikis, test management, process mining. Most are half-dead
+  from staleness, and a bundle inherits that.
+
+### 6.5 Better and worse than a chat assistant with database access and a wiki
+
+Better:
+- every number traces to a versioned query run with a named author;
+- bounded actions (read only, drafts, fixed tools) that a security review can
+  approve, where a general agent on production data may never be;
+- recurring checks pinned to a version, with alert and approval;
+- a much smaller surface to validate.
+
+Worse:
+- rigid: the long tail of requests ends in refuse or clarify;
+- answers expire unless someone remembers to keep them;
+- fixed column types push anything richer into Excel;
+- every new use case waits on the platform team;
+- cross-project questions are impossible by design;
+- far more to build and own than a chat assistant, a read-only role and a wiki.
+
+### 6.6 How memory makes things worse
+
+- Source drift: a pinned query keeps running after a column changes meaning
+  and returns a plausible wrong number. Pinning guards query edits, not
+  source changes.
+- A wrong thing that a person kept carries authority into every later turn.
+- Approval fatigue turns "keep" into click-through.
+- Review dates do nothing unless someone owns the review and dependents are
+  blocked when it lapses.
+- Owners leave; facts are orphaned.
+
+### 6.7 Bank second line
+
+Real controls: numbers only from runs; versioned and pinned queries; facts
+with provenance; closed catalogue; inspectable Postgres memory. Read-only and
+the project wall count only if enforced in the database, not the application.
+
+Weak as written: the model still writes prose that can misstate a verified
+number; "observed" can be self-asserted without a run id; the keeper may be
+the requester; lapsed reviews do not block anything.
+
+Missing: acting with the asking user's entitlements rather than a project
+credential; handling of personal data sent to the model and stored in facts
+and notes; treating everything a role reads as untrusted (prompt injection);
+confining the UI tester to non-production with test identities; an immutable
+action log; change control for catalogue, templates and playbooks; model
+version pinning with a regression set; provider terms.
+
+Needed even for a proof of concept on real data: database-enforced read-only
+role with limits; a dataset approved by its owner; personal data masked;
+basic action log; untrusted-content handling; UI tester on non-production
+only; a named owner and a kill switch.
+
+### 6.8 Changes to the design
+
+1. Evidence for an "observed" fact must be a run id or a document hash;
+   "assumed" facts cannot feed a check or gate.
+2. A kept query that feeds a check is reviewed by a second person and
+   reconciled to a known total.
+3. Every saved query records the schema it was written against; a schema
+   change marks dependents as needing review.
+4. A lapsed review date suspends dependent checks rather than nudging.
+5. Add a findings shape, a diagram block and typed links before adding
+   use cases.
+6. Buy or reuse where a vendor is ahead: Playwright agents for test
+   authoring, the warehouse vendor's text-to-SQL where the data lives there.
+   Build only the ledger and the controls.
+
+### 6.9 Go or stop
+
+Four cheap tests, before more building:
+
+| Test | Stop if |
+|---|---|
+| Ask five team leads for hours per week lost to repeated questions | nobody can name a number |
+| One-hour review with risk and security on this design | they would block the pattern itself |
+| Five to eight real users for two weeks, every request logged | refuse + clarify above about 30%, or under half return in week two |
+| Known-answer set, questions not written by us, with one injected schema change; arms: no memory, this design, a curated wiki, a general assistant with project memory | this design does not beat the wiki and the general assistant |
