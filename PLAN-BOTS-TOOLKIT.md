@@ -511,7 +511,88 @@ shape the tables and should be made before the shared half is built.
 Free-form writing and advice, open research, agents inventing their own chains, and anything on a system
 not registered in the project.
 
-## 18. Not checked
+## 18. Capability target: most of what the specialist products do, in one place
+
+The aim is roughly 80% of what a bank team uses day to day from each kind of specialist product (AI test
+tools, AI data tools, monitoring tools, process tools), with the agents usable together. Not 80% of every
+feature those products ship. The capability lists below are from general knowledge of those product
+categories, not from a fresh survey.
+
+Principle: build on engines, do not rebuild them. Playwright drives the browser, the bank's databases run
+the SQL, the workflow engine schedules, the bank's existing log and ticket systems hold their own data.
+What we build is the agent, its memory, the guards and the screens.
+
+### 18.1 UI tester against AI test tools
+
+| Capability | Plan |
+|---|---|
+| Tests from a plain request or a recorded walk | In |
+| Locators that repair themselves | In (several locators per element, fallback reported) |
+| Sign-in roles, two people in one flow, test data | In |
+| Scheduled runs and smoke checks on production | In |
+| Failure evidence: steps, screenshot, recording | In |
+| Sorting failures: real change, flaky, environment | In |
+| What changed since a build | In |
+| Console and network errors attached to a finding | **Add** |
+| Run on a release (a hook the pipeline calls) | **Add** |
+| Many tests at once | **Add** (a pool of browsers; infrastructure, not design) |
+| Picture comparison of screens | **Add** (was deferred; needed to reach this level) |
+| API checks alongside screen checks | **Add** as tools in the same role |
+| Pass rates and flakiness over time | **Add** as a screen over stored runs |
+| Accessibility scan | **Add**, one tool |
+| Browser matrix, native mobile, load testing | Leave out |
+
+### 18.2 Data analyst against AI data tools and data monitoring
+
+| Capability | Plan |
+|---|---|
+| Plain question to SQL, with the schema understood | In |
+| Shared definitions of figures | In (metric definitions) |
+| Saved, versioned queries; scheduled reports; alerts | In |
+| Freshness, volume and schema monitors | In |
+| Comparing periods and explaining a changed number | In |
+| Small apps and trackers from a result | In |
+| Charts: trend, breakdown, comparison | **Add** as result card kinds (the platform draws them from the result) |
+| Export to a file | **Add** |
+| Uploaded files and more than one source in a question | **Add** (section 16.5) |
+| Explain or tidy an existing query | **Add**, as a recipe |
+| Where a figure comes from, table by table | Partly: we know what our own queries read, not the bank's upstream pipelines |
+| Full dashboards, notebooks for free analysis, writing to the bank's databases | Leave out |
+
+### 18.3 Monitoring tools
+
+We do not collect or store logs, metrics or traces. The bank already has that.
+
+| Capability | How it is covered |
+|---|---|
+| Scheduled browser checks | UI tester smoke checks |
+| Monitors and alerts on data | Data analyst alerts |
+| Searching logs around an incident | A later agent (Log investigator) reading the bank's log system through a connector |
+| Dashboards of live system health | Leave out |
+
+### 18.4 Process analyst against process and document tools
+
+| Capability | Plan |
+|---|---|
+| Comparing a document with code, and two versions of a document | In |
+| Finding every place a rule appears | In |
+| Drawing a process as a map | In |
+| Checking real cases against the process (how many skipped a step) | **Add**: Process analyst hands the process to the Data analyst, which counts from event data |
+| Discovering a process from event data alone | Leave out for now |
+
+### 18.5 Where this goes beyond the separate products
+
+- One job across all three: a handbook rule, counted in the data, tested on screen, with one trail of evidence.
+- One memory of the project: a business term means the same column, screen field and handbook phrase to every agent.
+- Bank shapes built in: maker and checker, evidence packs, recorded sampling.
+
+### 18.6 What decides whether it reaches that level
+
+Breadth is not the risk; the tables above are mostly "in" or small additions. Depth is. Two things decide it,
+and both are already marked uncertain: whether kept tests stay stable as the application changes, and
+whether generated SQL is right on the bank's real tables. The go/stop tests in section 11 measure both.
+
+## 19. Not checked
 
 - No tool was built or run; tool counts and the 80-element cap are proposals.
 - Browser memory per session is an estimate.
