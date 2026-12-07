@@ -231,6 +231,23 @@ export const ASKS: Record<string, AskCard[]> = {
     { text: 'Fix the checkout label on the site', match: /fix|change the site/i, kind: 'refuse', title: 'Not something a role here can do', body: 'The UI tester reads and tests the site; it does not change it. You can keep this as an issue for the site team, with the screenshot from run 58.' },
   ],
 }
+ASKS.conversations = [
+  { text: 'How many conversations had no reason code last week?', match: /how many|reason code|last week/i, kind: 'answer', title: 'Conversations with no reason code, week of 30 Nov', body: 'Answered with one read-only query, using the kept definition of “missing reason code”. Nothing was saved.',
+    cols: ['Channel', 'Missing', 'Share'], rows: [['Email', '1,204', '31%'], ['WhatsApp', '388', '22%'], ['Phone', '97', '6%']], foot: 'data as of today 06:00',
+    calls: [['catalog.search', '“no reason code”', 'read'], ['schema.describe', 'bank.conversations', 'read'], ['query.run', 'saved query “Missing by week” v4, last week', 'read']] },
+  { text: 'Tell me when email goes above 35%', match: /tell me|above|alert/i, kind: 'track', title: 'Alert: email missing reason code above 35%', body: 'Uses the same saved query. Checked every Monday 09:00. You are told, and nothing else happens.', slots: [['Counts with', 'Missing by week · v4'], ['When', 'Email share above 35%'], ['Tell', 'you']],
+    calls: [['catalog.get', 'saved query “Missing by week”', 'read'], ['check.plan', 'share > 35%, weekly, notify you', 'draft']] },
+  { text: 'Is this getting worse?', match: /worse|trend/i, kind: 'clarify', title: 'Worse compared with what?', body: 'Pick one and I will answer it.', options: ['Last week against the week before', 'This month against last month', 'Since the reason code list changed on 12 Nov'] },
+]
+ASKS.billing = [
+  { text: 'Explain the refund process step by step', match: /explain|step/i, kind: 'answer', title: 'Refund process, from the handbook', body: 'Read from the kept process map. Each step is quoted from the Process handbook, section 4.2. Nothing was saved.',
+    cols: ['Step', 'Who', 'Source'], rows: [['Customer asks for a refund', 'Customer', 'Handbook 4.2.1'], ['Clerk checks the order and amount', 'Clerk', 'Handbook 4.2.2'], ['Over 500: supervisor approves', 'Supervisor', 'Handbook 4.2.3']], foot: 'handbook v7',
+    calls: [['process.get', 'Refunds', 'read'], ['read', 'Handbook 4.2', 'read']] },
+  { text: 'Does the code do what the handbook says about refunds?', match: /code|handbook|match|differ/i, kind: 'run', title: 'Compare handbook and code: refunds', body: 'Reads the handbook section and the refund module, pulls out each rule with its exact wording, and lets the platform compare the values. Takes a few minutes.', slots: [['Handbook', 'Process handbook v7, section 4.2'], ['Code', 'billing-service at a41c9e, refunds module'], ['Reports', 'differences, and what was not read']],
+    calls: [['source.list', 'Billing processes', 'read'], ['find', '“refund” in handbook and code', 'read']] },
+  { text: 'Change the refund limit to 750', match: /change|set|update/i, kind: 'refuse', title: 'This role reads the handbook and the code. It cannot change either.', body: 'It can show every place the limit of 500 appears, so the people who own them can change it.' },
+]
+
 export const ACTIVITY: Record<string, [string, string, string, string][]> = {
   ivr: [['you', 'Today 09:12', 'Break the missing cents down by prompt version', 'answered · not kept'], ['priya', 'Yesterday 16:40', 'Only count when the balance really has cents', 'changed what counts · query v3'], ['jon', 'Yesterday 11:05', 'Is the date issue worse on Mondays?', 'answered · kept as a note'], ['you', 'Mon 08:50', 'I heard “forty two dollars” for 42.17', 'opened Amount is missing the cents']],
   store: [['priya', 'Today 08:30', 'Why did the promo code test fail?', 'answered · not kept'], ['you', 'Yesterday 15:02', 'Run only the checkout tests on a phone screen', 'ran 7 tests · saved as Checkout on phone']],
@@ -346,4 +363,47 @@ export const LIVE = {
     { tool: 'browser.act', arg: 'choose “Damaged”, click “Send return”', found: 'Waiting for the next page…', url: 'store.uat.example/returns/new?order=10432', title: 'Start a return',
       wire: [['nav', 'Shop · Cart · Account · Sign out'], ['h', 'Return order 10432'], ['field', 'Reason: Damaged'], ['field', 'Comment (optional)'], ['field', 'Refund to: card'], ['button', 'Send return', true]], learned: [['This sends a real return in UAT for test order 10432', 'observed']] },
   ] as LiveStep[],
+}
+
+/** Asking across the project: one role, or several working in a planned order. */
+export type RoleName = 'Data analyst' | 'UI tester' | 'Process analyst'
+export interface PlanStep { role: RoleName; subject: string; does: string; gets: string; makes: string; adds: string }
+export interface CrossAsk { text: string; match: RegExp; roles: RoleName[]; subject?: string; why: string; steps?: PlanStep[]; terms?: [term: string, where: string, state: 'known' | 'missing'][] }
+export const CROSS: CrossAsk[] = [
+  { text: 'Refunds over 500 need approval. Is that true in the data and on screen?', match: /refund|approval|500/i, roles: ['Process analyst', 'Data analyst', 'UI tester'],
+    why: 'This needs the rule from the handbook, a count from the data and a test on the site, so three roles work in order. Each hands a kept result to the next.',
+    steps: [
+      { role: 'Process analyst', subject: 'billing', does: 'Find the rule in the handbook and in the code, with the exact wording', gets: 'your request', makes: 'Rule · “refund over 500 needs a supervisor”', adds: '1 rule, 2 quoted claims' },
+      { role: 'Data analyst', subject: 'conversations', does: 'Count refunds over 500 with no approval, for the last 90 days', gets: 'the kept rule', makes: 'Saved query and a result', adds: '1 saved query, 1 definition' },
+      { role: 'UI tester', subject: 'store', does: 'Sign in as clerk and supervisor, try 499, 500 and 501', gets: 'the kept rule and its edge values', makes: '3 tests on the refund flow', adds: '3 tests, 1 flow, 2 screens' },
+    ],
+    terms: [['Refund amount', 'conversations.refund_amount · “Amount” on /refund · handbook “refund value”', 'known'], ['Approval', 'conversations.approved_by · “Approve” on /refund/review', 'known'], ['Supervisor', 'handbook “team lead or above” · sign-in for this role on the site', 'missing']] },
+  { text: 'A customer says Export does nothing on Statements. Reproduce it and count who is affected.', match: /export|reproduce|affected/i, roles: ['UI tester', 'Data analyst'],
+    why: 'Two roles: the UI tester reproduces it on the site, then the Data analyst counts the customers who hit the same thing.',
+    steps: [
+      { role: 'UI tester', subject: 'store', does: 'Open Statements as a joint-account customer and press Export', gets: 'your request', makes: 'Finding with steps, screenshot and the error seen', adds: '1 finding, 1 screen state' },
+      { role: 'Data analyst', subject: 'conversations', does: 'Count customers with the same error today and this week', gets: 'the kept finding', makes: 'A result, and an alert if you want one', adds: '1 saved query' },
+    ],
+    terms: [['Statement export', '“Export” on /statements · conversations.topic = export', 'known']] },
+  { text: 'How many conversations had no reason code last week?', match: /how many|reason code|last week/i, roles: ['Data analyst'], subject: 'conversations',
+    why: 'One role is enough. This is a question about one dataset.' },
+  { text: 'What changed on the store since the last release?', match: /changed|release|store/i, roles: ['UI tester'], subject: 'store',
+    why: 'One role is enough. The UI tester compares the site with what it recorded before.' },
+]
+
+/** How the workspace has grown: what each role has learned and kept here, week by week. */
+export const GROWTH = {
+  weeks: [['wk 1', 6], ['wk 2', 19], ['wk 3', 41], ['wk 4', 77], ['wk 5', 118], ['now', 163]] as [string, number][],
+  now: [
+    ['Data analyst', 'data', [['Definitions', 14, 3], ['Saved queries', 11, 2], ['Workflows and alerts', 5, 1]]],
+    ['UI tester', 'ai', [['Screens mapped', 12, 2], ['Flows', 6, 1], ['Kept tests', 44, 5]]],
+    ['Process analyst', 'backend', [['Rules', 9, 1], ['Quoted claims', 38, 4], ['Processes mapped', 2, 0]]],
+    ['Shared by all', 'neutral', [['Business terms', 17, 3], ['Jobs across roles', 3, 1], ['Apps', 1, 0]]],
+  ] as [string, string, [string, number, number][]][],
+  recent: [
+    ['today 09:12', 'Data analyst', 'learned what “missing cents” means from priya’s correction', 'IVR responses'],
+    ['yesterday', 'UI tester', 'mapped 2 new screens while walking the returns flow', 'Online store'],
+    ['yesterday', 'Process analyst', 'kept the rule “refund over 500 needs a supervisor”', 'Billing processes'],
+    ['2 Dec', 'Shared', 'linked “Refund amount” to its column, its screen field and its handbook phrase', 'project'],
+  ] as [string, string, string, string][],
 }

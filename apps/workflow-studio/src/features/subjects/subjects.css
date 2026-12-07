@@ -166,3 +166,26 @@
 .sj-page-row:last-child { box-shadow: none; } .sj-page-row[data-on] { background: color-mix(in srgb, var(--ai) 8%, transparent); } .sj-page-row b { font: 600 12.5px var(--font-mono); } .sj-page-row small { white-space: normal; }
 .sj-page-d { padding: 14px 16px; display: grid; gap: 10px; font-size: 13px; } .sj-page-d header { display: flex; gap: 10px; align-items: baseline; } .sj-page-d header b { font: 600 15px var(--font-mono); } .sj-page-d p { margin: 0; line-height: 1.5; }
 .sj-page-d h6 { margin: 6px 0 0; font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+
+/* asking across the project, and how the workspace has grown */
+.sj-pask { margin-bottom: 14px; } .sj-who { flex-wrap: wrap; } .sj-rolechip { display: inline-flex; align-items: center; gap: 6px; }
+.sj-askrole { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted-foreground); padding: 2px 4px; } .sj-askrole b { color: var(--foreground); font-weight: 600; } .sj-askrole .nb-linkbtn { margin-left: auto; }
+.sj-plan { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; gap: 6px; }
+.sj-plan li { display: grid; grid-template-columns: 22px minmax(150px, .8fr) minmax(0, 1.6fr) minmax(0, 1.3fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--raised-ring); font-size: 13px; }
+.sj-plan li[data-state="now"] { box-shadow: inset 0 0 0 2px var(--ai); background: color-mix(in srgb, var(--ai) 8%, var(--well)); } .sj-plan li[data-state="done"] { opacity: .78; }
+.sj-plan-who { display: flex; align-items: center; gap: 8px; } .sj-plan-does, .sj-plan-makes { display: grid; gap: 3px; justify-items: start; min-width: 0; }
+.sj-plan small { font-size: 12px; color: var(--muted-foreground); } .sj-plan small b { font-weight: 600; color: var(--foreground); } .sj-plan-a { justify-self: end; }
+.sj-h6 { font: 500 10.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin: 12px 0 6px; }
+.sj-terms { display: grid; gap: 4px; } .sj-terms > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 12.5px; padding: 6px 10px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--hairline); }
+.sj-terms span { color: var(--muted-foreground); } .sj-terms > div[data-state="missing"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn, #b7791f) 50%, transparent); }
+.sj-grow { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; } .sj-grow-recent { grid-column: 1 / -1; }
+.sj-grow-chart { padding: 14px 16px; display: grid; gap: 10px; align-content: start; } .sj-grow-chart h6, .sj-grow-c header b { font-size: 13px; font-weight: 600; margin: 0; } .sj-grow-chart p { font-size: 12.5px; color: var(--muted-foreground); margin: 0; }
+.sj-grow-bars { display: flex; align-items: flex-end; gap: 10px; height: 120px; } .sj-grow-bars span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.sj-grow-bars i { width: 100%; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--ai) 55%, transparent); min-height: 3px; } .sj-grow-bars span:last-child i { background: var(--ai); }
+.sj-grow-bars b { font: 600 11.5px var(--font-mono); } .sj-grow-bars small { font: 500 10.5px var(--font-mono); color: var(--faint); }
+.sj-grow-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .sj-grow-c { padding: 12px 14px; display: grid; gap: 7px; align-content: start; }
+.sj-grow-c header { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; } .sj-grow-c header .sj-ico { width: 22px; height: 22px; } .sj-grow-c header .sj-ico svg { width: 13px; height: 13px; }
+.sj-grow-c > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 12.5px; align-items: baseline; } .sj-grow-c > div span { color: var(--muted-foreground); } .sj-grow-c > div b { font: 600 14px var(--font-mono); }
+.sj-grow-c em { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; color: var(--ok, #2f855a); min-height: 0; }
+@media (max-width: 1100px) { .sj-grow { grid-template-columns: 1fr; } .sj-grow-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sj-plan li { grid-template-columns: 22px 1fr; } }
+.sj-who .nb-chip[data-on] { background: color-mix(in srgb, var(--ai) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--ai); color: var(--foreground); font-weight: 600; }

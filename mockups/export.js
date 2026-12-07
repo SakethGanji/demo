@@ -82,11 +82,25 @@ const out = __dirname;
   await left('Support operations'); await save('62-team', 'Team and its projects', '');
   await left('The bank'); await save('63-bank', 'Bank level: catalogue and shared knowledge', '');
 
+  // Asking across the project: one role or several, and how the workspace has grown
+  const home = async () => { await p.locator('[data-testid=sj-place][data-place=Subjects]').click(); await p.waitForSelector('[data-testid=sj-pask]'); };
+  await home(); await p.locator('[data-testid=sj-pask-chip]').first().click();
+  await save('64-ask-several-roles-plan', 'Ask across the project: several roles, a plan', 'Three roles in order, what each gets and makes, what it adds to the workspace, and the business terms that link them. Approve first.');
+  await p.click('[data-testid=sj-plan-go]'); await save('65-plan-step-waits-for-you', 'Plan running: a step waits for you', 'The first role has a draft. Nothing is handed on until it is kept.');
+  for (let i = 0; i < 3; i++) await p.click('[data-testid=sj-plan-keep]'); await save('66-plan-done', 'Plan finished', 'All results kept and linked to each other.');
+  await home(); await p.locator('[data-testid=sj-who-role]', { hasText: 'UI tester' }).click(); await p.locator('[data-testid=sj-who-role]', { hasText: 'Process analyst' }).click();
+  await p.fill('[data-testid=sj-pask-input]', 'check refunds are working'); await p.keyboard.press('Enter');
+  await save('67-roles-picked-one-added', 'Roles picked by hand, one more added', 'Two roles were selected. The plan adds the third because the next step needs its result.');
+  await home(); await p.locator('[data-testid=sj-who-role]', { hasText: 'Data analyst' }).click(); await p.locator('[data-testid=sj-pask-chip]').first().click();
+  await save('68-one-role-is-enough', 'One role is enough', 'A single role sends you to its subject to ask there.');
+  await home(); await p.locator('[data-testid=sj-grow]').scrollIntoViewIfNeeded();
+  await save('69-workspace-growth', 'What this workspace knows now', 'What each role has learned and kept here, week by week, and what was added recently.');
+
   // One stylesheet for all pages, with font paths made relative.
   const css = await p.evaluate(() => [...document.styleSheets].map((s) => [...s.cssRules].map((r) => r.cssText).join('\n')).join('\n'));
   fs.writeFileSync(`${out}/mockups.css`, css.replaceAll('url("/fonts/', 'url("fonts/'));
   // The screens to port first. Everything else is another state of one of these.
-  const CORE = ['01-enter', '02-subject-dataset', '03-ask-answer', '07-ask-build-workflow', '13-workflow-loaded', '17-table-issues-detail', '19-table-add-column', '31-site-live-run', '33-site-map', '35-site-kept-tests', '40-process-subject', '51-workflows', '52-apps', '53-tasks'];
+  const CORE = ['01-enter', '02-subject-dataset', '03-ask-answer', '07-ask-build-workflow', '13-workflow-loaded', '17-table-issues-detail', '19-table-add-column', '31-site-live-run', '33-site-map', '35-site-kept-tests', '40-process-subject', '51-workflows', '52-apps', '53-tasks', '64-ask-several-roles-plan', '69-workspace-growth'];
   const card = ([n, t, note]) => `<a href="${n}.html"><img src="img/${n}.jpg" alt="" loading="lazy"><b>${t}</b><small>${n}.html${note ? ' · ' + note : ''}</small></a>`;
   const rows = `<h2>Start here: the ${CORE.length} screens that define the design</h2>\n${pages.filter((x) => CORE.includes(x[0])).map(card).join('\n')}\n<h2>Other states of the same screens (${pages.length - CORE.length})</h2>\n${pages.filter((x) => !CORE.includes(x[0])).map(card).join('\n')}`;
   fs.writeFileSync(`${out}/index.html`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Workplace mockups</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:1200px;margin:32px auto;padding:0 20px;color:#111}h1{font-size:22px}h2{font-size:15px;margin:28px 0 10px;grid-column:1/-1}main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}a{display:grid;gap:4px;color:inherit;text-decoration:none}img{width:100%;border:1px solid #ddd;border-radius:8px}small{color:#666}</style></head><body><h1>Workplace mockups</h1><p>${pages.length} static pages, of which ${CORE.length} matter. Demo data only; buttons do nothing. Each page is the markup of one screen state and shares <code>mockups.css</code>.</p><main>\n${rows}\n</main></body></html>\n`);
