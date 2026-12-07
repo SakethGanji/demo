@@ -151,7 +151,7 @@ its own tools and its own way of storing what it learns. They can be used alone 
 1. Act on production: release payments, key in data, raise tickets.
 2. Give judgements such as "compliant" or "top risks". It gives counts, differences and evidence.
 3. Read anything not registered in the project.
-4. Combine bots in ways nobody defined, or start a multi-bot job without a person.
+4. Start a multi-bot job without a person approving its plan.
 5. Answer with no data or definition behind it. It asks or declines.
 
 ### 1.4 Capability target
@@ -210,8 +210,8 @@ complaint belong to"), pinned to a recipe version and re-checked against fixed e
 needed, in which work, and why. People can add such requests too. The platform team sees one queue across
 all projects, ranked by how often each was needed. A refusal offers to file one.
 
-**Still outside, on purpose:** free-form writing and advice, open research, bots inventing their own
-multi-bot jobs, anything on a system not registered, audio, scanned images, native mobile apps, mainframe
+**Still outside, on purpose:** free-form writing and advice, open research, a multi-bot job running
+without a person approving its plan, anything on a system not registered, audio, scanned images, native mobile apps, mainframe
 screens, external sites. **Designed for but not built first:** a read-only connector to the ticketing
 system as a Data analyst source (logs second), one outbound notify channel in workflows, and an API
 tester as a fourth bot.
@@ -999,7 +999,23 @@ In a "for each" step, an item is a pinned row reference; one confirmation covers
 query takes the item as a parameter; the collected output is one typed result ("22 passed, 3 failed").
 One kept thing may also be sent to two bots at once.
 
-Planned jobs: process to tests · rule to data check · finding to affected customers · data sample to screen
+**Any combination within the bots' domains is allowed.** A request can weave together any of the bots'
+skills; it does not have to match a job someone defined in advance. The same rule holds here as for a
+single bot: a defined job steers, it does not permit.
+
+- When a request needs more than one bot and no defined job matches, the planner composes the steps
+  itself. It may only chain steps where the output type of one is a type the next accepts (10.1), and
+  where the business things that link the subjects exist (10.3) or can be confirmed on the spot.
+- The plan card shows the composed plan exactly as it shows a defined one. A person approves it, edits
+  it or rejects it. Nothing runs before that.
+- Within a step, the bot is free to use any tool in its role, as always.
+- A composed plan that works can be saved as a defined job for the project, the same way a run is saved
+  as a recipe. Defined jobs are more reliable and cheaper, because their routing and joins have been tested.
+- What stops a combination is only this: no type carries the result from one bot to the next; a needed
+  link between business things is missing and the person will not confirm it; or a step needs a tool or
+  a kind of system no bot has. The plan card says which.
+
+Jobs defined from the start: process to tests · rule to data check · finding to affected customers · data sample to screen
 check · conformance of real cases · release validation across all three with one verdict.
 
 ### 10.5 Planned recipes per bot
