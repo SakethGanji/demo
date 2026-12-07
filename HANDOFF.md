@@ -64,7 +64,7 @@ You are working in the target repository. Follow this order. Do not write code u
 | 3 | Understand the backend and each bot | Sections 4 to 13 |
 | 4 | Study the target repository, above all what it added by itself, and write the conversion plan | Section 14. The output is one file, `CONVERSION-PLAN.md`, in the target repository |
 | 5 | Show the conversion plan to the person and wait for agreement | |
-| 6 | Carry it out in the order of section 15 | Section 15, and `research/` when building a bot |
+| 6 | Carry it out, all of it, in the order you planned | Section 15, and `research/` when building a bot |
 
 Five rules hold throughout:
 
@@ -1128,22 +1128,21 @@ of the two is kept, what is added to the one kept, what is deleted.
 
 ### 14.5 Keep it simple; keep the architecture clean
 
-This document describes the full design. It is deliberately more than a first version needs. Plan the
-simplest thing that is correct, and add the rest only when something real calls for it.
+The aim is the whole design in this document, built well. Simple here means each part is built in the
+plainest way that is correct. It does not mean leaving parts out.
 
 **Simplicity.**
 
-- Build the smallest slice that works end to end, then widen. One role, one recipe, a handful of tools,
-  one screen wired, before the second role is started.
-- A tool, table, type or setting from this document is built when a request needs it, not because it is
-  listed here. The tables in sections 7 to 9 are the destination, not the first migration.
+- Plan to implement everything in sections 1 to 12. You decide the order and how to slice the work.
+- If a part turns out to cost far more than it is worth, or cannot be done well in the target, do not
+  force it: say so under Decisions, with what was done instead.
+- Work in slices that each run end to end, so there is always something working to check.
 - Prefer what the target already has over something new that does the same job.
 - No abstraction for a case that does not exist yet. Three roles do not need a plug-in system; they need
   three modules with the same shape.
-- No new service, queue or store where an existing one will do. One database unless there is a measured
-  reason.
+- No new service, queue or store where an existing one will do.
 - If two designs are equally good, take the one with fewer parts.
-- When unsure whether something is needed, leave it out and note it under Decisions.
+- Do not add things this document does not ask for.
 
 **Clean architecture.**
 
@@ -1161,18 +1160,6 @@ simplest thing that is correct, and add the rest only when something real calls 
   like the rest of the repository. Where those conventions are poor, say so under Decisions and pick one
   better convention for all the new code.
 - Every module added has tests for its behaviour. The go/stop tests in 15.2 are in addition to these.
-
-**A simple first cut of the plan**, to adjust to what the target has:
-
-| Slice | Contents |
-|---|---|
-| 1 | One runtime (the target's, extended, or the one in section 4), the checkpoint, `finish`, kept things with versions and drafts, the new-session and session screens wired |
-| 2 | Data analyst on the target's data engine: search, describe, check, run, read, save. One recipe: answer a question |
-| 3 | Knowledge that grows: column meanings and metric definitions proposed and kept; the Workspace screen wired |
-| 4 | UI tester on one recorded flow: observe, act, check, save, run |
-| 5 | One handoff between two roles, with the plan card |
-| 6 | Process analyst: read, claim with quote check, compare |
-| Later | Scheduled checks, learned bands, multi-role jobs with "for each" and "join", the remaining tools |
 
 ### 14.6 Removing old code
 
@@ -1211,7 +1198,7 @@ Notes on the three screen files:
 
 ### 14.8 Planning the backend changes
 
-Part 5 of `CONVERSION-PLAN.md`. For each slice (14.5, or the steps of section 15.1), write these seven lines:
+Part 5 of `CONVERSION-PLAN.md`. For each slice of work you define, write these seven lines:
 
 | Line | Content |
 |---|---|
@@ -1228,8 +1215,8 @@ routing. If the target's agent runtime is adopted, step 1 becomes "bring that ru
 14.4". Either way, by the end of step 1 there is one runtime, and any other chat, tool-running or draft
 mechanism is gone, because nothing after it may depend on them.
 
-The build order in section 15.1 assumed nothing existed. Reorder it to start from what the target
-already does well. For example, if DuckDB data processing is solid, the Data analyst may come first and
+The build order in section 15.1 is a suggestion that assumed nothing existed. Choose your own order,
+starting from what the target already does well. For example, if DuckDB data processing is solid, the Data analyst may come first and
 need far less.
 
 ### 14.9 The conversion plan file
