@@ -429,7 +429,63 @@ chains we have defined, with a person confirming each step. Anything else it say
 | What happens when a go/stop test fails | Narrow that bot's scope once and retest, then stop |
 | How long each build step takes | Not sized yet |
 
-## 17. Not checked
+## 17. Framework decisions for growing past three bots
+
+The aim is many agents over time, each built by the platform team for named use cases, with every tool
+call under our control and tracked. Not a general assistant and no free-form writing. These decisions make
+the foundation fit that aim. Where they disagree with earlier sections, they win.
+
+### 17.1 The rule
+
+An agent can do exactly what its job cards say, with exactly the tools they list. Nothing else runs.
+A request that matches no job card is declined with the nearest options, and logged. That log of unmatched
+requests is how the next use case is chosen.
+
+### 17.2 Seven decisions
+
+| # | Decision | Replaces |
+|---|---|---|
+| 1 | **Split "subject kind" from "agent".** A subject kind (dataset, web application, document set, later API, ticket queue, uploaded file) owns the connector, the memory, the change checks and the screen parts. An agent is a named set of job cards over one or more subject kinds. Two agents on the same kind share its memory | "A bot owns its stores"; "subject kind picks the bot". Routing now goes straight to job cards |
+| 2 | **One orchestrator.** "Run an agent job" becomes a node in the existing workflow engine. A chain is a workflow limited to agent-job, for-each, join and wait-for-person nodes | The separate chain runner |
+| 3 | **Three classes of tool.** Read; write to our own store (always a draft); act on another system. An acting tool never acts: it creates a proposed action showing exactly what will happen. A person approves, the platform carries it out once and records the result | Read-only as the only mode |
+| 4 | **Every statement has a source.** Computed (a result cell), quoted (a matched span of text), observed (a page check), or chosen (one value from a fixed list, with the evidence beside it). Output is fields filled from these; wording comes from templates. There is no free-text claim | The number rule alone |
+| 5 | **Kept jobs that need the model are allowed, narrowly.** Only for sorting or extracting into fixed fields (for example "which queue does this complaint belong to"). Pinned to a job-card version, checked against fixed examples on every change, with a share of results sent to a person | "A kept thing never uses the model" |
+| 6 | **Three ways work starts.** A person asks; a schedule; an event (a file arrives, a ticket opens, a kept thing goes stale). All three create the same kind of run with the same job card | Person-typed requests only |
+| 7 | **One list of business things per project** (refund, account, payment). Each entry records where the thing appears: column, screen field, handbook term, API field. Entries are versioned objects with links, so when a column or screen changes the entry is flagged like anything else. Agents propose entries from evidence; a person confirms | Pairwise bindings |
+
+### 17.3 What control and tracking look like
+
+Every run records: who or what started it, the job card and its version, each tool call with inputs and a
+result summary, the source of each statement on the card, what a person kept or approved, and what was
+declined. From that, per use case: how often it is used, how often its drafts are kept, corrected or
+discarded, and which requests it could not serve.
+
+### 17.4 Adding an agent, as a checklist
+
+1. Which subject kinds does it work on? Existing ones cost nothing. A new kind needs: connector, memory with
+   a sameness rule, change check, search and outline, screen parts.
+2. Its job cards: tools, budget, accepts, produces, allowed outcomes, test requests, fixed examples.
+3. Any new tool, classed as read, write-own or act. An acting tool needs its proposal form and its record of result.
+4. Any new type, with schema, screen part, difference view.
+5. Any chain it takes part in, as a workflow.
+
+### 17.5 Three levels an agent can reach
+
+| Level | The agent | Trust comes from |
+|---|---|---|
+| 1 | Observes and produces checkable drafts | The platform computing, matching and checking |
+| 2 | Also proposes actions on other systems | A person approving each one; the platform doing it once |
+| 3 | Also runs kept sorting or extraction with the model | Fixed examples and sampled review |
+
+The first three bots are level 1. Nothing above is needed to build them, except decisions 1 and 2, which
+shape the tables and should be made before the shared half is built.
+
+### 17.6 Still outside, on purpose
+
+Free-form writing and advice, open research, agents inventing their own chains, and anything on a system
+not registered in the project.
+
+## 18. Not checked
 
 - No tool was built or run; tool counts and the 80-element cap are proposals.
 - Browser memory per session is an estimate.
