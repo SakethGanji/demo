@@ -1,5 +1,7 @@
 # How it works, in plain terms
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 A one-read summary of the plan. Details are in `PLAN-BOTS-TOOLKIT.md` (tools, chains, infrastructure) and
 `PLAN-BOTS-FLOW.md` section 12 (what each bot stores). Nothing here is built yet; it is a plan that nine
 independent reviews have tried to break.

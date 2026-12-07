@@ -1,5 +1,7 @@
 # Bot toolkits: reviewed tool lists and the plan
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 Five reviewers walked real requests through the tool calls in `PLAN-BOTS-BACKEND.md` sections 14 to 16,
 against the stores in `PLAN-BOTS-FLOW.md` section 12. Three took one bot each (eight requests per bot from
 different kinds of user), one looked at adding use cases and handoffs, one at infrastructure.

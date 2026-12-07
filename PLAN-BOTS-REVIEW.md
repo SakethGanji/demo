@@ -1,5 +1,7 @@
 # Bots that learn: adversarial review
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 Four independent reviewers were asked to break the approach in PLAN-BOTS.md and PLAN-BOTS-BACKEND.md, each from one
 angle: wrong knowledge, replacing UI testers, variations and versions, and proof that it improves. This is the
 combined result. All four reached the same verdict: **sound only with specific changes**. None said stop.

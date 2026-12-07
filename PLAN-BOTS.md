@@ -1,5 +1,7 @@
 # Plan: Bots that learn
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 A bot is a named colleague in a project. You hand it work; it does the work, shows it as outputs, and gets better at
 that kind of work each time. What it learns ends up as memory, then as written procedures, then as workflows that run
 without a model.

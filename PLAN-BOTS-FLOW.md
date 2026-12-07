@@ -1,5 +1,7 @@
 # How it works end to end, in plain terms
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 This is the engineering picture without the detail: what the user does, what the screen shows, what the
 backend does, where things are stored, how each bot remembers and notices change, and how it grows. Nothing
 here is built except where it says so. Tool names and tables are in `PLAN-BOTS-BACKEND.md` sections 14 to 16.

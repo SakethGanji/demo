@@ -1,5 +1,7 @@
 # Bots: backend infrastructure
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 How the system in `PLAN-BOTS.md` runs: which processes exist, what each owns, how a work moves through them, and
 how it grows from one machine to many. `PLAN-BOTS.md` section 6 has the tables and routes; this document is about
 the machinery around them.

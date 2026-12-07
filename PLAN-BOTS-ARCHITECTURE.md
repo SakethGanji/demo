@@ -1,5 +1,7 @@
 # Architecture per bot, borrowed from the established tools
 
+> **Consolidated in `PLAN-MASTER.md`.** That file is the single plan; where it and this file disagree, it wins.
+
 Five researchers read the official documentation and engineering write-ups of the established tools in each
 area and reported what to adopt. This document turns that into the architecture of each bot and of the
 shared half. It refines `PLAN-BOTS-TOOLKIT.md` (tools) and `PLAN-BOTS-FLOW.md` section 12 (stores); where
