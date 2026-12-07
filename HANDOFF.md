@@ -35,6 +35,7 @@ three screen files, a folder of mockups and, optionally, three research files.
 | `mockups/mockups.css` | 560 KB | With the pages | The stylesheet every mockup page links to |
 | `mockups/index.html` | 10 KB | With the pages | A text list of every page and what it shows. The first 19 define the design |
 | `mockups/fonts/` | 116 KB | Optional | Two fonts. Not text; without them the pages use system fonts |
+| `research/established-tools-overview.md` | 34 KB | Optional | First-round research with links: how test, data, process, monitoring and agent-platform products work, and what the design took from each |
 | `research/ui-tester-tools.md` | 72 KB | Optional | Reference on existing test tools |
 | `research/data-analyst-tools.md` | 62 KB | Optional | Reference on existing data tools |
 | `research/process-analyst-tools.md` | 53 KB | Optional | Reference on existing process, document and code tools |
@@ -78,7 +79,7 @@ have what you need.
 | `screens/demo.ts` | about 15,000 tokens | The type definitions in full; skim the data |
 | A mockup page `mockups/NN-name.html` | about 5,000 tokens each, 300,000 for all | Read the first 19 listed in the index, starting with pages 64 to 74. Open any other page only when you need that exact state. In each page, skip to the element with `data-testid="subjects-page"`: everything before it is the surrounding application frame, the same on every page |
 | `screens/workplace.css`, `mockups/mockups.css` | 35,000 and 140,000 tokens | Do not read. Search them for a class name when needed |
-| `research/*.md` | about 47,000 tokens in all | Not for planning. Only the "To replicate" section near the end of each, and only when a bot is being built |
+| `research/*.md` | about 56,000 tokens in all | Not for planning. Only the "To replicate" section near the end of each, and only when a bot is being built |
 
 Five rules hold throughout:
 
