@@ -1,8 +1,7 @@
 # Workplace bots: handoff
 
 This one document is the whole context: what is being built, the plan, and what to do. It comes with
-three screen files and, optionally, three research files. All of it is plain text, so it can be pasted
-across.
+three screen files, a folder of mockups and, optionally, three research files.
 
 ## Read this first
 
@@ -24,9 +23,24 @@ across.
 | `screens/SubjectsPage.tsx` | 77 KB | Yes | Every screen as React components. Needs only `react` and `lucide-react` |
 | `screens/demo.ts` | 59 KB | Yes | The demo data the screens show, typed |
 | `screens/workplace.css` | 140 KB | Yes | Every style the screens use, in one file, scoped so it does not clash with the host application |
+| `mockups/NN-name.html` (57 pages) | 20 KB each, 1.2 MB in all | Recommended | One static page per screen state, with a comment at the top saying what it shows. The quickest way to see the design |
+| `mockups/mockups.css` | 560 KB | With the pages | The stylesheet every mockup page links to |
+| `mockups/index.html` | 13 KB | With the pages | A list linking every page. The first 19 define the design |
+| `mockups/img/NN-name.jpg` (57 pictures) | 8.5 MB in all | Optional | A picture of each page at 1440 × 1100. Not text; the pages render the same without them, only the thumbnails in the index go missing |
+| `mockups/fonts/` | 116 KB | Optional | Two fonts. Not text; without them the pages use system fonts |
 | `research/ui-tester-tools.md` | 72 KB | Optional | Reference on existing test tools |
 | `research/data-analyst-tools.md` | 62 KB | Optional | Reference on existing data tools |
 | `research/process-analyst-tools.md` | 53 KB | Optional | Reference on existing process, document and code tools |
+
+**If files have to be pasted across one at a time:** the four marked "Yes" are enough to build from.
+Add `mockups.css` and the mockup pages you care about most; each page is one paste and opens in a browser
+next to `mockups.css`. Pages 64 to 74 show the current layout (new session, plan card, session, workspace).
+
+Mockup page numbers: 01–27 Data analyst and the screens every bot shares, 30–38 UI tester, 40 Process
+analyst, 50–54 project-wide places, 60–63 around the project, 64–74 the session-first layout.
+
+The mockup pages and the screen files show the same screens. The pages are frozen snapshots, including
+the newer application's top bar; the screen files are the working source.
 
 The plan below already contains the conclusions of the research files. Bring them only if someone will
 build a bot and wants the exact behaviour of the tools that were studied.
@@ -969,7 +983,8 @@ session, no token accounting). They were missing even in the newer repository.
 2. Add one route that renders `SubjectsPage`. Install `lucide-react` if it is missing.
 3. Open it. It should show the new-session screen with the session list on the left. Every screen state is
    reachable by clicking; nothing calls a backend.
-4. Get the screens agreed before building any backend.
+4. Compare against the mockup pages. Each page is one state of these screens.
+5. Get the screens agreed before building any backend.
 
 Notes on the three files:
 
