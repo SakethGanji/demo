@@ -55,7 +55,9 @@ build a bot and wants the exact behaviour of the tools that were studied.
 
 ### Instructions for the agent doing this work
 
-You are working in the target repository. Follow this order. Do not write code until step 5.
+You are working in the target repository. **Your job is to plan, not to build.** The output is one file,
+`CONVERSION-PLAN.md`. Do not change any code. Building starts only if the person asks for it after
+reading the plan.
 
 | Step | Do | Read |
 |---|---|---|
@@ -63,8 +65,8 @@ You are working in the target repository. Follow this order. Do not write code u
 | 2 | See the screens | `mockups/index.html`, then pages 64 to 74, then the rest. Then `screens/SubjectsPage.tsx` and `screens/demo.ts` |
 | 3 | Understand the backend and each bot | Sections 4 to 13 |
 | 4 | Study the target repository, above all what it added by itself, and write the conversion plan | Section 14. The output is one file, `CONVERSION-PLAN.md`, in the target repository |
-| 5 | Show the conversion plan to the person and wait for agreement | |
-| 6 | Carry it out, all of it, in the order you planned | Section 15, and `research/` when building a bot |
+| 5 | Show the conversion plan to the person | |
+| 6 | Stop. Build only if and when the person asks, following the agreed plan |
 
 Five rules hold throughout:
 
@@ -1128,12 +1130,12 @@ of the two is kept, what is added to the one kept, what is deleted.
 
 ### 14.5 Keep it simple; keep the architecture clean
 
-The aim is the whole design in this document, built well. Simple here means each part is built in the
+The plan should cover the whole design in this document. Simple here means each part is planned in the
 plainest way that is correct. It does not mean leaving parts out.
 
 **Simplicity.**
 
-- Plan to implement everything in sections 1 to 12. You decide the order and how to slice the work.
+- Cover everything in sections 1 to 12 in the plan. You decide the order and how to slice the work.
 - If a part turns out to cost far more than it is worth, or cannot be done well in the target, do not
   force it: say so under Decisions, with what was done instead.
 - Work in slices that each run end to end, so there is always something working to check.
@@ -1235,7 +1237,7 @@ need far less.
 8. **Questions for the person.** Including: confirm the Unrelated list; confirm existing rows are not
    carried over; anything in the target that fits no verdict.
 
-Stop after writing it and get the person's agreement before changing code.
+Stop after writing it. Changing code is a separate piece of work that the person starts.
 
 ### 14.10 Where parts lived in the newer repository, for orientation only
 
