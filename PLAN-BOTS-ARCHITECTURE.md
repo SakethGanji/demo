@@ -334,9 +334,107 @@ detection on telemetry, paging and incident handling.
 | Handoff | A typed object version and a short summary are passed, never the conversation. The receiver starts fresh. Steps run in order; nothing writes in parallel | Adds the no-parallel-writers rule |
 | Changing a role | Any change to a role's prompt, tool descriptions or tool set must pass a fixed set of about 20 requests per role plus a held-back set, judged on outcomes. New versions roll out gradually; runs in flight stay on the version they started with | Extends the test gate from kept model jobs to every role change |
 
-## 7. What was not verified
+## 7. Source-level findings (second round)
 
-Nothing here was built or tested; it is a reading of documentation.
+A second round went past documentation: the source of the leading open-source tools was downloaded and
+read (nothing was run), and the commercial tools were read from their public docs. The full detail is in
+three files under `research/`: exact tool lists with parameters, what the model is shown, stored formats,
+agent loops, a feature checklist against this plan, and a build list with what can be reused.
+
+| File | Read at source |
+|---|---|
+| `research/ui-tester-tools.md` | Playwright and Playwright MCP, Stagehand, browser-use, Midscene and Skyvern (caching only) |
+| `research/data-analyst-tools.md` | Vanna, WrenAI, LangChain and LlamaIndex SQL, dbt semantic interfaces, MetricFlow, dbt-mcp, Dataherald, Postgres MCP Pro, Cube, sqlglot, Great Expectations, Soda Core, Elementary, OpenLineage, DataHub |
+| `research/process-analyst-tools.md` | pm4py, bpmn-moddle, dmn-moddle, feelin, Aider's repo map, tree-sitter tag queries, SCIP, OpenHands and SWE-agent tools, docling-core, Unstructured, LlamaIndex citations, LangExtract, Onyx, Doorstop, diff-match-patch |
+
+### 7.1 UI tester: what the source adds
+
+Reuse directly:
+- Playwright's own `page.ariaSnapshot({mode:'ai'})` and `page.getByRef()` are public. They give the model
+  view and the handle-to-element step without us writing either. References are a page-wide counter kept on
+  the element and reused across snapshots while role and name are unchanged.
+- Playwright's locator scorer has exact weights (test id best, role and name next, CSS last) but returns one
+  selector and is internal. Our several-locators fingerprint needs an adapted copy of it.
+
+Corrections to what we assumed:
+- Playwright's healer edits test code and has no stored element model. Ours has to be built; it is not
+  something to borrow.
+- Stagehand's local action cache exists only in its older version, and a heal there overwrites the entry
+  with no review. browser-use removed its indexing and replay in its current version. Neither is a base to
+  build on; both are design references.
+
+Add to the plan:
+
+| Addition | Why |
+|---|---|
+| A "blocked" state for an open dialog or file chooser | Until it is handled every other action fails |
+| A stated settle rule after each action | What "the page is ready" means must be one rule, not per tool |
+| Secret values removed from every output, trace and screenshot | Passwords and tokens otherwise end up in evidence |
+| Element model kept per environment and branch, as "pending" until a run passes, then promoted | Momentic, Datadog and mabl all update only after a pass; Momentic also isolates per branch |
+| Pinned attributes that must match before a heal is accepted | Stops healing onto the wrong element |
+| Quarantine for a flaky test, a circuit breaker for a failing site, tiered retries | A broken site should not produce hundreds of alerts |
+| Triage by comparing with the last passing run | The fastest way to say what changed |
+| Generated test data, and leased data so parallel runs do not collide | |
+| Soft assertions, and checks on address, attribute and download | |
+| Loop limits for the bot itself | Stops repeating the same failed action |
+
+### 7.2 Data analyst: what the source adds
+
+Corrections to what we assumed:
+- Most open-source SQL agents enforce nothing. Only WrenAI and Postgres MCP Pro enforce read-only on the
+  parsed query. sqlglot's own "is this a write" traits miss drop, alter, truncate and grant, so read-only
+  has to be an allow-list of statement kinds and of functions.
+- sqlglot's lineage gives direct lineage only (what a result column is computed from). Indirect lineage
+  (filters, joins, grouping) needs our own code.
+
+Add to the plan:
+
+| Addition | Why |
+|---|---|
+| `metric.query`: ask for a metric by name with breakdowns and filters; the platform writes the SQL | dbt's and WrenAI's tools both work this way. It is the safest path for any defined figure |
+| A check-without-running tool | Lets the model fix a query before anything touches the database |
+| A value lookup tool ("which value in this column means declined") | The commonest cause of a wrong filter |
+| Read-only transaction, function allow-list, and refusing a query that reads no table | |
+| An intent step, an exact-match shortcut to a verified example, and a cap of 3 corrections | WrenAI's pipeline; a timeout is not retried |
+| Learned band with stated parameters: 14 days of history, sensitivity 3, at least 7 points, seasonality, direction | Elementary's method; ours was unspecified |
+| "Cannot be summed" made precise: over which dimension, and which value to take (last, average) | A flag is not enough for balances |
+| A rule for "same result" in the benchmark, a feedback record per answer, and the verified example named in the answer | Snowflake names the verified query it used; Databricks defines same-result |
+| Join rules as a fixed table by key type, with a 2-hop limit | MetricFlow's way of preventing double counting |
+
+### 7.3 Process analyst: what the source adds
+
+Corrections to what we assumed:
+- Document parsers' own ids are positional and do not survive a new version. Our own section identity
+  (heading path plus text hash) is the right call.
+- Stock code-structure queries have no constants or fields for Java and nothing for SQL or COBOL, and
+  cannot tell a read from a write. The symbol format that can (SCIP) needs a per-language indexer.
+- Of the citation libraries read, only LangExtract re-aligns a quote onto the source and reports exact,
+  fuzzy or partial match. The others do not verify quotes at all.
+
+Add to the plan:
+
+| Addition | Why |
+|---|---|
+| Rule conditions in a form the platform can evaluate, compared at boundary values | Otherwise "over 500" against "500 or more" goes unseen |
+| Per step: who performs it. Per decision: an "otherwise" arrow. Deadlines | Missing from the graph |
+| Order rules beside arrows: "A before B", "A is always followed by B", "exactly once" | They stay correct with parallel branches and loops, which a simple replay does not |
+| Conformance: time checks, repeats, exclusive-choice breaks, and a way to accept a deviation | |
+| Version comparison at word level, carrying quote positions to the new version | |
+| Handling of a quote that appears more than once | |
+| A named parser, and numbered list items as their own unit | Procedures are mostly numbered steps |
+| Trace links that store the far end's fingerprint and a separate "reviewed" fingerprint | Doorstop's design for suspect links |
+
+### 7.4 Licences to clear before reuse
+
+| Library | Licence | Consequence |
+|---|---|---|
+| pm4py | AGPL-3.0 | Use as a design reference or a separate test oracle, not inside the product, unless legal clears it |
+| WrenAI, old pipeline | AGPL | Same; its current code is Apache-2.0 |
+| Soda Core 4 | Elastic License 2.0 | Check before use |
+
+## 8. What was not verified
+
+Nothing here was built or tested. Section 7 is a reading of source code without running it; the rest is a reading of documentation. The research files list their own gaps.
 
 - **UI testing:** how Playwright MCP resolves an element reference; Playwright's code generator
   heuristics; the browser-use library (third-party sources only); testRigor, Functionize and Percy were
