@@ -6,10 +6,10 @@
  */
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { CheckCheck, Database, Globe, LayoutDashboard, Lightbulb, Settings2, Shapes, Workflow } from 'lucide-react'
+import { CheckCheck, Database, Globe, LayoutDashboard, Lightbulb, Plus, Settings2, Shapes, Workflow } from 'lucide-react'
 import { useProjectCtx } from '@/features/project/ProjectContext'
 import { BotAvatar, BotFrame } from '@/features/bots/BotBits'
-import { ACTIVITY, ASKS, BANK, CHECKS, CROSS, FINDINGS, GROWTH, LIVE, LOADABLE, PROOF, RECENT, ROLES, SITE, SOURCES, SUBJECTS, TABLES, TASKS, TEAM, type AskCard, type CrossAsk, type RoleName, type KeptTable, type Loadable, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
+import { ACTIVITY, ASKS, BANK, CHECKS, CROSS, FINDINGS, GROWTH, LIVE, LOADABLE, PROOF, ROLES, SESSIONS, SITE, SOURCES, SUBJECTS, TABLES, TASKS, TEAM, type AskCard, type CrossAsk, type RoleName, type Session, type KeptTable, type Loadable, type Issue, type Basis, type Fact, type Subject, type Variant } from './demo'
 import '@/features/notebook/notebook.css'
 import '@/features/workspace/work.css'
 import '@/features/bots/bots.css'
@@ -26,32 +26,30 @@ type Tab = 'live' | 'site' | 'activity' | 'issues' | 'now' | 'variants' | 'knowl
 
 function St({ tone, children }: { tone: string; children: React.ReactNode }) { return <span className="nb-st" data-tone={tone}>{children}</span> }
 
-const PLACES = [[null, 'Subjects', Shapes], ['findings', 'Findings', Lightbulb], ['checks', 'Workflows', Workflow], ['pages', 'Apps', LayoutDashboard], ['tasks', 'Tasks', CheckCheck], ['project', 'Project', Settings2]] as const
-const COUNT: Record<string, number> = { findings: FINDINGS.length, checks: CHECKS.length, tasks: TASKS.length, pages: 1 }
+const PLACES = [['workspace', 'Workspace', Shapes], ['findings', 'Findings', Lightbulb], ['checks', 'Workflows', Workflow], ['pages', 'Apps', LayoutDashboard], ['tasks', 'Tasks', CheckCheck], ['project', 'Project', Settings2]] as const
+const COUNT: Record<string, number> = { workspace: SUBJECTS.length, findings: FINDINGS.length, checks: CHECKS.length, tasks: TASKS.length, pages: 1 }
 
-function Left({ pick, open }: { pick: string | null; open: (id: string | null) => void }) {
+const SES_DOT = { 'needs you': 'needs_you', running: 'running', done: 'done', draft: 'idle' } as const
+function Left({ pick, open, extra }: { pick: string | null; open: (id: string | null) => void; extra: Session | null }) {
   const inSubject = SUBJECTS.some((s) => s.id === pick)
+  const list = extra ? [extra, ...SESSIONS] : SESSIONS
   return (
     <aside className="nb-outline" data-testid="sj-left">
-      <div className="nb-ol wk-ol sj-places"><ol>
-        {PLACES.map(([k, label, I]) => (
-          <li key={label} data-on={pick === k || (k === null && inSubject) || undefined}><button onClick={() => open(k)} data-testid="sj-place" data-place={label}>
-            <I className="sj-pi" /><span className="nb-ot">{label}</span><small>{k === null ? SUBJECTS.length : COUNT[k] ?? ''}</small></button></li>
-        ))}
-      </ol></div>
-      {(['Dataset', 'Site', 'Process'] as const).map((k) => (
-        <div key={k} className="nb-ol wk-ol">
-          <h6>{k === 'Process' ? 'Processes' : `${k}s`}<span>{SUBJECTS.filter((s) => s.kind === k).length}</span></h6>
-          <ol>{SUBJECTS.filter((s) => s.kind === k).map((s) => (
-            <li key={s.id} data-on={pick === s.id || undefined}><button onClick={() => open(s.id)}>
-              <span className="nb-dot" data-s={s.questions ? 'needs_you' : 'done'} /><span className="nb-ot">{s.name}</span><small>{s.env}</small>
+      <button className="sj-newbtn" data-on={pick === null || undefined} onClick={() => open(null)} data-testid="sj-new-btn"><Plus /><span>New session</span><span className="nb-kbd">N</span></button>
+      {(['Today', 'Yesterday', 'Earlier'] as const).map((g) => (
+        <div key={g} className="nb-ol wk-ol sj-sessions">
+          <h6>{g}</h6>
+          <ol>{list.filter((x) => x.group === g).map((x) => (
+            <li key={x.id} data-on={pick === x.id || undefined}><button onClick={() => open(x.id)} data-testid="sj-session">
+              <span className="nb-dot" data-s={SES_DOT[x.state]} /><span className="sj-ses-t"><span className="nb-ot">{x.title}</span><small>{x.roles.map((r) => r.split(' ')[0]).join(' + ')} · {x.note}</small></span><small>{x.when}</small>
             </button></li>
           ))}</ol>
         </div>
       ))}
-      <div className="nb-ol wk-ol"><h6>Around this project</h6><ol>
-        {([['roles', 'Roles here'], ['proof', 'Does it get better?'], ['team', TEAM.name], ['bank', 'The bank']] as const).map(([k, label]) => (
-          <li key={k} data-on={pick === k || undefined}><button onClick={() => open(k)}><span className="nb-dot" data-s="idle" /><span className="nb-ot">{label}</span></button></li>
+      <div className="nb-ol wk-ol sj-places"><h6>Kept in this project</h6><ol>
+        {PLACES.map(([k, label, I]) => (
+          <li key={label} data-on={pick === k || (k === 'workspace' && inSubject) || undefined}><button onClick={() => open(k)} data-testid="sj-place" data-place={label}>
+            <I className="sj-pi" /><span className="nb-ot">{label}</span><small>{COUNT[k] ?? ''}</small></button></li>
         ))}
       </ol></div>
     </aside>
@@ -65,15 +63,16 @@ const ASK_KIND: Record<AskCard['kind'], [string, string]> = {
 
 /** The typed front door. Anything can be typed; what happens is always one of six outcomes, shown before it runs or is saved. */
 const ROLE_OF: Record<Subject['kind'], string> = { Dataset: 'Data analyst', Site: 'UI tester', Process: 'Process analyst' }
-function Ask({ s, goIssue, goLive, focus, setFocus, home }: { s: Subject; goIssue: () => void; goLive: () => void; focus: Loadable | null; setFocus: (id: string | null) => void; home: () => void }) {
+function Ask({ s, goIssue, goLive, focus, setFocus, home, initial }: { s: Subject; goIssue: () => void; goLive: () => void; focus: Loadable | null; setFocus: (id: string | null) => void; home: () => void; initial?: string }) {
   const asks = focus?.asks ?? ASKS[s.id] ?? []
   const things = LOADABLE[s.id] ?? []
   const [picking, setPicking] = useState(false)
   const [showLoaded, setShowLoaded] = useState(true)
-  const [text, setText] = useState('')
-  const [card, setCard] = useState<AskCard | null>(null)
+  const find = (t: string) => asks.find((a) => a.match.test(t)) ?? asks.find((a) => a.kind === 'clarify') ?? null
+  const [text, setText] = useState(initial ?? '')
+  const [card, setCard] = useState<AskCard | null>(initial ? find(initial) : null)
   const [done, setDone] = useState<string | null>(null)
-  const ask = (t: string) => { setText(t); setDone(null); setCard(asks.find((a) => a.match.test(t)) ?? asks.find((a) => a.kind === 'clarify') ?? null) }
+  const ask = (t: string) => { setText(t); setDone(null); setCard(find(t)) }
   if (asks.length === 0) return null
   return (
     <div className="sj-ask" data-testid="sj-ask">
@@ -89,7 +88,7 @@ function Ask({ s, goIssue, goLive, focus, setFocus, home }: { s: Subject; goIssu
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={focus ? `Ask about “${focus.name}”, or say what to change…` : `Ask about ${s.name}, say what you saw, or describe a workflow or app…`} data-testid="sj-ask-input" />
         <button className="wk-send" disabled={!text.trim()}>Ask <span className="nb-kbd">↵</span></button>
       </form>
-      <div className="sj-askrole" data-testid="sj-askrole"><BotAvatar bot={{ name: ROLE_OF[s.kind], avatar: ROLE_HUE[ROLE_OF[s.kind]] }} size="sm" /><span><b>{ROLE_OF[s.kind]}</b> answers here, because this is a {s.kind.toLowerCase()}.</span><button className="nb-linkbtn" onClick={home} data-testid="sj-askrole-more">Needs another role as well? Ask across the project</button></div>
+      <div className="sj-askrole" data-testid="sj-askrole"><BotAvatar bot={{ name: ROLE_OF[s.kind], avatar: ROLE_HUE[ROLE_OF[s.kind]] }} size="sm" /><span><b>{ROLE_OF[s.kind]}</b> answers here, because this is a {s.kind.toLowerCase()}.</span><button className="nb-linkbtn" onClick={home} data-testid="sj-askrole-more">Needs another role as well? Start a new session</button></div>
       {!card && <div className="sj-chips"><span>{focus ? `“It” now means this ${focus.kind.toLowerCase()}. Try:` : 'It can answer, track something, run a use case, or build a workflow or an app. Try:'}</span>{asks.map((a) => <button key={a.text} className="nb-chip" onClick={() => ask(a.text)} data-testid="sj-ask-chip" data-kind={a.kind}>{a.text}</button>)}</div>}
       {card && (
         <div className="nb-well sj-card" data-kind={card.kind} data-testid="sj-ask-card">
@@ -146,71 +145,116 @@ function KeepAsCheck({ x, onClose }: { x: Issue; onClose: () => void }) {
 }
 
 const ROLE_HUE: Record<string, string> = { 'Data analyst': 'data', 'UI tester': 'ai', 'Process analyst': 'backend' }
-const ROLE_KIND: Record<RoleName, string> = { 'Data analyst': 'datasets', 'UI tester': 'sites', 'Process analyst': 'processes' }
 
-/** Asking across the project. Pick the roles yourself or let the platform pick. One role opens its subject; several get a plan to approve. */
-function ProjectAsk({ open }: { open: (id: string) => void }) {
-  const [roles, setRoles] = useState<RoleName[]>([])
-  const [text, setText] = useState('')
-  const [job, setJob] = useState<CrossAsk | null>(null)
-  const [at, setAt] = useState(-1)
-  const toggle = (r: RoleName) => { setRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]); setJob(null); setAt(-1) }
-  const ask = (t: string) => {
-    setText(t); setAt(-1)
-    const fits = (c: CrossAsk) => roles.length === 0 || (roles.length > 1 ? !!c.steps && roles.every((r) => c.roles.includes(r)) : !c.steps && c.roles[0] === roles[0])
-    setJob(CROSS.find((c) => c.match.test(t) && fits(c)) ?? CROSS.find((c) => c.match.test(t)) ?? [...CROSS].sort((a, b) => a.roles.length - b.roles.length).find(fits) ?? null)
-  }
-  const steps = job?.steps
-  const extra = steps && roles.length > 0 ? steps.filter((x) => !roles.includes(x.role)).map((x) => x.role) : []
-  const missing = job?.terms?.filter((t) => t[2] === 'missing').length ?? 0
+function PlanCard({ job, roles, start = -1, onClose }: { job: CrossAsk; roles: RoleName[]; start?: number; onClose?: () => void }) {
+  const [at, setAt] = useState(start)
+  const steps = job.steps!
+  const extra = roles.length > 0 ? steps.filter((x) => !roles.includes(x.role)).map((x) => x.role) : []
+  const missing = job.terms?.filter((t) => t[2] === 'missing').length ?? 0
   const sub = (id: string) => SUBJECTS.find((x) => x.id === id)?.name ?? id
   return (
-    <div className="sj-ask sj-pask" data-testid="sj-pask">
-      <div className="sj-ctx sj-who" data-testid="sj-who">
-        <span className="sj-ctx-k">Who works on it</span>
-        <button className="nb-chip" data-on={roles.length === 0 || undefined} onClick={() => { setRoles([]); setJob(null) }} data-testid="sj-who-auto">Decide for me</button>
-        {ROLES.map((r) => <button key={r.name} className="nb-chip sj-rolechip" data-on={roles.includes(r.name as RoleName) || undefined} onClick={() => toggle(r.name as RoleName)} data-testid="sj-who-role"><BotAvatar bot={{ name: r.name, avatar: r.hue }} size="sm" />{r.name}</button>)}
-        <span className="nb-sp" /><span className="nb-faint">{roles.length === 0 ? 'the platform picks the role, or plans several' : roles.length === 1 ? `works on this project’s ${ROLE_KIND[roles[0]]}` : `${roles.length} roles · they work in a planned order, each handing a kept result to the next`}</span>
+    <div className="nb-well sj-card" data-kind="build" data-testid="sj-plan">
+      <div className="sj-card-h"><St tone={at >= steps.length ? 'ok' : 'wait'}>{at < 0 ? 'Plan · approve first' : at >= steps.length ? 'Done' : `Step ${at + 1} of ${steps.length}`}</St><b>{steps.length} roles, in order</b><span className="nb-sp" />{onClose && <button className="nb-linkbtn" onClick={onClose}>Close</button>}</div>
+      <p>{job.why}</p>
+      {extra.length > 0 && <div className="sj-changed" data-testid="sj-plan-extra"><b>{extra.join(' and ')} added.</b> You picked {roles.join(' and ')}, but {extra.length > 1 ? 'they need' : 'the next step needs'} a result only {extra.length > 1 ? 'those roles' : 'that role'} can produce. Remove the step if you already have it kept.</div>}
+      <ol className="sj-plan">
+        {steps.map((x, i) => (
+          <li key={x.role} data-state={at > i ? 'done' : at === i ? 'now' : 'todo'} data-testid="sj-plan-step">
+            <span className="sj-n">{i + 1}</span>
+            <span className="sj-plan-who"><BotAvatar bot={{ name: x.role, avatar: ROLE_HUE[x.role] }} size="sm" /><span className="bt-bot-n"><b>{x.role}</b><small>on {sub(x.subject)}</small></span></span>
+            <span className="sj-plan-does"><span>{x.does}</span><small>gets {i === 0 ? x.gets : <b>{x.gets}</b>}</small></span>
+            <span className="sj-plan-makes"><span className="nb-wh-chip">{x.makes}</span><small>adds to the workspace: {x.adds}</small></span>
+            <span className="sj-plan-a">{at > i ? <St tone="ok">kept</St> : at === i ? <button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setAt(i + 1)} data-testid="sj-plan-keep">Keep and {i + 1 < steps.length ? 'hand on' : 'finish'}</button> : <span className="nb-faint">waits</span>}</span>
+          </li>
+        ))}
+      </ol>
+      {job.terms && <>
+        <h6 className="sj-h6">Same thing in each place · from this project’s business terms</h6>
+        <div className="sj-terms">{job.terms.map(([t, where, state]) => <div key={t} data-state={state}><b>{t}</b><span>{where}</span>{state === 'known' ? <St tone="ok">known</St> : <button className="gl-btn" data-size="sm">Confirm the link</button>}</div>)}</div>
+      </>}
+      <div className="nb-row sj-acts sj-card-a">
+        {at < 0 && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setAt(0)} data-testid="sj-plan-go">Approve the plan</button><button className="gl-btn" data-size="sm">Change the plan</button><span className="nb-faint">{missing > 0 ? `${missing} link to confirm before step ${steps.length} · ` : ''}each step stops for you before the next one starts</span></>}
+        {at >= 0 && at < steps.length && <span className="nb-faint">{steps[at].role} has finished a draft. Nothing is handed on until you keep it. You can leave and pick this session up later.</span>}
+        {at >= steps.length && <span className="sj-done">All {steps.length} results are kept and linked to each other. If the rule, the table or the screen changes, all of them are flagged.</span>}
       </div>
-      <form className="nb-composer sj-askbar" onSubmit={(e) => { e.preventDefault(); if (text.trim()) ask(text) }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about anything in this project…" data-testid="sj-pask-input" />
-        <button className="wk-send" disabled={!text.trim()}>Ask <span className="nb-kbd">↵</span></button>
-      </form>
-      {!job && <div className="sj-chips"><span>Try:</span>{CROSS.filter((c) => roles.length === 0 || (roles.length > 1 ? !!c.steps && roles.every((r) => c.roles.includes(r)) : c.roles.includes(roles[0]) && !c.steps)).sort((a, b) => roles.length === 0 ? 0 : a.roles.length - b.roles.length).map((c) => <button key={c.text} className="nb-chip" onClick={() => ask(c.text)} data-testid="sj-pask-chip">{c.text}</button>)}</div>}
-      {job && !steps && (
-        <div className="nb-well sj-card" data-testid="sj-pask-card">
-          <div className="sj-card-h"><St tone="neutral">One role</St><b>{job.roles[0]} on {sub(job.subject!)}</b><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => { setJob(null); setText('') }}>Close</button></div>
-          <p>{job.why}</p>
-          <div className="nb-row sj-acts sj-card-a"><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => open(job.subject!)} data-testid="sj-pask-open">Open {sub(job.subject!)} and ask there</button><button className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => setJob(null)}>Pick roles myself</button></div>
+    </div>
+  )
+}
+
+/** The way in: one box. Say what you want; optionally pick what it is about and who works on it. */
+function NewSession({ start }: { start: (subject: string, ask: string) => void }) {
+  const [roles, setRoles] = useState<RoleName[]>([])
+  const [on, setOn] = useState<string | null>(null)
+  const [text, setText] = useState('')
+  const [job, setJob] = useState<CrossAsk | null>(null)
+  const subject = SUBJECTS.find((x) => x.id === on)
+  const toggle = (r: RoleName) => { setRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]); setJob(null) }
+  const fits = (c: CrossAsk) => roles.length === 0 || (roles.length > 1 ? !!c.steps && roles.every((r) => c.roles.includes(r)) : !c.steps && c.roles[0] === roles[0])
+  const ask = (t: string) => {
+    if (on) return start(on, t)
+    setText(t)
+    setJob(CROSS.find((c) => c.match.test(t) && fits(c)) ?? CROSS.find((c) => c.match.test(t)) ?? [...CROSS].sort((a, b) => a.roles.length - b.roles.length).find(fits) ?? null)
+  }
+  const tries = on ? (ASKS[on] ?? []).slice(0, 4).map((a) => a.text) : CROSS.filter(fits).sort((a, b) => roles.length === 0 ? 0 : a.roles.length - b.roles.length).map((c) => c.text)
+  const sub = (id: string) => SUBJECTS.find((x) => x.id === id)?.name ?? id
+  return (
+    <div className="sj-new" data-testid="sj-new">
+      <h1>What should we work on?</h1>
+      <p className="sj-new-sub">Support quality · {SUBJECTS.length} subjects · the roles already know {GROWTH.weeks[GROWTH.weeks.length - 1][1]} things about this project</p>
+      <div className="sj-ask sj-pask" data-testid="sj-pask">
+        <form className="nb-composer sj-askbar sj-askbar-lg" onSubmit={(e) => { e.preventDefault(); if (text.trim()) ask(text) }}>
+          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={subject ? `Ask about ${subject.name}, say what you saw, or describe a workflow or app…` : 'Ask a question, say what you saw, or describe what to build…'} data-testid="sj-pask-input" />
+          <button className="wk-send" disabled={!text.trim()}>Start <span className="nb-kbd">↵</span></button>
+        </form>
+        <div className="sj-pickrow" data-testid="sj-on">
+          <span className="sj-ctx-k">About</span>
+          <button className="nb-chip" data-on={on === null || undefined} onClick={() => { setOn(null); setJob(null) }}>Anything in this project</button>
+          {SUBJECTS.map((s) => { const I = ICON[s.kind]; return <button key={s.id} className="nb-chip sj-rolechip" data-on={on === s.id || undefined} onClick={() => { setOn(s.id); setJob(null); setRoles([]) }} data-testid="sj-on-subject"><I className="sj-pi" />{s.name}</button> })}
         </div>
-      )}
-      {job && steps && (
-        <div className="nb-well sj-card" data-kind="build" data-testid="sj-plan">
-          <div className="sj-card-h"><St tone={at < 0 ? 'wait' : at >= steps.length ? 'ok' : 'wait'}>{at < 0 ? 'Plan · approve first' : at >= steps.length ? 'Done' : `Step ${at + 1} of ${steps.length}`}</St><b>{steps.length} roles, in order</b><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => { setJob(null); setText(''); setAt(-1) }}>Close</button></div>
-          <p>{job.why}</p>
-          {extra.length > 0 && <div className="sj-changed" data-testid="sj-plan-extra"><b>{extra.join(' and ')} added.</b> You picked {roles.join(' and ')}, but {extra.length > 1 ? 'they need' : 'the next step needs'} a result only {extra.length > 1 ? 'those roles' : 'that role'} can produce. Remove the step if you already have it kept.</div>}
-          <ol className="sj-plan">
-            {steps.map((x, i) => (
-              <li key={x.role} data-state={at > i ? 'done' : at === i ? 'now' : 'todo'} data-testid="sj-plan-step">
-                <span className="sj-n">{i + 1}</span>
-                <span className="sj-plan-who"><BotAvatar bot={{ name: x.role, avatar: ROLE_HUE[x.role] }} size="sm" /><span className="bt-bot-n"><b>{x.role}</b><small>on {sub(x.subject)}</small></span></span>
-                <span className="sj-plan-does"><span>{x.does}</span><small>gets {i === 0 ? x.gets : <b>{x.gets}</b>}</small></span>
-                <span className="sj-plan-makes"><span className="nb-wh-chip">{x.makes}</span><small>adds to the workspace: {x.adds}</small></span>
-                <span className="sj-plan-a">{at > i ? <St tone="ok">kept</St> : at === i ? <button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setAt(i + 1)} data-testid="sj-plan-keep">Keep and {i + 1 < steps.length ? 'hand on' : 'finish'}</button> : <span className="nb-faint">waits</span>}</span>
-              </li>
-            ))}
-          </ol>
-          {job.terms && <>
-            <h6 className="sj-h6">Same thing in each place · from this project’s business terms</h6>
-            <div className="sj-terms">{job.terms.map(([t, where, state]) => <div key={t} data-state={state}><b>{t}</b><span>{where}</span>{state === 'known' ? <St tone="ok">known</St> : <button className="gl-btn" data-size="sm">Confirm the link</button>}</div>)}</div>
-          </>}
-          <div className="nb-row sj-acts sj-card-a">
-            {at < 0 && <><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => setAt(0)} data-testid="sj-plan-go">Approve the plan</button><button className="gl-btn" data-size="sm">Change the plan</button><span className="nb-faint">{missing > 0 ? `${missing} link to confirm before step ${steps.length} · ` : ''}each step stops for you before the next one starts</span></>}
-            {at >= 0 && at < steps.length && <span className="nb-faint">{steps[at].role} has finished a draft. Nothing is handed on until you keep it. The job is listed under Workflows and can be picked up later.</span>}
-            {at >= steps.length && <span className="sj-done">All {steps.length} results are kept and linked to each other. If the rule, the table or the screen changes, all of them are flagged.</span>}
+        <div className="sj-pickrow" data-testid="sj-who">
+          <span className="sj-ctx-k">Who</span>
+          {subject
+            ? <span className="sj-who-fixed"><BotAvatar bot={{ name: ROLE_OF[subject.kind], avatar: ROLE_HUE[ROLE_OF[subject.kind]] }} size="sm" /><b>{ROLE_OF[subject.kind]}</b><span className="nb-faint">because {subject.name} is a {subject.kind.toLowerCase()}</span></span>
+            : <><button className="nb-chip" data-on={roles.length === 0 || undefined} onClick={() => { setRoles([]); setJob(null) }} data-testid="sj-who-auto">Decide for me</button>
+              {ROLES.map((r) => <button key={r.name} className="nb-chip sj-rolechip" data-on={roles.includes(r.name as RoleName) || undefined} onClick={() => toggle(r.name as RoleName)} data-testid="sj-who-role"><BotAvatar bot={{ name: r.name, avatar: r.hue }} size="sm" />{r.name}</button>)}
+              {roles.length > 1 && <span className="nb-faint">they work in a planned order, each handing a kept result to the next</span>}</>}
+        </div>
+        {!job && <div className="sj-chips sj-tries"><span>Try</span>{tries.map((t) => <button key={t} className="nb-chip" onClick={() => ask(t)} data-testid="sj-pask-chip">{t}</button>)}</div>}
+        {job && !job.steps && (
+          <div className="nb-well sj-card" data-testid="sj-pask-card">
+            <div className="sj-card-h"><St tone="neutral">One role</St><b>{job.roles[0]} on {sub(job.subject!)}</b><span className="nb-sp" /><button className="nb-linkbtn" onClick={() => { setJob(null); setText('') }}>Close</button></div>
+            <p>{job.why}</p>
+            <div className="nb-row sj-acts sj-card-a"><button className="gl-btn" data-size="sm" data-variant="primary" onClick={() => start(job.subject!, text)} data-testid="sj-pask-open">Start the session</button><button className="gl-btn" data-size="sm" data-variant="ghost" onClick={() => setJob(null)}>Pick roles myself</button></div>
           </div>
-        </div>
-      )}
+        )}
+        {job?.steps && <PlanCard key={job.text} job={job} roles={roles} onClose={() => { setJob(null); setText('') }} />}
+      </div>
+    </div>
+  )
+}
+
+/** One session: the request, what the role or roles did with it, and what it added to the workspace. */
+function SessionView({ x, open, fresh }: { x: Session; open: (id: string | null, focus?: string | null) => void; fresh: () => void }) {
+  const s = SUBJECTS.find((q) => q.id === x.subject)
+  const [focusId, setFocus] = useState<string | null>(x.focus ?? null)
+  const [live, setLive] = useState(!!x.live)
+  const focus = s ? (LOADABLE[s.id] ?? []).find((t) => t.id === focusId) ?? null : null
+  const job = x.cross !== undefined ? CROSS[x.cross] : null
+  return (
+    <div data-testid="sj-session-view">
+      <nav className="nb-crumb"><span>Support quality</span><span className="nb-sl">›</span><span>Sessions</span><span className="nb-sl">›</span><b>{x.title}</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">{x.title}</h1></div>
+      <div className="nb-status sj-ses-status">
+        <St tone={x.state === 'done' ? 'ok' : x.state === 'draft' ? 'neutral' : 'wait'}>{x.state}</St>
+        {x.roles.map((r) => <span key={r} className="sj-who-fixed"><BotAvatar bot={{ name: r, avatar: ROLE_HUE[r] }} size="sm" />{r}</span>)}
+        {s && <span>· on <button className="nb-linkbtn" onClick={() => open(s.id)} data-testid="sj-ses-subject">{s.name}</button></span>}
+        <span>· {x.group === 'Earlier' ? x.when : `${x.group.toLowerCase()} ${x.when}`}</span>
+      </div>
+      {job && <><blockquote className="sj-said">{job.text}</blockquote><PlanCard job={job} roles={[]} start={x.at} /></>}
+      {s && <Ask key={focusId ?? 'none'} s={s} goIssue={() => open(s.id)} goLive={() => setLive(true)} focus={focus} setFocus={setFocus} home={fresh} initial={x.ask} />}
+      {s && live && <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body"><LiveRun /></div></section>}
+      <h2 className="wk-h">Added to the workspace by this session</h2>
+      <div className="nb-well wk-lines">{x.adds.length ? x.adds.map((a) => <div key={a}><span className="nb-dot" data-s="done" /><span className="nb-sp">{a}</span></div>) : <div><span className="nb-sp nb-faint">Nothing yet. An answer is a draft until you keep it.</span></div>}</div>
     </div>
   )
 }
@@ -232,21 +276,15 @@ function Growth({ open }: { open: (id: string) => void }) {
   )
 }
 
-function Home({ open }: { open: (id: string, focus?: string | null) => void }) {
+function WorkspaceView({ open }: { open: (id: string, focus?: string | null) => void }) {
   const q = SUBJECTS.reduce((n, s) => n + s.questions, 0)
   return (
-    <>
-      <nav className="nb-crumb"><button className="nb-linkbtn" onClick={() => open('team')}>{TEAM.name}</button><span className="nb-sl">›</span><b>Support quality</b></nav>
-      <div className="wk-titlerow"><h1 className="nb-title">Support quality</h1></div>
-      <div className="nb-status"><span><b>{SUBJECTS.length} subjects</b></span><span>· 4 variants live</span><span>· 3 schedules</span><span className="nb-chip" data-tone="warn">{q} questions waiting</span></div>
+    <div data-testid="sj-ws">
+      <nav className="nb-crumb"><span>Support quality</span><span className="nb-sl">›</span><b>Workspace</b></nav>
+      <div className="wk-titlerow"><h1 className="nb-title">Workspace</h1></div>
+      <div className="nb-status"><span>Everything sessions have kept in this project.</span><span>· <b>{SUBJECTS.length} subjects</b></span><span>· 3 schedules</span><span className="nb-chip" data-tone="warn">{q} questions waiting</span></div>
       <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body">
-        <h2 className="wk-h">Ask</h2>
-        <ProjectAsk open={open} />
-        <h2 className="wk-h">Pick up where you left off</h2>
-        <div className="sj-recent" data-testid="sj-recent">
-          {RECENT.map((r) => <button key={r.name} className="nb-well sj-recent-c" onClick={() => open(r.subject, r.focus)} data-testid="sj-recent-c"><span className="nb-wh-chip">{r.kind}</span><b>{r.name}</b><small>{r.state}</small><footer>{SUBJECTS.find((x) => x.id === r.subject)?.name} · {r.when}</footer></button>)}
-        </div>
-        <h2 className="wk-h">Or start from a subject</h2>
+        <h2 className="wk-h">Subjects</h2>
         <div className="nb-well sj-subjects" data-testid="sj-subjects">
           {SUBJECTS.map((s) => { const I = ICON[s.kind]; const assumed = s.facts.filter((f) => f.basis === 'assumed').length
             return (
@@ -260,8 +298,6 @@ function Home({ open }: { open: (id: string, focus?: string | null) => void }) {
               </button>
             ) })}
         </div>
-        <p className="bt-none sj-hint">Open a subject to ask about it or build on it. Everything kept on a subject is known to the roles each time, so you never have to explain it again.</p>
-
         <h2 className="wk-h">What this workspace knows now</h2>
         <Growth open={open} />
         <h2 className="wk-h">Needs you · {q}</h2>
@@ -270,8 +306,10 @@ function Home({ open }: { open: (id: string, focus?: string | null) => void }) {
           <button className="sj-line" onClick={() => open('conversations')}><span className="nb-dot" data-s="needs_you" /><span className="nb-sp">“other” counts as a filled code: is that right? 3 outputs say “assumed” until you answer.</span><span className="bt-from">Support conversations</span></button>
           <button className="sj-line" onClick={() => open('store')}><span className="nb-dot" data-s="needs_you" /><span className="nb-sp">Checkout step 2 now says “Shipping”, the kept test expects “Delivery”. Which is right?</span><span className="bt-from">Online store</span></button>
         </div>
+        <h2 className="wk-h">Around this project</h2>
+        <div className="nb-row sj-around">{([['roles', 'Roles here'], ['proof', 'Does it get better?'], ['team', TEAM.name], ['bank', 'The bank']] as const).map(([k, label]) => <button key={k} className="gl-btn" data-size="sm" onClick={() => open(k)}>{label}</button>)}</div>
       </div></section>
-    </>
+    </div>
   )
 }
 
@@ -603,7 +641,7 @@ function Tables({ s }: { s: Subject }) {
   )
 }
 
-function SubjectView({ s, back, focusId, setFocus }: { s: Subject; back: () => void; focusId: string | null; setFocus: (id: string | null) => void }) {
+function SubjectView({ s, back, fresh, focusId, setFocus }: { s: Subject; back: () => void; fresh: () => void; focusId: string | null; setFocus: (id: string | null) => void }) {
   const focus = (LOADABLE[s.id] ?? []).find((t) => t.id === focusId) ?? null
   const { project, slug } = useProjectCtx()
   const [tab, setTab] = useState<Tab>(s.issues ? 'issues' : 'now')
@@ -611,10 +649,10 @@ function SubjectView({ s, back, focusId, setFocus }: { s: Subject; back: () => v
   const I = ICON[s.kind]
   return (
     <>
-      <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workplace</button><span className="nb-sl">›</span><b>{s.name}</b></nav>
+      <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workspace</button><span className="nb-sl">›</span><b>{s.name}</b></nav>
       <div className="wk-titlerow bt-titlerow"><span className="sj-ico" data-size="lg"><I /></span><h1 className="nb-title">{s.name}</h1><span className="nb-wh-chip" data-tone={s.env === 'prod' ? 'warn' : undefined}>{s.env}</span></div>
       <div className="nb-status"><span>{s.kind}</span><span>· {s.where}</span><span>· {s.team}</span><span>· {s.summary}</span>{s.questions > 0 && <span className="nb-chip" data-tone="warn">{s.questions} for you</span>}</div>
-      <Ask key={focusId ?? 'none'} s={s} goIssue={() => setTab('issues')} goLive={() => setTab('live')} focus={focus} setFocus={setFocus} home={back} />
+      <Ask key={focusId ?? 'none'} s={s} goIssue={() => setTab('issues')} goLive={() => setTab('live')} focus={focus} setFocus={setFocus} home={fresh} />
       <section className="wk-ws bt-ws">
         <div className="nb-ws-head" role="tablist">{tabs.map(([k, label]) => <button key={k} role="tab" className="nb-ws-tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid="sj-tab" data-tab={k}>{label}</button>)}</div>
         <div className="nb-ws-body" role="tabpanel">
@@ -637,7 +675,7 @@ function Proof({ back }: { back: () => void }) {
   const { project, slug } = useProjectCtx()
   return (
     <>
-      <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workplace</button><span className="nb-sl">›</span><b>Proof</b></nav>
+      <nav className="nb-crumb"><Link to="/p/$project" params={{ project: slug }}>{project.name}</Link><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={back}>Workspace</button><span className="nb-sl">›</span><b>Proof</b></nav>
       <div className="wk-titlerow"><h1 className="nb-title">Does it get better?</h1></div>
       <div className="nb-status"><span>30 tasks with answers written by an analyst</span><span>· on a frozen copy of the data</span><span>· {PROOF.when}</span></div>
       <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body" data-testid="sj-proof">
@@ -671,7 +709,7 @@ function TeamView({ open }: { open: (id: string | null) => void }) {
         <h2 className="wk-h">Projects</h2>
         <div className="nb-well sj-projects">
           {TEAM.projects.map((p) => (
-            <button key={p.id} className="sj-subject" onClick={() => p.here && open(null)} data-here={p.here || undefined}>
+            <button key={p.id} className="sj-subject" onClick={() => p.here && open('workspace')} data-here={p.here || undefined}>
               <span className="bt-bot-n"><b>{p.name}</b><small>{p.about}</small></span>
               <span>{p.subjects} subjects</span><span>{p.variants} variants · {p.schedules} schedules</span><span>{p.facts} facts</span><span className="nb-faint">{p.people} people</span>
               {p.questions > 0 ? <span className="nb-chip" data-tone="warn">{p.questions} waiting</span> : <span />}
@@ -693,7 +731,7 @@ function TeamView({ open }: { open: (id: string | null) => void }) {
 function RolesView({ open }: { open: (id: string | null) => void }) {
   return (
     <>
-      <nav className="nb-crumb"><button className="nb-linkbtn" onClick={() => open('team')}>{TEAM.name}</button><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={() => open(null)}>Support quality</button><span className="nb-sl">›</span><b>Roles</b></nav>
+      <nav className="nb-crumb"><button className="nb-linkbtn" onClick={() => open('team')}>{TEAM.name}</button><span className="nb-sl">›</span><button className="nb-linkbtn" onClick={() => open('workspace')}>Support quality</button><span className="nb-sl">›</span><b>Roles</b></nav>
       <div className="wk-titlerow"><h1 className="nb-title">Roles in this project</h1></div>
       <div className="nb-status"><span>The definition comes from the bank and is the same everywhere.</span><span>· What a role knows is this project’s and stays here.</span></div>
       <section className="wk-ws bt-ws bt-ws-plain"><div className="nb-ws-body" data-testid="sj-roles">
@@ -838,12 +876,19 @@ function ProjectView({ open }: { open: (id: string | null) => void }) {
 export function SubjectsPage() {
   const [pick, setPickRaw] = useState<string | null>(null)
   const [focusId, setFocus] = useState<string | null>(null)
+  const [fresh, setFresh] = useState<Session | null>(null)
   const setPick = (id: string | null, focus: string | null = null) => { setPickRaw(id); setFocus(focus) }
+  const start = (subject: string, ask: string) => {
+    const sub = SUBJECTS.find((x) => x.id === subject)!
+    setFresh({ id: 'ses-new', title: ask.length > 46 ? `${ask.slice(0, 46)}…` : ask, when: 'now', group: 'Today', roles: [ROLE_OF[sub.kind] as RoleName], state: 'draft', note: 'just started', subject, ask, adds: [] }); setPick('ses-new')
+  }
   const s = SUBJECTS.find((x) => x.id === pick)
+  const ses = pick === 'ses-new' ? fresh : SESSIONS.find((x) => x.id === pick)
+  const toWs = () => setPick('workspace')
   return (
-    <BotFrame testId="subjects-page" left={<Left pick={pick} open={setPick} />}>
+    <BotFrame testId="subjects-page" left={<Left pick={pick} open={setPick} extra={fresh} />}>
       <div className="sj-demo">Demo data. The tool calls, tables, workflows and apps shown here are not wired to the engine yet.</div>
-      {pick === 'findings' ? <FindingsView /> : pick === 'checks' ? <ChecksView open={setPick} /> : pick === 'tasks' ? <TasksView /> : pick === 'pages' ? <PagesView /> : pick === 'project' ? <ProjectView open={setPick} /> : pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={() => setPick(null)} /> : s ? <SubjectView key={s.id} s={s} back={() => setPick(null)} focusId={focusId} setFocus={setFocus} /> : <Home open={setPick} />}
+      {ses ? <SessionView key={ses.id + ses.title} x={ses} open={setPick} fresh={() => setPick(null)} /> : pick === 'workspace' ? <WorkspaceView open={setPick} /> : pick === 'findings' ? <FindingsView /> : pick === 'checks' ? <ChecksView open={setPick} /> : pick === 'tasks' ? <TasksView /> : pick === 'pages' ? <PagesView /> : pick === 'project' ? <ProjectView open={setPick} /> : pick === 'bank' ? <BankView /> : pick === 'team' ? <TeamView open={setPick} /> : pick === 'roles' ? <RolesView open={setPick} /> : pick === 'proof' ? <Proof back={toWs} /> : s ? <SubjectView key={s.id} s={s} back={toWs} fresh={() => setPick(null)} focusId={focusId} setFocus={setFocus} /> : <NewSession start={start} />}
     </BotFrame>
   )
 }

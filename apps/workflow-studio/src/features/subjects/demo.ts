@@ -248,6 +248,10 @@ ASKS.billing = [
   { text: 'Change the refund limit to 750', match: /change|set|update/i, kind: 'refuse', title: 'This role reads the handbook and the code. It cannot change either.', body: 'It can show every place the limit of 500 appears, so the people who own them can change it.' },
 ]
 
+ASKS.store.push({ text: 'What changed on the store since the last release?', match: /what changed|since the last/i, kind: 'answer', title: 'Changes since build 2026.12.01-4', body: 'Compared with what was recorded before the release. Computed by the platform from the site map; no test was run.',
+  cols: ['Screen', 'Change', 'Tests affected'], rows: [['/cart', 'Promo banner text changed', '1'], ['/checkout', 'Step 2 renamed “Delivery” to “Shipping”', '2'], ['/returns', 'New screen', '0']], foot: 'build 2026.12.04-2',
+  calls: [['diff.get', 'since build 2026.12.01-4', 'read'], ['site.get', '/checkout', 'read']] })
+
 export const ACTIVITY: Record<string, [string, string, string, string][]> = {
   ivr: [['you', 'Today 09:12', 'Break the missing cents down by prompt version', 'answered · not kept'], ['priya', 'Yesterday 16:40', 'Only count when the balance really has cents', 'changed what counts · query v3'], ['jon', 'Yesterday 11:05', 'Is the date issue worse on Mondays?', 'answered · kept as a note'], ['you', 'Mon 08:50', 'I heard “forty two dollars” for 42.17', 'opened Amount is missing the cents']],
   store: [['priya', 'Today 08:30', 'Why did the promo code test fail?', 'answered · not kept'], ['you', 'Yesterday 15:02', 'Run only the checkout tests on a phone screen', 'ran 7 tests · saved as Checkout on phone']],
@@ -407,3 +411,16 @@ export const GROWTH = {
     ['2 Dec', 'Shared', 'linked “Refund amount” to its column, its screen field and its handbook phrase', 'project'],
   ] as [string, string, string, string][],
 }
+
+/** Sessions: the way in. A session is one request and what came of it; it can be picked up again later. */
+export interface Session { id: string; title: string; when: string; group: 'Today' | 'Yesterday' | 'Earlier'; roles: RoleName[]; state: 'needs you' | 'running' | 'done' | 'draft'; note: string
+  subject?: string; ask?: string; focus?: string; live?: boolean; cross?: number; at?: number; adds: string[] }
+export const SESSIONS: Session[] = [
+  { id: 'ses-refund', title: 'Refunds over 500: handbook, data and screen', when: '10:05', group: 'Today', roles: ['Process analyst', 'Data analyst', 'UI tester'], state: 'needs you', note: 'step 2 of 3 waits for you', cross: 0, at: 1, adds: ['Rule “refund over 500 needs a supervisor” · kept', '2 quoted claims from the handbook · kept'] },
+  { id: 'ses-walk', title: 'Walk the returns flow and write tests', when: '09:40', group: 'Today', roles: ['UI tester'], state: 'running', note: 'step 6 of 9', subject: 'store', ask: 'Walk the returns flow and write tests for it', live: true, adds: ['2 new screens on the site map', '1 flow: Returns'] },
+  { id: 'ses-prompt', title: 'Missing cents by prompt version', when: '09:12', group: 'Today', roles: ['Data analyst'], state: 'draft', note: 'answer · gone in 7 days unless kept', subject: 'ivr', ask: 'Break the missing cents down by prompt version', adds: [] },
+  { id: 'ses-jon', title: 'Also send the missing cents alert to jon', when: '16:40', group: 'Yesterday', roles: ['Data analyst'], state: 'done', note: 'workflow changed', subject: 'ivr', focus: 'wf-cents', ask: 'Also send it to jon', adds: ['Workflow “Missing cents above 0.5%” · new version'] },
+  { id: 'ses-promo', title: 'Why did the promo code test fail?', when: '08:30', group: 'Yesterday', roles: ['UI tester'], state: 'done', note: 'answered · not kept', subject: 'store', ask: 'Why did the promo code test fail?', adds: [] },
+  { id: 'ses-export', title: 'Export does nothing on Statements', when: '2 Dec', group: 'Earlier', roles: ['UI tester', 'Data analyst'], state: 'done', note: '2 of 2 kept', cross: 1, at: 2, adds: ['Finding with steps and screenshot · kept', 'Saved query “Export errors by day” · kept'] },
+  { id: 'ses-reason', title: 'Conversations with no reason code', when: '30 Nov', group: 'Earlier', roles: ['Data analyst'], state: 'done', note: 'kept as a saved query', subject: 'conversations', ask: 'How many conversations had no reason code last week?', adds: ['Saved query “Missing by week” · v4', 'Definition “missing reason code” · confirmed by bea'] },
+]
