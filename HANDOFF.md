@@ -1,0 +1,1075 @@
+# Workplace bots: handoff
+
+This one document is the whole context: what is being built, the plan, and what to do. It comes with
+three screen files and, optionally, three research files. All of it is plain text, so it can be pasted
+across.
+
+## Read this first
+
+- The work was designed in a newer repository. The **target repository** is an old fork of it and is far
+  behind.
+- The two are on different machines and networks and cannot be connected. Whoever works in the target has
+  no access to the newer code, its history or its running services.
+- **These files are everything.** Nothing else will arrive. If something is not here, it has to be decided
+  or built in the target.
+- **Nothing is implemented.** The screens run on invented demo data. The backend described below has not
+  been written anywhere.
+- There are no tests and no backend code in this package. It is a design to build from.
+
+### The files
+
+| File | Size | Needed | What it is |
+|---|---|---|---|
+| `HANDOFF.md` | 66 KB | Yes | This document |
+| `screens/SubjectsPage.tsx` | 77 KB | Yes | Every screen as React components. Needs only `react` and `lucide-react` |
+| `screens/demo.ts` | 59 KB | Yes | The demo data the screens show, typed |
+| `screens/workplace.css` | 140 KB | Yes | Every style the screens use, in one file, scoped so it does not clash with the host application |
+| `research/ui-tester-tools.md` | 72 KB | Optional | Reference on existing test tools |
+| `research/data-analyst-tools.md` | 62 KB | Optional | Reference on existing data tools |
+| `research/process-analyst-tools.md` | 53 KB | Optional | Reference on existing process, document and code tools |
+
+The plan below already contains the conclusions of the research files. Bring them only if someone will
+build a bot and wants the exact behaviour of the tools that were studied.
+
+### What to do, in order
+
+1. Read sections 1 to 3: the idea, the user flow and the screens.
+2. Survey the target repository with the checklist in section 14.2.
+3. Put the screens in on demo data (section 14.3) and get them agreed.
+4. Build the backend in the order of section 15, running the go/stop tests as each part lands.
+
+### Things that could mislead
+
+- Tool names shown inside a few screens (for example `browser.open`, `query.search`) are from an earlier
+  version. The tool lists in sections 6 to 9 are current.
+- There is no home page. A project opens on "New session", with past sessions on the left.
+- Every number, name and result on the screens is invented.
+- File paths in this document are from the newer repository. Treat them as hints.
+- Security was set aside on purpose for this stage, and no step has been sized.
+
+**Status of the plan.** Nothing in it has been built or run. Endpoint names (section 3) and module names
+are proposals.
+
+---
+
+## 1. What it is
+
+A workplace inside a bank project where specialist bots work on registered systems. Each bot has one role,
+its own tools and its own way of storing what it learns. They can be used alone or together on one job.
+
+| Bot | Works on | Typical requests |
+|---|---|---|
+| **Data analyst** | A dataset (tables in a bank database, or an uploaded file) | Answer a question, explain a changed number, save a weekly figure with an alert |
+| **UI tester** | A web application | Walk and document a flow, propose and keep tests, say what changed since a build |
+| **Process analyst** | A process described in documents and code | Compare the handbook with the code, find every place a rule appears, map a process |
+| *Log investigator (later)* | The bank's log system | Find what went wrong around a given time |
+
+### 1.1 Three layers
+
+| Layer | Who makes it | Fixed or adaptive |
+|---|---|---|
+| **Role** | Platform team | Fixed: the tools, the shapes of stored data, the guards, the screen parts |
+| **Project knowledge** | The bot proposes as it works; a person keeps | Adaptive: the site map, what figures mean, the rules, the list of business things |
+| **Recipes** | Platform team ships some; a project saves its own | Adaptive: a named way of doing a recurring job. A recipe steers; it does not permit |
+
+- A request inside the role is attempted whether or not a recipe matches. A recipe makes it more reliable.
+- A request outside the role is declined, with a pointer to the bot that can do it, if one exists.
+- A new question, a new recurring job or a new project needs nothing from the platform team.
+  A new tool, a new shape of stored data, a new kind of system or a new bot does.
+
+### 1.2 Guards that apply to every bot
+
+| Guard | Meaning |
+|---|---|
+| Every statement has a source | Computed (a result cell), quoted (a matched span of text), observed (a page check) or chosen (one value from a fixed list, evidence beside it). There is no free-text claim |
+| The model never computes | Numbers, comparisons and differences are produced by the platform. Free text may only reference values, for example `{run:12.total}`; any other digit is rejected |
+| Draft until kept | Whatever a bot writes is a draft. A person keeps it. Kept things re-run without the model |
+| Three classes of tool | Read; write to our own store (always a draft); act on another system. An acting tool only creates a proposal. A person approves it and the platform carries it out once |
+| Bounded results | Every tool result has a first page, a total, a "cut off" flag and a handle to the rest |
+
+### 1.3 What it will not do
+
+1. Act on production: release payments, key in data, raise tickets.
+2. Give judgements such as "compliant" or "top risks". It gives counts, differences and evidence.
+3. Read anything not registered in the project.
+4. Combine bots in ways nobody defined, or start a multi-bot job without a person.
+5. Answer with no data or definition behind it. It asks or declines.
+
+### 1.4 Capability target
+
+About 80% of what a bank team uses day to day from each kind of specialist product (AI test tools, AI data
+tools, process tools), with the bots usable together. We build on engines and do not rebuild them:
+Playwright drives the browser, the bank's databases run the SQL, the workflow engine schedules, and the
+bank's log and ticket systems keep their own data.
+
+---
+
+## 2. User flow and screens
+
+### 2.1 Layout
+
+There is no home page. Opening a project lands on **New session**, as in Devin or Antigravity.
+
+| Region | Contents |
+|---|---|
+| Left rail, top | "New session" button |
+| Left rail, middle | Past sessions grouped Today, Yesterday, Earlier, each with its state (needs you, running, done, draft) |
+| Left rail, bottom | "Kept in this project": Workspace, Findings, Workflows, Apps, Tasks, Project |
+| Main area | The new-session screen, an open session, a subject, or one of the kept places |
+
+### 2.2 The flow of one request
+
+1. **New session.** The person types a request. They may pick a subject (the dataset, application or
+   process) and one or more bots, or leave both on automatic.
+2. **Routing.** The platform works out which bot and recipe fit and shows "Handled as: X · change".
+3. **Plan card, when more than one bot is needed.** It lists the steps, which bot does each, on which
+   subject, what each step receives and produces, and any business terms that are not yet linked. One
+   approval starts it. If the person picked two bots and the job needs a third, the card shows the extra
+   step with a "role added" note instead of dropping it.
+4. **Run.** The session shows live progress: each tool call, what was read, and for the UI tester the
+   page as the bot reads it. The person can cancel.
+5. **Outcome card.** One card with typed parts: an answer, an explanation, a draft to keep, a proposal to
+   approve, a question back, a refusal, or "partial, continue".
+6. **Keep.** Anything the person keeps becomes a versioned object in the project.
+7. **Next steps.** The card lists what could be done next with what was produced. The platform computes
+   this from the types; no model decides it.
+8. **Later.** The session stays in the left rail. Kept things appear in the Workspace and can be loaded
+   into a new session ("working on" bar).
+
+### 2.3 The workspace grows
+
+The Workspace is the project's memory made visible: subjects, what each bot has learned about them, what is
+kept, what needs attention.
+
+| Over time | What accumulates |
+|---|---|
+| Week 1 | Subjects registered; a first dataset documented; one flow walked |
+| Following weeks | Metric definitions, saved queries, site map states, kept tests, rules and claims, business things linked across systems |
+| Ongoing | Scheduled checks, alerts, items flagged "needs review" when a source changes |
+
+The Workspace screen shows subjects, a growth panel (counts by week and recent additions), a "needs you"
+list, and links to the places around the project.
+
+### 2.4 Screen components and what backs them
+
+Component names are from `screens/SubjectsPage.tsx`. Demo data is in `screens/demo.ts`. The backend column refers to section 3.
+
+| Component | Shows | Backed by |
+|---|---|---|
+| `Left` | New-session button, session list, kept places | `GET sessions` |
+| `NewSession` | Request box, subject picker, bot picker (or automatic), suggestion chips | `POST route`, then `POST sessions` |
+| `PlanCard` | Steps of a multi-bot job, terms known or missing, approve | Result of `POST route`; `POST runs` on approve |
+| `SessionView` | One session: request, plan, live run, outcome | `GET sessions/{id}`, run event stream |
+| `Ask` | Request bar inside a subject, with the role line and the loaded object | `POST route`, `POST runs` |
+| `LiveRun` | Step timeline, page as read, what was learned | Run event stream |
+| `SubjectView` | One subject with tabs (below) | `GET subjects/{id}` and per-tab reads |
+| `Now`, `Activity`, `Runs` | Current tiles, history, past runs | `GET runs`, `GET objects` |
+| `Issues`, `IssueDetail`, `KeepAsCheck` | Tracked issues with versions; turn one into a scheduled check | `GET objects?type=finding`, `POST checks` |
+| `Variants`, `VariantForm` | A project's saved recipes and their settings | `GET recipes`, `PUT recipes/{id}` |
+| `Knowledge`, `Impact` | Project knowledge items and what depends on each | `GET objects`, `GET objects/{id}/dependents` |
+| `Tests` | Kept tests with their basis (requirement, decision, only observed) | `GET objects?type=test` |
+| `SiteMap` | Screens, states, what changed | `GET subjects/{id}/site` |
+| `Tables`, `TableCard` | Kept tables | Tables routes (present in the newer repository) |
+| `WorkspaceView`, `Growth` | Subjects, growth, needs you | `GET workspace` |
+| `FindingsView`, `ChecksView`, `PagesView`, `TasksView`, `ProjectView` | Project-wide places | `GET objects` by type, `GET checks`, existing apps and tasks routes |
+| `Proof`, `TeamView`, `RolesView`, `BankView` | Around the project: evidence, team, roles, bank view | Read-only summaries |
+
+---
+
+## 3. From the screen to the backend
+
+Proposed interface. All calls are scoped to a project.
+
+| Call | Purpose | Returns |
+|---|---|---|
+| `POST /projects/{p}/route` | Send the request text, the chosen subject and bots (either may be empty) | A single-bot match (bot, recipe, subject) or a plan (steps, terms, missing links), or 3 to 5 options to choose from |
+| `POST /projects/{p}/sessions` | Create a session (a thread) | Session id |
+| `POST /sessions/{s}/runs` | Start a run from an approved route or plan step | Run id |
+| `GET /runs/{r}/events` | Server-sent stream | Step started, step finished, progress, waiting for a person, outcome |
+| `POST /runs/{r}/cancel` | Cancel | Status |
+| `POST /runs/{r}/continue` | Resume a partial run, or answer a clarifying question | New run on the same thread |
+| `POST /objects/{o}/versions/{v}/keep` or `/discard` | Keep or discard a draft | New live version |
+| `POST /proposals/{id}/approve` or `/reject` | Approve an action, a handoff, a link between business things | The recorded result |
+| `GET /projects/{p}/sessions`, `/workspace`, `/objects`, `/checks`, `/recipes` | Lists for the left rail and the places | Lists |
+| `GET /objects/{o}`, `/objects/{o}/dependents`, `/objects/{o}/diff?from=&to=` | One kept thing, what depends on it, a difference | Object |
+| `POST /runs/{r}/feedback` | Thumbs up or down on an answer | — |
+
+What happens after `POST runs`:
+
+1. A row is written to `runs` with status queued. The API returns straight away.
+2. A worker claims the run, builds the prompt (section 4.3) and starts the loop.
+3. Each step is written to `run_steps` before the tool runs and completed after. Each write is also
+   published to the event stream, which is what the session screen draws.
+4. The loop ends with `finish(parts[])`. The outcome card is built from those parts. Drafts are written as
+   object versions in state draft.
+
+---
+
+## 4. Backend structure
+
+### 4.1 Parts
+
+| Part | What it does | State in the repository the plan was written against |
+|---|---|---|
+| API | The calls in section 3 | New routes in the engine |
+| Router | Picks the bot and recipe, or builds a plan | New |
+| Run worker | Claims runs from the queue and executes the loop | New (work runs inside the API process today) |
+| Tool gate | The single path every tool call goes through: checks the tool is in the role, applies result caps, budgets, masking, the digit rule, and logs the step | New |
+| Role toolkits | The tools of each bot (sections 7 to 9) | New |
+| Envelope store | Kept things, their versions and links (section 5) | New |
+| Workflow engine | Scheduling, multi-bot jobs, waiting for a person | Existing; gains an "agent job" node |
+| Browser service | Holds live browser sessions for the UI tester | Existing jobs service; gains step-by-step sessions |
+| File store | Screenshots, traces, full tool results, original documents | New interface; local disk first |
+| Model gateway | One place for model calls, token caps and token logging | Existing provider code; gains caps and logging |
+
+The last column describes the newer repository, not the target one. Section 14 says how to check the
+target repository.
+
+### 4.2 The run loop
+
+```
+claim run
+build prompt
+repeat until finish, budget spent, or cancel:
+    model proposes one tool call
+    tool gate: allowed? arguments valid? budget left?
+    write run_step (started)
+    run tool            -> full result to the file store, bounded summary to the model
+    write run_step (finished, tokens, result handle)
+    publish event
+finish(parts[]) -> outcome card, drafts, proposals
+```
+
+- Budgets (steps, minutes, tokens) come from the recipe, or the role default: 15 steps for a question, 60
+  for a site walk. They are checked on every step.
+- A rejected digit gets one retry with the reason, then the run ends as partial.
+- Bot loop limits: the same failed action repeated is detected over the last 20 actions; the final turn is
+  reserved for `finish`.
+- A run that stops at its budget ends as "partial, continue", with a resume token.
+- No run state lives in worker memory. After a crash the run is rebuilt from `run_steps`; a finished tool
+  is never run twice, and an acting tool carries a key so it runs once.
+
+### 4.3 What the model is given
+
+In this order, so the first part can be cached:
+
+1. The role: its guidance, guards and tool descriptions.
+2. The recipe, if one matched (short description always; body when used).
+3. The project outline for this subject, with "shown X of Y" on everything cut off.
+4. Retrieved items: the platform searches the request text against kept things before the first step and
+   includes the hits.
+5. Recent steps. Only the latest result is in full; older steps shrink to one line; results stay as
+   handles. After compaction the recipe is attached again.
+
+### 4.4 Routing
+
+1. The subject, if chosen, limits the roles. If a kept object is loaded, its type filters the recipes.
+2. A word search over recipe aliases and test requests gives 3 to 5 candidates.
+3. A small model chooses among them, or asks. It may choose no recipe: the request then runs on the role's
+   general guidance.
+4. If the request matches a multi-bot job, or needs types that only another bot produces, the router
+   returns a plan instead.
+5. A broad request with no subject ("check refunds are working") is looked up in the list of business
+   things to find its process, application and dataset.
+
+Every recipe's test requests are re-run as a routing check whenever a recipe changes.
+
+### 4.5 Ending a run: `finish(parts[])`
+
+| Part | Meaning |
+|---|---|
+| `answer` | A result with its source, data date and definition used |
+| `explain` | A definition or a quoted passage; no run needed |
+| `open` | Open an existing kept thing |
+| `track` | A finding or issue to follow |
+| `build` | A draft: query, test, flow, process, table, workflow, app |
+| `run` | A kept thing was run; here is the result |
+| `clarify` | A question back, with options |
+| `refuse` | What was looked for and not found, or why it is outside the role |
+| `partial` | Stopped early; what was covered; continue |
+
+### 4.6 Three ways work starts
+
+A person asks; a schedule fires; an event arrives (a file lands, a kept thing goes stale). All three create
+the same kind of run. Multi-bot jobs do not start by themselves in the first version.
+
+### 4.7 What is recorded for control
+
+For every run: who or what started it, the role and recipe version, each tool call with inputs and a result
+summary, the source of each statement on the card, what a person kept or approved, and what was declined.
+From that, per recipe: how often it is used, how often its drafts are kept, corrected or discarded, and
+which requests it could not serve.
+
+---
+
+## 5. Shared storage
+
+### 5.1 One envelope for every kept thing
+
+| Table | Holds |
+|---|---|
+| `objects` | id, type, project, subject, owner, pointer to the live version, health (ok, needs review, stale) |
+| `object_versions` | Never edited after writing: number, parent version, state (draft, kept, discarded), payload, fingerprint, the run that created it, the recipe version |
+| `links` | From a version to an object, pinned to a version or following the live one, with the part used (column, element, section), a type, and the far end's fingerprint so a change makes the link "suspect" |
+
+What this gives every type without extra code: a draft is a version in state draft; keeping moves the live
+pointer and undo moves it back; "what depends on this" is one query; "v3 available" means the pinned
+version is not the live one.
+
+- **Needs review:** a source the thing reads has changed.
+- **Stale:** something it was built from has a newer version.
+
+### 5.2 Work
+
+| Table | Holds |
+|---|---|
+| `threads` | A session: project, title, parent step if branched |
+| `runs` | Thread, role, recipe version, trigger (person, schedule, event), status, budget, progress, the outcome parts |
+| `run_steps` | One row per model call or tool call: tool, arguments, result summary, result handle, tokens, error, parent. Append-only |
+| `proposals` | Actions, handoffs and links awaiting a person |
+| `recipes`, `recipe_versions` | Recipes shipped with a role (loaded from files) and those saved by a project |
+| `checks`, `check_results` | Scheduled checks (section 11) |
+| `things` | The project's list of business things (section 10.3); stored as objects in the envelope |
+
+Each bot adds side tables for its bulky, searchable internals (sections 7 to 9).
+
+### 5.3 Files and lifetimes
+
+Full tool results, screenshots, traces, recordings and original documents go to the file store. Postgres
+holds a summary and a path.
+
+| Kind | Kept for |
+|---|---|
+| Drafts | 30 days |
+| Threads and run steps | 90 days |
+| Ad hoc result rows | 7 days |
+| Result rows of kept queries | 30 days |
+| Trend points, alert snapshots, anything kept, anything in an evidence pack | Until discarded |
+
+Every row carries a project id. Everything carries a version stamp: payload shape, fingerprint method,
+recipe, tool. Columns marked sensitive are masked before any row reaches the model.
+
+---
+
+## 6. Shared tools
+
+| Tool | Does | Class |
+|---|---|---|
+| `finish(parts[])` | Ends the run | — |
+| `thing.search`, `thing.get` | Reads the list of business things: where "refund" appears as a column, a screen field, a handbook term | Read |
+| `thing.propose` | Drafts a new entry or a new place for an entry, with evidence | Draft |
+| `handoff.input` | Reads the object version handed to this run | Read |
+| `handoff.propose` | Checks an object against what another bot accepts, lists what is missing, creates a proposal for a person | Proposal |
+| `finding.report` | A finding with expected, actual, steps and evidence | Draft |
+| `sample.draw` | Picks items from a result with a recorded seed, optionally by group | Read |
+| `table.*` | Generic tables. `table.read` is capped at 50 rows. The model adds rows only through `run.to_table` or with text a person typed | Draft |
+| `workflow.*`, `app.*` | Loaded only when the request is to build one | Draft |
+
+---
+
+## 7. UI tester
+
+### 7.1 The four parts
+
+| Part | For the UI tester |
+|---|---|
+| What the model sees | An accessibility snapshot of the page with element handles |
+| What is stored and grows | The application map: screens, states, element fingerprints, transitions, flows |
+| What runs without the model | Playwright replay of stored steps |
+| The scheduled check | A kept test with retries and alert rules |
+
+### 7.2 What the model sees of a page
+
+- Built from Playwright's own snapshot for AI (`page.ariaSnapshot({mode:'ai'})`); the handle is resolved
+  back to an element with `page.getByRef()`. Neither needs writing.
+- Up to 80 elements as `{handle, role, name, value, enabled, states}`, with "shown X of Y". Tables arrive
+  as header, five rows and a count.
+- Three ways to narrow: scope to a container, limit depth, find by text.
+- A handle is valid for one observation only. An older handle is rejected.
+- No picture is sent to the model. One is stored as evidence.
+- The bot never clicks from memory. The map says where to go and what to expect; the live page is read
+  before every action.
+
+### 7.3 Tools
+
+| Tool | Parameters | Returns | Class |
+|---|---|---|---|
+| `session.start` | role, environment, second role (optional) | Session, build seen, landing verdict (ok, sign-in page, error), first observation, page header with console errors | Read |
+| `page.observe` | scope, depth, find, since last | Matched screen and state, elements, any open dialog or file chooser, snapshot id | Read; the platform updates the map |
+| `page.act` | handle, verb (click, fill, press, select, check, hover, upload, drag), value or secret name | What changed, resulting state, which locator worked, whether it healed, how the page settled, downloads | Recorded as a transition |
+| `page.fill_form` | fields with values or secret names | Per-field result; one settle at the end | Recorded |
+| `page.dialog` | accept, text | Resulting state | Recorded |
+| `page.wait` | text, text gone, state, seconds (30 at most) | Met or not | Read |
+| `page.check` | kind (visible, text, value, list, address, attribute, download, snapshot template), expected, soft | Pass or fail computed by the platform, actual value, evidence id | Recorded as an assertion |
+| `page.logs` | console or network, filter | Rows with "shown X of Y" | Read |
+| `nav.goto` | a known state or flow | The platform replays the known route, checking each step; where it stopped | Read |
+| `site.outline`, `site.get` | — | The map, with "shown X of Y" | Read |
+| `data.setup` | recipe name, generated values | Named values; cleanup registered | Test data |
+| `flow.save` | — | A flow built from the logged steps, not retyped | Draft |
+| `test.save` | — | A test; its checks come only from `page.check` | Draft |
+| `test.run` | tests, environment, role, mode (strict or heal) | Per test: passed, flaky, failed or quarantined; cause category; heals; trace ids. No model | Run |
+| `diff.get` | since a date, build or baseline; or two runs | Elements and states added, removed, renamed; tests affected; first step that diverged | Read |
+| `visual.check` | state, masks | Pass, difference ratio, image ids. Pixels never go to the model | Read |
+| `finding.report` | shared | | Draft |
+
+Rules in the tool layer:
+
+- **Blocked state.** While a dialog or file chooser is open, every other tool returns a fixed error naming
+  the tool to call.
+- **Settle.** One rule for "the page is ready" after each action: a short pause, then navigation load up to
+  10 seconds, then pending requests up to 5 seconds. The result says which ended the wait.
+- **Secrets.** The platform types secret values by name. They are removed from every tool result, trace
+  and screenshot; password fields are masked before a picture is taken.
+- **Sign-in.** A person records the sign-in recipe and test data recipes once. The model never writes a
+  sign-in. Up to two sessions per run, for maker and checker.
+
+### 7.4 What is stored
+
+| Store | Fields |
+|---|---|
+| `screen` | Route pattern, skeleton of the main region (roles and structure only), noise rules for this site |
+| `state` | A screen plus what is open (dialog, tab, wizard step) and the kind of data (empty, filled, error) |
+| Views per context | Which elements exist for which sign-in role and feature flag |
+| `element` | Role, name, label, placeholder, test id, text, landmark path (enclosing region and heading), nearby text, CSS and XPath as last resort, pinned attributes, last build seen |
+| `element_locator` | Kind, selector, score, hits, misses, last passing run |
+| `transition` | From state, action, to state, conditions; one action may have several results |
+| `flow` | A named path and what must be true before it starts |
+| `test`, `test_step` | Element fingerprint, verb, value reference, assertion, soft or not. The step list is the source of truth; Playwright code is generated from it for running and reading |
+| `heal_event` | Run, step, failed locator, used locator, match level, unique or not, who accepted it |
+| `auth_state` | Role, environment, stored sign-in state, when captured, expiry; encrypted |
+| Sign-in and test data recipes | How to sign in as each role; how to create and clean up data; leased so parallel runs do not collide |
+| `baseline`, `baseline_image` | The approved reading of each state; pictures per browser, viewport and masks |
+| `quarantine`, flaky list | Tests and regions known to be unstable |
+| Files per run | Playwright trace, one accessibility snapshot per step, console log, downloads |
+
+**Same screen or a different one.** A screen is its route pattern plus the skeleton of its main region.
+Noise listed for the site (dates, counters, ids) is stripped first. Matching is by similarity with a
+threshold. Sign-in and error pages are recognised first and kept out of the comparison.
+
+**Healing.** A fallback locator is used only if it matches exactly one element and the pinned attributes
+agree. It is recorded as a heal. Updates to the element model are held as pending during a run and promoted
+only if the whole run passes. The model is kept per environment and release branch. A kept test is never
+edited silently. In strict mode (release pipelines) a step fails instead of healing.
+
+### 7.5 How it executes
+
+1. **Explore (model).** Start a session, observe, act, observe. The platform journals each action as
+   fingerprint, verb, value and generated code, and updates the map.
+2. **Plan (model, optional).** A readable plan: suites, tests, steps with what to do and what to expect.
+3. **Keep.** `test.save` builds the step list from the journal. A test must replay three times with fresh
+   data and no model before it can be kept.
+4. **Run (no model).** Per step, locators are tried in score order under the healing rules.
+5. **Retry.** Once in a fresh browser context; anything still failing runs again alone.
+6. **Triage (model, bounded).** Inputs: the failed trace, the last passing run, the build difference.
+   Output is one category: product change, test out of date, flaky, environment, test data. Triage is
+   skipped when at least 20 tests and half the run failed (the site is down, not the tests).
+7. **Promote.** After a full pass only: element updates, locator counts, new baselines.
+
+### 7.6 Knowing the application changed
+
+| Layer | When | What |
+|---|---|---|
+| 1 | Every step | Which build; did we land on sign-in or an error page; wait for settle; compare structure with a tolerance |
+| 2 | On drift or failure | Compare with the baseline in detail; try the next locator; retry once |
+| 3 | On a schedule or before a release | Visit every known state for every role; picture comparison with a fixed browser and masked regions |
+
+### 7.7 Scope
+
+In: same-origin frames, a single popup, upload from fixtures, download as "file arrived", one-time codes
+from an authenticator, console and network errors on a finding, a hook a release pipeline can call, API
+checks beside screen checks, an accessibility scan (one tool), pass rates over time.
+Out: cross-origin frames, canvas and PDF viewers, SMS or push codes, captcha, waits over 30 seconds,
+infinite scroll, a browser matrix, native mobile, load testing, free exploration of an unknown site.
+
+A site never seen before is handled by a "map this site" recipe: a person records sign-in and one walk.
+
+### 7.8 What is reused and what is written
+
+| Reused from Playwright (Apache-2.0) | Written by us |
+|---|---|
+| Snapshot for AI and element references | The stored application map and state identity |
+| Tracing and the trace reader | The several-locators fingerprint (adapted from Playwright's internal selector scorer) |
+| Stored sign-in state | Healing rules, pending-then-promote, heal log |
+| Screenshot comparison with masks | Step list as source of truth, with code generation |
+| Snapshot-template assertions | Triage, quarantine, circuit breaker |
+
+Playwright's own healer edits test code and has no stored element model. Stagehand's reviewable cache and
+browser-use's replay were removed in their current versions. So the map and healing are our work.
+
+---
+
+## 8. Data analyst
+
+### 8.1 The four parts
+
+| Part | For the Data analyst |
+|---|---|
+| What the model sees | A pruned schema with meanings, code values and join paths |
+| What is stored and grows | Metric definitions, column dictionary, join paths, verified examples, saved queries |
+| What runs without the model | Saved SQL through the validation pipeline |
+| The scheduled check | A monitor on a query or a table |
+
+### 8.2 Tools
+
+| Tool | Parameters | Returns | Class |
+|---|---|---|---|
+| `catalog.search` | query, domain, types | Top 10 typed hits (metric, query, example, column, table, note) with "10 of N"; flags a close match to a verified example | Read |
+| `catalog.get` | type, id | One definition, its version, who verified it, what depends on it | Read |
+| `schema.describe` | up to 3 tables | Columns with meaning, unit, code values, "undocumented" flag; join paths with one-or-many; last load time | Read |
+| `column.profile` | table, column | Nulls, distinct count, top values, min, max | Read |
+| `column.values` | table, column, search | Stored values matching the search, with counts. Refused for sensitive columns | Read |
+| `metric.query` | metrics, group by, filters, order, limit | The platform writes the SQL and the joins. Same result shape as `query.run`, plus the SQL | Read; logs a run |
+| `query.check` | SQL | Validation steps 1 to 8 without running: tables and columns read, metrics matched, warnings, cost estimate | Read |
+| `query.run` | SQL, or a saved query and version | Run handle, total rows, first 20 rows, column totals, data-as-of, warnings, what it was based on | Read; logs a run |
+| `run.read` | handle, filter | A page of a stored result | Read |
+| `run.compare` | two runs | Rows added, removed, changed; whether the query version or the data date differs | Read |
+| `run.to_table` | run, table | Rows copied by the platform | Draft |
+| `query.save` | SQL, name, question, based-on run | New version, golden-case result, reconciliation to known totals, old/new difference. Exploratory queries cannot be saved | Draft |
+| `knowledge.propose` | kind, body | A draft metric, column meaning, join path, table note, example, golden case, known total, instruction or named filter | Draft |
+| `check.plan` | template, query and version, condition, schedule, who to tell | An alert from a fixed template | Proposal |
+
+`answer.feedback` is called by the screen, not the model.
+
+### 8.3 What is stored
+
+| Store | Fields |
+|---|---|
+| `metric` | Name, description, synonyms, domain, type (simple, ratio, derived, cumulative), base table, aggregation, expression, fixed filters, time column, default grain, allowed breakdowns, "cannot be summed" (over which dimension, and whether to take last or average), owner, version, status, verified by and when |
+| `column_dictionary` | Description, type, unit, timezone, enum flag with each code's meaning, sample values, synonyms, key flags, sensitive flag and mask, status (documented, undocumented, deprecated), written by person or bot, schema hash |
+| `join_path` | Two tables, column pairs, relationship (one to one, many to one, one to many, many to many), measured uniqueness of each side, when last verified. Measured by profiling, not typed in |
+| `verified_example` | Question, paraphrases, SQL, metrics and tables used, expected result, domain, schema hash (it goes stale when its tables change), verified by and when |
+| `instruction` | A short standing instruction with trigger questions and a scope |
+| `saved_query` | Name, version, SQL, dialect, parameters, which metric versions it uses |
+| `saved_query_lineage` | Per output column: input table and column, direct or indirect, kind (aggregation, filter, join, group) |
+| Table notes | When it loads, how late data arrives, known gaps |
+| Golden cases, known totals | A fixed period with the rows expected; an outside figure to reconcile against |
+| `run` | Query and version, qualified SQL, tables read, row total, truncated, data-as-of, warnings, corrections used, feedback |
+| Alert snapshots | The result, threshold and version that fired an alert; never changed |
+| Freshness and volume | Latest load time and daily row counts per table |
+
+### 8.4 How it executes
+
+1. **Intent.** Data question, definition question, off-topic or incomplete. The last two end with a
+   question back and up to three answerable suggestions.
+2. **Retrieve.** Filter by business domain; search metric names and synonyms, example questions, and
+   table and column descriptions together. A close verified example becomes the starting point, and the
+   answer says so.
+3. **Schema.** About seven tables at most, three at a time, pruned to the relevant columns. A person
+   confirms the table list when it is ambiguous.
+4. **Values.** Before filtering on a text column, look the value up with `column.values`.
+5. **Prefer structure.** If a defined metric covers the question, use `metric.query`. Otherwise write SQL.
+6. **Check without running**, then correct. Three corrections at most. A timeout is not retried.
+7. **Run**, then the after-run checks.
+8. **Answer.** Numbers come only from the run. The card states the data date, the definition used and
+   whether a verified example was the basis.
+9. **Learn.** Offer to save the query and to propose knowledge, for non-exploratory queries only.
+
+### 8.5 SQL validation, in order
+
+| # | Step | Needs |
+|---|---|---|
+| 1 | Parse in the target dialect; reject on error | Nothing |
+| 2 | Exactly one statement, and it is a read. Enforced as an allow-list of statement kinds and functions; a query that reads no table is refused | Nothing |
+| 3 | Resolve every table and column against the dictionary; reject unknown names | Dictionary |
+| 4 | Check allowed tables and sensitive columns | Dictionary |
+| 5 | Check each join against stored join paths; flag a one-to-many or many-to-many join followed by a sum or count; two hops at most | Join paths |
+| 6 | Compare use of a metric with its definition: filters, and whether it may be summed | Metrics |
+| 7 | Add a row limit and a timeout | Nothing |
+| 8 | Ask the database for its plan; reject if over budget | Database |
+| 9 | Run in a read-only transaction on a read-only role | Database |
+| 10 | After the run: stale table, unusual volume, unknown code value, totals | Freshness data |
+
+The parser's own "is this a write" check misses drop, alter, truncate and grant, which is why step 2 is an
+allow-list.
+
+### 8.6 Knowing the data changed
+
+Columns changed; data not loaded yet; volume outside its usual band; a new code value in a filtered column;
+a join key no longer unique; last week recomputed and different (history was rewritten); a known total no
+longer matching.
+
+Learned bands use 14 days of history, a sensitivity of 3 standard deviations, at least 7 points, optional
+day-of-week seasonality and a direction (spike, drop or both). A band in its learning period does not alert.
+
+Every point on a trend carries the query version and data date. A recount is a second line marked
+"restated", never an overwrite.
+
+### 8.7 Scope
+
+In: plain question to SQL, shared metric definitions, saved and versioned queries, scheduled figures and
+alerts, freshness and volume monitors, comparing periods, explaining a changed number, charts drawn by the
+platform from a result (trend, breakdown, comparison), export to a file, uploaded files (CSV, spreadsheet,
+text PDF table) loaded into a temporary table, "document this dataset" for day one.
+Partly: where a figure comes from. We know what our own queries read, not the bank's upstream pipelines.
+Out: full dashboards, free-analysis notebooks, writing to the bank's databases.
+
+### 8.8 What is reused and what is written
+
+| Reused | Licence | Written by us |
+|---|---|---|
+| sqlglot: parser, name resolution, direct lineage | MIT | Indirect lineage (filters, joins, grouping) |
+| WrenAI's read-only checker (current code) | Apache-2.0 | Join fan-out check, metric-use check |
+| dbt semantic interfaces: metric field names | Apache-2.0 | `metric.query` compiler for our metric shape |
+| MetricFlow's join rules by key type | Apache-2.0 | Retrieval, pruning, verified-example matching |
+| Elementary's band formula | Apache-2.0 | The after-run warnings |
+| OpenLineage's column-lineage format | Apache-2.0 | |
+
+---
+
+## 9. Process analyst
+
+### 9.1 The four parts
+
+| Part | For the Process analyst |
+|---|---|
+| What the model sees | An outline of sections and code symbols, then the text of what it chooses to read |
+| What is stored and grows | Claims, rules, process graphs, trace links, coverage |
+| What runs without the model | Platform comparison of rule values; conformance through the Data analyst |
+| The scheduled check | A re-check when a source changes |
+
+### 9.2 Tools
+
+| Tool | Parameters | Returns | Class |
+|---|---|---|---|
+| `source.list` | kind, changed since | Sources with rank (which wins), version, status, changed flag | Read |
+| `source.changes` | source, two versions | Sections and code units added, removed, changed, moved, renamed, with word-level edits; everything that cites them and whether each quote is still present | Read |
+| `outline` | source, parent, budget | Child headings, tables, lists, files or symbols with size, read or not, "N not shown" | Read |
+| `find` | query, ranked or exhaustive, scope | Hits with a total and a cut-off flag; numbers normalised ("five hundred", 50000 cents), aliases applied | Read |
+| `read` | ids, size cap | Text with positions and version; a table arrives cell by cell with its headers | Read; marks coverage |
+| `code.refs` | symbol or value | Where it is defined, each occurrence with its role (read, write, import, test), where the value comes from (code, config, database, switch, unknown) | Read |
+| `claim.add` | up to 20 claims | Each accepted or rejected with a reason and the matched position | Draft |
+| `claim.search` | rule, source, text | Claims with quotes | Read |
+| `rule.save` | rule | A named rule that claims attach to | Draft |
+| `rule.compare` | rules or a scope | Differences written by the platform, including boundary cases; rulings applied; claims with no counterpart | Draft |
+| `process.get`, `process.save` | process or graph | The graph. On save: dangling steps, one-exit decisions, steps with no claim, decisions with no "otherwise", steps with no performer | Draft |
+| `process.constraints` | process | Order rules derived from the graph: "A before B", "A is always followed by B", "exactly once" | Read |
+| `process.check` | process, mapping from step to event value, case id, activity and time columns | Runs through the Data analyst. Cases, conforming count, counts per kind of deviation with an example each, unmapped values, what could not be checked | Handoff |
+| `coverage.report` | scope | Read and unread per source; tables and images skipped; rules with one source only | Read |
+
+Reading a source in is a platform job, not a tool. Rulings and source rank are set by a person only.
+
+### 9.3 What is stored
+
+| Store | Fields |
+|---|---|
+| `sources`, `source_versions` | Kind (document, repository, config), title, rank, owner; per version a hash, when received, parser and its version |
+| `sections` | Heading path, level, kind (text, table, list), hash of normalised text, page range, character span, the matching section in the previous version and how it matched |
+| `table_cells` | Row, column, spans, text, row and column headers |
+| `code_units` | A stable symbol string (repository, path, symbol), kind, lines, body hash, version. A config value is `file#key` |
+| `code_occurrences` | Symbol, path, line, role, enclosing symbol |
+| `claims` | Source and version, section or symbol, the quote, its character span and which occurrence, match status, the rule fields it supports |
+| `rules` | Name, inputs, condition in a form the platform can evaluate, unit, who it applies to, outcome, must or may |
+| `rule_values` | One row per rule per source: the condition and outcome that source gives. This is what gets compared |
+| `process_graphs` | Nodes (start, end, task, either-or decision, parallel split, wait or timer, sub-process) with performer, claim and deadline; arrows with a condition and an "otherwise" flag; order rules |
+| `differences` | Rule, field, value per source, boundary cases, kind (value, operator, unit, missing counterpart), status |
+| `rulings` | A person's decision on a difference, with a reason and the versions it holds for |
+| `coverage` | Per section and file: read or not, when, why skipped, how many claims |
+| `conformance_runs` | Process, mapping, counts, deviations, unmapped values, what was not checked |
+
+Trace links use the shared `links` table with types: derived from, implemented by, checked by, tested by,
+evidenced by. They form the chain from a handbook sentence to a rule, to code, to a data check, to a screen
+test, to evidence.
+
+**Identity.** A section is its heading path plus a hash of its text. A re-flowed document does not look
+like a rewrite; a renamed section is matched by title similarity and flagged for a person. Document
+parsers' own ids do not survive a new version, so this identity is ours.
+
+### 9.4 How it executes
+
+**Reading a document in (fixed job, one model call per section).**
+1. Parse with a layout-aware parser so tables keep their headers. Numbered list items are their own unit.
+2. Build sections; store text with page and character span; list anything unreadable in coverage.
+3. Match each section to the previous version: same, changed, moved or renamed.
+4. Model call one: return quotes. Model call two: fill the rule fields for each accepted quote.
+5. Platform check per quote: after normalising spaces and case, the quote must match the stored text
+   exactly, and the value must appear inside the quote. Anything else is rejected.
+6. Attach the claim to an existing rule or propose a new one.
+
+**Reading code in.**
+1. Index definitions and references with tree-sitter. The stock queries lack constants for Java and have
+   nothing for SQL or COBOL, so they are extended.
+2. List every comparison of an amount-like value against a literal or constant.
+3. Each hit becomes a claim whose quote is the source line and whose fields come from the parsed
+   comparison, not from the model.
+
+**Comparing.**
+1. Group values by rule; compare field by field after normalising units.
+2. For conditions, generate inputs around every number that appears (one below, the number, one above)
+   and evaluate each source's condition. This is what separates "over 500" from "500 or more".
+3. Apply rulings. Report claims with no counterpart. Report "one source only" explicitly; never
+   "no differences" when one side was not read.
+
+**Checking real cases (with the Data analyst).**
+1. Derive from the graph: allowed starts, ends and arrows, and the order rules.
+2. The Data analyst orders events per case and counts deviations: skipped step, wrong order, repeat,
+   invalid start or end, unknown step, exclusive-choice violation, incomplete parallel block.
+3. The result lists what the method cannot decide.
+
+### 9.5 Scope
+
+In: comparing a document with code, two versions of a document, finding every place a rule appears,
+drawing a process, checking real cases against it.
+Out for now: scans and images, cross-repository chains, run-time values (reported as "unknown"),
+discovering a process from event data alone, the full BPMN notation and file format.
+
+### 9.6 What is reused and what is written
+
+| Reused | Licence | Written by us |
+|---|---|---|
+| Docling: parser and document model | MIT | Section identity across versions |
+| tree-sitter grammars and Aider's tag queries | Apache-2.0 (grammars to confirm) | Extensions for constants, SQL, COBOL |
+| SCIP symbol format | Apache-2.0 | Comparison patterns for amounts |
+| LangExtract quote alignment (exact mode) | Apache-2.0 | Rule evaluation at boundary values |
+| diff-match-patch for version differences | Apache-2.0 | Conformance checks as SQL |
+
+---
+
+## 10. Bots working together
+
+### 10.1 Types that can be handed over
+
+Only a kept object version is handed over, with a short summary. The conversation is never passed. The
+receiving bot starts fresh. Steps run in order; nothing writes in parallel.
+
+| Type | Made by | Data analyst uses it to | UI tester uses it to | Process analyst uses it to |
+|---|---|---|---|---|
+| `metric` | Data | (own) | Check a figure on screen | Check against the handbook |
+| `saved-query` | Data | (own) | | |
+| `result` (a kept run) | Data | Compare, reconcile | Take a sample to check | Use as evidence |
+| `finding` | Any | Count affected | Reproduce, make a test | Trace to a rule |
+| `screen-flow` | UI | | (own) | Compare with a process |
+| `test-suite` | UI | | (own) | |
+| `test-result` | UI | See what the tests left behind | Re-run failures | Use as evidence |
+| `process` | Process | Evidence each step | Test each step | (own) |
+| `rule` | Process | Count violations | Test edge values | (own) |
+| `difference` | Process | Count cases | Check on screen | (own) |
+| `alert`, `workflow`, `app`, `table` | Any | Shown as dependents; go stale when a source changes | same | same |
+| `verdict` | A multi-bot job | | | |
+| `evidence-pack` | A person | A bundle of kept results, runs and screenshots, never deleted, exportable | | |
+
+Every type has a schema version, a screen part, a difference view and a list of its parts. Every pair of
+bots, in both directions, has at least one carrying type.
+
+### 10.2 When several bots are selected
+
+- The person may pick one bot, several, or automatic.
+- If the job needs one bot, it runs as a single run.
+- If it needs several, the plan card shows the steps in order with who does what. Bots the person did not
+  pick but the job needs are shown as added, not dropped silently.
+- Each step is its own run with its own budget. A person approves the plan once and each step still asks
+  before it runs.
+
+### 10.3 One list of business things per project
+
+Each entry (refund, account, payment) records where the thing appears: the column, the screen field, the
+handbook term, the API field. This is how "refund" means the same thing to every bot. Entries are versioned
+objects with links, so a changed column or screen flags the entry like anything else. Bots propose entries
+from evidence; a person confirms on a small form. A handoff that lacks a link reports it and opens that form.
+
+### 10.4 Multi-bot jobs run on the workflow engine
+
+"Run an agent job" is a node in the workflow engine. A multi-bot job is a workflow limited to four
+node kinds.
+
+| Node | Does |
+|---|---|
+| Agent job | One bot, one recipe, one input |
+| For each | The same job per item (for example 25 sampled accounts); each item is its own run; capped at 50 |
+| Join | Waits for several inputs and combines them by a stated rule ("any failed part fails the verdict") |
+| Wait for person | Approval before the next step |
+
+A job carries a context that every step reads: environment, build, period, data date. A step that
+half-finishes is "partial" with its coverage, and the next step runs on the subset only if a person agrees.
+
+Planned jobs: process to tests · rule to data check · finding to affected customers · data sample to screen
+check · conformance of real cases · release validation across all three with one verdict.
+
+### 10.5 Planned recipes per bot
+
+| Bot | Recipes |
+|---|---|
+| Data analyst | Document this dataset · Answer a question · Explain a column or code · Compare two periods · Explain a changed number · Save and version a query · Weekly figure with alert · Reconcile to a known total · Pre-fill a tracker · Count violations of a rule · Count customers affected by a finding · Reconcile two datasets · Explain or tidy an existing query |
+| UI tester | Map this site (person-led) · Walk and document a flow · Propose tests for a flow · Run kept tests · Validate a release (read-only) · Scheduled smoke check · Reproduce a reported issue · What changed since a build · Maker-checker flow · Flow needing test data · Check a screen against a process · Check sampled accounts on screen · Accessibility check |
+| Process analyst | Explain a process · Map a process from documents · Compare handbook with code · Find every place a rule appears · What a handbook update affects · Compare two versions of a document · Turn a process into test steps · Turn a rule into a data check · Trace an anomaly to a rule |
+
+---
+
+## 11. Scheduled checks
+
+One shape serves data alerts and scheduled tests.
+
+| Group | Fields |
+|---|---|
+| What | Kind, target, pinned version of the query or test, owner |
+| When | Interval, a start offset derived from the id, active hours, delay for slow sources |
+| Rule | Window, aggregation, comparison; warn and alert thresholds; a separate recovery threshold; or a learned band |
+| Patience | Fast retries; minimum duration after the last retry |
+| Missing data | One of: ok, keep last state, no data, alert. Errors are handled separately |
+| Groups | Keys to split by (per branch, per product); one notice per group or one overall |
+| State | Ok, pending, alerting, recovering, no data, error, muted |
+| Mute | What it covers, a window, a reason, who |
+| Notify | Route, wait before first notice, repeat interval, a notice on recovery |
+| Depends on | A parent check; when the source is down its dependants stay quiet |
+| Evidence | A pointer to the snapshot, never raw rows |
+
+Rules: one failure never alerts. A muted check still evaluates. A paused check shows as paused. A check
+that ran late or not at all becomes "no data", not "ok".
+
+Scheduling: start times are spread by hashing the check id into its interval. Concurrency is limited per
+target (each source database, each site). A run that misses its slot is recorded as late.
+
+---
+
+## 12. Growing: knowledge, recipes, new bots
+
+### 12.1 Project knowledge
+
+Each item has a trigger description, a scope and a version. Items are retrieved by trigger match at the
+start of a run and by search during it; they are not all loaded at once. The bot proposes, a person keeps.
+A replaced item is kept with the dates it was valid.
+
+### 12.2 A recipe
+
+```
+id, version, role, title
+description            always loaded, short
+body                   loaded when used
+aliases[], test_requests[]     also the routing test set
+accepts[], produces[]          types
+things_required[]              business things that must be linked
+tools[]                        optional narrowing of the role's toolkit
+budget{steps, minutes, tokens}
+forbidden[], needs_from_person[]
+outcomes[]                     allowed finish parts
+settings_schema                the settings form is generated from this
+golden_cases[]
+```
+
+When a project keeps asking for the same thing, a person saves the run as a recipe for that project.
+Recipes that many projects save are candidates to ship with the role.
+
+### 12.3 When more than a recipe is justified
+
+| Add | Only when |
+|---|---|
+| A tool | A new way to observe, or a computation the model must not do. Never for a new phrasing |
+| A store | The thing is reused across requests, compared for change, or linked to by part |
+| A type | It comes with a schema, a screen part, a difference view and a parts list |
+| A bot | A new kind of system with its own way of observing and its own memory |
+
+### 12.4 Adding a bot
+
+1. Which kinds of system does it work on? An existing kind costs nothing, and two bots on the same kind
+   share its memory. A new kind needs a connector, memory with a sameness rule, a change check, search and
+   outline, and screen parts.
+2. Its recipes.
+3. Any new tool, classed as read, draft or act.
+4. Any new type.
+5. Any multi-bot job it takes part in.
+
+Any change to a role's guidance, tool descriptions or tool set must pass a fixed set of about 20 requests
+for that role. Runs in flight stay on the version they started with.
+
+### 12.5 Worked example: Log investigator (designed, built later)
+
+Reads the bank's log system through a connector. We store no logs. The model sends structured arguments
+and the connector writes the query.
+
+| Tool | Returns |
+|---|---|
+| `log_count_by` | Top 20 groups with counts for a service, filter and time window |
+| `log_patterns` | Top 15 message patterns with counts, first and last seen, two masked samples |
+| `compare_windows` | What is new, gone or changed in rate against a baseline window |
+| `log_sample` | Up to 20 masked lines |
+| `trace_lines` | Up to 100 lines for one request id |
+| `service_neighbors` | Upstream and downstream services |
+
+It remembers known error signatures, normal volume per service by hour of week, and a service map. Every
+query is tied to a hypothesis that ends as supported, refuted or inconclusive. It accepts a finding from
+the UI tester and hands a result to the Data analyst.
+
+---
+
+## 13. Infrastructure
+
+### 13.1 What the code lacked in the repository the plan was written against
+
+The target repository is older, so expect at least these gaps and possibly more (section 14).
+
+| Need | Today | Smallest fix |
+|---|---|---|
+| Job queue | Work runs inside the API process | The `runs` table, claimed by a worker loop |
+| Step-by-step browser session | A job is a whole script | Session endpoints on the jobs service: start, act, read, idle timeout. The largest hidden item |
+| Run state that survives a crash | None | `runs` plus `run_steps`, written before each tool runs |
+| Cancel and budgets | In-process, hard-coded | A cancel flag and budget fields checked between steps |
+| Token accounting | Not stored | Token columns on `run_steps`, tagged by reason (new, triage, repair, re-check) |
+| Limit per source database and per site | Schedules fire together | A per-target limit and spread start times |
+| Evidence cleanup | Never deleted | Nightly delete by age; video on failure only |
+
+### 13.2 Where load bends
+
+| Load | Limited by | Bends at |
+|---|---|---|
+| A person waiting (5 to 30 seconds) | Model speed, then the single engine process | Around 50 users |
+| Long runs (site walk, document read-in) | Browser memory, tokens | The jobs service runs 2 jobs at once today |
+| Scheduled re-runs, no model | Browsers, the bank's source database, evidence storage | First. 1,000 kept tests is about 8 browser-hours a day |
+
+### 13.3 Stages
+
+| Stage | Shape |
+|---|---|
+| Proof of concept | One machine, a background worker, 2 browsers |
+| Pilot | The worker as its own process, 4 to 8 browsers |
+| Wider use | A browser pool, object storage, quotas per team |
+
+To avoid a rewrite, three rules hold from the start: no run state in worker memory, a project id on every
+row, sessions addressed by id.
+
+### 13.4 Cost, said honestly
+
+The model's share does not simply shrink. Kept things need upkeep that uses the model: working out why a
+test failed, repairing a locator, re-reading a changed handbook. Upkeep grows with the number of kept
+things times how often their sources change. It is measured from the first day.
+
+---
+
+## 14. What to do in the target repository
+
+### 14.1 The situation
+
+- The target repository is an old fork of the repository this plan was written against. It is far behind.
+- The two cannot be connected. This package is the only thing that crosses over. There is no access to the
+  newer code, its history or its services.
+- So this plan cannot say which files exist in the target. Paths named below come from the newer
+  repository and are hints about where a thing lived there, not instructions.
+- Nothing from the plan exists in the target yet. The screen files show the intended screens; the plan
+  describes the intended backend.
+
+### 14.2 First: find out what the target has
+
+Do this before writing code, and write the answers down.
+
+| Look for | In the newer repository | If the target lacks it |
+|---|---|---|
+| A Python API service on Postgres | `apps/workflow-engine` (FastAPI) | The plan assumes one. Use whatever API service the target has |
+| A workflow engine with nodes, executions and a scheduler | `apps/workflow-engine/src/engine` (`workflow_runner.py`, `cron_scheduler.py`), `src/nodes` | Run multi-bot jobs as a simple ordered list of steps inside the run worker, and add a small scheduler table. Move to workflow nodes later |
+| A stream of events to the browser | `routes/streaming.py`, a Postgres event bus | Have the session screen poll `GET /runs/{id}` every second or two |
+| A browser automation service using Playwright | `apps/jobs-service` (Node, TypeScript). It ran whole scripts only | A new small Node service with session endpoints: start, observe, act, close, idle timeout |
+| Model provider code | `engine/llm_provider.py` | One module that makes model calls, enforces token caps and logs tokens |
+| Projects, with data connections and uploaded files | Routes for projects, connections, files | A project table and a way to register a dataset, an application and a document set |
+| Builders for tables, workflows and small apps | Routes `tables.py`, `workflows.py`, `apps.py` | Leave the `build` outcomes for workflows and apps out until they exist |
+| The web front end | `apps/workflow-studio` (React, Vite, lucide icons) | The screen files need only React and `lucide-react`. On another framework, use them as the specification |
+
+Also expect the gaps listed in section 13.1 (no job queue, no crash-safe run state, no held browser
+session, no token accounting). They were missing even in the newer repository.
+
+### 14.3 Second: put the screens in, on demo data
+
+1. Put the three files from `screens/` in one folder of the front end.
+2. Add one route that renders `SubjectsPage`. Install `lucide-react` if it is missing.
+3. Open it. It should show the new-session screen with the session list on the left. Every screen state is
+   reachable by clicking; nothing calls a backend.
+4. Get the screens agreed before building any backend.
+
+Notes on the three files:
+
+- They were checked running by themselves, outside the newer application, with no other stylesheet.
+- `workplace.css` scopes its colours and sizes to the outer element (class `sj-root`), so it does not
+  change the rest of the application. Fonts are not included; it falls back to system fonts.
+- At the top of `SubjectsPage.tsx` are three small stand-ins (`PROJECT`, `BotAvatar`, `BotFrame`). Replace
+  `PROJECT` with the open project, and `BotFrame` with the application's own page shell if it has one.
+- The demo banner at the top of each screen says the data is not real. Keep it until a screen is wired up.
+
+### 14.4 Third: build the backend in the order of section 15
+
+The shared half comes first because all three bots stand on it. Replace the demo data screen by screen as
+each backend part arrives, using the component-to-call table in section 2.4.
+
+### 14.5 Where parts lived in the newer repository, for orientation only
+
+| Plan part | Place in the newer repository |
+|---|---|
+| Screens | `apps/workflow-studio/src/features/subjects/` |
+| API routes (section 3) | `apps/workflow-engine/src/routes/` |
+| Tables (section 5) | `apps/workflow-engine/src/db/` with a migration |
+| Run worker and loop | `apps/workflow-engine/src/engine/`, beside the workflow runner |
+| Tool gate | `apps/workflow-engine/src/engine/` |
+| Agent-job, for-each and join nodes | `apps/workflow-engine/src/nodes/` |
+| Data analyst and Process analyst toolkits | `apps/workflow-engine/src/services/`, one package each |
+| UI tester toolkit | Tool side in the engine; browser side in `apps/jobs-service/src/` |
+
+---
+
+## 15. Build order and tests that decide go or stop
+
+### 15.1 Order
+
+| Step | Build | Proves |
+|---|---|---|
+| 1 | Shared half: envelope, `runs` and `run_steps`, worker, tool gate with caps and budgets, `finish(parts)`, recipe loader, router, token logging. Alongside: the browser session spike (40 actions on one held session, two roles, kill and replay) | The loop; that the UI tester is buildable |
+| 2 | Data analyst on one real dataset, starting with "document this dataset" | One bot end to end |
+| 3 | Two more recipes with no code touched | That recipes are enough for new jobs |
+| 4 | UI tester on one named flow recorded by a person | Second bot |
+| 5 | The list of business things, the agent-job node, and one handoff using a hand-written process | Cross-bot |
+| 6 | Process analyst: claims, quote check, platform comparison, coverage | Third bot |
+| 7 | Scheduled checks with learned bands; conformance; release validation | The joined-up jobs |
+
+### 15.2 Go or stop tests
+
+| Question | Test | Pass |
+|---|---|---|
+| Does the model invent numbers? | 30 requests; count digits in free text that trace to no result cell | Zero |
+| Does it catch wrong SQL? | Seed a one-to-many join and an undocumented code column | A warning or a question every time |
+| Does it duplicate definitions? | One metric asked in 10 wordings | At most 1 new saved query |
+| Can it explain a changed number? | Change the data, then the query version | The card names the right cause both times |
+| Can screens be told apart? | Hand-label 30 observations | 90% agreement |
+| Is an observation usable? | Act on row N of a table, 20 times | 20 of 20 |
+| Do recordings replay? | 3 model-free replays with fresh data | 3 of 3 |
+| Is change detection quiet? | Same suite twice on an unchanged build, then change one label and remove one button | Empty, then exactly 2 items |
+| Are claims read correctly? | Hand-label 30 claims | Measured before comparison is built |
+| Does comparison find real gaps? | Plant 10 differences; delete one check from the code | Found against false counted; the deleted one reads "missing" |
+| Do runs survive a restart? | Kill the engine mid-run | "Interrupted, continue" |
+| Is the source database safe? | Schedule 200 queries in the same minute | Queued, not fired together |
+
+Breadth is not the main risk. Two things decide whether the target is reached: whether kept tests stay
+stable as the application changes, and whether generated SQL is right on the bank's real tables.
+
+---
+
+## 16. Licences to clear
+
+| Library | Licence | Consequence |
+|---|---|---|
+| pm4py | AGPL-3.0 | Design reference or a separate test oracle only, unless legal clears it |
+| WrenAI, older pipeline | AGPL-3.0 | Same; its current code is Apache-2.0 |
+| Skyvern | AGPL-3.0 | Ideas only |
+| Soda Core 4 | Elastic License 2.0 | Check before use |
+| Doorstop | LGPL-3.0 | Take the design, not the code |
+
+---
+
+## 17. Open decisions and what is not verified
+
+### 17.1 For people to decide
+
+| Decision | Recommendation |
+|---|---|
+| Who owns kept things and clears "needs review" | A named steward per subject |
+| Who documents the first dataset | An operations expert, with hours agreed first |
+| Cost ceiling per request | Measure for two weeks under hard caps, then set it |
+| What happens when a go/stop test fails | Narrow that bot's scope once and retest, then stop |
+| How long each build step takes | Not sized |
+
+### 17.2 Not verified
+
+- Nothing was built or run. Tool counts, the 80-element cap and the budgets are proposals.
+- The research in `research/` was a reading of open-source code without running it, done by research
+  agents. This plan uses the build lists at the end of each file; the rest of each file was not
+  cross-checked.
+- Commercial tools were read from public documentation only; several pages were behind sign-in.
+- Whether the Python binding of Playwright exposes the same snapshot options as the JavaScript one.
+- Whether sqlglot's lineage is good enough on the bank's dialects.
+- Browser memory per session is an estimate.
+- "Every statement has a source" has no counterpart in any product surveyed, so only our own go/stop
+  tests can validate it.
+- Security was set aside for this stage on purpose.
