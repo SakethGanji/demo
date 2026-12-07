@@ -33,7 +33,7 @@ three screen files, a folder of mockups and, optionally, three research files.
 | `screens/workplace.css` | 140 KB | Yes | Every style the screens use, in one file, scoped so it does not clash with the host application |
 | `mockups/NN-name.html` (57 pages) | 20 KB each, 1.2 MB in all | Recommended | One static page per screen state, with a comment at the top saying what it shows. The quickest way to see the design |
 | `mockups/mockups.css` | 560 KB | With the pages | The stylesheet every mockup page links to |
-| `mockups/index.html` | 6 KB | With the pages | A text list of every page and what it shows. The first 19 define the design |
+| `mockups/index.html` | 10 KB | With the pages | A text list of every page and what it shows. The first 19 define the design |
 | `mockups/fonts/` | 116 KB | Optional | Two fonts. Not text; without them the pages use system fonts |
 | `research/ui-tester-tools.md` | 72 KB | Optional | Reference on existing test tools |
 | `research/data-analyst-tools.md` | 62 KB | Optional | Reference on existing data tools |
@@ -73,7 +73,7 @@ have what you need.
 | Read | Size | How |
 |---|---|---|
 | This document | about 21,000 tokens | In full |
-| `mockups/index.html` | about 1,500 tokens | In full. It names every page and what it shows |
+| `mockups/index.html` | about 2,500 tokens | In full. It names every page and what it shows |
 | `screens/SubjectsPage.tsx` | about 19,000 tokens | In full. It is the complete, exact source of every screen |
 | `screens/demo.ts` | about 15,000 tokens | The type definitions in full; skim the data |
 | A mockup page `mockups/NN-name.html` | about 5,000 tokens each, 300,000 for all | Read the first 19 listed in the index, starting with pages 64 to 74. Open any other page only when you need that exact state. In each page, skip to the element with `data-testid="subjects-page"`: everything before it is the surrounding application frame, the same on every page |
