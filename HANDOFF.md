@@ -5,8 +5,13 @@ three screen files, a folder of mockups and, optionally, three research files.
 
 ## Read this first
 
-- The work was designed in a newer repository. The **target repository** is an old fork of it and is far
-  behind.
+- The work was designed in one repository (called "the design repository" below, and "the newer
+  repository" in places). The **target repository** forked from it long ago and the two have since gone
+  separate ways.
+- **The target has work of its own that the design repository never had,** including data processing
+  built on DuckDB and its own custom agents. The people who wrote this plan have not seen that work.
+  So this document is a design to take inspiration from and fit to the target, not a specification to
+  impose on it.
 - The two are on different machines and networks and cannot be connected. Whoever works in the target has
   no access to the newer code, its history or its running services.
 - **These files are everything.** Nothing else will arrive. If something is not here, it has to be decided
@@ -14,8 +19,9 @@ three screen files, a folder of mockups and, optionally, three research files.
 - **Nothing is implemented.** The screens run on invented demo data. The backend described below has not
   been written anywhere.
 - There are no tests and no backend code in this package. It is a design to build from.
-- **The target is converted to this design, not extended with it.** Old code that the design replaces is
-  removed, and nothing is kept working for compatibility.
+- **The result is one design, not two side by side.** Where the target already does a job well, the
+  design is adapted to use it. Where the design does the job better, the target's version is removed.
+  Nothing is kept working only for compatibility.
 
 ### The files
 
@@ -56,20 +62,23 @@ You are working in the target repository. Follow this order. Do not write code u
 | 1 | Understand what is being built | Sections 1 to 3 of this document |
 | 2 | See the screens | `mockups/index.html`, then pages 64 to 74, then the rest. Then `screens/SubjectsPage.tsx` and `screens/demo.ts` |
 | 3 | Understand the backend and each bot | Sections 4 to 13 |
-| 4 | Study the target repository and write the conversion plan | Section 14. The output is one file, `CONVERSION-PLAN.md`, in the target repository |
+| 4 | Study the target repository, above all what it added by itself, and write the conversion plan | Section 14. The output is one file, `CONVERSION-PLAN.md`, in the target repository |
 | 5 | Show the conversion plan to the person and wait for agreement | |
 | 6 | Carry it out in the order of section 15 | Section 15, and `research/` when building a bot |
 
-Three rules hold throughout:
+Four rules hold throughout:
 
-1. **No backward compatibility.** The new design replaces what is there. Do not keep old endpoints, old
-   screens, old table shapes or old settings working beside the new ones. No adapters, no feature
-   switches, no "legacy" paths, no dual writes.
-2. **Remove what is replaced.** Any code, table, route, screen, test or configuration that the new design
-   supersedes is deleted in the same piece of work that replaces it. Nothing replaced is left behind as
-   dead code. Section 14.4 says how to decide what counts as replaced.
-3. **This document wins.** Where the target's existing behaviour differs from this plan, change the
-   target. Where this plan is silent, decide, and record the decision in `CONVERSION-PLAN.md`.
+1. **Treat this document as inspiration, and the target's own work as an asset.** Before adopting any
+   part of this plan, check whether the target already has something that does that job (its DuckDB
+   data processing, its custom agents, anything else). If it does, plan how the two fit together. The
+   plan may change shape to fit the target; section 14.4 says what may change and what may not.
+2. **One way of doing each job.** For every job, the conversion plan picks one implementation: the
+   target's, this design's, or a merge. The one not chosen is removed. No adapters between two parallel
+   systems, no feature switches, no dual writes.
+3. **No backward compatibility and no dead code.** Whatever is superseded is deleted in the same piece
+   of work that supersedes it: source, tables, routes, screens, tests, configuration.
+4. **Record every choice.** Each place where the target's way was kept, this design's way was taken, or
+   the two were merged goes in `CONVERSION-PLAN.md` with the reason.
 
 ### Things that could mislead
 
@@ -927,7 +936,7 @@ the UI tester and hands a result to the Data analyst.
 
 ### 13.1 What the code lacked in the repository the plan was written against
 
-The target repository is older, so expect at least these gaps and possibly more (section 14).
+The target may have closed some of these gaps by itself; check each one (section 14).
 
 | Need | Today | Smallest fix |
 |---|---|---|
@@ -970,13 +979,14 @@ things times how often their sources change. It is measured from the first day.
 
 ### 14.1 The situation
 
-- The target repository is an old fork of the repository this plan was written against. It is far behind.
-- The two cannot be connected. This package is the only thing that crosses over. There is no access to the
-  newer code, its history or its services.
-- So this plan cannot say which files exist in the target. Paths named below come from the newer
-  repository and are hints about where a thing lived there, not instructions.
-- Nothing from the plan exists in the target yet. The screen files show the intended screens; the plan
-  describes the intended backend.
+- The target repository forked long ago from the repository this plan was written against. In the parts
+  the two share, the target is behind. In other parts it is ahead: it has added data processing on DuckDB
+  and its own custom agents, which the plan's authors have not seen.
+- The two cannot be connected. This package is the only thing that crosses over.
+- So this plan cannot say which files exist in the target, and it was written without knowledge of what
+  the target added. Paths named below come from the design repository and are hints.
+- The task is to end with one coherent product: this design, fitted to and built on what the target
+  already has.
 
 ### 14.2 Take stock of the target
 
@@ -996,8 +1006,19 @@ and screens involved. This becomes part 1 of `CONVERSION-PLAN.md`.
 | Builders for tables, workflows and small apps | Routes `tables.py`, `workflows.py`, `apps.py` | Leave the `build` outcomes for workflows and apps out until they exist |
 | The web front end | `apps/workflow-studio` (React, Vite, lucide icons) | Use the screen files as the specification |
 
-**Things the plan probably replaces.** Search the target for anything that does these jobs today, under
-any name:
+**What the target added by itself.** Study these first and in depth, because they change the plan most:
+
+- **Data processing on DuckDB.** What it loads, where the data lives, how queries are written and run,
+  what it stores of results, what limits and safety checks it has.
+- **Custom agents.** How an agent is defined, what loop runs it, how tools are registered and called,
+  what is logged, how it is given context, what it may write, how a person approves anything.
+- Anything else that is not in the list of foundations above.
+
+For each, write down what it does, how well it works today, and which parts of sections 4 to 12 cover
+the same ground.
+
+**Other things that overlap with the plan.** Search the target for anything that does these jobs today,
+under any name:
 
 - defining or listing bots, assistants, agents or skills;
 - chat or conversation with a model, including its message tables;
@@ -1010,8 +1031,8 @@ any name:
 - schedules or alerts attached to any of the above;
 - a workplace, workspace, home or session screen for any of the above.
 
-Expect also the gaps in section 13.1 (no job queue, no crash-safe run state, no held browser session, no
-token accounting). They were missing even in the newer repository.
+Check also for the gaps in section 13.1 (job queue, crash-safe run state, held browser session, token
+accounting). They were missing in the design repository; the target may or may not have them.
 
 ### 14.3 Give every existing piece a verdict
 
@@ -1019,12 +1040,18 @@ Each piece found in 14.2 gets exactly one verdict. This is part 2 of `CONVERSION
 
 | Verdict | Meaning | What happens to it |
 |---|---|---|
+| **Adopted** | The target's own work does this job and stays. The design is changed to use it | Kept as the one implementation. Extended where the design needs more (14.4). The matching part of this plan is dropped or reshaped |
+| **Merged** | Both have something the other lacks | One implementation that takes from both; the leftovers of each are deleted |
 | **Foundation** | The plan builds on it (API service, workflow engine, browser service, model provider, projects) | Kept and changed freely to fit the plan. Its old interface is not preserved |
 | **Converted** | Its logic is still wanted, in a new shape and place | Rewritten into the new part named in the plan; the old home is deleted in the same step |
 | **Replaced** | The plan does the same job a different way | Deleted in the step that delivers the replacement |
 | **Unrelated** | Nothing in this plan touches it (for example the workflow editor itself) | Left alone. Listed, so the person can confirm |
 
-How existing ideas map to the new design, where the target has them:
+Adopted and Merged are the expected verdicts for the DuckDB data processing and the custom agents.
+Replaced should be the exception for anything the target built after the fork, and needs a stated reason.
+
+How ideas inherited from before the fork map to the new design, where the target still has them. For
+anything the target has rebuilt since, use section 14.4 instead of this table:
 
 | If the target has | It becomes | Verdict |
 |---|---|---|
@@ -1047,7 +1074,61 @@ How existing ideas map to the new design, where the target has them:
 When unsure whether a piece is Replaced or Unrelated, ask one question: after the new design is in, would
 a user still reach this piece and need it? If no, it is Replaced.
 
-### 14.4 Removing old code
+### 14.4 Fitting the design to what the target added
+
+**What may change and what may not.**
+
+| May change freely to fit the target | Must hold whatever is chosen |
+|---|---|
+| Names of tools, tables, endpoints and modules | Every statement on a result has a source (1.2) |
+| Which engine runs a query; where results are stored | The model never produces numbers or comparisons itself; the platform computes them |
+| Whether the run loop is new or the target's agent runtime | Drafts until a person keeps them; acting on another system only by an approved proposal |
+| The exact set of tools per role, and how many roles there are | Every tool call goes through one checkpoint that bounds results, enforces budgets and logs the step |
+| Table shapes, as long as versions, drafts and links exist | Kept work re-runs without the model |
+| The order of building | A run survives a restart and can be cancelled |
+| | Each role has a fixed toolkit and its own stored knowledge that grows (1.1) |
+
+**The target's custom agents and the run loop of section 4.** Do not build a second agent runtime. Check
+the target's runtime against this list and extend it where it falls short:
+
+| The runtime must | Section |
+|---|---|
+| Record each step before the tool runs, and rebuild a run from that record | 4.2 |
+| Enforce a budget of steps, time and tokens per run, and support cancel | 4.2 |
+| Pass every tool call through one checkpoint | 4.1 |
+| Return bounded tool results with a handle to the rest | 1.2 |
+| End a run with typed outcome parts | 4.5 |
+| Write only drafts, and turn actions into proposals | 1.2 |
+| Carry a thread, so a follow-up sees earlier results | 4.3 |
+| Start from a person, a schedule or an event in the same way | 4.6 |
+
+Then decide how the three roles relate to the agents the target already has. The usual answers: a role
+becomes one of the target's agents with a fixed toolkit; an existing custom agent becomes a recipe
+inside a role; an existing custom agent that fits no role stays as its own role, built the same way
+(12.4). If users can define agents freely in the target, the plan must say whether that stays, and if
+it does, how such agents are held to the rules in the right-hand column above.
+
+**The target's DuckDB data processing and the Data analyst of section 8.** The Data analyst was planned
+to send SQL to the bank's own databases. DuckDB may be a better place for much of that work. Things to
+consider, as suggestions from people who have not seen the target's code:
+
+- If the target already loads data into DuckDB, that is likely the engine behind `query.run` and
+  `metric.query`. The validation steps in 8.5 still apply; the SQL parser named there supports the
+  DuckDB dialect.
+- Uploaded files (8.7) are a natural fit: load into DuckDB instead of a temporary table.
+- Stored results, and the tools that page, compare and copy them (`run.read`, `run.compare`,
+  `run.to_table`), can live in DuckDB instead of Postgres rows.
+- Column profiling, freshness and volume checks, learned bands (8.6) and the conformance checks of the
+  Process analyst (9.4) are all analytical queries that DuckDB runs well.
+- What DuckDB does not give: the meaning of the data. The metric definitions, column dictionary, join
+  paths and verified examples (8.3) are still needed, wherever they are stored.
+- Decide what is the source of truth when the same data is both in a bank database and in DuckDB, and
+  how the answer card states the data date (8.4, step 8).
+
+For any other addition in the target, do the same exercise: which section covers the same ground, which
+of the two is kept, what is added to the one kept, what is deleted.
+
+### 14.5 Removing old code
 
 - A Replaced or Converted piece is removed completely: its source files, routes, database tables,
   front-end screens and navigation entries, its tests, its configuration and its documentation.
@@ -1058,7 +1139,7 @@ a user still reach this piece and need it? If no, it is Replaced.
   application builds and starts; the tests of Foundation and Unrelated pieces still pass.
 - Do not keep an old function "in case". Version control is the archive.
 
-### 14.5 Planning the screen changes
+### 14.6 Planning the screen changes
 
 Part 3 of `CONVERSION-PLAN.md`. Work screen by screen.
 
@@ -1082,7 +1163,7 @@ Notes on the three screen files:
 - The file is one large module because it was a mockup. Split it into one file per screen while wiring.
 - Tool names shown inside some screens are out of date; use sections 6 to 9.
 
-### 14.6 Planning the backend changes
+### 14.7 Planning the backend changes
 
 Part 4 of `CONVERSION-PLAN.md`. For each step of section 15.1, write these seven lines:
 
@@ -1097,25 +1178,32 @@ Part 4 of `CONVERSION-PLAN.md`. For each step of section 15.1, write these seven
 | Proof | Which go/stop tests from section 15.2 are run, and what counts as passing |
 
 The shared half (step 1) is the largest: envelope, runs and steps, worker, tool gate, `finish`, recipes,
-routing. Every old chat, tool-running and draft mechanism is removed in that step, because nothing after
-it may depend on them.
+routing. If the target's agent runtime is adopted, step 1 becomes "bring that runtime up to the list in
+14.4". Either way, by the end of step 1 there is one runtime, and any other chat, tool-running or draft
+mechanism is gone, because nothing after it may depend on them.
 
-### 14.7 The conversion plan file
+The build order in section 15.1 assumed nothing existed. Reorder it to start from what the target
+already does well. For example, if DuckDB data processing is solid, the Data analyst may come first and
+need far less.
+
+### 14.8 The conversion plan file
 
 `CONVERSION-PLAN.md`, at the root of the target repository, with these parts:
 
 1. **What the target has.** The inventory from 14.2.
 2. **Verdicts.** One row per existing piece: where it is, verdict, what it becomes, the step that removes it.
-3. **Screen changes.** From 14.5.
-4. **Backend changes.** From 14.6, one block per step.
-5. **Removal list.** Every file, table, route and screen that will be gone at the end.
-6. **Decisions.** Anything this document left open and what was chosen.
-7. **Questions for the person.** Including: confirm the Unrelated list; confirm existing rows are not
+3. **Fit with the target's own work.** From 14.4: for the DuckDB data processing, the custom agents and
+   any other addition, what is kept, what the design gives up or gains, and what is deleted.
+4. **Screen changes.** From 14.6.
+5. **Backend changes.** From 14.7, one block per step.
+6. **Removal list.** Every file, table, route and screen that will be gone at the end.
+7. **Decisions.** Anything this document left open and what was chosen.
+8. **Questions for the person.** Including: confirm the Unrelated list; confirm existing rows are not
    carried over; anything in the target that fits no verdict.
 
 Stop after writing it and get the person's agreement before changing code.
 
-### 14.8 Where parts lived in the newer repository, for orientation only
+### 14.9 Where parts lived in the newer repository, for orientation only
 
 | Plan part | Place in the newer repository |
 |---|---|
