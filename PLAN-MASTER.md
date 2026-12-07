@@ -53,9 +53,11 @@ its own tools and its own way of storing what it learns. They can be used alone 
 |---|---|
 | Every statement has a source | Computed (a result cell), quoted (a matched span of text), observed (a page check) or chosen (one value from a fixed list, evidence beside it). There is no free-text claim |
 | The model never computes | Numbers, comparisons and differences are produced by the platform. Free text may only reference values, for example `{run:12.total}`; any other digit is rejected |
-| Draft until kept | Whatever a bot writes is a draft. A person keeps it. Kept things re-run without the model |
+| Draft until kept | Whatever a bot writes is a draft. A person keeps it. Kept things re-run without the model (one narrow exception for later bots, section 1.5) |
 | Three classes of tool | Read; write to our own store (always a draft); act on another system. An acting tool only creates a proposal. A person approves it and the platform carries it out once |
 | Bounded results | Every tool result has a first page, a total, a "cut off" flag and a handle to the rest |
+| Cards are drawn, not written | Output is fields filled from sources; wording comes from templates. Raw model text is never shown |
+| Only current entries are read | Forgotten, discarded, undone, disputed and out-of-date entries are excluded in the query itself on every read path (building the prompt, search, answers), never by an instruction to the model. A test covers each path |
 
 ### 1.3 What it will not do
 
@@ -71,6 +73,61 @@ About 80% of what a bank team uses day to day from each kind of specialist produ
 tools, process tools), with the bots usable together. We build on engines and do not rebuild them:
 Playwright drives the browser, the bank's databases run the SQL, the workflow engine schedules, and the
 bank's log and ticket systems keep their own data.
+
+### 1.5 Projects, subjects and bots
+
+**One definition, many projects.** A bot is the same everywhere. What differs per project is what it has
+learned there. Nothing learned in one project reaches another unless the platform team promotes it. A
+request never spans two projects; a kept thing is shared by copying a kept version into the other project.
+
+**A subject** is the long-lived thing the work is about: one dataset, one web application, one process
+(or later one API, ticket queue or log source), in one environment. Knowledge, kept tests, saved queries
+and schedules belong to a subject. The shape of a project is:
+
+```
+Project -> Subject -> Saved recipe with its settings -> Runs -> Kept outputs
+```
+
+- **Registering a subject.** The Project place lists the project's sources in four groups: databases,
+  sites, repositories, files ("Add a connection", "Add a site", "Add a folder", "Upload a file"). A
+  subject is created on top of one or more sources. The project owner decides which approved connections
+  and sign-ins a bot may use. An uploaded file counts as "stated" by whoever uploaded it; replacing a
+  file flags everything built on the old one. The fuller registration flow was never designed and needs
+  deciding.
+- **Environment is part of identity.** A subject, a test, a knowledge entry and a link between business
+  things each belong to one environment (test or production).
+- **More than one subject in a request.** A request has one main subject and optional extra subjects,
+  taken from the list of business things (10.3) or picked by the person. Tools take a subject argument.
+  An uploaded file is an extra subject for the Data analyst. Process sources and rules belong to the
+  project, not to one subject.
+
+**Subject kind and bot are separate things.** A subject kind (dataset, web application, document set;
+later API, ticket queue, uploaded file) owns the connector, the stored knowledge, the change checks and
+the screen parts. A bot is a named role with recipes over one or more subject kinds. Two bots working on
+the same kind share its stored knowledge. Routing goes to a recipe, not from "kind picks the bot". This
+shapes the tables and must be settled before the shared half is built.
+
+**Three levels a bot can reach.**
+
+| Level | The bot | Trust comes from |
+|---|---|---|
+| 1 | Observes and produces checkable drafts | The platform computing, matching and checking |
+| 2 | Also proposes actions on other systems | A person approving each one; the platform doing it once |
+| 3 | Also runs kept sorting or extraction with the model | Fixed examples and a share of results reviewed by a person |
+
+The first three bots are level 1. Level 3 is the one exception to "kept things re-run without the model":
+it is allowed only for sorting or extracting into fixed fields (for example "which queue does this
+complaint belong to"), pinned to a recipe version and re-checked against fixed examples on every change.
+
+**When a bot is blocked** because a tool, connection or output type does not exist, it records what it
+needed, in which work, and why. People can add such requests too. The platform team sees one queue across
+all projects, ranked by how often each was needed. A refusal offers to file one.
+
+**Still outside, on purpose:** free-form writing and advice, open research, bots inventing their own
+multi-bot jobs, anything on a system not registered, audio, scanned images, native mobile apps, mainframe
+screens, external sites. **Designed for but not built first:** a read-only connector to the ticketing
+system as a Data analyst source (logs second), one outbound notify channel in workflows, and an API
+tester as a fourth bot.
 
 ---
 
@@ -148,6 +205,49 @@ Component names are from `apps/workflow-studio/src/features/subjects/SubjectsPag
 Static pictures of every screen state are in `mockups/` (57 pages). Four pages under `mockups/polish/`
 still show the older layout.
 
+### 2.5 What each place and tab is for
+
+The flow behind the places: the bots produce findings. When you trust one you keep it as a tracked thing.
+When it should run by itself it becomes a check built from a platform template. When a check needs a
+person it opens a task. An app (page) shows what you keep. Users never open the workflow canvas; the
+workflow editor, the template catalogue and the role catalogue belong in a platform admin area.
+
+| Place or tab | What it is for |
+|---|---|
+| **Now** (subject) | The subject's current kept figures and states, each tile fed by a saved recipe |
+| **Variants** | Saved recipes with chosen settings, named ("Missing codes, WhatsApp only, 25%"). The platform team declares which settings exist and their allowed range; the project picks values. A run updates the variant's outputs in place and adds a version |
+| **Knowledge** | What has been learned about the subject. Each entry shows its basis, scope, owner and review date (12.1), and what depends on it |
+| **Tests** | Kept tests. Each records where its expected result came from: a requirement, a person's decision, or only observed. Observed tests are labelled and do not count toward sign-off until a person confirms |
+| **Runs** | Every run with its manifest (4.7) |
+| **Issues** | Tracked things with their version history. Besides issues: a kept test, a time-limited watch, a question with its answer, a note, a saved view. Each has an owner, evidence, a status and a review date |
+| **Activity** | A log of what was asked and what each request became. The model does not read this log as memory |
+| **Tables**, **Site map**, **Live** | Kept tables; the UI tester's application map; a run in progress |
+| **Findings** (project) | Everything the bots have reported, across subjects, not yet kept or dismissed |
+| **Workflows** | Scheduled checks and other workflows built from templates, with pinned versions |
+| **Apps** | Small pages built from kept tables and workflow results |
+| **Tasks** | Things waiting for a person: approvals, reviews, a check that needs attention |
+| **Project** | Sources, access, settings, limits |
+| **Roles** | The bots' definitions, read-only for project users. There is no "New bot" |
+| **Team** | The team's projects with counts |
+| **Bank** | Across projects: recipe versions and how many projects are still on an old one, knowledge promoted across projects, the queue of capability requests |
+| **Proof** | The known-answer set and how the bots score on it (17.3) |
+
+**Answer cards** are throwaway and expire unless kept. Each ends with the actions that fit: keep as a
+note, track as an issue, make this the rule, schedule it. Without a person's confirmation the model may
+not run a kept thing, save knowledge, create a schedule or widen its scope. The model never writes to the
+screen directly: a card is drawn from structured fields, and its wording comes from templates.
+
+**Templates behind "keep as a check"**, owned by the platform, each with slots to fill: scheduled check
+(saved query at a pinned version, connection, schedule, limit); check with alert and approval (plus who
+is told, the approver, a follow-up action); release gate (kept test suite and version, environment,
+block or not); document-change task (a confirmed difference, the document owner, a due date); tracker
+page; test and release page; process difference board.
+
+**Things users asked for that the screens should allow:** add or edit a test by hand, run a subset, open
+the trace of a failure, treat thirty failures from one redesign as one cause; merge, split or revert an
+issue, attach an example, hand an issue to another team; ask "what did it say on 3 March", see a ruling
+with who made it and when, compare the test environment with production.
+
 ---
 
 ## 3. From the screen to the backend
@@ -213,12 +313,15 @@ finish(parts[]) -> outcome card, drafts, proposals
 
 - Budgets (steps, minutes, tokens) come from the recipe, or the role default: 15 steps for a question, 60
   for a site walk. They are checked on every step.
-- A rejected digit gets one retry with the reason, then the run ends as partial.
+- A rejected digit gets one retry with the reason, then the run ends as partial. Dates and ids copied from the
+  request are allowed.
 - Bot loop limits: the same failed action repeated is detected over the last 20 actions; the final turn is
   reserved for `finish`.
 - A run that stops at its budget ends as "partial, continue", with a resume token.
 - No run state lives in worker memory. After a crash the run is rebuilt from `run_steps`; a finished tool
   is never run twice, and an acting tool carries a key so it runs once.
+- Waiting for a person is a stored state. Approval resumes the run as a new step, so nothing before the
+  pause runs twice. Each role has a review policy: always ask, or proceed.
 
 ### 4.3 What the model is given
 
@@ -244,6 +347,10 @@ In this order, so the first part can be cached:
    things to find its process, application and dataset.
 
 Every recipe's test requests are re-run as a routing check whenever a recipe changes.
+
+The router may pick a recipe plus follow-on parts from the same bot, for a request such as "answer this,
+and alert me weekly". A multi-bot job is defined like a recipe (aliases, test requests, its steps as
+recipe ids, the business things it needs, and the rule for combining results) and sits in the same routing.
 
 ### 4.5 Ending a run: `finish(parts[])`
 
@@ -271,6 +378,10 @@ summary, the source of each statement on the card, what a person kept or approve
 From that, per recipe: how often it is used, how often its drafts are kept, corrected or discarded, and
 which requests it could not serve.
 
+**The run manifest** is stored with every run and never deleted: recipe version, settings, role definition
+version, model, the versions of the knowledge it was given, connection and environment, who started it
+and who approved it.
+
 ---
 
 ## 5. Shared storage
@@ -294,6 +405,7 @@ version is not the live one.
 
 | Table | Holds |
 |---|---|
+| `subjects` | Project, kind, the sources it is built on, environment |
 | `threads` | A session: project, title, parent step if branched |
 | `runs` | Thread, role, recipe version, trigger (person, schedule, event), status, budget, progress, the outcome parts |
 | `run_steps` | One row per model call or tool call: tool, arguments, result summary, result handle, tokens, error, parent. Append-only |
@@ -320,6 +432,15 @@ holds a summary and a path.
 Every row carries a project id. Everything carries a version stamp: payload shape, fingerprint method,
 recipe, tool. Columns marked sensitive are masked before any row reaches the model.
 
+### 5.4 Rules on kept things
+
+- A run is evidence, not a kept thing. When a person keeps a run, a `result` object is created that
+  points at it, and the run is then exempt from deletion. So is anything a multi-bot job refers to.
+- Two people on one subject: two drafts from the same parent are allowed. The second keep shows the
+  difference and asks. Test sign-ins are booked per run.
+- Never store a row per element per run; keep current elements and their changes.
+- The outline sent to the model stays the same size whether a subject has ten kept things or a thousand.
+
 ---
 
 ## 6. Shared tools
@@ -335,6 +456,18 @@ recipe, tool. Columns marked sensitive are masked before any row reaches the mod
 | `sample.draw` | Picks items from a result with a recorded seed, optionally by group | Read |
 | `table.*` | Generic tables. `table.read` is capped at 50 rows. The model adds rows only through `run.to_table` or with text a person typed | Draft |
 | `workflow.*`, `app.*` | Loaded only when the request is to build one | Draft |
+
+### 6.1 Building a workflow or an app from a request
+
+- Path: the bot writes a plan; a person approves it; it is built as a draft and test-run once with sends
+  and writes mocked; a person keeps it and switches it on.
+- Steps a bot may use: schedule, webhook, form, start; run saved query (pinned version), read table, run
+  kept tests (pinned suite); if, switch, loop, wait, merge; add row, update row; send email, approval;
+  HTTP request to a connection the project already has. Not allowed: code steps, raw database steps, an
+  AI agent step.
+- An app reads tables and workflow results. It has no query of its own.
+- A revision is a draft copy; the live one keeps running until the copy is kept. A change to a table's
+  columns returns a dry run first.
 
 ---
 
@@ -393,6 +526,12 @@ Rules in the tool layer:
   and screenshot; password fields are masked before a picture is taken.
 - **Sign-in.** A person records the sign-in recipe and test data recipes once. The model never writes a
   sign-in. Up to two sessions per run, for maker and checker.
+- **Purpose comes from the recipe, not from new tools.** Production validation is the same toolkit with
+  fill and submit removed.
+- **Assertions.** Role and name checks, and snapshot templates for the stable part of a screen. Exact
+  values only where the value is the point.
+- **Evidence.** A real Playwright trace for every failure and every saved flow.
+- **The map is written by the platform.** The model has no tool that adds a screen or an element.
 
 ### 7.4 What is stored
 
@@ -405,7 +544,7 @@ Rules in the tool layer:
 | `element_locator` | Kind, selector, score, hits, misses, last passing run |
 | `transition` | From state, action, to state, conditions; one action may have several results |
 | `flow` | A named path and what must be true before it starts |
-| `test`, `test_step` | Element fingerprint, verb, value reference, assertion, soft or not. The step list is the source of truth; Playwright code is generated from it for running and reading |
+| `test`, `test_step` | Where the expected result came from (requirement, a person's decision, only observed). Per step: element fingerprint, verb, value reference, assertion, soft or not. The step list is the source of truth; Playwright code is generated from it for running and reading |
 | `heal_event` | Run, step, failed locator, used locator, match level, unique or not, who accepted it |
 | `auth_state` | Role, environment, stored sign-in state, when captured, expiry; encrypted |
 | Sign-in and test data recipes | How to sign in as each role; how to create and clean up data; leased so parallel runs do not collide |
@@ -563,7 +702,13 @@ Learned bands use 14 days of history, a sensitivity of 3 standard deviations, at
 day-of-week seasonality and a direction (spike, drop or both). A band in its learning period does not alert.
 
 Every point on a trend carries the query version and data date. A recount is a second line marked
-"restated", never an overwrite.
+"restated", never an overwrite. A chart shows where the definition changed. Some sources keep no
+history, so their queries are marked "cannot be recounted".
+
+`query.run` warnings, by name: join fan-out, stale table, unusual volume, undocumented column, unknown
+code value. An answer that rests on an undocumented column carries a visible warning. Verified examples
+double as the benchmark for retrieval, with a stated rule for "same result". Search starts as word search
+with aliases, and how often it misses is measured before anything heavier is added.
 
 ### 8.7 Scope
 
@@ -645,6 +790,12 @@ test, to evidence.
 like a rewrite; a renamed section is matched by title similarity and flagged for a person. Document
 parsers' own ids do not survive a new version, so this identity is ours.
 
+**For a process to be usable by the other bots**, each step also records: what must be true before it,
+what can be observed after it, who performs it, the edge values worth testing (499, 500, 501), and which
+table and status value show that it happened. A source records from when it applies; a ruling has an end
+date. Conformance also covers time limits and lets a person accept a deviation. A trace link keeps a
+separate "reviewed" fingerprint, and a suspect link stays suspect until a person clears it.
+
 ### 9.4 How it executes
 
 **Reading a document in (fixed job, one model call per section).**
@@ -715,11 +866,17 @@ receiving bot starts fresh. Steps run in order; nothing writes in parallel.
 | `rule` | Process | Count violations | Test edge values | (own) |
 | `difference` | Process | Count cases | Check on screen | (own) |
 | `alert`, `workflow`, `app`, `table` | Any | Shown as dependents; go stale when a source changes | same | same |
-| `verdict` | A multi-bot job | | | |
-| `evidence-pack` | A person | A bundle of kept results, runs and screenshots, never deleted, exportable | | |
+| `verdict` | A multi-bot job | Exported, or attached to an evidence pack | same | same |
+| `evidence-pack` | A person | A bundle of kept results, runs and screenshots; never deleted; exportable as a file | same | same |
 
 Every type has a schema version, a screen part, a difference view and a list of its parts. Every pair of
 bots, in both directions, has at least one carrying type.
+
+A handoff starts in one of three ways: a person presses "Send to" on a kept thing; a bot proposes one;
+a multi-bot job reaches its next step. The receiving subject must be in the same project. What the
+receiver produces is linked as derived from the exact version handed over; when that source gets a new
+version, a new handoff covers only the changed parts. A plain `table` is not accepted as such: a recipe
+must name the columns it needs.
 
 ### 10.2 When several bots are selected
 
@@ -751,6 +908,10 @@ node kinds.
 
 A job carries a context that every step reads: environment, build, period, data date. A step that
 half-finishes is "partial" with its coverage, and the next step runs on the subset only if a person agrees.
+
+In a "for each" step, an item is a pinned row reference; one confirmation covers the batch; the flow or
+query takes the item as a parameter; the collected output is one typed result ("22 passed, 3 failed").
+One kept thing may also be sent to two bots at once.
 
 Planned jobs: process to tests · rule to data check · finding to affected customers · data sample to screen
 check · conformance of real cases · release validation across all three with one verdict.
@@ -784,10 +945,14 @@ One shape serves data alerts and scheduled tests.
 | Evidence | A pointer to the snapshot, never raw rows |
 
 Rules: one failure never alerts. A muted check still evaluates. A paused check shows as paused. A check
-that ran late or not at all becomes "no data", not "ok".
+that ran late or not at all becomes "no data", not "ok". "Needs review" is a flag separate
+from the state. Other fields: how long to keep alerting, a key to fold repeated notices into one, and a
+mute that can recur.
 
 Scheduling: start times are spread by hashing the check id into its interval. Concurrency is limited per
-target (each source database, each site). A run that misses its slot is recorded as late.
+target (each source database, each site). A run that misses its slot is recorded as late. Retries happen
+inside the same slot and count against the target's limit. Scheduled work runs on the workflow engine's
+scheduler, through the same run queue.
 
 ---
 
@@ -798,6 +963,15 @@ target (each source database, each site). A run that misses its slot is recorded
 Each item has a trigger description, a scope and a version. Items are retrieved by trigger match at the
 start of a run and by search during it; they are not all loaded at once. The bot proposes, a person keeps.
 A replaced item is kept with the dates it was valid.
+
+Each entry also records:
+
+- **Basis:** observed (read from the system; the evidence is a run id or a document hash), assumed
+  (inferred, and shown as assumed until a named owner confirms), or stated (a person said so). An assumed
+  entry cannot feed a check or a gate.
+- **Scope** (environment, team), **owner**, **review date**, and the entry it replaces.
+- A new decision on the same scope must replace or dispute the old one. Disputed entries are not used.
+  A lapsed review date suspends the checks that depend on the entry.
 
 ### 12.2 A recipe
 
@@ -819,6 +993,10 @@ golden_cases[]
 When a project keeps asking for the same thing, a person saves the run as a recipe for that project.
 Recipes that many projects save are candidates to ship with the role.
 
+A recipe saved by a project with chosen settings is shown as a **variant** (2.5). Each recipe has a
+version and a change note. Things built on an older version show "new version available, here is what
+changed"; moving to it is a recorded act; the platform team can retire a version by a date.
+
 ### 12.3 When more than a recipe is justified
 
 | Add | Only when |
@@ -839,7 +1017,23 @@ Recipes that many projects save are candidates to ship with the role.
 5. Any multi-bot job it takes part in.
 
 Any change to a role's guidance, tool descriptions or tool set must pass a fixed set of about 20 requests
-for that role. Runs in flight stay on the version they started with.
+for that role. Runs in flight stay on the version they started with. The set has a
+held-back part, results are judged on outcomes, and new versions roll out gradually. A change of model is
+treated the same way.
+
+Every kind of system must supply: a rule for when two things are the same thing; an outline builder with
+a size budget; search over its own objects; a runner for kept things that uses no model; a way to say
+which parts an object depends on; a way to draw a difference; a fixed set of test requests. An acting
+tool must supply its proposal form and its record of the result.
+
+Worked examples of growth:
+
+| Need | What is added | By whom |
+|---|---|---|
+| "Each month, list dormant accounts with activity" | Nothing. Asked once, then saved as a project recipe | The team |
+| "Check this flow for accessibility problems" | One read tool in the UI tester role | Platform team |
+| "Answer from the spreadsheet I was sent" | A new kind of system (uploaded file) under the Data analyst | Platform team |
+| "Find what went wrong around 14:05" | A new bot, the Log investigator | Platform team |
 
 ### 12.5 Worked example: Log investigator (designed, built later)
 
@@ -857,7 +1051,9 @@ and the connector writes the query.
 
 It remembers known error signatures, normal volume per service by hour of week, and a service map. Every
 query is tied to a hypothesis that ends as supported, refuted or inconclusive. It accepts a finding from
-the UI tester and hands a result to the Data analyst.
+the UI tester and hands a result to the Data analyst. The platform, not the model, owns the budget and
+the rule for stopping; "inconclusive" is a valid result. Its finding has fixed fields: time window,
+scope, ranked signatures with counts, change against baseline, request ids, hypotheses ruled out.
 
 ---
 
@@ -898,7 +1094,14 @@ row, sessions addressed by id.
 
 The model's share does not simply shrink. Kept things need upkeep that uses the model: working out why a
 test failed, repairing a locator, re-reading a changed handbook. Upkeep grows with the number of kept
-things times how often their sources change. It is measured from the first day.
+things times how often their sources change. It is measured from the first day. Measured: cost per request by reason (new, triage, repair,
+re-check), how long a kept thing survives, how many "needs review" items are waiting, and how often each
+change detector raises a false alarm.
+
+Token rules: handles instead of full results; only the latest result in full; hard caps in the model
+gateway; a stable start to the prompt so it can be cached; a smaller model for routing and extraction.
+A 40-step site walk that resends its history costs hundreds of thousands of input tokens, so these are
+not optional. About 20 tools visible at once is a reviewer's estimate of the limit for accuracy.
 
 ---
 
@@ -999,6 +1202,27 @@ stable as the application changes, and whether generated SQL is right on the ban
 - "Every statement has a source" has no counterpart in any product surveyed, so only our own go/stop
   tests can validate it.
 - Security was set aside for this stage on purpose.
+
+### 17.3 Earlier ideas that later plans neither restated nor dropped
+
+These come from the earliest plan files. Nothing later contradicts them, but nothing confirms them either.
+Treat each as a candidate and decide.
+
+| Idea | Content |
+|---|---|
+| It asks once | An answered question becomes a decision entry with the reason and the rejected option. "Remember this for the project" is ticked by default |
+| A correction sticks | A person's correction is an override on that item, re-applied after every re-run. If the new result differs, the person is shown both |
+| Never-store list | Credentials, personal data and account numbers are blocked where knowledge is written |
+| Outside content | Content from outside the project's own systems cannot become knowledge without a person |
+| Limits per subject | Set by the platform team; the screens show 40 facts and 20 tracked items per subject |
+| Second approver | A second person approves rules and writes; a kept query that feeds a check is reviewed by a second person and reconciled to a known total |
+| Labelled examples per query | Each query version must pass about 20 labelled examples (should count, should not) |
+| Queue priority | A person waiting comes before scheduled work, which comes before upkeep |
+| Limits when claiming work | Per project, per bot and per connection; a production database gets one query at a time unless raised. Budgets also per bot per day and per project per month |
+| Failure handling | Model unavailable: retry with backoff, then a fallback model, then wait with the reason shown. A worker silent for 60 seconds is re-queued. A schedule that fails twice in a row is paused and shows "needs you". After scheduler downtime, due items inside a catch-up window run once and older ones are recorded as skipped |
+| Known-answer proof | 30 tasks with analyst-written answers on a frozen copy (10 repeats, 10 new, 10 traps), run with no memory, with this design, and with a plain searchable wiki. Pass: 15 points better on repeats, 5 on new, no more than 5 worse on traps, no withdrawn entry used, and 10 points better than the wiki or equal for under a third of the human effort. The same set then runs on every change to knowledge, a definition or the model |
+| Value tests | Ask five team leads for the hours per week lost: stop if nobody can name a number. Five to eight real users for two weeks: stop if refusals and clarifying questions exceed about 30%, or fewer than half return in week two |
+| UI tester on production | One review wanted it on non-production only; the capability target includes smoke checks on production with fill and submit removed. Unresolved |
 
 ---
 
