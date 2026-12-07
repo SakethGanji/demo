@@ -66,19 +66,17 @@ You are working in the target repository. Follow this order. Do not write code u
 | 5 | Show the conversion plan to the person and wait for agreement | |
 | 6 | Carry it out in the order of section 15 | Section 15, and `research/` when building a bot |
 
-Four rules hold throughout:
+Five rules hold throughout:
 
-1. **Treat this document as inspiration, and the target's own work as an asset.** Before adopting any
-   part of this plan, check whether the target already has something that does that job (its DuckDB
-   data processing, its custom agents, anything else). If it does, plan how the two fit together. The
-   plan may change shape to fit the target; section 14.4 says what may change and what may not.
-2. **One way of doing each job.** For every job, the conversion plan picks one implementation: the
-   target's, this design's, or a merge. The one not chosen is removed. No adapters between two parallel
+1. **Take the best of both.** For every job, compare what the target already has (its DuckDB data
+   processing, its custom agents, anything else) with what this design proposes, and plan the better of
+   the two, or a merge. Neither side wins by default. Section 14.4 says what may change and what must hold.
+2. **One way of doing each job.** Whatever is not chosen is removed. No adapters between two parallel
    systems, no feature switches, no dual writes.
 3. **No backward compatibility and no dead code.** Whatever is superseded is deleted in the same piece
    of work that supersedes it: source, tables, routes, screens, tests, configuration.
-4. **Record every choice.** Each place where the target's way was kept, this design's way was taken, or
-   the two were merged goes in `CONVERSION-PLAN.md` with the reason.
+4. **Keep it simple, and keep the architecture clean.** Section 14.5.
+5. **Record every choice** in `CONVERSION-PLAN.md`, with the reason in one line.
 
 ### Things that could mislead
 
@@ -1128,7 +1126,55 @@ consider, as suggestions from people who have not seen the target's code:
 For any other addition in the target, do the same exercise: which section covers the same ground, which
 of the two is kept, what is added to the one kept, what is deleted.
 
-### 14.5 Removing old code
+### 14.5 Keep it simple; keep the architecture clean
+
+This document describes the full design. It is deliberately more than a first version needs. Plan the
+simplest thing that is correct, and add the rest only when something real calls for it.
+
+**Simplicity.**
+
+- Build the smallest slice that works end to end, then widen. One role, one recipe, a handful of tools,
+  one screen wired, before the second role is started.
+- A tool, table, type or setting from this document is built when a request needs it, not because it is
+  listed here. The tables in sections 7 to 9 are the destination, not the first migration.
+- Prefer what the target already has over something new that does the same job.
+- No abstraction for a case that does not exist yet. Three roles do not need a plug-in system; they need
+  three modules with the same shape.
+- No new service, queue or store where an existing one will do. One database unless there is a measured
+  reason.
+- If two designs are equally good, take the one with fewer parts.
+- When unsure whether something is needed, leave it out and note it under Decisions.
+
+**Clean architecture.**
+
+- One direction of dependency: screens call the API; the API calls the run loop and stores; roles are
+  called by the run loop; tools are called only through the checkpoint. Nothing reaches back up.
+- One module per role, each with the same four things: its tools, its stores, its runner for kept work,
+  its change check. A role never imports another role; they meet only through handed-over objects (10.1).
+- The model sits behind one interface. Nothing else in the code talks to a model provider.
+- Each tool is one small function with typed input and a bounded typed output. Shared behaviour (caps,
+  budgets, logging, masking) lives in the checkpoint, never copied into tools.
+- Storage access lives in one layer per store. Routes and tools do not write SQL inline.
+- On the front end, one file per screen, data fetched in one place per screen, no demo data left in a
+  wired screen.
+- Follow the target's existing conventions for naming, layout, errors and tests, so the new code reads
+  like the rest of the repository. Where those conventions are poor, say so under Decisions and pick one
+  better convention for all the new code.
+- Every module added has tests for its behaviour. The go/stop tests in 15.2 are in addition to these.
+
+**A simple first cut of the plan**, to adjust to what the target has:
+
+| Slice | Contents |
+|---|---|
+| 1 | One runtime (the target's, extended, or the one in section 4), the checkpoint, `finish`, kept things with versions and drafts, the new-session and session screens wired |
+| 2 | Data analyst on the target's data engine: search, describe, check, run, read, save. One recipe: answer a question |
+| 3 | Knowledge that grows: column meanings and metric definitions proposed and kept; the Workspace screen wired |
+| 4 | UI tester on one recorded flow: observe, act, check, save, run |
+| 5 | One handoff between two roles, with the plan card |
+| 6 | Process analyst: read, claim with quote check, compare |
+| Later | Scheduled checks, learned bands, multi-role jobs with "for each" and "join", the remaining tools |
+
+### 14.6 Removing old code
 
 - A Replaced or Converted piece is removed completely: its source files, routes, database tables,
   front-end screens and navigation entries, its tests, its configuration and its documentation.
@@ -1139,9 +1185,9 @@ of the two is kept, what is added to the one kept, what is deleted.
   application builds and starts; the tests of Foundation and Unrelated pieces still pass.
 - Do not keep an old function "in case". Version control is the archive.
 
-### 14.6 Planning the screen changes
+### 14.7 Planning the screen changes
 
-Part 3 of `CONVERSION-PLAN.md`. Work screen by screen.
+Part 4 of `CONVERSION-PLAN.md`. Work screen by screen.
 
 1. List every component in section 2.4 with the mockup pages that show it.
 2. For each, write: the old screen it replaces (if any), the route it lives on, and the backend call it
@@ -1163,9 +1209,9 @@ Notes on the three screen files:
 - The file is one large module because it was a mockup. Split it into one file per screen while wiring.
 - Tool names shown inside some screens are out of date; use sections 6 to 9.
 
-### 14.7 Planning the backend changes
+### 14.8 Planning the backend changes
 
-Part 4 of `CONVERSION-PLAN.md`. For each step of section 15.1, write these seven lines:
+Part 5 of `CONVERSION-PLAN.md`. For each slice (14.5, or the steps of section 15.1), write these seven lines:
 
 | Line | Content |
 |---|---|
@@ -1186,7 +1232,7 @@ The build order in section 15.1 assumed nothing existed. Reorder it to start fro
 already does well. For example, if DuckDB data processing is solid, the Data analyst may come first and
 need far less.
 
-### 14.8 The conversion plan file
+### 14.9 The conversion plan file
 
 `CONVERSION-PLAN.md`, at the root of the target repository, with these parts:
 
@@ -1194,8 +1240,9 @@ need far less.
 2. **Verdicts.** One row per existing piece: where it is, verdict, what it becomes, the step that removes it.
 3. **Fit with the target's own work.** From 14.4: for the DuckDB data processing, the custom agents and
    any other addition, what is kept, what the design gives up or gains, and what is deleted.
-4. **Screen changes.** From 14.6.
-5. **Backend changes.** From 14.7, one block per step.
+4. **Screen changes.** From 14.7.
+5. **Backend changes.** From 14.8, one block per slice. State the module layout and the dependency
+   direction once, at the top.
 6. **Removal list.** Every file, table, route and screen that will be gone at the end.
 7. **Decisions.** Anything this document left open and what was chosen.
 8. **Questions for the person.** Including: confirm the Unrelated list; confirm existing rows are not
@@ -1203,7 +1250,7 @@ need far less.
 
 Stop after writing it and get the person's agreement before changing code.
 
-### 14.9 Where parts lived in the newer repository, for orientation only
+### 14.10 Where parts lived in the newer repository, for orientation only
 
 | Plan part | Place in the newer repository |
 |---|---|
