@@ -33,8 +33,7 @@ three screen files, a folder of mockups and, optionally, three research files.
 | `screens/workplace.css` | 140 KB | Yes | Every style the screens use, in one file, scoped so it does not clash with the host application |
 | `mockups/NN-name.html` (57 pages) | 20 KB each, 1.2 MB in all | Recommended | One static page per screen state, with a comment at the top saying what it shows. The quickest way to see the design |
 | `mockups/mockups.css` | 560 KB | With the pages | The stylesheet every mockup page links to |
-| `mockups/index.html` | 13 KB | With the pages | A list linking every page. The first 19 define the design |
-| `mockups/img/NN-name.jpg` (57 pictures) | 8.5 MB in all | Optional | A picture of each page at 1440 × 1100. Not text; the pages render the same without them, only the thumbnails in the index go missing |
+| `mockups/index.html` | 6 KB | With the pages | A text list of every page and what it shows. The first 19 define the design |
 | `mockups/fonts/` | 116 KB | Optional | Two fonts. Not text; without them the pages use system fonts |
 | `research/ui-tester-tools.md` | 72 KB | Optional | Reference on existing test tools |
 | `research/data-analyst-tools.md` | 62 KB | Optional | Reference on existing data tools |
@@ -42,7 +41,7 @@ three screen files, a folder of mockups and, optionally, three research files.
 
 **If files have to be pasted across one at a time:** the four marked "Yes" are enough to build from.
 Add `mockups.css` and the mockup pages you care about most; each page is one paste and opens in a browser
-next to `mockups.css`. Pages 64 to 74 show the current layout (new session, plan card, session, workspace).
+next to `mockups.css`. There are no pictures in this package; the mockups are HTML only. Pages 64 to 74 show the current layout (new session, plan card, session, workspace).
 
 Mockup page numbers: 01–27 Data analyst and the screens every bot shares, 30–38 UI tester, 40 Process
 analyst, 50–54 project-wide places, 60–63 around the project, 64–74 the session-first layout.
@@ -62,7 +61,7 @@ reading the plan.
 | Step | Do | Read |
 |---|---|---|
 | 1 | Understand what is being built | Sections 1 to 3 of this document |
-| 2 | See the screens | `mockups/index.html`, then pages 64 to 74, then the rest. Then `screens/SubjectsPage.tsx` and `screens/demo.ts` |
+| 2 | See the screens | `mockups/index.html`, then the mockup pages it lists first. Then `screens/SubjectsPage.tsx` and `screens/demo.ts` |
 | 3 | Understand the backend and each bot | Sections 4 to 13 |
 | 4 | Study the target repository, above all what it added by itself, and write the conversion plan | Section 14. The output is one file, `CONVERSION-PLAN.md`, in the target repository |
 | 5 | Show the conversion plan to the person | |
@@ -74,11 +73,10 @@ have what you need.
 | Read | Size | How |
 |---|---|---|
 | This document | about 21,000 tokens | In full |
-| `mockups/index.html` | about 3,000 tokens | In full. It names every page and what it shows |
-| The pictures `mockups/img/NN-name.jpg` | small per picture | Look at the first 19 listed in the index. A picture is the cheapest way to see a screen |
+| `mockups/index.html` | about 1,500 tokens | In full. It names every page and what it shows |
 | `screens/SubjectsPage.tsx` | about 19,000 tokens | In full. It is the complete, exact source of every screen |
 | `screens/demo.ts` | about 15,000 tokens | The type definitions in full; skim the data |
-| A mockup page `mockups/NN-name.html` | about 5,000 tokens each, 300,000 for all | Only when you need the exact markup of one state. Nearly half of each page is the surrounding application frame, which is the same on every page. Do not read them all |
+| A mockup page `mockups/NN-name.html` | about 5,000 tokens each, 300,000 for all | Read the first 19 listed in the index, starting with pages 64 to 74. Open any other page only when you need that exact state. In each page, skip to the element with `data-testid="subjects-page"`: everything before it is the surrounding application frame, the same on every page |
 | `screens/workplace.css`, `mockups/mockups.css` | 35,000 and 140,000 tokens | Do not read. Search them for a class name when needed |
 | `research/*.md` | about 47,000 tokens in all | Not for planning. Only the "To replicate" section near the end of each, and only when a bot is being built |
 
