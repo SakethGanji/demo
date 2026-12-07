@@ -68,6 +68,20 @@ reading the plan.
 | 5 | Show the conversion plan to the person | |
 | 6 | Stop. Build only if and when the person asks, following the agreed plan |
 
+**How much to read.** The package is large; most of it is reference. Read in this order and stop when you
+have what you need.
+
+| Read | Size | How |
+|---|---|---|
+| This document | about 21,000 tokens | In full |
+| `mockups/index.html` | about 3,000 tokens | In full. It names every page and what it shows |
+| The pictures `mockups/img/NN-name.jpg` | small per picture | Look at the first 19 listed in the index. A picture is the cheapest way to see a screen |
+| `screens/SubjectsPage.tsx` | about 19,000 tokens | In full. It is the complete, exact source of every screen |
+| `screens/demo.ts` | about 15,000 tokens | The type definitions in full; skim the data |
+| A mockup page `mockups/NN-name.html` | about 5,000 tokens each, 300,000 for all | Only when you need the exact markup of one state. Nearly half of each page is the surrounding application frame, which is the same on every page. Do not read them all |
+| `screens/workplace.css`, `mockups/mockups.css` | 35,000 and 140,000 tokens | Do not read. Search them for a class name when needed |
+| `research/*.md` | about 47,000 tokens in all | Not for planning. Only the "To replicate" section near the end of each, and only when a bot is being built |
+
 Five rules hold throughout:
 
 1. **Take the best of both.** For every job, compare what the target already has (its DuckDB data
