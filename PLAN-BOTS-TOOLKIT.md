@@ -435,11 +435,37 @@ The aim is many agents over time, each built by the platform team for named use 
 call under our control and tracked. Not a general assistant and no free-form writing. These decisions make
 the foundation fit that aim. Where they disagree with earlier sections, they win.
 
-### 17.1 The rule
+### 17.1 The rule (revised: the role is fixed, the use cases are not)
 
-An agent can do exactly what its job cards say, with exactly the tools they list. Nothing else runs.
-A request that matches no job card is declined with the nearest options, and logged. That log of unmatched
-requests is how the next use case is chosen.
+What we fix is the **role**: which tools an agent has, how it stores what it learns, and the guards on its
+output. Inside that role the agent is free to work out how to serve a request. Use cases are not a gate.
+
+| Layer | Who makes it | Fixed or adaptive |
+|---|---|---|
+| **Role** | Platform team | Fixed: the tools, the shapes of memory, the guards (every statement has a source; drafts until kept), the screen parts |
+| **Project knowledge** | The agent, as it works; a person keeps it | Adaptive: the site map, what figures mean, the rules, the list of business things. This is how an agent learns what a project is about |
+| **Recipes** | Platform team ships some; any project can save its own | Adaptive: a named way of doing a recurring job, with hints, a budget and example requests. A recipe steers; it does not permit |
+
+- A request inside the role is attempted with the role's general guidance, whether or not a recipe matches.
+  A matching recipe makes it more reliable and cheaper.
+- A request outside the role (needs a tool or a kind of system the role does not have) is declined, with
+  a pointer to the agent that can, if there is one.
+- When a project keeps asking for the same thing, a person can save the run as a recipe for that project.
+  Recipes that many projects save are candidates to ship with the role.
+- "Job card" in sections 7 and 17.2 to 17.5 now means recipe. The whole role toolkit (about a dozen tools)
+  is visible to the agent; a recipe may narrow it.
+
+What needs the platform team: a new tool, a new shape of memory, a new kind of system, a new agent.
+What does not: a new question, a new recurring job, a new project.
+
+Worked examples of growth:
+
+| Need | What is added | By whom |
+|---|---|---|
+| "Each month, list dormant accounts with activity" | Nothing. Asked ad hoc, then saved as a project recipe | The team |
+| "Check this flow for accessibility problems" | One read tool in the UI tester role (run an accessibility scan on the current page) | Platform team |
+| "Answer from the spreadsheet I was sent" | A new kind of system (uploaded file) under the Data analyst role | Platform team |
+| "Find what went wrong around 14:05" | A new agent, Log investigator: a new kind of system (log source), tools to search a time window, count by pattern and compare two windows, memory of known error signatures and normal volumes. It accepts a finding from the UI tester and hands a result to the Data analyst | Platform team |
 
 ### 17.2 Seven decisions
 
