@@ -14,6 +14,8 @@ three screen files, a folder of mockups and, optionally, three research files.
 - **Nothing is implemented.** The screens run on invented demo data. The backend described below has not
   been written anywhere.
 - There are no tests and no backend code in this package. It is a design to build from.
+- **The target is converted to this design, not extended with it.** Old code that the design replaces is
+  removed, and nothing is kept working for compatibility.
 
 ### The files
 
@@ -45,12 +47,29 @@ the newer application's top bar; the screen files are the working source.
 The plan below already contains the conclusions of the research files. Bring them only if someone will
 build a bot and wants the exact behaviour of the tools that were studied.
 
-### What to do, in order
+### Instructions for the agent doing this work
 
-1. Read sections 1 to 3: the idea, the user flow and the screens.
-2. Survey the target repository with the checklist in section 14.2.
-3. Put the screens in on demo data (section 14.3) and get them agreed.
-4. Build the backend in the order of section 15, running the go/stop tests as each part lands.
+You are working in the target repository. Follow this order. Do not write code until step 5.
+
+| Step | Do | Read |
+|---|---|---|
+| 1 | Understand what is being built | Sections 1 to 3 of this document |
+| 2 | See the screens | `mockups/index.html`, then pages 64 to 74, then the rest. Then `screens/SubjectsPage.tsx` and `screens/demo.ts` |
+| 3 | Understand the backend and each bot | Sections 4 to 13 |
+| 4 | Study the target repository and write the conversion plan | Section 14. The output is one file, `CONVERSION-PLAN.md`, in the target repository |
+| 5 | Show the conversion plan to the person and wait for agreement | |
+| 6 | Carry it out in the order of section 15 | Section 15, and `research/` when building a bot |
+
+Three rules hold throughout:
+
+1. **No backward compatibility.** The new design replaces what is there. Do not keep old endpoints, old
+   screens, old table shapes or old settings working beside the new ones. No adapters, no feature
+   switches, no "legacy" paths, no dual writes.
+2. **Remove what is replaced.** Any code, table, route, screen, test or configuration that the new design
+   supersedes is deleted in the same piece of work that replaces it. Nothing replaced is left behind as
+   dead code. Section 14.4 says how to decide what counts as replaced.
+3. **This document wins.** Where the target's existing behaviour differs from this plan, change the
+   target. Where this plan is silent, decide, and record the decision in `CONVERSION-PLAN.md`.
 
 ### Things that could mislead
 
@@ -959,48 +978,144 @@ things times how often their sources change. It is measured from the first day.
 - Nothing from the plan exists in the target yet. The screen files show the intended screens; the plan
   describes the intended backend.
 
-### 14.2 First: find out what the target has
+### 14.2 Take stock of the target
 
-Do this before writing code, and write the answers down.
+Before planning, find what the target already has. For each item write down the files, tables, routes
+and screens involved. This becomes part 1 of `CONVERSION-PLAN.md`.
+
+**Things the plan stands on.** If one is missing, use the fallback.
 
 | Look for | In the newer repository | If the target lacks it |
 |---|---|---|
-| A Python API service on Postgres | `apps/workflow-engine` (FastAPI) | The plan assumes one. Use whatever API service the target has |
-| A workflow engine with nodes, executions and a scheduler | `apps/workflow-engine/src/engine` (`workflow_runner.py`, `cron_scheduler.py`), `src/nodes` | Run multi-bot jobs as a simple ordered list of steps inside the run worker, and add a small scheduler table. Move to workflow nodes later |
+| A Python API service on Postgres | `apps/workflow-engine` (FastAPI) | Use whatever API service the target has |
+| A workflow engine with nodes, executions and a scheduler | `apps/workflow-engine/src/engine`, `src/nodes` | Run multi-bot jobs as an ordered list of steps inside the run worker, and add a small scheduler table |
 | A stream of events to the browser | `routes/streaming.py`, a Postgres event bus | Have the session screen poll `GET /runs/{id}` every second or two |
-| A browser automation service using Playwright | `apps/jobs-service` (Node, TypeScript). It ran whole scripts only | A new small Node service with session endpoints: start, observe, act, close, idle timeout |
+| A browser automation service using Playwright | `apps/jobs-service` (Node, TypeScript); it ran whole scripts only | A small Node service with session endpoints: start, observe, act, close, idle timeout |
 | Model provider code | `engine/llm_provider.py` | One module that makes model calls, enforces token caps and logs tokens |
 | Projects, with data connections and uploaded files | Routes for projects, connections, files | A project table and a way to register a dataset, an application and a document set |
 | Builders for tables, workflows and small apps | Routes `tables.py`, `workflows.py`, `apps.py` | Leave the `build` outcomes for workflows and apps out until they exist |
-| The web front end | `apps/workflow-studio` (React, Vite, lucide icons) | The screen files need only React and `lucide-react`. On another framework, use them as the specification |
+| The web front end | `apps/workflow-studio` (React, Vite, lucide icons) | Use the screen files as the specification |
 
-Also expect the gaps listed in section 13.1 (no job queue, no crash-safe run state, no held browser
-session, no token accounting). They were missing even in the newer repository.
+**Things the plan probably replaces.** Search the target for anything that does these jobs today, under
+any name:
 
-### 14.3 Second: put the screens in, on demo data
+- defining or listing bots, assistants, agents or skills;
+- chat or conversation with a model, including its message tables;
+- model tool definitions and the code that runs tool calls;
+- knowledge, facts, notes or a knowledge base attached to a project or bot;
+- writing, exploring, running or triaging UI tests;
+- asking questions of data, saved queries, notebooks;
+- reading uploaded documents or repositories;
+- drafts, approvals or proposals made by a model;
+- schedules or alerts attached to any of the above;
+- a workplace, workspace, home or session screen for any of the above.
 
-1. Put the three files from `screens/` in one folder of the front end.
-2. Add one route that renders `SubjectsPage`. Install `lucide-react` if it is missing.
-3. Open it. It should show the new-session screen with the session list on the left. Every screen state is
-   reachable by clicking; nothing calls a backend.
-4. Compare against the mockup pages. Each page is one state of these screens.
-5. Get the screens agreed before building any backend.
+Expect also the gaps in section 13.1 (no job queue, no crash-safe run state, no held browser session, no
+token accounting). They were missing even in the newer repository.
 
-Notes on the three files:
+### 14.3 Give every existing piece a verdict
 
-- They were checked running by themselves, outside the newer application, with no other stylesheet.
-- `workplace.css` scopes its colours and sizes to the outer element (class `sj-root`), so it does not
-  change the rest of the application. Fonts are not included; it falls back to system fonts.
-- At the top of `SubjectsPage.tsx` are three small stand-ins (`PROJECT`, `BotAvatar`, `BotFrame`). Replace
-  `PROJECT` with the open project, and `BotFrame` with the application's own page shell if it has one.
-- The demo banner at the top of each screen says the data is not real. Keep it until a screen is wired up.
+Each piece found in 14.2 gets exactly one verdict. This is part 2 of `CONVERSION-PLAN.md`.
 
-### 14.4 Third: build the backend in the order of section 15
+| Verdict | Meaning | What happens to it |
+|---|---|---|
+| **Foundation** | The plan builds on it (API service, workflow engine, browser service, model provider, projects) | Kept and changed freely to fit the plan. Its old interface is not preserved |
+| **Converted** | Its logic is still wanted, in a new shape and place | Rewritten into the new part named in the plan; the old home is deleted in the same step |
+| **Replaced** | The plan does the same job a different way | Deleted in the step that delivers the replacement |
+| **Unrelated** | Nothing in this plan touches it (for example the workflow editor itself) | Left alone. Listed, so the person can confirm |
 
-The shared half comes first because all three bots stand on it. Replace the demo data screen by screen as
-each backend part arrives, using the component-to-call table in section 2.4.
+How existing ideas map to the new design, where the target has them:
 
-### 14.5 Where parts lived in the newer repository, for orientation only
+| If the target has | It becomes | Verdict |
+|---|---|---|
+| Bot or assistant definitions that users create or edit | Three roles fixed in code (section 1.1); recipes for the adjustable part (12.2) | Replaced |
+| Skills, playbooks or prompt templates per bot | Recipes | Converted |
+| Chat sessions and message tables | `threads`, `runs`, `run_steps` (5.2) | Replaced |
+| Chat or "ask" endpoints | `POST route`, `POST runs`, the run event stream (section 3) | Replaced |
+| A loop that calls the model and runs tools | The run loop and tool gate (4.2) | Replaced |
+| Tool definitions | The role toolkits (sections 6 to 9), all behind the tool gate | Replaced; reuse the code inside a tool where it does the same thing |
+| Knowledge, facts or notes | Project knowledge items in the envelope (5.1, 12.1) and the list of business things (10.3) | Converted |
+| Per-feature draft and approval tables | `object_versions` in state draft; `proposals` (5.1, 5.2) | Replaced |
+| UI test cases, test runs, explore jobs | UI tester: flows, tests as step lists, runs, the application map (7.4) | Converted |
+| Failure triage for tests | The triage step of the UI tester (7.5) | Converted |
+| Query execution against a project's data connection | `query.run` behind the validation pipeline (8.5) | Converted |
+| Saved queries, datasets, notebooks | `saved_query`, the column dictionary, runs (8.3) | Converted |
+| Document upload and storage | Process analyst sources and sections (9.3) | Converted |
+| Schedules for tests or queries | The check object (section 11) | Converted |
+| A workplace, home or bots screen | The screens in `screens/` (section 2) | Replaced |
+
+When unsure whether a piece is Replaced or Unrelated, ask one question: after the new design is in, would
+a user still reach this piece and need it? If no, it is Replaced.
+
+### 14.4 Removing old code
+
+- A Replaced or Converted piece is removed completely: its source files, routes, database tables,
+  front-end screens and navigation entries, its tests, its configuration and its documentation.
+- Tables are dropped with a migration. **Existing rows in dropped tables are not carried over** unless the
+  person asks; put this in the questions part of the conversion plan so they can object.
+- Removal happens in the same step as the replacement, never "later".
+- After each step: search the repository for the removed names and clear every leftover reference; the
+  application builds and starts; the tests of Foundation and Unrelated pieces still pass.
+- Do not keep an old function "in case". Version control is the archive.
+
+### 14.5 Planning the screen changes
+
+Part 3 of `CONVERSION-PLAN.md`. Work screen by screen.
+
+1. List every component in section 2.4 with the mockup pages that show it.
+2. For each, write: the old screen it replaces (if any), the route it lives on, and the backend call it
+   will use.
+3. Plan two passes. **Pass one:** the three files from `screens/` go in on one route, on demo data, and
+   every screen they replace is deleted along with its navigation entry. **Pass two:** each component is
+   switched from demo data to its backend call as that call is built, in the order of section 15. The
+   matching entries in `demo.ts` are deleted as each one is wired; when the file is empty it is deleted.
+4. The demo banner on a screen stays until that screen is fully wired.
+
+Notes on the three screen files:
+
+- They need only `react` and `lucide-react`, and were checked running by themselves with no other
+  stylesheet.
+- `workplace.css` scopes its colours to the outer element (class `sj-root`), so it does not change the
+  rest of the application. Fonts are not included.
+- At the top of `SubjectsPage.tsx` are three stand-ins (`PROJECT`, `BotAvatar`, `BotFrame`). Replace
+  `PROJECT` with the open project and `BotFrame` with the application's page shell.
+- The file is one large module because it was a mockup. Split it into one file per screen while wiring.
+- Tool names shown inside some screens are out of date; use sections 6 to 9.
+
+### 14.6 Planning the backend changes
+
+Part 4 of `CONVERSION-PLAN.md`. For each step of section 15.1, write these seven lines:
+
+| Line | Content |
+|---|---|
+| Tables | Added (from sections 5 and 7 to 9) and dropped |
+| Services | New modules, and which existing code is converted into them |
+| Tools | Which tools from sections 6 to 9 arrive in this step |
+| Routes | Added (section 3) and removed |
+| Screens | Which components move from demo data to real calls |
+| Deleted | Every Replaced or Converted piece that goes in this step |
+| Proof | Which go/stop tests from section 15.2 are run, and what counts as passing |
+
+The shared half (step 1) is the largest: envelope, runs and steps, worker, tool gate, `finish`, recipes,
+routing. Every old chat, tool-running and draft mechanism is removed in that step, because nothing after
+it may depend on them.
+
+### 14.7 The conversion plan file
+
+`CONVERSION-PLAN.md`, at the root of the target repository, with these parts:
+
+1. **What the target has.** The inventory from 14.2.
+2. **Verdicts.** One row per existing piece: where it is, verdict, what it becomes, the step that removes it.
+3. **Screen changes.** From 14.5.
+4. **Backend changes.** From 14.6, one block per step.
+5. **Removal list.** Every file, table, route and screen that will be gone at the end.
+6. **Decisions.** Anything this document left open and what was chosen.
+7. **Questions for the person.** Including: confirm the Unrelated list; confirm existing rows are not
+   carried over; anything in the target that fits no verdict.
+
+Stop after writing it and get the person's agreement before changing code.
+
+### 14.8 Where parts lived in the newer repository, for orientation only
 
 | Plan part | Place in the newer repository |
 |---|---|
