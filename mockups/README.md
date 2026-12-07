@@ -18,7 +18,10 @@ same screens (each Ask outcome, each tab) and only matter when you build that st
 | `export.js` | regenerates all of the above from the running studio |
 
 Page numbers: 01–27 Data analyst and the screens every role shares, 30–38 UI tester, 40 Process analyst,
-50–54 project-wide places, 60–63 around the project.
+50–54 project-wide places, 60–63 around the project, 64–74 the session-first layout (new session, plan card
+for several roles, session views, workspace).
+
+`viewer.html` is a single-file viewer of all pages, for sharing.
 
 ## Where the source is
 
@@ -35,23 +38,24 @@ To regenerate after a change: run the studio on port 5173, then `node mockups/ex
 
 ## The design in one page
 
-Three roles, each with its own tools and its own way of storing what it learns. They share the Ask bar, the
-tables, notes and facts, and the workflow and app builders.
+The full plan is `PLAN-MASTER.md` at the repository root. It is the single source of truth: user flow,
+screens and their components, the calls between screen and backend, backend structure, each role's tools
+and stored data, how roles work together, and the build order. Section 2.4 of that file maps each screen
+component to the backend call behind it.
 
-| Role | Works on | Its own tools | Its own storage |
-|---|---|---|---|
-| Data analyst | a dataset | `schema.describe`, `query.search/get/run/save/new_version` | saved queries with versions, query runs |
-| UI tester | a site | `browser.open/act/read`, `site.pages/page/path/describe`, `test.save/run/explain` | site map (pages, elements, links, page versions), kept tests, test runs |
-| Process analyst | a process | `doc.list/read/search`, `repo.read/search`, `process.save` | processes and their steps, each step with its source |
+There is no home page. A project opens on **New session**; past sessions are listed on the left, and the
+places where kept things live sit below them.
 
-Shared by all three: `table.*`, `note.save`, `fact.*`, `usecase.*`, `workflow.*`, `app.*`, and the seven
-`finish.*` outcomes.
+| Role | Works on | What it stores and grows |
+|---|---|---|
+| Data analyst | a dataset | metric definitions, column dictionary, join paths, verified examples, saved queries |
+| UI tester | a web application | application map (screens, states, elements with several locators), flows, kept tests |
+| Process analyst | a process in documents and code | claims with quotes, rules, process graphs, differences, coverage |
 
-Full definitions:
+When a job needs more than one role, a plan card shows the steps before anything runs (pages 64–68, 71).
 
-- `PLAN-BOTS-BACKEND.md` section 14: the agent loop, storage, and every tool with arguments and effect
-- `PLAN-BOTS-BACKEND.md` section 15: the UI tester's browser steps and site map
-- `PLAN-BOTS-REVIEW.md` sections 5 and 6: the reviews the design came from, use cases, risks
+The tool names shown inside some pages (for example `browser.open`, `query.search`) come from an earlier
+version of the plan. The current tool lists are in `PLAN-MASTER.md` sections 6 to 9.
 
 ## Polished direction (`polish/`)
 
@@ -65,6 +69,8 @@ of the first version.
 | `analyst.html`, `analyst-2.html` | an answer; a tracked issue open | Data analyst, `pa-`: result table, trend with limit line, weekly chart, saved-query card, version timeline, "built on" pin |
 | `tester.html`, `tester-2.html` | live run; site map | UI tester, `pt-`: run header with limits, step timeline, browser frame "as read", learned ledgers, node-link site map, page inspector |
 | `process.html`, `process-2.html` | a process; differences and handoff | Process analyst, `pp-`: process strip, step ledger with lanes, sources side by side, differences table; shared handoff card and downstream marker |
+
+The polished pages still show the layout from before the session-first change.
 
 Known loose ends: the four stylesheets define overlapping shared pieces (Ask unit, status chips, buttons) under
 different prefixes and need merging into one shared set; some demo numbers were added and differ slightly from
