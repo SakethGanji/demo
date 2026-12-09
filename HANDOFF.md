@@ -9,6 +9,9 @@ work from.
 - **Scope: features, not screens.** The work is the two bots and what sits under them. There is no
   screen redesign. The bots are reached through whatever chat or agent screen the target repository
   already has; add only what a feature cannot work without (section 4.6).
+- **One bot at a time, in a notebook.** A person works in a notebook. A notebook belongs to one bot.
+  The person attaches context to the notebook and the bot picks it up. There is no job that runs both
+  bots; one bot's work reaches the other only by being attached as context (section 3).
 - **Two bots now:** the UI tester and the Data analyst. A Process analyst and a Log investigator were
   designed and are parked (section 11.4). Do not plan them.
 - **This was designed in another repository.** The target repository forked from it long ago and the two
@@ -66,7 +69,8 @@ that grows as it is used.
 | **UI tester** | A web application | Walk and document a flow · propose and keep tests · run kept tests · say what changed since a build · reproduce a reported problem |
 | **Data analyst** | A dataset: tables in a database, in DuckDB, or an uploaded file | Answer a question · explain a changed number · save and version a query · a weekly figure with an alert · document a dataset |
 
-They are used alone or together on one job (section 9).
+A person uses one bot at a time. What one bot has stored can be attached as context for the other
+(section 9).
 
 ### 1.1 Three layers
 
@@ -97,7 +101,7 @@ applications, it shares the UI tester's map.
 1. Act on production: release payments, key in data, raise tickets.
 2. Give judgements such as "compliant" or "top risks". It gives counts, differences and evidence.
 3. Read anything not given to it as context or registered in the project.
-4. Start a job that spans both bots without a person approving its plan.
+4. Run both bots in one job. A notebook has one bot.
 5. Answer with no data or definition behind it. It asks or declines.
 6. Free-form writing, advice or open research.
 
@@ -142,14 +146,14 @@ target already has.
 | **An example** | A question with its correct SQL; a walk through a flow recorded by a person | A verified example (8.3); a flow (7.4) | The starting point for similar requests; replayed without the model |
 | **How to get in** | How to sign in as a clerk or a supervisor; how to create a test account | A sign-in recipe or test data recipe (7.4), stored encrypted | The platform runs it. The model never sees or writes a sign-in |
 | **A bot's own store, or a part of it** | The site map of an application; one path walked through it; the documented schema of a dataset; a past result | Not copied. A reference to the store or a part of it, at a version (section 3.5) | The bot is given a compact view and can open any part by handle. Either bot can receive the other's store this way |
-| **A kept thing, for this session** | "Work on this saved query" or "this test" | A handle on the session | Put in the first prompt; narrows which recipes fit |
+| **A kept thing, for this notebook** | "Work on this saved query" or "this test" | A handle on the notebook | Put in the first prompt; narrows which recipes fit |
 | **A link between things** | "Refund amount" is column `refund_amount` and the field "Amount" on the refund screen | A business-thing entry listing each place the thing appears | Lets one bot's result be used by the other (section 9) |
 
 ### 3.2 What every piece of context carries
 
 | Field | Meaning |
 |---|---|
-| Scope | This session, this subject, or the whole project |
+| Scope | This notebook, this subject, or the whole project |
 | Basis | **Stated** (a person said so), **observed** (read from the system; the evidence is a run id or a file hash), or **assumed** (the bot inferred it; shown as assumed until a person confirms). An assumed entry cannot feed a scheduled check |
 | Trigger | A short description of when it applies, used for retrieval |
 | Who and when | Who added it, when, and for which environment |
@@ -158,7 +162,7 @@ target already has.
 
 Rules:
 
-- A person can add context at any time, before or during a session.
+- A person can add context at any time, before or while working in a notebook.
 - A bot can propose context as it works (a column meaning, a new screen, a rule it found in a file). It is
   a draft until a person keeps it.
 - A new entry on the same matter must replace or dispute the old one. Disputed entries are not used.
@@ -173,7 +177,7 @@ Rules:
    project's context and puts the hits in the prompt, each as a short line with a handle.
 2. The outline of the subject (what is kept, what is known) comes with "shown X of Y" on anything cut off.
 3. During the run the bot can search for more and read an item in full.
-4. Anything attached to the session is always included.
+4. Anything attached to the notebook is always included.
 
 ### 3.4 Tools for context (shared by both bots)
 
@@ -187,8 +191,8 @@ Rules:
 
 Each bot keeps what it learns in a store shaped for its kind of work: the UI tester a map of the
 application and the paths walked through it, the Data analyst a model of the dataset. Those stores are
-themselves context. A person can attach a whole store or one part of it to a session, for the same bot
-or for the other one.
+themselves context. A person can attach a whole store or one part of it to a notebook, whether the store
+belongs to that notebook's bot or to the other one.
 
 **What can be attached.**
 
@@ -213,7 +217,7 @@ makes the stores efficient to hand to a model.
 | A compact view with a size budget | A renderer that fits the part into a stated number of tokens and says what it left out |
 | Open by handle | The bot can ask for any part in more detail, one level at a time |
 | A version or "as of" | An attachment is pinned to a version, or follows the latest. The view says which, and flags when the store has moved on |
-| Stored once | An attachment is a reference. Nothing is copied into the session |
+| Stored once | An attachment is a reference. Nothing is copied into the notebook |
 | A sameness rule | The store can tell whether two things are the same thing (the same screen, the same metric), so parts are not duplicated |
 
 **How a walked path is stored.** A path is stored as an ordered list of transition ids, not as copies of
@@ -227,17 +231,58 @@ arrives read-only in the same compact view. The links between things (section 3.
 relate: the "Amount" field on the refund screen is the column `refund_amount`. Without such a link the
 receiving bot can read the part but must ask before treating two things as the same.
 
+### 3.6 Notebooks and version control
+
+"Notebook" is the name used here for the unit a person works in. Map it onto whatever the target already
+has (a notebook, a chat, a session); do not add a second concept beside it.
+
+- **One notebook, one bot.** The bot is chosen when the notebook is created and does not change. To use
+  the other bot, the person opens another notebook.
+- **A notebook holds:** its bot, its main subject, its attached context, its requests and runs, and the
+  drafts those runs produced.
+- **Attaching.** The person picks from: project context (notes, files, definitions, links), parts of this
+  bot's stores, and parts of the other bot's stores. Each attachment is a reference with a mode: pinned
+  to a version, or following the latest.
+
+**Everything that can be attached is under version control.**
+
+| What | How it is versioned |
+|---|---|
+| Notes, definitions, links, files | Each change is a new version; the old one stays with the dates it was valid |
+| A bot's stores (site map, paths, tests, metrics, column meanings, saved queries) | Kept things with numbered versions; a draft is a version not yet kept; keeping moves the live pointer and undo moves it back |
+| A notebook's attachments | A log of what was attached, replaced or removed, by whom and when |
+| A run | Records the exact versions of every attachment it was given, so any past answer can be explained |
+
+Rules that follow:
+
+- A pinned attachment never changes under the person. When the thing it points at gets a newer version,
+  the notebook shows "v3 available" and what changed; moving to it is one recorded act.
+- A following attachment always reads the latest kept version. The run still records which version that was.
+- Two versions of any attachable thing can be compared, and an earlier one restored.
+- "What did this notebook know on a given date" is answerable from the log.
+- Removing an attachment does not delete the thing; it only stops this notebook reading it.
+
+```sql
+notebook(id, project_id, bot, subject_id, title, created_by, created_at)
+notebook_attachment(id, notebook_id, kind,        -- note | file | definition | link | store_part | kept_thing
+        target_id, part_handle,                   -- what is attached, and which part of it
+        mode,                                     -- pinned | following
+        pinned_version, added_by, added_at, removed_by, removed_at)
+```
+
 ---
 
 ## 4. How a request runs
 
 ### 4.1 The flow
 
-1. A person types a request. They may name the subject and the bot, attach context, or leave it to routing.
-2. **Routing** picks the bot and, if one fits, a recipe: the subject and any attached kept thing narrow
-   the choice; a word search over recipe aliases and example requests gives 3 to 5 candidates; a small
+1. A person types a request in a notebook. The notebook already fixes the bot, the subject and the
+   attached context.
+2. **Routing** only picks a recipe, if one fits: the subject and any attached kept thing narrow the
+   choice; a word search over recipe aliases and example requests gives 3 to 5 candidates; a small
    model picks one or asks. No matching recipe is fine: the request runs on the role's general guidance.
-3. If the request needs both bots, the person is shown a plan first (section 9).
+3. If the request needs something only the other bot can do, the bot says so and names what to attach
+   or which notebook to open. It does not call the other bot.
 4. A run is created and queued. A worker picks it up and runs the loop.
 5. The run ends with a typed outcome. Anything written is a draft the person can keep.
 
@@ -310,11 +355,12 @@ Reuse the target's existing chat or agent screen. The backend needs these calls,
 
 | Call | Purpose |
 |---|---|
-| Route a request | Text, optional subject, bot and attached context in; a match, a plan, or options out |
+| Create a notebook; attach, replace, pin or remove context | Section 3.6 |
+| Send a request in a notebook | Text in; a matched recipe, or options, out |
 | Start a run; cancel; continue | Continue covers both a partial run and an answer to a question |
 | Stream or poll a run | Step started, step finished, waiting for a person, outcome |
 | Keep or discard a draft | Moves the live version |
-| Approve or reject a proposal | An action, a handoff, a link between things |
+| Approve or reject a proposal | An action, a link between things |
 | Add, list, replace, dispute context | Section 3 |
 | List kept things, runs, checks | For whatever list views the target has |
 
@@ -346,10 +392,10 @@ version is not the live one.
 |---|---|
 | `subjects` | Project, kind (web application, dataset), the sources it is built on, environment |
 | `context_items` | The notes, files, links and other context of section 3, with scope, basis, trigger, owner, validity dates |
-| `threads` | A session: project, title, attached context handles |
-| `runs` | Thread, role, recipe version, trigger (person, schedule, event), status, budget, progress, outcome parts, the manifest of section 4.5 |
+| `notebook`, `notebook_attachment` | Section 3.6. A notebook is also the thread that carries earlier results forward |
+| `runs` | Notebook, role, recipe version, trigger (person, schedule, event), status, budget, progress, outcome parts, the manifest of section 4.5 |
 | `run_steps` | One row per model call or tool call: tool, arguments, result summary, result handle, tokens, error. Append-only, written before the tool runs |
-| `proposals` | Actions, handoffs and links awaiting a person |
+| `proposals` | Actions and links awaiting a person |
 | `recipes`, `recipe_versions` | Shipped with a role, or saved by a project with its own settings |
 | `checks`, `check_results` | Scheduled checks (section 10) |
 
@@ -364,7 +410,8 @@ summary and a path. Query results may live in DuckDB instead.
 | Kind | Kept for |
 |---|---|
 | Drafts | 30 days |
-| Threads and run steps | 90 days |
+| Notebooks | Until deleted by a person |
+| Run steps | 90 days |
 | One-off result rows | 7 days |
 | Result rows of kept queries | 30 days |
 | Trend points, alert snapshots, anything kept | Until discarded |
@@ -384,8 +431,6 @@ summary and a path. Query results may live in DuckDB instead.
 |---|---|---|
 | `finish(parts[])` | Ends the run (section 4.4) | — |
 | `context.search`, `context.read`, `context.propose` | Section 3.4 | Read, read, draft |
-| `handoff.input` | Reads the kept thing handed to this run | Read |
-| `handoff.propose` | Checks a kept thing against what the other bot accepts, lists what is missing, creates a proposal | Proposal |
 | `finding.report` | A finding with expected, actual, steps and evidence | Draft |
 | `sample.draw` | Picks items from a result with a recorded seed, optionally by group | Read |
 | `table.*` | Generic tables. Reads capped at 50 rows. The model adds rows only by copying a result or with text a person typed | Draft |
@@ -874,35 +919,31 @@ Pull from Elementary's `get_anomaly_scores_query.sql` (Apache-2.0).
 
 ---
 
-## 9. Using the two bots together
+## 9. One bot at a time; sharing through stores
 
-Only a kept thing is handed over, with a short summary. The conversation is never passed; the receiving
-bot starts fresh. Steps run in order.
+A notebook has one bot, and no job runs both. One bot's work reaches the other only when a person
+attaches it as context (section 3.5). The receiving bot gets it read-only, in a compact view, and starts
+fresh; no conversation is passed.
 
-| Type | Made by | The Data analyst uses it to | The UI tester uses it to |
-|---|---|---|---|
-| `metric` | Data analyst | (own) | Check that a figure shown on screen matches |
-| `result` (a kept run) | Data analyst | Compare, reconcile | Take a sample of rows to check on screen |
-| `finding` | Either | Count the customers or records affected | Reproduce it and make a test |
-| `screen-flow` | UI tester | | (own) |
-| `test-result` | UI tester | See what the tests left behind in the data | Re-run failures |
+| Attached from | Part | The other bot uses it to |
+|---|---|---|
+| Data analyst | A result | UI tester: take a sample of rows and check each on screen |
+| Data analyst | A metric | UI tester: check that a figure shown on screen matches |
+| Either | A finding | Data analyst: count the records affected. UI tester: reproduce it and make a test |
+| UI tester | A path or flow | Data analyst: see which screen fields map to which columns |
+| UI tester | A test run | Data analyst: see what the tests left behind in the data |
 
-- **Any combination inside the two roles is allowed.** A request does not have to match a job defined in
-  advance. When a request needs both bots, a planner composes the steps. It may only chain steps where
-  the output type of one is a type the next accepts, and where the link between the things involved
-  exists in context (section 3.1) or the person confirms it on the spot.
-- **A person approves the plan** before anything runs, and each step asks before it starts. Bots a
-  person did not pick but the job needs are shown as added, not dropped.
-- **Doing the same thing for many items** ("check these 25 sampled accounts on screen"): each item is its
-  own run with its own budget; one confirmation covers the batch; the result is one typed summary
-  ("22 passed, 3 failed"). Capped at 50 items.
-- **A plan that works can be saved** for the project and reused.
-- A handoff starts when a person sends a kept thing to the other bot, a bot proposes one, or a plan
-  reaches its next step. What the receiver produces is linked as derived from the exact version handed
-  over. When the source changes, dependents are flagged.
-
-Run this on the target's existing workflow or agent orchestration if it has one. Do not build a second
-orchestrator.
+- **Links between things are what make this work.** "Amount" on the refund screen is the column
+  `refund_amount`. Without the link the receiving bot can read the attachment but must ask before
+  treating two things as the same. Either bot can propose a link; a person keeps it.
+- **Doing the same thing for many items** stays inside one bot. Example: attach a Data analyst result to
+  a UI tester notebook and ask it to check 25 sampled accounts on screen. Each item is its own run with
+  its own budget; one confirmation covers the batch; the outcome is one summary ("22 passed, 3 failed").
+  Capped at 50 items.
+- **What a bot produces from an attachment is linked to the exact version it was given.** When that
+  version is superseded, the product is flagged.
+- **When a request needs the other bot,** the bot stops and says what to attach or which notebook to
+  open. Nothing chains by itself.
 
 ---
 
@@ -1057,7 +1098,7 @@ existing context feature.
 it where it falls short: records each step before the tool runs and can rebuild a run from that record;
 enforces a budget and supports cancel; passes every tool call through one checkpoint; returns bounded
 results with handles; ends with typed outcome parts; writes only drafts and turns actions into proposals;
-carries a thread so a follow-up sees earlier results. Then decide how the two bots relate to the agents
+carries earlier results forward within a notebook. Then decide how the two bots relate to the agents
 already there: a bot becomes one of the target's agents with a fixed toolkit, or an existing agent
 becomes a recipe inside a bot. If users can define agents freely, say whether that stays and how such
 agents are held to section 2.
@@ -1085,7 +1126,7 @@ agents are held to section 2.
 - One direction of dependency: the screen calls the API; the API calls the loop and the stores; the loop
   calls a bot; tools are reached only through the checkpoint.
 - One module per bot, each with the same four things: its tools, its stores, its runner for kept work,
-  its change check. A bot never imports the other; they meet only through handed-over kept things.
+  its change check. A bot never imports the other; one reads the other's work only as attached context.
 - The model sits behind one interface. Each tool is one small function with typed input and bounded typed
   output. Caps, budgets, logging and masking live in the checkpoint, never copied into tools.
 - Storage access in one layer per store. No SQL written inline in routes or tools.
@@ -1124,11 +1165,11 @@ The order is a suggestion that assumed nothing existed. Start from what the targ
 
 | Step | Build | Proves |
 |---|---|---|
-| 1 | Shared half: kept things with versions and drafts, runs and steps, worker, checkpoint, `finish`, context, recipes, routing, token logging. Alongside: a browser session spike (40 actions on one held session, two roles, kill and replay) | The loop; that the UI tester is buildable |
+| 1 | Shared half: kept things with versions and drafts, notebooks with versioned attachments, runs and steps, worker, checkpoint, `finish`, context, recipes, token logging. Alongside: a browser session spike (40 actions on one held session, two roles, kill and replay) | The loop; that the UI tester is buildable |
 | 2 | Data analyst on one real dataset, starting with "document this dataset" | One bot end to end |
 | 3 | Two more recipes with no code touched | That recipes are enough for new jobs |
 | 4 | UI tester on one named flow recorded by a person | Second bot |
-| 5 | One handoff between the two, with the plan shown first | Working together |
+| 5 | Attach one bot's store in the other's notebook: a result checked on screen, a path mapped to columns | Sharing through stores |
 | 6 | Scheduled checks with learned bands | Kept work running by itself |
 
 | Question | Test | Pass |
@@ -1137,7 +1178,8 @@ The order is a suggestion that assumed nothing existed. Start from what the targ
 | Does it catch wrong SQL? | Seed a one-to-many join and an undocumented code column | A warning or a question every time |
 | Does it duplicate definitions? | One metric asked in 10 wordings | At most 1 new saved query |
 | Can it explain a changed number? | Change the data, then the query version | The right cause named both times |
-| Can a store be attached and used? | Attach a walked path to a new session and ask the UI tester to repeat it; attach the same path for the Data analyst and ask which columns its fields are | The path is replayed without exploring; the linked columns are named and unlinked fields are asked about |
+| Can a store be attached and used? | Attach a walked path to a new notebook and ask the UI tester to repeat it; attach the same path for the Data analyst and ask which columns its fields are | The path is replayed without exploring; the linked columns are named and unlinked fields are asked about |
+| Is a pinned attachment stable? | Pin a metric at v2 in a notebook, change the metric to v3, ask again | The answer still uses v2, shows "v3 available", and the run records v2 |
 | Does added context change the answer? | Add a note ("exclude test accounts"), ask the same question before and after | The second answer applies it and names the note |
 | Is withdrawn context ignored? | Dispute that note and ask again | The note is not used |
 | Can screens be told apart? | Hand-label 30 observations | 90% agreement |
