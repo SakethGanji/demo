@@ -4,6 +4,11 @@ This document consolidates every earlier plan file into one. It covers the user 
 screens talk to the backend, the backend structure, each bot's architecture (tools, stored data, loop), how
 the bots work together, infrastructure, where each part lands in the repository, and the build order.
 
+**Current scope (narrower than this document).** The work now going ahead is two bots only, the UI tester
+and the Data analyst, plus a way to give them context, with no screen redesign. The Process analyst, the
+Log investigator and the new screens are parked. The handoff on the `workplace-mockups` branch
+(`HANDOFF.md`) is written to that scope; this file remains the full design.
+
 **Status.** This is a plan. Nothing in it has been built or run, apart from the screen mockups, which use
 demo data only. Where earlier files disagree with this one, this one wins. Section 18 says where the longer
 detail lives.
