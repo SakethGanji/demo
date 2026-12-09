@@ -141,6 +141,7 @@ target already has.
 | **A definition** | What "failed call" means; what code 7 means | A metric definition or a column dictionary entry (section 8.3) | Found through the catalogue; the platform enforces it |
 | **An example** | A question with its correct SQL; a walk through a flow recorded by a person | A verified example (8.3); a flow (7.4) | The starting point for similar requests; replayed without the model |
 | **How to get in** | How to sign in as a clerk or a supervisor; how to create a test account | A sign-in recipe or test data recipe (7.4), stored encrypted | The platform runs it. The model never sees or writes a sign-in |
+| **A bot's own store, or a part of it** | The site map of an application; one path walked through it; the documented schema of a dataset; a past result | Not copied. A reference to the store or a part of it, at a version (section 3.5) | The bot is given a compact view and can open any part by handle. Either bot can receive the other's store this way |
 | **A kept thing, for this session** | "Work on this saved query" or "this test" | A handle on the session | Put in the first prompt; narrows which recipes fit |
 | **A link between things** | "Refund amount" is column `refund_amount` and the field "Amount" on the refund screen | A business-thing entry listing each place the thing appears | Lets one bot's result be used by the other (section 9) |
 
@@ -179,8 +180,52 @@ Rules:
 | Tool | Does | Class |
 |---|---|---|
 | `context.search` | Finds notes, files, definitions, examples and links matching a query. Top 10 with "10 of N" | Read |
-| `context.read` | One item in full; for a text file, the chosen sections with their positions | Read |
+| `context.read` | One item in full; for a text file, the chosen sections with their positions; for an attached store, the part named by its handle, within a size budget | Read |
 | `context.propose` | Drafts a new note, definition, link or correction, with its evidence and basis | Draft |
+
+### 3.5 Attaching a bot's store as context
+
+Each bot keeps what it learns in a store shaped for its kind of work: the UI tester a map of the
+application and the paths walked through it, the Data analyst a model of the dataset. Those stores are
+themselves context. A person can attach a whole store or one part of it to a session, for the same bot
+or for the other one.
+
+**What can be attached.**
+
+| Bot | Part | What the model is given |
+|---|---|---|
+| UI tester | The site map | Screens and states as a tree with counts, "shown X of Y" |
+| UI tester | A path walked through the site | The ordered steps: state, action, resulting state, with the element used at each step |
+| UI tester | A flow or a test | The named path, what must be true before it starts, its checks |
+| UI tester | One screen or state | Its elements with roles and names, who can see them, what leads in and out |
+| UI tester | A run | Per step: passed or failed, what healed, evidence ids |
+| Data analyst | The dataset model | Tables with one line each, metric names, how much is documented |
+| Data analyst | A table | Columns with meaning, codes, join paths |
+| Data analyst | A metric or a saved query | Its definition, version, what depends on it |
+| Data analyst | A result | Row total, first rows, column totals, data date; the rest by handle |
+
+**What every store must provide so it can be attached.** This is the contract a store meets; it is what
+makes the stores efficient to hand to a model.
+
+| Requirement | Meaning |
+|---|---|
+| Addressable parts | Every part has a stable handle: a screen, a state, a path, a table, a column, a run |
+| A compact view with a size budget | A renderer that fits the part into a stated number of tokens and says what it left out |
+| Open by handle | The bot can ask for any part in more detail, one level at a time |
+| A version or "as of" | An attachment is pinned to a version, or follows the latest. The view says which, and flags when the store has moved on |
+| Stored once | An attachment is a reference. Nothing is copied into the session |
+| A sameness rule | The store can tell whether two things are the same thing (the same screen, the same metric), so parts are not duplicated |
+
+**How a walked path is stored.** A path is stored as an ordered list of transition ids, not as copies of
+pages. Screens, states and elements are stored once in the map and shared by every path that crosses
+them. Each step keeps only what was particular to that walk: the value typed, which locator worked, the
+snapshot file and how the page settled. A flow is a path a person has named and kept. So a hundred walks
+through the same ten screens cost a hundred short lists, not a hundred copies of ten pages.
+
+**Using the other bot's store.** When a part of one bot's store is attached for the other bot, it
+arrives read-only in the same compact view. The links between things (section 3.1) say how the two
+relate: the "Amount" field on the refund screen is the column `refund_amount`. Without such a link the
+receiving bot can read the part but must ask before treating two things as the same.
 
 ---
 
@@ -419,7 +464,8 @@ Rules in the tool layer:
 | `element` | Role, name, label, placeholder, test id, text, landmark path (enclosing region and heading), nearby text, CSS and XPath as last resort, pinned attributes, last build seen |
 | `element_locator` | Kind, selector, score, hits, misses, last passing run |
 | `transition` | From state, action, to state, conditions; one action may have several results |
-| `flow` | A named path and what must be true before it starts |
+| `path`, `path_step` | A walk through the site as an ordered list of transition ids, plus per step only what was particular to that walk (value typed, locator used, snapshot file). Nothing from the map is copied |
+| `flow` | A path a person named and kept, and what must be true before it starts |
 | `test`, `test_step` | Where the expected result came from (requirement, a person's decision, only observed). Per step: element fingerprint, verb, value reference, assertion, soft or not. The step list is the source of truth; Playwright code is generated from it for running and reading |
 | `heal_event` | Run, step, failed locator, used locator, match level, unique or not, who accepted it |
 | `auth_state` | Role, environment, stored sign-in state, when captured, expiry; encrypted |
@@ -534,7 +580,11 @@ element_context(element_id, signin_role, feature_flag)   -- who sees it
 transition(id, from_state, element_id, verb, to_state, condition, times_seen)
            -- one action may have several rows: success, validation error
 
-flow(id, app_id, name, preconditions jsonb, steps jsonb)  -- ordered transition ids
+path(id, app_id, run_id, signin_role, build, started_at,
+     transition_ids int[])                 -- a walk: references into the map, nothing copied
+path_step(path_id, n, transition_id, value_ref, locator_used, settled_by, snapshot_file)
+
+flow(id, app_id, name, preconditions jsonb, path_id)      -- a path a person named and kept
 ```
 
 Never store a row per element per run. Keep current elements and a change log.
@@ -1087,6 +1137,7 @@ The order is a suggestion that assumed nothing existed. Start from what the targ
 | Does it catch wrong SQL? | Seed a one-to-many join and an undocumented code column | A warning or a question every time |
 | Does it duplicate definitions? | One metric asked in 10 wordings | At most 1 new saved query |
 | Can it explain a changed number? | Change the data, then the query version | The right cause named both times |
+| Can a store be attached and used? | Attach a walked path to a new session and ask the UI tester to repeat it; attach the same path for the Data analyst and ask which columns its fields are | The path is replayed without exploring; the linked columns are named and unlinked fields are asked about |
 | Does added context change the answer? | Add a note ("exclude test accounts"), ask the same question before and after | The second answer applies it and names the note |
 | Is withdrawn context ignored? | Dispute that note and ask again | The note is not used |
 | Can screens be told apart? | Hand-label 30 observations | 90% agreement |
