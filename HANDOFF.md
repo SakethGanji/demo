@@ -726,6 +726,8 @@ quarantine(test_id, reason, since, review_by)
 | `query.save` | SQL, name, question, based-on run | New version, golden-case result, reconciliation to known totals, old/new difference. Exploratory queries cannot be saved | Draft |
 | `knowledge.propose` | kind, body | A draft metric, column meaning, join path, table note, example, golden case, known total, instruction or named filter | Draft |
 | `check.plan` | template, query and version, condition, schedule, who to tell | An alert from a fixed template | Proposal |
+| `issue.track` | from a finding or a result: title, the saved query and version that counts it, owner | A tracked issue, with its first count taken from the run. Later runs of the same query add a point to its history | Draft |
+| `issue.get` | issue | Its current count, history, the rule as it stands and how the rule has changed | Read |
 
 `answer.feedback` is called by the screen, not the model.
 
@@ -745,6 +747,7 @@ quarantine(test_id, reason, since, review_by)
 | `run` | Query and version, qualified SQL, tables read, row total, truncated, data-as-of, warnings, corrections used, feedback |
 | Alert snapshots | The result, threshold and version that fired an alert; never changed |
 | Freshness and volume | Latest load time and daily row counts per table |
+| `issue`, `issue_version`, `issue_point` | A tracked issue: title, status, owner, review date, the saved query that counts it. Each change to what counts is a version with who and why. Each run adds a point: date, count, query version, data date |
 
 ### 8.4 How it executes
 
@@ -854,6 +857,19 @@ run(id, query_id, query_version, qualified_sql, tables_read text[], total_rows,
 ```
 
 Field names for `metric` follow dbt-semantic-interfaces (Apache-2.0); read its schema before fixing yours.
+
+Issues, as a first-class store:
+
+```sql
+issue(id, subject_id, title, status,           -- open | watching | resolved | dismissed
+      owner, review_date, query_id, created_from_run)
+issue_version(issue_id, n, query_version, rule_text, why, changed_by, changed_at)
+issue_point(issue_id, run_id, at, count, query_version, data_as_of, restated)
+```
+
+An issue is counted by a saved query. Changing what counts is a new query version and a new issue
+version, so the history shows where the definition changed. A recount of an old period is a second point
+marked restated, never an overwrite.
 
 **Measuring joins.** For each candidate key, probe uniqueness on both sides and store the result:
 
