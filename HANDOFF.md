@@ -48,7 +48,7 @@ Five rules:
 
 | File | Read |
 |---|---|
-| `HANDOFF.md` | In full. About 20,000 tokens |
+| `HANDOFF.md` | In full. About 17,000 tokens |
 | `research/ui-tester-tools.md` | Only when planning the UI tester in detail: section 2 (how Playwright and others work, with source paths) and "To replicate" at the end |
 | `research/data-analyst-tools.md` | Same, for the Data analyst |
 | `research/established-tools-overview.md` | Optional background with links, including monitoring tools and agent platforms |
