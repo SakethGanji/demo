@@ -15,6 +15,128 @@ For the closed products we know what they do and the formats they publish, not t
 
 ---
 
+## 0. Minimum needed, work list, and what to add next
+
+Sections 1 to 4 list everything the reference products do. The two use cases need less. Build this
+section first; treat the rest as a menu.
+
+**Use cases**
+
+- **Data analyst:** a person describes a production issue and asks "have you seen this before?". The
+  bot keeps a table of issues, each with a SQL query that detects it, runs them in batch, and keeps
+  the count over time.
+- **UI tester:** learn a site, navigate it, try toggles and negative cases, remember what it did and
+  what happened, and check whether the same thing happens now (regression).
+
+### 0.1 Work list: core
+
+"Done when" is the test for each item.
+
+**Shared**
+
+| # | Work | Done when |
+|---|---|---|
+| S1 | Notebook and attachment tables; start new or from existing (1.2) | A notebook can attach a stored thing and a run lists the versions it read |
+| S2 | Run loop: queue, step written before the tool runs, step limit, typed finish | A killed worker resumes a run from its written steps |
+| S3 | Tool result shape: short text for the model, handle, full result stored | No tool returns more than the size limit to the model |
+| S4 | Store contract: outline, open, search, version (1.3) | Both bots' stores answer the same four calls |
+| S5 | Secrets by name | No secret value appears in a run step or log |
+| S6 | Scheduler for batch runs (reuse the target repository's if it has one) | A job runs at a set time and records success or failure |
+
+**Data analyst**
+
+| # | Work | Done when |
+|---|---|---|
+| D1 | Register a source; read-only connection; time and row limits | A write statement fails at the connection even if the check is bypassed |
+| D2 | Schema scan into the column dictionary: tables, columns, types, row counts, 3 sample rows; a person can add notes | The outline of a 200-table source fits the size limit |
+| D3 | Query check, steps 1 to 5 of 2.3 | Ten known-bad statements are all refused with a reason |
+| D4 | `sql.run` with stored result | Truncation is reported when the result exceeds the limit |
+| D5 | Issue tables: `issue`, `issue_version`, `issue_point` | An issue's rule can change without losing earlier counts |
+| D6 | `issue.track`: create an issue from a description and a checked query | A new issue shows its first count immediately |
+| D7 | "Seen before?" search (0.2) | A reworded description of a stored issue finds it |
+| D8 | Batch runner: run every active issue query, write one `issue_point` each | One failing query does not stop the others |
+| D9 | Issue history answer: first seen, last seen, counts over time | Every number in the answer is found in a query result |
+
+**UI tester**
+
+| # | Work | Done when |
+|---|---|---|
+| U1 | Browser session: observe (page as text), act, wait to settle, dialogs | A click on a stale handle is refused, not guessed |
+| U2 | Sign-in: saved session per role | A second run starts signed in without typing credentials |
+| U3 | Map writer: screens, states, elements, locators, transitions (1.4) | Visiting the same page twice creates one screen |
+| U4 | Map tools: outline, search, screen, route | "How do I reach X as role Y" is answered without opening a browser |
+| U5 | Path recording: every step with the page outcome after it | A finished session can be listed step by step with outcomes |
+| U6 | Replay without the model, locator levels 1 and 2 of 3.3 | A recorded path replays with zero model calls |
+| U7 | Compare then and now (0.3) | A changed label is reported; a changed date or counter is not |
+| U8 | Variants: negative and toggle cases from a recorded path (0.4) | Each variant has a recorded outcome and a status |
+| U9 | Baseline confirm: a person marks an outcome as expected | Unconfirmed outcomes are reported as "not yet confirmed", never as pass |
+| U10 | Run report with trace | A failed step links to its trace and both outcomes |
+
+### 0.2 "Seen before?" search
+
+Three matches, combined into one ranked list:
+
+| Match | How | Catches |
+|---|---|---|
+| Words | Full-text search over issue title, description and rule text | Same problem described differently |
+| Tables and columns | sqlglot lists the tables and columns in each issue query; stored in `issue_ref(issue_id, table_name, column_name)`; compare with the new query or the tables named | Same data, different wording |
+| Rows | Run the new query and each candidate's query; compare the key values returned | Same records affected |
+
+The answer lists each match with why it matched, its status, and its count history. If nothing
+matches, the bot offers to track it as a new issue.
+
+### 0.3 Compare then and now
+
+- Stored per step: the page outline after the step, with changing text (dates, ids, counters)
+  replaced by patterns.
+- On replay: match today's outline against the stored one with Playwright's snapshot matching.
+- Reported differences: element missing, element added, text changed, different screen reached,
+  step could not run. Plus new console errors and failed network requests.
+
+### 0.4 Variants
+
+From one recorded path the bot proposes cases; a person picks which to keep.
+
+| Kind | Cases generated |
+|---|---|
+| Text field | Empty, too long, wrong format, leading and trailing spaces, special characters |
+| Number or amount | Zero, negative, over the limit, non-numeric |
+| Date | Past, far future, wrong format |
+| Required field | Each one left out in turn |
+| Toggle or checkbox | Each state |
+| Dropdown | Each option, up to a limit |
+| Flow | Back button mid-way, repeat the submit, wrong role |
+
+Each variant is a path that shares the recorded steps and changes one thing. Its first outcome is
+"not yet confirmed" until a person marks it expected.
+
+### 0.5 Order
+
+1. S1 to S5.
+2. D1 to D4 and U1 to U2 (each bot can do one thing end to end).
+3. D5 to D7 and U3 to U5 (each bot remembers).
+4. D8 to D9 and U6 to U7 (batch and regression).
+5. U8 to U10, S6.
+
+### 0.6 What to add next, in order of value
+
+| # | Addition | What it gives | Section |
+|---|---|---|---|
+| 1 | UI: console and network errors recorded on every step | Catches defects no assertion was written for | 3.1 row 17 |
+| 2 | Data: unusual-count detection on issue history | The batch run flags an issue that jumped, without a fixed threshold | `FOUNDATION.md` B8 |
+| 3 | UI: heal by the model, as a proposal | Fewer false failures after small page changes | 3.3 levels 3, 4 |
+| 4 | Data: breakdown of an issue by a column | "Mostly branch 12, since Tuesday" | new tool `issue.breakdown` |
+| 5 | UI: coverage from the map | Which screens and elements were never exercised | query over `transition.times_seen` |
+| 6 | Data: kept queries as examples | Later questions reuse proven SQL | 2.1 row 6 |
+| 7 | UI: failure classes | Separates environment problems from real changes | 3.5 |
+| 8 | Data: value matching | Filters use real stored values | 2.4 |
+| 9 | Both: notify an owner | A person hears about a jump or a regression | `HANDOFF.md` 10 |
+| 10 | Cross-bot attach | A UI finding attached to a data notebook, and the reverse | 1.2 |
+
+Everything else in sections 2 and 3 is later.
+
+---
+
 ## 1. Notebook and context
 
 ### 1.1 Behaviour
