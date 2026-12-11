@@ -135,6 +135,106 @@ Each variant is a path that shares the recorded steps and changes one thing. Its
 
 Everything else in sections 2 and 3 is later.
 
+### 0.7 Making it work for a language model
+
+The profiles (`PERSON-*.md`) describe a person. The bot is a language model: it sees only what is put
+in front of it on each step, it holds a limited amount, and it forgets between steps. So the habits
+are not left to the model. Each one is assigned to code, to the model, or to a person.
+
+**Principle:** code remembers, checks and repeats. The model reads, decides and writes. A person confirms.
+
+#### Who does what
+
+| Habit of the best person | Done by | How |
+|---|---|---|
+| Keep a logbook | Code | Every step is recorded by the run loop. The model is never asked to remember to log |
+| Look in the records first | Code | Before the model's first step, the platform runs the searches and puts the top matches in front of it |
+| Check a result before trusting it | Code | `sql.run` appends three lines to every result: row count against table size, duplicate keys, null share and date range |
+| Know data freshness | Code | Every result carries the last load time of each table read |
+| Never do anything destructive | Code | The act tool refuses a dangerous element or a non-test environment; the model cannot override it |
+| Compare then and now | Code | Outline matching; the model receives only the differences |
+| Generate standard negative cases | Code | Templates per field type (0.4). The model adds cases that need knowledge of the business |
+| Classify a failure | Code | Fixed checks (3.5) |
+| Numbers in the answer are real | Code | Every number in the answer must appear in a result, or the answer is rejected once and retried |
+| Notice a jump | Code | Statistics query over the history |
+| Understand the question; ask when unclear | Model | Chooses `answer`, `clarify` or `cannot_answer` |
+| Write the SQL; choose the next click | Model | Within the tools the recipe allows |
+| Say what a result means; state assumptions | Model | The `explain` part |
+| Propose the expected result of a test case | Model | Stored with its source: rule, business, or guess |
+| Decide what is correct, keep, confirm | Person | Drafts and "not yet confirmed" until then |
+
+Core additions from the profiles: result checks, freshness, the destructive guard, a notes table
+(`note(target, kind, text, author, at)` with kinds finding, decision, assumption, question), a
+`finding` table for the UI tester (defect, oddity, question, pointing at a path and step), and the
+`cannot_answer` finish. The other profile gaps join the list in 0.6.
+
+#### What the model is given on each step
+
+A fixed layout, in this order. Sizes are starting values to tune, not measured.
+
+| Block | Content | Size (tokens) |
+|---|---|---|
+| Role and rules | Who it is, the rules in `HANDOFF.md` 2 | 600 |
+| Recipe | The procedure for this kind of request (below) | 300 |
+| Notebook brief | Generated from the tables each step: subject, attachments with versions, open items, what this notebook has kept so far | 300 |
+| Prepared matches | Top results of the searches run in advance: issues, screens, columns, notes | 800 |
+| Conversation | The last few messages in full; earlier ones as a summary | 1,000 |
+| Steps so far | The latest tool result in full; older ones as one line each with their handle | 1,500 |
+| Tools | Only the tools the recipe allows | 800 |
+
+About 5,000 to 6,000 tokens a step, whatever the size of the site map or the schema. Anything larger
+stays in the store and is opened by handle when needed.
+
+The notebook brief is what replaces memory. It is rebuilt from stored records on every step, so a
+long session or a new notebook starts from the same facts.
+
+#### Recipes: the direction
+
+A recipe is a short stored procedure for one kind of request. A small first call picks the recipe;
+the run then follows it.
+
+```yaml
+recipe: seen-before
+when: a person describes a data problem and asks whether it is known
+prepared: issue search by words and by tables named; column dictionary entries for those tables
+tools: [context.read, sql.check, sql.run, issue.get, issue.track, finish]
+steps:
+  1. Restate the problem as table, column and condition. If a term has two meanings, clarify.
+  2. Read the prepared matches. If one fits, answer from its history.
+  3. Otherwise write a query, check it, run it, show the count and five rows.
+  4. Ask whether this is what was meant. On yes, track it as a draft issue.
+finish: [answer, clarify, cannot_answer, track]
+stop: 15 steps
+```
+
+| Data analyst recipes | UI tester recipes |
+|---|---|
+| Seen before? | Learn a site or an area |
+| Track a new issue | Record a path |
+| Investigate a jump | Run regression on a build |
+| Change a rule | Propose and run variants |
+| Explain a column or table | Investigate a failure |
+| Free question | Write up a finding |
+
+Recipes are data, not code. Adding a kind of request means adding a recipe.
+
+#### Tools shaped for a model
+
+| Rule | Why |
+|---|---|
+| At most about ten tools per recipe | Fewer choices, fewer wrong calls |
+| One tool does the routine | `issue.track` checks, runs, and saves the draft in one call; the model does not chain five steps |
+| Short result plus a handle | The full result never enters the context |
+| An error says what to do next | "Column `val_dt` not found in `payments`. Columns: …" |
+| Handles, not descriptions | The model names `e134` or `issue:17`; code resolves it |
+
+#### How to know it works
+
+For each recipe, keep ten real requests with the outcome a person agreed on. Run them after any
+change to a recipe, a rule or a block size. Record steps used, tokens used and whether the outcome
+matched. This is the only way to tune the sizes above.
+
+
 ---
 
 ## 1. Notebook and context
