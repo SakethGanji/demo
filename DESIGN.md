@@ -1,0 +1,317 @@
+# Design document: Data analyst and UI tester
+
+What each bot must do, measured against the best products, and how to implement each feature.
+Table definitions and tool lists not repeated here are in `HANDOFF.md` sections 5 to 8.
+
+**Reference products**
+
+| Bot | Closed products (public documentation only) | Open source (source read, not run) |
+|---|---|---|
+| Data analyst | Databricks Genie, Snowflake Cortex Analyst | WrenAI core, sqlglot |
+| UI tester | Momentic, Datadog Synthetic browser tests | Playwright (with its MCP server and test agents) |
+
+For the closed products we know what they do and the formats they publish, not their internal code.
+"How we implement" is our design, not theirs.
+
+---
+
+## 1. Notebook and context
+
+### 1.1 Behaviour
+
+- A notebook has one bot. Opening one offers two starts:
+  - **New**: the bot starts with an empty store for the chosen system and fills it as it works.
+  - **From existing**: the person picks stored things to attach. The bot reads them and does not redo the work.
+- More context can be attached at any time: a file, a note, a definition, or a part of either bot's store.
+- Example: a site was explored last week. A new UI tester notebook attaches that site map. Asked
+  "test the refund flow", the bot looks up the route in the map and replays it. It explores only
+  where the map has no answer or a stored step no longer matches the page.
+
+### 1.2 Storage
+
+```sql
+notebook(id, project_id, bot, subject_id, title, created_by, created_at)
+notebook_attachment(id, notebook_id, kind, target_id, part_handle,
+                    mode,            -- 'pinned' | 'following'
+                    pinned_version, added_by, added_at, removed_by, removed_at)
+```
+
+- `kind`: `site_map`, `path`, `flow`, `dictionary`, `metric`, `saved_query`, `issue`, `file`, `note`.
+- `part_handle` narrows an attachment to a part: one screen, one route, one table's columns.
+- `pinned` freezes the version; `following` takes the latest. Each run records the versions it read.
+
+### 1.3 What every attachable store must provide
+
+| Requirement | Meaning |
+|---|---|
+| Handles | Every part has a stable id the bot can name: `screen:42`, `route:7`, `column:payments.amount` |
+| Outline | A compact text view of the whole store, under a fixed size |
+| Open | Return one part in full by handle |
+| Search | Find parts by words |
+| Version | Every part has a version; reads can be "as of" a version |
+
+The bot is never given a whole store. It gets the outline, then opens or searches by handle.
+
+### 1.4 Site map: the UI tester's store
+
+**Tables** (full columns in `HANDOFF.md` 7): `screen`, `state`, `element`, `element_locator`,
+`transition`, `path`, `path_step`, `flow`.
+
+**Screen identity.** Two pages are the same screen when both match:
+
+1. URL template: replace numeric segments, UUIDs and long hex strings with `:id`; drop the query
+   string except keys listed for that app.
+2. Skeleton hash: take the aria snapshot, replace changing text with patterns (Playwright's
+   `convertToBestGuessRegex`), collapse repeated list rows to one, hash the result.
+
+A dialog, open menu or empty list on the same screen is a `state` of it, not a new screen.
+
+**Search index.** One text column per screen: title, headings, element names and labels, route
+template. Index it with Postgres full-text search (`tsvector`). No vector database is needed to start.
+
+**What the bot receives, three sizes**
+
+Outline (`map.outline`), one line per screen, about 15 tokens each:
+
+```
+app: payments-portal  build: 2026.12.3  screens: 38  roles: maker, checker
+s12 /payments              "Payments"          states: list, empty      -> s13 s15 s20
+s13 /payments/new          "New payment"       states: form, confirm    -> s12 s14
+s14 /payments/:id          "Payment detail"    states: view, approve    -> s12
+```
+
+One screen (`map.screen`), elements with handles, about 300 to 600 tokens:
+
+```
+s13 /payments/new "New payment" (seen build 2026.12.3, role maker)
+state form:
+  e131 textbox "Beneficiary"  required
+  e132 textbox "Amount"       required
+  e133 combobox "Currency"    options: EUR, USD, GBP
+  e134 button "Continue"      -> state confirm
+state confirm:
+  e137 button "Submit"        -> s14 (state view)
+```
+
+One route (`map.route`), ready to replay, about 20 tokens per step:
+
+```
+route s12 -> s14 as maker (4 steps, last passed 2026-12-09)
+1 click e121 button "New payment"        s12 -> s13
+2 fill  e131 textbox "Beneficiary"  {beneficiary}
+3 fill  e132 textbox "Amount"       {amount}
+4 click e134, click e137                 s13 -> s14
+```
+
+**Tools**
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `map.outline` | `app`, `area?` | Outline above; if over the size limit, grouped by first URL segment |
+| `map.search` | `query`, `limit` | Matching screens and elements with handles |
+| `map.screen` | `screen`, `state?` | One screen |
+| `map.route` | `from`, `to`, `role` | Shortest stored route, or "no route known" |
+| `map.diff` | `version_a`, `version_b` | Screens, elements and transitions added, removed, changed |
+
+**Route query.** A breadth-first search over `transition` with a recursive query:
+
+```sql
+WITH RECURSIVE walk(state_id, steps, depth) AS (
+  SELECT :from_state, ARRAY[]::int[], 0
+  UNION ALL
+  SELECT t.to_state, w.steps || t.id, w.depth + 1
+  FROM walk w JOIN transition t ON t.from_state = w.state_id
+  WHERE w.depth < 12 AND NOT t.id = ANY(w.steps)
+)
+SELECT steps FROM walk WHERE state_id = :to_state ORDER BY depth LIMIT 1;
+```
+
+**Staleness.** Each screen and element stores the last build it was seen in. On replay, a step whose
+element is not found, or a screen whose skeleton hash differs, marks that part "changed" and the bot
+re-observes only that screen.
+
+### 1.5 The Data analyst's stores
+
+| Store | Outline | Open by handle |
+|---|---|---|
+| Dictionary | One line per table: name, row count, description | One table: columns, types, meanings, sample values |
+| Metrics | One line per metric: name, description | Definition, allowed dimensions, compiled SQL |
+| Verified examples | Found by search only | Question and SQL |
+| Issue | Title, status, latest count | Rule, version history, the table of counts over time |
+
+---
+
+## 2. Data analyst
+
+### 2.1 Features
+
+| # | Feature | Genie | Cortex Analyst | WrenAI | How we implement |
+|---|---|---|---|---|---|
+| 1 | Curated set of tables per space | Up to 50 tables or views | Tables listed in the model | Models | `subject` lists allowed tables; enforced when the query is checked (2.3) |
+| 2 | Column meanings and other names | Descriptions, synonyms, hidden columns | `description`, `synonyms` | Column properties | `column_dictionary(description, aliases, hidden)` |
+| 3 | Declared joins | Left, right, condition, type | `relationships` | `relationships` with join type | `join_path`; a query may join only along these (2.3) |
+| 4 | Named measures, filters, dimensions | SQL expressions of three kinds | `metrics`, `filters`, `dimensions`, `facts` | Cubes: measures, dimensions | `metric(kind, name, expr, aliases, instructions)`; compiled to SQL by `metric.query` |
+| 5 | Instructions | General instructions, up to 100 | `custom_instructions`, split by stage | Instructions with scope | Context items of kind instruction, with a scope; searched per request |
+| 6 | Verified question and SQL pairs | Example SQL queries | `verified_queries` with who and when | `store_query`, `recall_queries` | `verified_example`; searched before SQL is written; the answer says when one was used |
+| 7 | Matching a word to a stored value | Up to 120 columns, 1,024 values each | `sample_values`, search service | — | `column_value` table (2.4) |
+| 8 | Answer or suggest, never guess | Suggested questions | Returns SQL or suggestions, never both | — | `finish` part is `answer` or `clarify` with up to 3 answerable questions |
+| 9 | Says how it got there | `thoughts`, query description | Text block with interpretation | — | `explain` part: the interpretation, tables, filters, metric used |
+| 10 | Visible progress | Status: fetching, filtering, asking, executing | Streaming | — | `runs.status` values in 2.2, sent to the screen as events |
+| 11 | Read-only, limits | Runs on a warehouse | Caller runs the SQL | Read-only check; 1,000 rows, cap 10,000 | 2.3 |
+| 12 | Check without running | — | — | `dry_run` | `sql.check`: full check plus engine `EXPLAIN`, no rows |
+| 13 | Feedback | Yes / Fix it / Request review | Positive or negative with message | — | `feedback(run_id, rating, message)`; "request review" opens a proposal |
+| 14 | Benchmark of gold questions | Up to 500, automatic rating | — | — | 2.5 |
+| 15 | Masked and filtered data | Masked columns excluded from sampling | — | Row and column access rules | `column_dictionary.mask`; masked columns never sampled or shown |
+| 16 | Charts | Yes | No | No | Chart drawn by the screen from the result and a chart spec; the model never produces values |
+
+Beyond these products, already in our design: tracked issues, scheduled checks, lineage.
+
+### 2.2 Request pipeline
+
+| Step | Status shown | What happens |
+|---|---|---|
+| 1 | `reading_context` | Load attachments' outlines; search instructions, metrics, verified examples with the question |
+| 2 | `matching` | If a verified example matches closely, reuse its SQL with new parameters. Look up quoted words in `column_value` |
+| 3 | `deciding` | Can the listed tables and metrics answer? If not, finish with `clarify` and suggestions |
+| 4 | `writing` | Use a metric if one fits; otherwise write SQL |
+| 5 | `checking` | The check in 2.3. On failure the error goes back to the model for one retry |
+| 6 | `running` | Read-only connection, time limit, row limit + 1 |
+| 7 | `answering` | Answer drawn from result fields; number check; `explain` part; offer to keep |
+
+### 2.3 Query check (sqlglot, order matters)
+
+1. Parse; exactly one statement.
+2. Root is a select or set operation; no write, DDL, command, `SELECT INTO` or lock anywhere in the tree.
+3. Every function is on an allow-list.
+4. The query reads at least one table.
+5. `qualify` against the dictionary: every table is allowed for this subject, every column exists.
+6. Every join matches a `join_path` row and lands on a key; many-to-many refused.
+7. `annotate_types`: no sum over text, no date compared with text.
+8. Hidden or masked columns are not selected in the clear.
+9. Engine `EXPLAIN` succeeds.
+
+Then run with: DuckDB connection `read_only=True`; an interrupt after the time limit; wrap as
+`SELECT * FROM (<query>) LIMIT n+1` to detect truncation.
+
+### 2.4 Value matching
+
+```sql
+column_value(column_id, value, value_norm, count)   -- text columns with few distinct values
+```
+
+Filled by the dictionary scan for text columns under a distinct-value limit (Genie uses 1,024 values
+and 127 characters; Dataherald uses 60). Masked columns are skipped. Tool
+`column.values(column?, search)` returns matches by normalised text and trigram similarity. A filter
+on a text value that is not in this table is a check warning.
+
+### 2.5 Benchmark
+
+```sql
+benchmark_question(id, subject_id, question, gold_sql)
+benchmark_run(id, subject_id, started_at, context_versions jsonb)
+benchmark_result(run_id, question_id, rating, produced_sql, reason)
+```
+
+Rating, following Genie's published rule: **good** when the result sets are equal ignoring row order,
+numbers compared to four significant digits, first 5,000 rows; **bad** on error, empty result or
+extra columns; otherwise **needs review**. Run it after any change to instructions, metrics or
+examples, and compare with the previous run.
+
+---
+
+## 3. UI tester
+
+### 3.1 Features
+
+| # | Feature | Momentic | Datadog Synthetics | Playwright | How we implement |
+|---|---|---|---|---|---|
+| 1 | Steps written in plain language | `click: Checkout`, `assert: …` in YAML | Recorded steps | Code | `test_step(verb, element_id, description, value_ref, assertion)`; code is generated from steps |
+| 2 | Recording by doing | AI `act` | Browser recorder | Codegen recorder | The bot acts through `act`; every action writes a `path_step` |
+| 3 | Several ways to find one element | Position, look, text, nearby structure | Set of locators, each unique | One best selector, scored | `element_locator` rows: every unique candidate with Playwright's score, plus a stable hash |
+| 4 | Step cache: no AI on a passing replay | Per step, saved on pass, 14-day expiry | — | — | Stored steps replay directly; the model is called only on a miss |
+| 5 | Heal for this run | Re-find from the description | Recompute broken locators after a passing run | Healer edits the test | 3.3 |
+| 6 | Permanent fix | Pull request with the edit | Silent update | Edit | A proposal showing old and new locator with evidence; a person approves |
+| 7 | Recover from surprises | Temporary steps, at most 3 per run | — | — | Up to 3 extra steps (close banner, dismiss dialog), logged, never saved to the test |
+| 8 | Reusable blocks | Modules with parameters | Subtests, two levels | Fixtures | A `flow` can call another flow with parameters |
+| 9 | Sign-in reuse | Saved cookies and storage per role with a lifetime | Cookies, headers, certificates | `storageState` | `auth_state(role, file, expires_at)`; a sign-in flow refreshes it |
+| 10 | One-time codes | Email, SMS, TOTP | Email, TOTP | — | TOTP from a named secret; email and SMS later |
+| 11 | Variables and secrets | Environment values | Variables, secret flag | Secrets by name | `value_ref` names a variable; values substituted at run time and hidden in output |
+| 12 | Assertions | Text, element, attribute, style, AI assert, soft variants | Content, attribute, presence, URL, file, request count | Snapshot match, `expect` | Fixed list in 3.4 |
+| 13 | Visual check | Golden image diff; AI visual assert | Screenshots per step | `toHaveScreenshot` | `toHaveScreenshot` with stored golden files; AI visual judgement later |
+| 14 | Network | Mock, record, request steps | HTTP step, request assertions | `route`, HAR | `request` step and `mock` step through Playwright routing |
+| 15 | Failure classification | Bug, flake and other classes; routes to heal, warn, fail | Retry rules | Trace | 3.5 |
+| 16 | Quarantine | Flaky tests run without blocking | — | `fixme` | `quarantine(test_id, reason, until)` set by rule on pass rate |
+| 17 | Evidence | Run viewer with cache hit or miss | Screenshot per step, HAR | Trace zip | Playwright trace per run; step record says which locator matched |
+| 18 | Schedule and pipeline | Command line, sharding | Schedules, locations, alerts | Test runner | Generated tests run with the Playwright runner; schedule through `checks` |
+| 19 | Site map reused across sessions | — | — | — | Section 1.4. None of the three has this |
+
+### 3.2 Test storage
+
+Steps are rows. Two text forms are generated from them: a Momentic-style YAML for people to read and
+review, and Playwright code to run.
+
+```yaml
+test: refund-payment
+start: route s12 as checker
+steps:
+  - click: e121 "New payment"
+  - fill: {into: e132 "Amount", value: "{amount}"}
+  - assert: {element: e140 "Status", text: "Refunded"}
+```
+
+### 3.3 Finding an element on replay
+
+Tried in order; the first that matches exactly one element wins:
+
+1. Stored locators by score (test id, role and name, label, text, CSS id).
+2. Stable hash over role, name, static attributes and landmark path.
+3. Accessible name within the same landmark.
+4. Model: new snapshot plus the element's description, one attempt.
+
+Levels 1 and 2 pass silently and update hit counts. Level 3 or 4 passes the step for this run and
+creates a `heal_event` and a proposal. A locator typed by a person is never healed: the test fails,
+as in Datadog. Healing is skipped when the page returned a server error or crashed.
+
+### 3.4 Assertions
+
+`visible`, `hidden`, `text`, `value`, `attribute`, `checked`, `count`, `url`, `page_contains`,
+`page_not_contains`, `snapshot` (aria template), `screenshot`, `request_made`, `download`. Each may
+be `soft` (record and continue).
+
+### 3.5 Failure triage
+
+After a failed run, a fixed order of checks produces a class before any model is asked:
+
+| Class | Decided by | Action |
+|---|---|---|
+| Environment | Server error, crash, sign-in page shown | Retry once; no heal |
+| Locator | Element not found, screen skeleton unchanged | Heal (3.3) |
+| Changed screen | Skeleton hash differs | Re-observe the screen; propose a map update |
+| Flaky | Passes on retry | Count; quarantine by rule |
+| Assertion | Element found, value differs | Report as a possible defect with trace evidence |
+
+The model writes the explanation from the trace; it does not choose the class.
+
+---
+
+## 4. Build order
+
+| Step | Data analyst | UI tester |
+|---|---|---|
+| 1 | Read-only connection, limits | Browser session, observe, act, settle |
+| 2 | Query check 1 to 5 | Map writer: screens, states, elements, locators |
+| 3 | Dictionary scan and `column_value` | Outline, search, screen, route tools |
+| 4 | Verified examples and instructions search | Replay with locator levels 1 and 2 |
+| 5 | Metrics and join check | Tests from steps; assertions; trace |
+| 6 | Answer-or-suggest, explain, feedback | Heal levels 3 and 4 with proposals |
+| 7 | Benchmark | Triage, quarantine, sign-in reuse |
+| 8 | Issues and checks | Visual checks, network steps, reusable flows |
+
+Shared, built first: notebooks and attachments (1.2), the run loop, proposals.
+
+## 5. Not verified
+
+- Genie, Cortex Analyst, Momentic and Datadog are described from public documentation; internals are unknown.
+- The site-map views in 1.4 and their token counts are estimates; none has been measured.
+- The URL template and skeleton rules have not been tried on a real application.
+- DuckDB as the engine is an assumption about the target repository.
