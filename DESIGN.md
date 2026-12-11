@@ -235,6 +235,91 @@ change to a recipe, a rule or a block size. Record steps used, tokens used and w
 matched. This is the only way to tune the sizes above.
 
 
+### 0.8 Storing and retrieving
+
+**Goal:** anything the bots know or have stored can be pulled when a request needs it, and nothing
+is loaded when it does not.
+
+#### What is stored, and where
+
+| Kind | Examples | Stored as |
+|---|---|---|
+| Knowledge | Definitions, instructions, how-to-get-in recipes, notes, files, examples | Rows in `context_items`, written or approved by people |
+| Bot stores | Site map, paths, findings; column dictionary, issues, kept queries | Each bot's own tables (1.4, 1.5) |
+| Work history | Runs, steps, notes, decisions | `runs`, `run_steps`, `note` |
+| Large items | Page snapshots, query results, traces, uploaded files | Files; a row holds the path, size and a short summary |
+
+Each thing is stored once. Attachments, notes and findings point to it by handle and version; they
+do not copy it.
+
+#### One index over everything
+
+Every searchable thing, whichever table it lives in, also has one row here. The row is written or
+updated by code whenever the thing changes.
+
+```sql
+search_entry(
+  handle,        -- 'screen:42', 'issue:17', 'column:payments.val_dt', 'item:88', 'note:301'
+  kind,          -- screen | element | route | issue | column | query | item | note | finding | run
+  bot,           -- which bot owns it, or null for knowledge
+  project_id, subject_id,
+  title,         -- one line shown to the model
+  body,          -- the words to search: names, labels, descriptions, aliases, rule text
+  refs text[],   -- tables, columns, screens it mentions
+  status,        -- draft | kept | confirmed
+  version, updated_at,
+  tsv            -- full-text index over title and body
+)
+```
+
+Plain Postgres: full-text search on `tsv`, trigram match on `title` for misspellings, array match on
+`refs`. No separate search service.
+
+#### Two calls for everything
+
+| Call | Parameters | Returns |
+|---|---|---|
+| `context.search` | `query`, `kinds?`, `limit` | Up to `limit` lines: handle, kind, title, status, why it matched |
+| `context.read` | `handle`, `part?`, `as_of?` | The compact view of that thing (1.4, 1.5), within the size limit |
+
+The store-specific tools (`map.route`, `issue.get`, `column.values`) stay for questions that need
+structure, such as the shortest route between two screens.
+
+#### Ranking
+
+1. **Scope.** Things attached to this notebook first, then the same subject, then the project.
+2. **Trust.** Confirmed before kept before draft.
+3. **Match.** Exact handle or name, then `refs` overlap, then full-text rank, then trigram.
+4. **Recency** as the tie-break.
+
+Only current versions are searched unless `as_of` is given. A pinned attachment is read at its
+pinned version.
+
+#### When retrieval happens
+
+| Moment | Who | What |
+|---|---|---|
+| Notebook opens | Code | Builds the notebook brief: attachments, their outlines, open items |
+| Request arrives | Code | Runs the recipe's prepared searches with the request text; top results go into the "prepared matches" block |
+| Knowledge with a trigger | Code | An item marked "always" for this subject is included; an item with trigger words is included when the request contains them |
+| During the run | Model | Calls `context.search` or `context.read` when it needs more |
+| After a kept result | Code | Writes or updates the `search_entry` row so the next request can find it |
+
+#### Size limits and lifetimes
+
+- Every compact view and every search result list has a token limit. Over the limit, the view is
+  grouped (by area, by table) and the model drills down by handle.
+- Drafts are deleted after 30 days, run steps after 90, one-off query rows after 7. Kept and
+  confirmed things stay. Deleting a thing deletes its `search_entry` row.
+
+#### Limits of this approach
+
+Word search misses a paraphrase that shares no words ("missing value date" against "null
+settlement day"). Three things reduce this: aliases on columns and issues, the `refs` match on
+tables and columns, and recording each person's wording when a match is confirmed. If the test sets
+in 0.7 still show misses, add an embedding column to `search_entry` (pgvector) and merge its results
+into step 3 of the ranking. Nothing else changes.
+
 ---
 
 ## 1. Notebook and context
