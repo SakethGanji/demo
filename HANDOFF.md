@@ -53,6 +53,7 @@ Five rules:
 |---|---|
 | `HANDOFF.md` | In full. About 17,000 tokens |
 | `OVERVIEW.md` | Plain-language summary, open decisions, and where each topic is documented |
+| `PERSON-DATA-ANALYST.md`, `PERSON-UI-TESTER.md` | The best human in each job in plain words: a day in their work, habits, what they keep track of, and gaps against `DESIGN.md` |
 | `DESIGN.md` | Feature-by-feature design for both bots against Genie, Cortex Analyst, WrenAI, Momentic, Datadog and Playwright; notebook start and the site-map store |
 | `FOUNDATION.md` | Read second. Per open-source tool: how it implements each mechanism, and whether we use, copy or rebuild it; build order per bot |
 | `research/ui-tester-tools.md` | Only when planning the UI tester in detail: section 2 (how Playwright and others work, with source paths) and "To replicate" at the end |
