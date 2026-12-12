@@ -79,7 +79,8 @@ refused. Finish types: `answer`, `clarify`, `cannot_answer`.
 | Metrics | The one home for a named measure. Kept and tracked queries point to it |
 | Kept queries and kept answers | Query versions, data as-of, result handle. A kept answer is never deleted by the clean-up rules |
 | Tracked queries | Kind (issue, measure, check), versions, and points over time; a point may carry a breakdown (`dims`) or a result handle, not only one number |
-| Notes | Finding, decision, assumption, quirk, question, open item — attached to a table, query or result |
+| Notes | Finding, decision, assumption, quirk, question, event, lesson, open item — attached to a table, query or result |
+| Expectations | What is normal for a figure, column or total (0.9) |
 
 **Recipes**
 
@@ -181,7 +182,8 @@ second tab, session timeout, wrong role.
 | Findings | Defect, oddity or question: steps, expected, actual, severity, status, build found, build fixed, evidence |
 | Test data | What each run created, and whether it was cleaned up |
 | Sign-in states | One saved session per role |
-| Notes | Plan, decision, assumption, open item |
+| Notes | Plan, decision, assumption, question, event, lesson, open item |
+| Expectations | What is normal for a screen or path: duration, text, totals (0.9) |
 
 **Recipes**
 
@@ -446,6 +448,78 @@ settlement day"). Three things reduce this: other names on columns, metrics and 
 tables and columns, and recording each person's wording when a match is confirmed. If the test sets
 in 0.7 still show misses, add an embedding column to `search_entry` (pgvector) and merge its results
 into step 3 of the ranking. Nothing else changes.
+
+### 0.9 Covering the judgement gaps
+
+The target is a very diligent junior with excellent notes, working under someone who decides. A
+junior lacks judgement and makes up for it in six ways: asks, is told what matters, compares with
+what is normal, hears what changed, learns from every correction, and shows their work for review.
+Each of those is built in. None of it makes the bot a judge; it makes sure the right thing reaches
+the person who is.
+
+| Gap | What a good junior does | How the bot does it | Who |
+|---|---|---|---|
+| Does not know what matters | Is told which accounts, tables and screens are critical, and puts those first | An `importance` mark (critical, normal) on tables, columns, metrics, screens, paths and requirements. Reports and findings are ordered by importance first, size second. Anything it could not rank is listed as "not ranked" | Person marks; code orders |
+| Cannot sense that something is wrong | Compares with what is normal | **Expectations** (below) checked against every result and page. Every result is also compared with the last value of the same kept query or test. Anything outside is listed under "unexpected" | Person or history sets; code checks |
+| Does not hear what changed | Reads the release notes; is told about the migration | **Events**: dated notes about releases, migrations, outages, late loads, with the tables or screens affected. Any event overlapping the period or subject of a request is put in front of the model. When a number jumps or a screen changes and no event explains it, the bot asks | Person or a feed writes; code feeds |
+| Cannot decide what is correct | Asks, once, and writes down the answer | **Questions**: a question with evidence and options goes to an owner. The answer is stored as an expectation, a requirement or a note, with who answered. The same question is not asked twice | Model asks; person answers; code stores |
+| Does not invent a new angle | Learns from each thing they missed | **Lessons**: when a person corrects the bot or finds something it missed, that becomes a standing line for that recipe and subject. Each recipe also ends with "what else?": up to three further checks, labelled as suggestions | Person corrects; code feeds; model suggests |
+| Cannot see what the text outline hides | Looks at the screen | A screenshot on every step. Code tests plain layout facts. On a new or changed screen, a vision model answers a short fixed list (overlapping, cut off, unreadable, looks broken). Changed screens are shown to a person side by side | Code and model; person reviews |
+
+**Expectations**
+
+```sql
+expectation(id, target,         -- a metric, kept query, column, screen or path
+            kind,               -- range | equals | never_null | max_duration | matches_total | text
+            rule jsonb,         -- e.g. {"min": 900, "max": 1100} or {"total_of": "query:12"}
+            source,             -- person | history | requirement
+            set_by, set_at, review_date)
+```
+
+- Set by a person ("daily payments are between 900 and 1,100"; "this page loads in under 3 seconds";
+  "these two totals must agree"), taken from a requirement, or proposed from history and confirmed.
+- Code evaluates every matching expectation whenever its target is read or run. The model receives
+  one line for each one that failed.
+- Expectations have a review date, so "normal" does not go stale.
+
+**Events, questions and lessons** are kinds of note, so they use the table and search already in
+the design:
+
+| Kind | Fields beyond the note | Fed to the model when |
+|---|---|---|
+| `event` | From, to, tables or screens affected | The request's period or subject overlaps |
+| `question` | Owner, options, evidence handles, answer, answered by | Listed in the notebook brief until answered |
+| `lesson` | Recipe, subject | Every run of that recipe on that subject |
+
+**Showing the work**
+
+| Mechanism | What it does |
+|---|---|
+| Sure or not sure | Every answer and result ends with a fixed line built by code: how many of its inputs were confirmed, kept, or guessed, and which expectations were checked. The model does not rate its own confidence |
+| Review queue | One list per person of everything waiting on them: drafts to keep, questions, proposals, unconfirmed outcomes, unexpected results. Ordered by importance |
+| Stop and ask | The bot stops for a person before a dangerous action, when the question frame has a gap, when two sources of expectation disagree, and when its step budget ends without an answer |
+| Re-checking what was kept | Kept and confirmed things carry a review date. A few are sampled each period for a person to look at again, so an old mistake does not stay "confirmed" for ever |
+| Daily summary | What ran, what was unexpected, what is waiting, what was not done |
+
+**Work items**
+
+| # | Work | Done when |
+|---|---|---|
+| J1 | `importance` marks and importance-first ordering | A small count on a critical table appears above a large count on a normal one |
+| J2 | Expectations, evaluated by code on every read and run | A total outside its range appears under "unexpected" without the model noticing it |
+| J3 | Comparison with the last value of the same kept query or test | A figure that doubled since last run is flagged even with no expectation set |
+| J4 | Events, fed by overlap | A question about a week with a migration shows the migration note |
+| J5 | Questions with owner, answer stored as a rule | A question answered once is not asked again |
+| J6 | Lessons, fed per recipe and subject; "what else?" step | A correction made on Monday changes Tuesday's run |
+| J7 | Vision check on new or changed screens; side-by-side review | Overlapping text is reported although the outline is unchanged |
+| J8 | Sure-or-not line; review queue; stop-and-ask rules; daily summary | Nothing waits on a person without appearing in their queue |
+| J9 | Review dates and sampling of kept things | Each period a person re-checks a sample |
+
+Build J1, J5, J6 and J8 with step 2 of the order in 0.4; the rest with step 5.
+
+**What still is not covered.** These reduce the gaps; they do not close them. The bot will still
+miss what nobody marked, expected, noted or corrected, and it works only as well as people keep
+answering its questions and reviewing its queue.
 
 ---
 
