@@ -476,14 +476,21 @@ unusually flat across segments; worth checking the segment field is filled in pr
 |---|---|
 | `search`, `read` | Find and open what is attached or made in this notebook: the map, kept tests, findings, past runs, memory |
 | `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
-| `observe` | The current page as a text outline, each element with a handle |
-| `act` | Open a screen or address, click, fill, select, upload, press a key, switch role, wait for something. Returns what changed |
+| `observe` | The current page as a text outline, each element with a handle. Can return the whole page, one part of it, or only the lines matching some text (for very large pages). Frames inside the page are included |
+| `act` | Open a screen or address, go back, reload; click, double-click, right-click, hover; fill, type, tick or untick, select, upload a file, drag and drop; press a key; answer a pop-up dialog (accept, dismiss, type into it); open, switch or close a tab; switch role; wait for something. Returns what changed |
 | `verify` | Check a condition on the page: visible, text, value, count, sorted, total |
+| `inspect` | What the page did behind the scenes: console messages, the list of network requests, one request in detail (what was sent and what came back), cookies and stored values |
 | `replay` | Run a stored path, or a kept test (which names its path), again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
 | `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
 | `look` | Show the model the screenshot of the current page, or two screenshots side by side, for questions about how it looks: layout, overlap, cut-off text, something missing. Code also reports which regions changed since the last recorded screenshot |
 | `script.write`, `script.run` | Write a test as a real browser script (Playwright), and run it. A script runs with no model calls, the same way every time, through the same guard and go-ahead as any other step |
 | `plan` | Set or change the plan for the run |
+
+The single-step tools above are the browser tools of Playwright's own MCP server, which we use
+rather than rebuild (`FOUNDATION.md`); Appendix C maps one to the other. Anything rarer goes through
+`script.run`, which has the whole of Playwright: faking a server response, going offline, changing
+the window size or colour scheme, saving a PDF, recording a trace or video, running JavaScript in
+the page.
 
 **Playing to its strength: the tester writes code.** Clicking through one step at a time is how it
 explores and how it investigates a surprise. Once it knows what to test, it writes the test as a
@@ -808,4 +815,35 @@ q = qualify(s, schema=dictionary_schema, dialect=d,
 
 `dictionary_schema` includes the notebook's own earlier results, so a query over one of them
 passes. The connection is read-only as well. The snippet has not been run.
+
+## Appendix C. Coverage against Playwright's MCP tools
+
+Tool names are from the version read for `FOUNDATION.md`; they may change between releases.
+
+| Playwright MCP tool | Covered by |
+|---|---|
+| `browser_snapshot`, `browser_find` | `observe` (whole page, a part, or matching lines) |
+| `browser_navigate`, `browser_navigate_back`, reload | `act` |
+| `browser_click`, `browser_hover`, `browser_drag`, `browser_drop` | `act` |
+| `browser_type`, `browser_fill_form`, `browser_select_option`, tick and untick | `act` |
+| `browser_press_key` | `act` |
+| `browser_file_upload` | `act` |
+| `browser_handle_dialog` | `act` |
+| `browser_tabs` | `act` |
+| `browser_wait_for` | `act`; code also waits for the page to settle after every step |
+| `browser_take_screenshot` | Taken by code on every step; `look` shows one to the model |
+| `browser_console_messages`, `browser_network_requests`, `browser_network_request` | Recorded by code on every step; `inspect` shows them |
+| Cookies, local and session storage; `browser_storage_state` | `inspect` to read; sign-in state is saved and restored by code |
+| `browser_verify_element_visible`, `_text_visible`, `_list_visible`, `_value` | `verify` |
+| `browser_generate_locator` | Used by code when it writes a kept script |
+| `browser_evaluate`, `browser_run_code_unsafe` | `script.run` |
+| `browser_route` and friends, `browser_network_state_set` (fake responses, offline) | `script.run` |
+| `browser_resize`, `browser_emulate_media` | `script.run`; mobile sizes are a later item (section 11) |
+| `browser_pdf_save` | `script.run` |
+| Tracing and video | Code keeps a trace as evidence for every run; video through `script.run` |
+| Mouse by coordinates (`browser_mouse_*_xy`) | `script.run`, as a last resort for a control the outline cannot reach |
+| Recorder, highlight, annotate, resume | Not used; they are for a person at the keyboard |
+
+Not in Playwright's MCP server and added by this design: `search`, `read`, `remember`, `forget`,
+`plan`, `look` across builds, `replay`, `finding.draft`, the map, the guard and go-ahead.
 
