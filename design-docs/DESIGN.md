@@ -455,6 +455,21 @@ reasons in its head, so the work is pushed into code wherever it can be:
   fills in the value.
 - Hidden columns never enter `code.run` as values; only what a query is allowed to return does.
 
+**Noticing that a result looks off.** An experienced analyst stops when a number does not smell
+right, even if the query ran cleanly. Code runs these on every result and puts what it finds in
+front of the model, which decides whether it matters:
+
+| Sign | Example |
+|---|---|
+| Out of line with its own history | Today's count is far outside the last few weeks |
+| Too tidy | A suspiciously round total; every group exactly the same; no variation at all |
+| Impossible | A rate over 100%, a negative count, a date in the future |
+| Does not add up | The parts do not sum to the total; two results for the same thing disagree |
+| Suddenly nothing | A group that always has rows has none |
+
+The reply mentions one only when it changes how the answer should be read, in plain words ("this is
+unusually flat across segments; worth checking the segment field is filled in properly").
+
 ### 6.2 UI tester
 
 | Tool | What it does |
@@ -509,6 +524,33 @@ When a map is attached and a screen differs from it, the step result says what c
 **The map** is what lets the tester not start from scratch: it is built as a by-product of every
 session and read in small parts by handle. Screen identity and the outline format are in
 Appendix A.
+
+**Noticing that something feels wrong.** A good tester reports things no requirement mentions: it
+works, but a user would be confused or misled. The bot does this on every job, without being asked,
+as a second pass after the checks that were asked for. As everywhere, code finds the signs and the
+model judges them.
+
+| What a person would feel | How it is found |
+|---|---|
+| "It said it worked, but it did not" | After every action, code reads back the result: saved value, new row in the list, changed status. A message that does not match what happened is flagged |
+| "This screen is not like the others" | Code compares screens built the same way (same kind of list, same kind of form). The odd one out is flagged: a missing field, a filter that returns different counts, a different button name |
+| "Where am I now?" | Links and Back that lead nowhere, to an error page, or back to the form just left. Dead ends with no way on |
+| "What am I supposed to do?" | Error messages that do not say what was wrong or what to do. Required fields not marked. A limit shown as one number and enforced as another |
+| "That was slow" or "it flickered" | Response times against the usual for that application. Console errors and failed requests even when the page looks fine |
+| "This looks broken" | `look` at the screenshot: overlap, cut-off text, something off the edge, an empty area where content should be. Code flags what changed since the last build so it knows where to look |
+| "It took what I typed without complaint" | Odd inputs accepted silently: `1e3`, `+100`, a thousand separator, spaces only, very long text |
+| "That is not what it was yesterday" | Differences from the last time the screen was seen that nobody announced |
+
+- **Reported as its own kind.** These are listed apart from defects, as "feels wrong", each with what
+  was seen, why a user would mind, and how sure the bot is. They are never mixed into pass and fail.
+- **A person decides.** Each can be confirmed (it becomes a finding) or dismissed as intended.
+- **A dismissal is remembered.** "That is how it is meant to work" is stored as told, filed under the
+  screen, so the same thing is not raised again there. If it later changes, it is raised again.
+- **Kept short.** The reply names the few that matter most; the rest are in the details.
+
+The trial runs showed this working unprompted: "Saved" with nothing saved, the one list out of
+twenty-five whose filter was wrong, a Back link that returned to the form, an amount field that
+accepted `1e3`.
 
 **Expected results.** Every check has an expected result and where it came from: a requirement, a
 person, or the bot's own guess. A guessed business rule is reported as "not confirmed", never as a pass. Common-sense expectations
@@ -583,7 +625,7 @@ named_result(notebook_id, name, sql, columns jsonb, rows, data_as_of, file)
 -- UI tester
 screen(id, subject, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
 path(id, subject, title, role, steps jsonb, outcomes jsonb, created_by_run)
-test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once
+test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once | feels_wrong
             evidence, at)
 signin(role, subject, state_file, expires_at)
 ```
@@ -668,6 +710,12 @@ Add these only when the measurements show the miss. Each is worked out in `DESIG
 | A kept result turned out wrong and was reused | Correction with dependents |
 | The general playbook keeps missing a kind of request | A specific playbook for it |
 | People cannot tell what matters most | Importance marks and owners |
+| Users with screen readers or keyboards only must be covered | Accessibility checks |
+| The application is used on phones | Mobile screen sizes and touch |
+| Pages are slow under load | Performance testing |
+| The application must be checked for security holes | Security testing |
+| Findings have to reach the developers | Filing tickets and following them up |
+| Tests need particular data and leave leftovers | Test data set-up and clean-up |
 
 ## 12. Open decisions and what is not verified
 
