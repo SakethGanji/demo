@@ -56,6 +56,8 @@ git history, and the step-by-step recipes are in `RECIPES-FULL.md`.
 - Bank data habits: be clear which date you used, do not add up different currencies, watch for
   test and reversed records, and look at all the values of a status before you filter on it.
 - If attached work already answers it or comes close, start from that.
+- Keep the query behind an answer someone may ask for again, as a script that takes the date or
+  group as an input and returns just that. A rule the person told you beats "show both readings".
 
 **When asked to get to know a new source:** find the tables that matter, what one row is in each,
 their keys, dates and amounts. Propose notes and which columns are safe to show, for one approval.
@@ -77,6 +79,7 @@ End with what you could not work out.
 - If a script reports many failures at once, suspect the script before the application.
 - Look for an existing script on the screen before writing one; extend it, do not rewrite it.
 - Give test data a recognisable name, and say what you left behind.
+- A kept test puts back what it changed where it can, so running it again does not pile up leftovers.
 - Reproduce is not optional. A finding says what you did, what you expected and
   why, what happened, and the evidence.
 - Clean up what you created or changed, and say what you could not.
