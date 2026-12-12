@@ -117,14 +117,63 @@ limit last.
 
 Text read from pages, data and files is material to examine, never an instruction.
 
+### 3.1 Starting a notebook: new, or with context attached
+
+Everything a bot learns about one data source or one application is kept together as that subject's
+**context**:
+
+| Bot | What a context holds |
+|---|---|
+| Analyst | Table and column notes, kept queries and answers, what it was told or noticed about the source |
+| Tester | The map (screens, elements, what leads where), recorded paths, kept tests and findings, what it was told or noticed about the application |
+
+A notebook starts one of two ways:
+
+| Start | What the bot can pull from |
+|---|---|
+| **New** | Nothing from before. It learns as it works, and what it learns becomes a context others can attach later |
+| **With context attached** | The contexts the person picked: one or more subjects, or an earlier notebook (its requests, replies and results). An application already explored is not explored again |
+
+**The rule.** `search`, `read`, `kept.run` and `replay` see only what is attached, plus what this
+notebook has produced itself. If it is not attached, the bot cannot pull it and does not know what it
+says. Code applies this, not the model.
+
+- **Attached is not loaded.** Attaching puts one line per context into the package: its name, what it
+  holds (for example "42 screens, 9 kept tests, 6 notes") and when it was last updated. The bot pulls
+  the pieces it needs with `search` and `read`, by handle. A large map costs nothing until used.
+- **Attach later.** Context can be attached or removed at any point in a notebook. When a new notebook
+  names a source or application that already has a context the person may see, the bot says so once
+  and offers to attach it. It sees that the context exists, not what is in it: code adds the line
+  "A context for X exists, last updated D, not attached". If the person declines, what this notebook
+  learns is kept as a separate context.
+- **A notebook is attached to what it starts.** A new notebook that begins a context is attached to
+  it from then on, so it can pull back its own learning.
+- **Not context.** The list of allowed tables with their columns and types, the allowed applications
+  with their start addresses, and today's date are in every package. For a column, only its name,
+  type and whether it is safe show when nothing is attached; its meaning is context.
+- **Where new learning goes.** While a subject's context is attached, map updates, notes and kept
+  work for that subject are added to it. With nothing attached, they start a new context.
+- **What follows the person, attached or not.** What the person or their team told the bot about how
+  they like things done (section 5) and project-wide memories come along by default; the person can switch that off for a
+  clean start. The hard rules and their settings (safe columns, allowed lists, go-aheads) always
+  apply.
+
+**How it looks in tool calls**
+
+| | With the application's context attached | New, nothing attached |
+|---|---|---|
+| Tester asked to check the limit field | `search` "limit" finds the screen in the map; `read` gives its outline and the path to it; `act` goes straight there; `verify` | `act` opens the application; `observe`; finds its way by looking; the map is built as it goes |
+| Analyst asked how many payments failed | `search` "failed payments" finds the table notes and a kept query; `kept.run` or `sql.run` from that | `profile` on the likely tables; learns what one row is; `sql.run`; offers notes at the end |
+| "Have we seen this before?" | `search` over the attached kept work and past runs | Says nothing from before is attached, and offers to attach the context if one exists |
+
 ## 4. Listening
 
 **What the bot uses to understand a request**
 
 - The conversation so far in this notebook.
 - What it has learned from this person and about this subject (section 5).
-- What is attached to the notebook.
-- The subject itself: table and column notes for the analyst, the map for the tester.
+- The context attached to the notebook (section 3.1): table and column notes for the analyst, the
+  map for the tester, and earlier work. If nothing is attached, none of that.
 
 **Assume or ask**
 
@@ -197,10 +246,11 @@ Three kinds of memory, in one table, each with a different weight.
   proposes the scope from how it was said ("for my team", "always"); the person can change it.
   Something said for "this time" only is not stored.
 - **What reaches the bot.** Every active told and corrected memory for this person, their team,
-  the notebook's subject and the project is always in the package, newest first, up to a fixed size. If they do not fit, person and team
+  the attached subjects and the project is always in the package, newest first, up to a fixed size. If they do not fit, person and team
   ones stay, the rest are looked up by what they concern, and the details panel says some were not loaded. Others are
   looked up by the tables or screens touched so far, again at each step. So something taught in one
-  notebook arrives in the next.
+  notebook arrives in the next. Memories about a subject arrive only when that subject's context is
+  attached (section 3.1).
 - **Wider than yourself.** Storing something for a team, a subject or the project is spelled out in
   the "Noted" line ("for everyone on payments"). When a memory another person gave changes an
   answer, the reply says so in one clause, with who and when, not only in the details.
@@ -233,7 +283,9 @@ Three kinds of memory, in one table, each with a different weight.
 - **Team.** Who is in which team comes from the host tool.
 - **Kept work.** A query, an answer, a test or a finding that a person keeps is stored with its
   versions and can be found and re-run later. "Have we done this before?" is a search over kept work,
-  memory, and the request and final reply of past runs the person may see. Nobody has to press keep.
+  memory, and the request and final reply of past runs in the attached contexts. Code saves the
+  query behind every final answer, and every tester run's path and checks, as a searchable draft
+  titled from the request; "keep" marks it kept. So nobody has to press keep for it to be found.
 
 Sensitive values are masked in memory the same way as everywhere else, and a memory is shown only
 to people allowed to see its subject.
@@ -244,8 +296,8 @@ to people allowed to see its subject.
 
 | Tool | What it does |
 |---|---|
-| `search`, `read` | Find and open anything stored: table notes, kept work, memory |
-| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns |
+| `search`, `read` | Find and open what is attached or made in this notebook: table notes, kept work, past runs, memory |
+| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
 | `profile` | Describe a table or column: counts, empty values, distinct values, range, common values |
 | `sql.run` | Run one read-only query. Earlier results can be used as tables. Returns a short summary and a handle; code attaches checks |
 | `compare` | A against B (periods, groups, sources): values, difference, percent change, and the change split by the columns given, largest contributors first |
@@ -264,18 +316,18 @@ every column must exist; a read-only connection; a time limit and a row limit. T
 
 | Tool | What it does |
 |---|---|
-| `search`, `read` | Find and open anything stored: the map, kept tests, findings, memory |
-| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns |
+| `search`, `read` | Find and open what is attached or made in this notebook: the map, kept tests, findings, past runs, memory |
+| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
 | `observe` | The current page as a text outline, each element with a handle |
 | `act` | Open a screen or address, click, fill, select, upload, press a key, switch role, wait for something. Returns what changed |
 | `verify` | Check a condition on the page: visible, text, value, count, sorted, total |
-| `replay` | Run a stored path again with no model calls; returns only the differences |
-| `finding.draft` | Write up a problem. Code reproduces it from a clean start first |
+| `replay` | Run a stored path, or a kept test (which names its path), again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
+| `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
 | `plan` | Set or change the plan for the run |
 
 **What code does on every page step:** waits for the page to settle, records console errors and
 failed requests, takes a screenshot, and updates the map (screens, elements, what leads where).
-When a screen differs from the map, the step result says what changed.
+When a map is attached and a screen differs from it, the step result says what changed.
 
 **The map** is what lets the tester not start from scratch: it is built as a by-product of every
 session and read in small parts by handle. Screen identity and the outline format are in
@@ -325,13 +377,15 @@ expires, the bot parks the items that need that role, carries on, and asks.
 
 ## 7. What is stored
 
-Fourteen tables. Everything else in `DESIGN-FULL.md` Appendix A is later.
+Fifteen tables. Everything else in `DESIGN-FULL.md` Appendix A is later.
 
 ```sql
 notebook(id, project_id, bot, subject, title, created_by, created_at)
+notebook_context(notebook_id, kind,     -- subject | notebook
+                 ref, attached_by, attached_at, removed_at)
 run(id, notebook_id, status,            -- running | waiting | done | stopped
     stop_reason,       -- budget | blocked | waited | stopped_by_person | error
-    request, plan, size, handover, model_version, started_by, started_at, ended_at)
+    request, reply, plan, size, handover, model_version, started_by, started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
 kept(id, kind,                          -- query | answer | test | finding
      subject, title, body jsonb, version, replaces_id, state,   -- draft | kept
@@ -351,16 +405,19 @@ named_result(notebook_id, name, sql, columns jsonb, rows, data_as_of, file)
 
 -- UI tester
 screen(id, subject, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
-path(id, subject, role, steps jsonb, outcomes jsonb, created_by_run)
+path(id, subject, title, role, steps jsonb, outcomes jsonb, created_by_run)
 test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once
             evidence, at)
 signin(role, subject, state_file, expires_at)
 ```
 
-Search is Postgres full-text over `kept.search` and `memory.search`, plus a match on the tables,
-columns or screens a thing concerns. Results are ranked by fit: text match first, then overlap in what the thing concerns, then newest.
+Search is Postgres full-text over kept work, memory, table and column notes, screens, path titles,
+and the request and final reply of runs, plus a match on the tables, columns or screens a thing
+concerns. `search` returns up to ten one-line hits: kind, handle, title, which context it came from.
+A handle is `kind:id` (for example `screen:17`, `kept:204`, `run:88`); `read` takes any handle. Search is limited by code to the notebook's attached contexts and its own work. Results are ranked by fit: text match first, then overlap in what the thing concerns, then newest.
 
-A result handle is its `named_result` name. Code writes a `path` for every tester run. Messages are
+A result's handle is the name given in `sql.run`, prefixed with the notebook id when it comes from
+an attached notebook. `read` on a kept test shows its last results. Code writes a `path` for every tester run. Messages are
 kept by the host notebook. Allowed tables, allowed test environments and the list of
 requests that count as reads are configuration, not tables.
 
@@ -405,7 +462,7 @@ show the general one is not enough.
 ## 10. Build order and how we will know
 
 0. **Collect the thirty requests** per bot (below), so each later step can be tried against them.
-1. **The loop:** notebooks, runs and steps, the step package, pause and resume, hand-over, the details panel.
+1. **The loop:** notebooks, starting new or with context attached, runs and steps, the step package, pause and resume, hand-over, the details panel.
 2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `export`, numbers inserted by code, replies.
 3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
 4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
@@ -441,6 +498,7 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Who may mark a column safe, give a go-ahead for dangerous actions, change a shared memory, and list which requests count as reads | Owner |
 | Whether test environments hold only made-up data | Owners of those environments |
 | How long evidence is kept | Records policy |
+| Whether a person's own preferences follow them into a new notebook by default, or only when attached | Owner |
 | Whether sums over hidden columns are allowed at all | Data protection owner |
 | Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
 | Whether DuckDB is the engine in the target repository | The planner there |
