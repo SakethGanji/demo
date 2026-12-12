@@ -1,7 +1,7 @@
 # Design document: Data analyst and UI tester
 
 What each bot must do, measured against the best products, and how to implement each feature.
-Section 0 is self-contained and is what to build. The written recipes are in `RECIPES.md`. `HANDOFF.md` is older; use it only for table columns not given here.
+Section 0 is self-contained and is what to build. The written recipes are in `RECIPES.md`. Rules, table columns and how to fit this to the target repository are in the appendices.
 
 **Reference products**
 
@@ -336,8 +336,6 @@ matches, the bot does the work and offers to keep or track it.
 - **Measures** have one home, the metric. A tracked query of kind `measure` points to a metric.
 - **Retention:** kept answers and the steps behind them are exempt from the 30, 90 and 7-day deletes.
 - **3.2:** a test is steps and assertions plus purpose, requirement, starting data and expected result.
-- **`HANDOFF.md`** still describes the earlier, narrower version (issue tables, regression focus).
-  Where it differs, this section wins.
 
 ### 0.7 Making it work for a language model
 
@@ -373,7 +371,7 @@ A fixed layout, in this order. Sizes are starting values to tune, not measured.
 
 | Block | Content | Size (tokens) |
 |---|---|---|
-| Role and rules | Who it is, the rules in `HANDOFF.md` 2 | 600 |
+| Role and rules | Who it is, the rules in Appendix A | 600 |
 | Recipe | The procedure for this kind of request (below) | 300 |
 | Notebook brief | Generated from the tables each step: subject, attachments with versions, open items, what this notebook has kept so far | 300 |
 | Prepared matches | Top results of the searches run in advance: definitions, columns, kept queries, past answers, screens, test cases, notes | 800 |
@@ -650,7 +648,7 @@ The bot is never given a whole store. It gets the outline, then opens or searche
 
 ### 1.4 Site map: the UI tester's store
 
-**Tables** (full columns in `HANDOFF.md` 7): `screen`, `state`, `element`, `element_locator`,
+**Tables** (columns in Appendix C): `screen`, `state`, `element`, `element_locator`,
 `transition`, `path`, `path_step`, `flow`.
 
 **Screen identity.** Two pages are the same screen when both match:
@@ -911,3 +909,283 @@ See 0.4. Features in sections 2 and 3 that are not in the work lists of 0.2 to 0
 - Two independent reviews scored the design before these fixes: 6 out of 10 for the Data analyst and 5.5 for the UI tester (`VALIDATE-*.md`). The fixes have not been re-scored.
 - No time targets are set. Whether the bots are fast enough to be useful is unknown until the test set runs.
 - The role coverage in section 0 comes from two reviews that reasoned about how skilled people work; no analyst or tester has reviewed it.
+
+---
+
+## Appendix A. Rules every bot follows
+
+| Rule | Meaning |
+|---|---|
+| Every statement has a source | Computed (a result cell), quoted (a matched span of text), observed (a page check) or chosen (one value from a fixed list, evidence beside it). There is no free-text claim |
+| The model never computes | Numbers, comparisons and differences are produced by the platform. Free text may only reference values, for example `{run:12.total}`. Any other digit is rejected, except dates and ids copied from the request |
+| Output is drawn, not written | A result is fields filled from sources; wording comes from templates. Raw model text is never shown as a finding |
+| Draft until kept | Whatever a bot writes is a draft. A person keeps it. Kept things re-run without the model |
+| Three classes of tool | Read; write to our own store (always a draft); act on another system. An acting tool only creates a proposal; a person approves and the platform carries it out once |
+| Bounded results | Every tool result has a first page, a total, a "cut off" flag and a handle to the rest |
+| One checkpoint | Every tool call passes through one place that checks the tool belongs to the role, applies caps, budgets and masking, and logs the step |
+| Only current entries are read | Discarded, disputed and out-of-date entries are excluded in the query itself on every read path, never by an instruction to the model |
+| Sensitive data is masked | Columns marked sensitive are masked before any row reaches the model. Secrets are typed by the platform by name and removed from all evidence |
+
+## Appendix B. Shared storage
+
+**One envelope for every kept thing**
+
+| Table | Holds |
+|---|---|
+| `objects` | id, type, project, subject, owner, pointer to the live version, health (ok, needs review, stale) |
+| `object_versions` | Never edited after writing: number, parent version, state (draft, kept, discarded), payload, fingerprint, the run that created it, the recipe version |
+| `links` | From a version to an object, pinned to a version or following the live one, with the part used (column, element, file section), a type, and the far end's fingerprint so a change makes the link "suspect" |
+
+What this gives every type without extra code: a draft is a version in state draft; keeping moves the live
+pointer and undo moves it back; "what depends on this" is one query; "v3 available" means the pinned
+version is not the live one.
+
+- **Needs review:** a source the thing reads has changed.
+- **Stale:** something it was built from has a newer version.
+
+**Other shared tables**
+
+| Table | Holds |
+|---|---|
+| `subjects` | Project, kind (web application, dataset), the sources it is built on, environment |
+| `context_items` | The notes, files, links and other context, with scope, basis, trigger, owner, validity dates |
+| `notebook`, `notebook_attachment` | A notebook is also the thread that carries earlier results forward |
+| `runs` | Notebook, role, recipe version, trigger (person, schedule, event), status, budget, progress, outcome parts, the list of versions read |
+| `run_steps` | One row per model call or tool call: tool, arguments, result summary, result handle, tokens, error. Append-only, written before the tool runs |
+| `proposals` | Actions and links awaiting a person |
+| `recipes`, `recipe_versions` | Shipped with a role, or saved by a project with its own settings |
+| `checks`, `check_results` | Scheduled checks |
+
+Each bot adds its own tables for bulky, searchable internals. Definitions and
+examples  live in those tables, not in `context_items`.
+
+**Files and lifetimes**
+
+Full tool results, screenshots, traces and original files go to a file store; the database holds a
+summary and a path. Query results may live in DuckDB instead.
+
+| Kind | Kept for |
+|---|---|
+| Drafts | 30 days |
+| Notebooks | Until deleted by a person |
+| Run steps | 90 days |
+| One-off result rows | 7 days |
+| Result rows of kept queries | 30 days |
+| Trend points, alert snapshots, anything kept | Until discarded |
+
+- A run is evidence, not a kept thing. When a person keeps a run, a `result` object is created that
+  points at it and the run is exempt from deletion.
+- Two people on one subject: two drafts from the same parent are allowed; the second keep shows the
+  difference and asks.
+- Every row carries a project id. Everything carries a version stamp: payload shape, fingerprint method,
+  recipe, tool.
+
+
+Where section 0 differs (kept answers are never deleted; `tracked_query` replaces `checks` and issue tables), section 0 wins.
+
+## Appendix C. UI tester tables
+
+Starting point for columns. Section 0.3 adds `requirement`, `test_case`, `test_result`, `finding`,
+`test_data`, and `risk` and `dangerous` marks; where names differ, section 0.3 wins.
+
+```sql
+app(id, project_id, name, base_url, environment)
+
+screen(id, app_id, route_pattern,          -- /accounts/:id/refund
+       skeleton_yaml,                      -- aria tree of the main region: roles and structure only
+       noise_rules jsonb, title, first_seen_build, last_seen_build)
+
+state(id, screen_id,
+      open_kind, open_name,                -- dialog | tab | wizard_step | none
+      data_kind,                           -- empty | filled | error
+      baseline_snapshot_file, baseline_version)
+
+element(id, state_id, role, name, label, placeholder, test_id, text,
+        landmark_path,                     -- "main > region 'Refund' > heading 'Amount'"
+        nearby_text, frame_path, static_attributes jsonb,
+        pinned_attributes jsonb,           -- must match before a heal is accepted
+        stable_hash, last_seen_build, status)      -- live | pending | gone
+
+element_locator(element_id, kind,          -- testid | role_name | placeholder | label | alt | text | title | css_id | css | xpath
+        selector, score, hits, misses, last_ok_run)
+
+element_context(element_id, signin_role, feature_flag)   -- who sees it
+
+transition(id, from_state, element_id, verb, to_state, condition, times_seen)
+           -- one action may have several rows: success, validation error
+
+path(id, app_id, run_id, signin_role, build, started_at,
+     transition_ids int[])                 -- a walk: references into the map, nothing copied
+path_step(path_id, n, transition_id, value_ref, locator_used, settled_by, snapshot_file)
+
+flow(id, app_id, name, preconditions jsonb, path_id)      -- a path a person named and kept
+```
+
+```sql
+test(id, flow_id, slug, expected_source,    -- requirement | decision | observed
+     generated_code, version)
+test_step(test_id, n, element_id, verb, value_ref, assertion jsonb, soft)
+test_run(id, test_id, environment, signin_role, build, status,   -- passed | flaky | failed | quarantined
+         attempt, category, trace_file)
+test_run_step(run_id, n, locator_used, healed, settled_by, aria_snapshot_file, console_errors, failed_requests)
+auth_state(signin_role, environment, storage_state_encrypted, captured_at, ttl)
+quarantine(test_id, reason, since, review_by)
+```
+
+## Appendix D. Data analyst tables and the read-only check
+
+Starting point for columns. Section 0.2 adds grain and key columns to the dictionary, a calendar
+table, kept answers, `tracked_query` / `tracked_version` / `tracked_point` (0.2), notes and
+expectations; where names differ, section 0.2 wins.
+
+```sql
+metric(id, name, description, synonyms text[], domain,
+       type,                      -- simple | ratio | derived | cumulative
+       base_table, agg, expr, filters jsonb, time_column, default_grain,
+       allowed_dimensions text[], numerator_id, denominator_id,
+       non_additive jsonb,        -- {dimension, take: last|avg}
+       owner, version, status, verified_by, verified_at)
+
+column_dictionary(table_name, column_name, data_type, description, synonyms text[],
+       unit, timezone, is_enum, enum_values jsonb, sample_values jsonb,
+       is_primary_key, sensitive, mask jsonb,
+       status,                    -- documented | undocumented | deprecated
+       written_by, schema_hash, profiled_at)
+
+join_path(id, left_table, right_table, column_pairs jsonb,
+       relationship,              -- one_to_one | many_to_one | one_to_many | many_to_many
+       measured_left_unique, measured_right_unique, key_verified_at, source)
+
+verified_example(id, question, paraphrases text[], sql, metrics_used, tables_used,
+       expected_result_ref, domain, schema_hash, verified_by, verified_at, status)
+
+saved_query(id, name, version, sql, dialect, params jsonb, metric_versions jsonb)
+saved_query_lineage(query_id, version, output_column, input_table, input_column,
+       link,                      -- direct | indirect
+       subtype)                   -- aggregation | filter | join | group_by
+
+run(id, query_id, query_version, qualified_sql, tables_read text[], total_rows,
+    truncated, data_as_of, warnings jsonb, result_ref, correction_attempts, feedback jsonb)
+```
+
+Read-only check with sqlglot (the allow-list form; a deny-list leaks):
+
+```python
+stmts = sqlglot.parse(sql, dialect=d)
+assert len(stmts) == 1
+s = stmts[0]
+assert isinstance(s, (exp.Select, exp.Union, exp.Intersect, exp.Except))
+assert not any(isinstance(n, (exp.DML, exp.DDL, exp.Command, exp.Into, exp.Lock)) for n in s.walk())
+for f in s.find_all(exp.Func):
+    assert not isinstance(f, exp.Anonymous) and f.key in ALLOWED_FUNCTIONS   # about 90 names
+assert list(s.find_all(exp.Table))                                           # must read a table
+q = qualify(s, schema=dictionary_schema, dialect=d,
+            on_qualify=check_table_allowed)   # raises OptimizeError on an unknown column
+```
+
+## Appendix E. Fitting this to the target repository
+
+For the agent planning the work in the other repository. That repository is an old fork with its own
+additions (DuckDB data processing, custom agents). The job is a plan, not a build.
+
+**E.1 Take stock first**
+
+Write down, with files, tables and routes, what the target has for each of these. This is part 1 of
+`CONVERSION-PLAN.md`.
+
+- **Its DuckDB data processing:** what it loads, where data lives, how queries are written and run, what
+  it stores of results, what limits and checks it has.
+- **Its custom agents:** how an agent is defined, what loop runs it, how tools are registered and called,
+  what is logged, how context is given, what it may write, how a person approves anything.
+- **Its existing way of attaching context** to an agent or chat: files, notes, knowledge, instructions.
+- A workflow engine or scheduler; a stream of events to the browser; a Playwright service; model
+  provider code; projects and data connections.
+- Anything that already does UI testing or answers questions about data.
+
+**E.2 Give every existing piece a verdict**
+
+| Verdict | Meaning | What happens |
+|---|---|---|
+| **Adopted** | The target's own work does this job and stays; the design changes to use it | Kept as the one implementation; extended where the design needs more |
+| **Merged** | Both have something the other lacks | One implementation taking from both; leftovers deleted |
+| **Converted** | Its logic is still wanted in a new shape | Rewritten into the new part; the old home deleted in the same step |
+| **Replaced** | The design does the same job a better way | Deleted in the step that delivers the replacement; needs a stated reason |
+| **Unrelated** | Nothing here touches it | Left alone, listed for the person to confirm |
+
+Adopted and Merged are the expected verdicts for the DuckDB processing, the custom agents and any
+existing context feature.
+
+**E.3 What may change and what must hold**
+
+| May change freely to fit the target | Must hold whatever is chosen |
+|---|---|
+| Names of tools, tables, calls and modules | Every rule in section 2 |
+| Which engine runs a query; where results are stored | Each bot has a fixed toolkit and its own stored knowledge that grows |
+| Whether the loop is new or the target's agent runtime | A run survives a restart and can be cancelled |
+| Table shapes, as long as versions, drafts and links exist | Context has a basis and a scope, and only current entries are read |
+| The order of work | |
+
+**Custom agents.** Do not build a second agent runtime. Check the target's against this list and extend
+it where it falls short: records each step before the tool runs and can rebuild a run from that record;
+enforces a budget and supports cancel; passes every tool call through one checkpoint; returns bounded
+results with handles; ends with typed outcome parts; writes only drafts and turns actions into proposals;
+carries earlier results forward within a notebook. Then decide how the two bots relate to the agents
+already there: a bot becomes one of the target's agents with a fixed toolkit, or an existing agent
+becomes a recipe inside a bot. If users can define agents freely, say whether that stays and how such
+agents are held to section 2.
+
+**DuckDB.** Suggestions from people who have not seen the target's code:
+
+- It is likely the engine behind `query.run` and `metric.query`. The validation in 8.5 still applies.
+- Uploaded tabular files load into it. Stored results, and the tools that page, compare and copy them,
+  can live in it.
+- Column profiling, freshness and volume checks and learned bands are analytical queries it runs well.
+- It does not supply meaning. Metric definitions, the column dictionary, join paths and verified examples
+  are still needed, wherever they are stored.
+- Decide what is the source of truth when the same data is in a bank database and in DuckDB, and how an
+  answer states its data date.
+
+**E.4 Keep it simple; keep the architecture clean**
+
+- Prefer what the target already has over something new that does the same job.
+- No abstraction for a case that does not exist yet. Two bots need two modules with the same shape, not
+  a plug-in system.
+- No new service, queue or store where an existing one will do.
+- If two designs are equally good, take the one with fewer parts.
+- If a part would cost far more than it is worth or cannot be done well in the target, do not force it:
+  record it under Decisions with what is planned instead.
+- One direction of dependency: the screen calls the API; the API calls the loop and the stores; the loop
+  calls a bot; tools are reached only through the checkpoint.
+- One module per bot, each with the same four things: its tools, its stores, its runner for kept work,
+  its change check. A bot never imports the other; one reads the other's work only as attached context.
+- The model sits behind one interface. Each tool is one small function with typed input and bounded typed
+  output. Caps, budgets, logging and masking live in the checkpoint, never copied into tools.
+- Storage access in one layer per store. No SQL written inline in routes or tools.
+- Follow the target's conventions for naming, layout, errors and tests.
+- Every module added has tests for its behaviour.
+
+**E.5 Removing old code**
+
+A Converted or Replaced piece is removed completely in the same step as its replacement: source, routes,
+tables, tests, configuration, documentation. Tables are dropped with a migration, and existing rows are
+not carried over unless the person asks (raise this as a question). After each step the application
+builds and starts, no reference to a removed name remains, and the tests of untouched parts still pass.
+
+**E.6 The plan file**
+
+`CONVERSION-PLAN.md`, at the root of the target repository:
+
+1. **What the target has.** From 13.1.
+2. **Verdicts.** One row per existing piece: where it is, verdict, what it becomes, the step that removes it.
+3. **Fit.** For the DuckDB processing, the custom agents and any context feature: what is kept, what the
+   design gives up or gains, what is deleted.
+4. **Module layout** and the direction of dependency, stated once.
+5. **The work, in slices you define.** Per slice: tables added and dropped; modules; tools; calls; what
+   the existing screen must show; what is deleted; which "done when" tests in section 0 prove it.
+6. **Removal list.**
+7. **Decisions** made where this design is silent or was not followed.
+8. **Questions for the person.**
+
+Stop after writing it.
+
+---
