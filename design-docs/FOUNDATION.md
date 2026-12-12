@@ -160,7 +160,7 @@ matches at 0.9 similarity or more; classify intent first so three of four intent
 retrieve 10 tables / 100 columns; at most 3 correction rounds and none after a timeout; schema shown
 to the model as DDL with a JSON comment per column (`-- {"alias":…, "description":…}`).
 
-What we do: port `read_only.py` (the snippet in `DESIGN-FULL.md` Appendix B is this). Copy the limit + 1
+What we do: port `read_only.py` (the snippet in `DESIGN.md` Appendix B is this). Copy the limit + 1
 trick, the content-hash staleness field on `column_dictionary`, and the workflow order as the bot's
 recipe.
 

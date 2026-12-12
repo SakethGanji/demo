@@ -5,8 +5,8 @@ any of it when the request calls for it. The few hard rules are enforced by code
 sections 3 and 6), so they are not repeated here.
 
 Kept short on purpose. The model already knows how to analyse data and test software. Add a line
-only when real use shows a repeated miss. The longer, stricter version from the review rounds is in
-git history, and the step-by-step recipes are in `RECIPES-FULL.md`.
+only when real use shows a repeated miss. The longer, stricter versions are kept on the `workplace-mockups` branch
+(`RECIPES-FULL.md` and git history).
 
 ## For both
 
