@@ -179,6 +179,22 @@ ways, cheapest first:
 | **Search by words and by meaning** | Two searches run together and their results are merged: keyword match, and likeness of meaning (an embedding of each item's title and summary) | Keywords find exact names and codes. Meaning finds "payments bounced" when the note says "returned items" |
 | **Routes worked out by code** | "How do I get to this screen?" is answered by code from the map: the shortest recorded route | The model never reads the whole map to find its way |
 
+**Narrowing down, the way a person goes through notes.** As the store grows the bot spends more
+steps finding, not more reading per step. That trade is accepted: a few extra tool calls are cheap,
+a crowded package is not.
+
+| A person… | The bot… |
+|---|---|
+| Looks at the contents page first | `read` on a context gives its outline: areas, with a count of what is under each (for the tester, groups of screens; for the analyst, groups of tables) |
+| Goes to the right section | `search` takes filters as well as words: kind, the table or screen it is about, who, and a date range |
+| Skims titles, then narrows | Ten one-line hits, plus how many more there are and how they split by kind and area, so the next search can be tighter. "More" gives the next ten |
+| Opens the one that looks right | `read` on a hit |
+| Follows the cross-reference | Every opened item lists what it is linked to: the same table or screen, the job that produced it, what it replaced, what replaced it |
+| Tries another word | If nothing fits, it searches again in other words before saying nothing was found |
+
+Search steps do not count against the job's step budget up to a fixed share (a third, a starting
+value), so looking properly is not traded against doing the work.
+
 - **Written to be found.** Whatever is saved gets a one-line title and summary, written when it is
   saved, and the other names people use for the thing (`other_names`). Search works on these lines.
   A thing saved without a good line is a thing not found later.
