@@ -3,8 +3,8 @@
 A plan, not code. This is what to build first. Three files are all that is needed to build it:
 this one, `PLAYBOOKS.md` (the advice the bots read) and `FOUNDATION.md` (how the open-source tools
 we borrow from do each thing). A larger, stricter design (`DESIGN-FULL.md`), the review reports and
-the trial runs are kept on the `workplace-mockups` branch as background; section 11 says when to
-take something from it.
+the trial runs are kept on the `workplace-mockups` branch as background. Sections 1 to 10 are the
+core to build first; section 11 covers the rest of the job.
 
 ## 0. For the time being: restrictions are parked
 
@@ -437,10 +437,11 @@ to people allowed to see its subject.
 | `search`, `read` | Find and open what is attached or made in this notebook: table notes, kept work, past runs, memory |
 | `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
 | `profile` | Describe a table or column: counts, empty values, distinct values, range, common values. For a column with few distinct values (under about 60, a starting value) it returns all of them with counts and stores them. With `find`, it returns the values in that column, or in every text column of the table, that match a word ignoring case, spaces and small spelling differences, with counts |
-| `sql.run` | Run one read-only query. Earlier results can be used as tables. Returns a short summary and a handle; code attaches checks |
+| `sql.run` | Run one read-only query. Earlier results can be used as tables. Returns a short summary and a handle; code attaches checks. With `check_only` it does not run: it returns whether the query is valid, and the database's own estimate of rows and cost. Code asks for that estimate by itself before any query on a large table and warns when it is big |
 | `compare` | A against B (periods, groups, sources): values, difference, percent change, and the change split by the columns given, largest contributors first |
 | `plan` | Set or change the plan for the run |
-| `kept.run` | Re-run a kept query, with new parameters if given |
+| `kept.run` | Re-run a kept query or a named metric, with new parameters if given |
+| `schedule` | Put a kept query, metric or check on a timetable, list timetables, or remove one (section 11.3) |
 | `code.run` | Run Python the bot writes, on results already fetched: statistics, reshaping, matching two results row by row, charts. No network, no database, no files outside the run. What it returns is a result like any other |
 | `export` | Write a result to a file; logged; masked columns removed |
 
@@ -506,9 +507,10 @@ unusually flat across segments; worth checking the segment field is filled in pr
 | `observe` | The current page as a text outline, each element with a handle. Can return the whole page, one part of it, or only the lines matching some text (for very large pages). Frames inside the page are included |
 | `act` | Open a screen or address, go back, go forward, reload, scroll; click, double-click, right-click, hover; fill, type, tick or untick, select, upload a file, drag and drop; press a key; answer a pop-up dialog (accept, dismiss, type into it); open, switch or close a tab; switch role; wait for something. Returns the health line (below), what changed on the page, any new tab or downloaded file, and the Playwright line that ran, so a script can be written later from the steps that actually worked |
 | `verify` | Check a condition on the page: visible or not there, text, value, enabled or disabled, ticked, an attribute, the address, count, sorted, total, a downloaded file (name, type, opens, row count). Returns pass or fail with what was expected and what was found |
-| `inspect` | What the page did behind the scenes: console messages, the list of network requests, one request in detail (what was sent and what came back), cookies and stored values |
-| `replay` | Run a stored path, or a kept test (which names its path), again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
+| `inspect` | What the page did behind the scenes: console messages, the list of network requests, one request in detail (what was sent and what came back), cookies and stored values; step timings (load, slow requests); an accessibility scan of the current screen (axe-core) |
+| `replay` | Run a stored path, a kept test (which names its path), or a suite of kept tests, again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
 | `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
+| `schedule` | Put a kept test or a suite on a timetable, list timetables, or remove one (section 11.3) |
 | `look` | Show the model the screenshot of the current page, or two screenshots side by side, for questions about how it looks: layout, overlap, cut-off text, something missing. Code also reports which regions changed since the last recorded screenshot |
 | `script.write`, `script.run` | Write a test as a real browser script (Playwright), and run it. A script runs with no model calls, the same way every time. The run returns one result per case, and a failing case does not stop the others. For each failure it returns the step that failed, what was expected and found, the page as text at that moment, a screenshot, console errors and failed requests (from the Playwright trace), and the first place the run differed from the last passing run of the same script. One case can be re-run stopped at the failure with the page left open, so the bot can look by hand |
 | `plan` | Set or change the plan for the run |
@@ -669,7 +671,7 @@ tried on a real application.
 
 ## 7. What is stored
 
-Fifteen tables. Everything else is later (section 11).
+Seventeen tables.
 
 ```sql
 notebook(id, project_id, bot, subject, title, created_by, created_at)
@@ -677,12 +679,19 @@ notebook_context(notebook_id, kind,     -- subject | notebook
                  ref, attached_by, attached_at, removed_at)
 run(id, notebook_id, status,            -- running | waiting | done | stopped
     stop_reason,       -- budget | blocked | waited | stopped_by_person | error
-    request, reply, plan, size, handover, model_version, started_by, started_at, ended_at)
+    request, reply, plan, size, handover, model_version,
+    started_by,        -- a person | schedule | pipeline
+    started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
 -- kept, memory, screen, path, dict_table and run each also carry: summary text, embedding vector
-kept(id, kind,                          -- query | answer | test (a script) | finding
-     subject, title, body jsonb, version, replaces_id, state,   -- draft | kept
+kept(id, kind,                          -- query | metric | check | answer | test (a script) | suite | finding
+     subject, title, body jsonb, version, replaces_id,
+     state,                             -- draft | kept | known_broken | corrected
+     uses jsonb,                        -- tables, columns and kept items it is built on; filled by code
+     tags text[], important bool, owner,
      kept_by, kept_at, search tsvector)
+schedule(id, kept_id, cron, parameters jsonb, notify text[], created_by, last_run_at, active)
+feedback(id, run_id, by, thumb, comment, at)
 memory(id, kind,                        -- told | corrected | noticed
        scope, scope_id,                 -- notebook | person | team | subject | project
        text, quote, said_by, said_at, last_used_at, about text[],  -- tables, columns, screens it concerns
@@ -692,7 +701,8 @@ go_ahead(id, run_id,                    -- empty for a standing go-ahead
 export_log(id, run_id, result_handle, format, rows, by, at)
 
 -- Data analyst
-dict_table(name, subject, one_row_is, key_columns text[], joins jsonb, row_count, loaded_at, notes)
+dict_table(name, subject, one_row_is, key_columns text[], joins jsonb, row_count, loaded_at,
+           owner, comes_from, control_kept_id, notes)
 dict_column(table_name, column_name, type, meaning, other_names text[],
             sample_values,   -- all values with counts when few
             unit, safe bool)
@@ -701,7 +711,7 @@ named_result(notebook_id, name, sql, columns jsonb, rows, data_as_of, file)
 -- UI tester
 screen(id, subject, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
 path(id, subject, title, role, steps jsonb, outcomes jsonb, created_by_run)
-test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once | feels_wrong
+test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once | feels_wrong | flaky | repaired
             cause,   -- application | script | environment | sign_in | test_data (when not pass)
             evidence, at)
 signin(role, subject, state_file, expires_at)
@@ -764,6 +774,8 @@ show the general one is not enough.
 4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
 5. **Kept work and search:** titles and summaries at save time, search by words and by meaning, notes pushed with tool results, keep, find, `kept.run`, `replay`.
 6. **Measure.**
+7. **The rest of the job** (section 11), in the order the measurements ask for. Each item uses the
+   tools and tables above, so none needs a redesign.
 
 **Measuring.** Collect about thirty real requests per bot from people who do the work. For each,
 record: was the reply right, was it what the person meant, how many times the bot stopped to ask,
@@ -771,33 +783,88 @@ how long it took, and how many minutes of the person's time it used. Run them ag
 change. Include requests that test listening (loose wording, a mid-task redirect) and learning (the
 same question a week after a correction).
 
-## 11. What to add, and when
+## 11. The rest of the job
 
-Add these only when the measurements show the miss. Each is worked out in `DESIGN-FULL.md` on the
-`workplace-mockups` branch.
+Sections 1 to 10 are the core. This section covers everything else a good analyst or tester does.
+The rule is the same throughout: where the work can be a script or a stored query that code runs,
+it is, and the model is called only to decide, judge or explain. Build these after the core, in the
+order the measurements ask for.
 
-| If you see this | Add |
+### 11.1 Data analyst
+
+| What | How it is done |
 |---|---|
-| The same figure is wanted every day or week | Tracked queries and scheduling |
-| Wrong figures that a known total would have caught | Tie-out against a control; expectations |
-| A number moved and nobody knew a release had happened | Events |
-| Tests break after small page changes | Finding an element by fallback; repair as a proposal |
-| The same paths are re-run on every build | Suites, regression runs, coverage |
-| Many input combinations to try | Case generation and table runs |
-| A kept result turned out wrong and was reused | Correction with dependents |
-| The general playbook keeps missing a kind of request | A specific playbook for it |
-| People cannot tell what matters most | Importance marks and owners |
-| Two people get different figures for the same named thing | Named metrics with one definition, asked for by name; named filters |
-| Queries on large tables time out or cost too much | Check-without-running, and a size estimate before running |
-| People ask where a column comes from or what uses it | Lineage, from kept queries and from the bank's catalogue |
-| Nobody can tell whether answers are getting better | A thumb on each answer; a written rule for "same result" |
-| The bot does not know who to ask about a table | Owners on table notes |
-| Users with screen readers or keyboards only must be covered | Accessibility checks |
-| The application is used on phones | Mobile screen sizes and touch |
-| Pages are slow under load | Performance testing |
-| The application must be checked for security holes | Security testing |
-| Findings have to reach the developers | Filing tickets and following them up |
-| Tests need particular data and leave leftovers | Test data set-up and clean-up |
+| Named metrics, one definition each | A kept query of kind `metric`: a name, one sentence saying what it means, parameters (dates, grouping, filters), an owner. Only a person creates or changes one; two with the same name in a subject are refused. Search finds it by name and other names. When a request names it, the bot runs it with `kept.run` and says it used the named definition. If the bank already has a semantic layer (dbt, Cube), its metrics are imported as these |
+| Named filters ("active customers", "retail only") | A told note on the subject with the exact condition. Code offers it when the words appear in a request |
+| Check without running; size before running | `sql.run` with `check_only`. Code asks the database for its estimate before any query on a large table and warns the bot when it is big, so the bot narrows first |
+| Type mistakes | The read-only check (Appendix B) also reports a sum over text, or a date compared with a string, as a warning on the query |
+| Where a figure comes from | When a query is kept, code reads the tables and columns it uses (sqlglot) and stores them in `kept.uses`. The details panel of an answer shows "comes from" |
+| What uses a table or column | `read` on a table or column lists the kept queries, metrics and checks that use it |
+| Where a table itself comes from | `dict_table.comes_from`, filled from the bank's catalogue where there is one, or told by a person. If nobody knows, the note says so |
+| Correcting something others built on | When a kept query, metric or note is corrected, code finds everything built on it through `uses`, marks each "based on something since corrected", and tells the people who kept them. The bot offers to re-run them |
+| Tie-out to a control total | A table note can name a control: a kept query or a control table that gives the official total. Code runs it next to any total over that table and attaches the difference to the result |
+| Stored expectations | A kept query of kind `check`: it must return no rows, or a value within a range. It belongs to a table. Code runs the cheap ones whenever the table is used and all of them on a timetable; a failing check is a warning on every result from that table |
+| Health of the load | Where the pipeline has a status table, the table note names it and code reads it on use: "last load failed" or "load still running" goes on the result |
+| Tracked figures and timetables | `schedule` on a kept query or metric. Code runs it with no model call and stores each result as history. A person can read the series in the notebook |
+| Monitoring and alerts | The same timetable plus the history sign (3 standard deviations, compared with the same weekday). When a result trips it, code starts a run (`started_by = schedule`) so the bot looks one level deeper and writes a short note to the people in `notify` |
+| Events | Dated notes on a subject: a release, a holiday, a migration, a rule change. Code attaches the events near any date where a figure moved |
+| Owners | `owner` on a table note and on kept items. When the bot is stuck on meaning, it says who to ask |
+| Learning from how people already query | Where access to the database's query log is given, code reads the most common joins and writes them as noticed join notes with counts |
+| One question across two sources | Each source is fetched as a named result and joined in `code.run`. The reply says the figures were joined outside the database and on what key |
+| Refreshed pages | A kept answer with a chart on a timetable is a page that refreshes. Building a dashboard tool is not the aim; the bank's reporting tool stays |
+| Is it getting better | A thumb on each reply (`feedback`). "Same result" means: same columns, same rows ignoring order, numbers equal to four significant digits. The thirty requests are re-run by code with this rule |
+| What matters most | `important` on kept items and table notes; search ranks them first |
+| A playbook for one subject | A subject can carry its own short "how we do this here" note, added to the playbook when that subject is attached |
+
+### 11.2 UI tester
+
+Most of this is the bot writing the right kind of Playwright script. Playwright already has the
+feature in each case.
+
+| What | How it is done |
+|---|---|
+| Suites, tags, order | A kept item of kind `suite`: a list of kept tests with tags and an order (set-up first). `script.run` and `replay` take a suite or a tag |
+| Regression on every build | The suite is run against the new build; the reply is only what changed since the last build: newly failing, newly passing, still failing |
+| Coverage | Worked out by code from the map: screens and controls that some kept test touches against all that are known. `read` on the application shows the "not covered" list |
+| Cases to try | Code generates the edge values for a field from its type and limits (below, at and above a limit; empty; too long; wrong type; special characters; dates around month and year ends) and pairs of options that cover every two-way combination. The bot picks; the cases go in the script's table |
+| A written test plan | For a larger job the plan is kept as a document: areas, cases, expected results, what is out of scope. A person can edit it before the bot starts |
+| Test data set-up and clean-up | Every script has a before and an after. It creates what it needs under a prefix code generates for the run, and removes it at the end, through the screens or through the application's API where there is one. Each run records what it left behind. One clean-up script per application removes anything carrying the tool's prefix |
+| Calling the API inside a test | Playwright's request calls, in the script: for set-up, and to check that what the screen shows is what the API returns |
+| Two people at once (maker and checker) | One script, two browser sessions with different roles |
+| Scripts that survive small page changes | When a step first runs, code records several ways to find its element (role and name, label, text, test id). When a script cannot find one, code tries the others and accepts only an exact single match. The run carries on, the result is `repaired`, and the script change is shown for approval. The stored description changes only after a run passes. A renamed control ("Confirm" became "Approve") is judged by the bot from the failure and proposed the same way. Pipeline runs can switch repair off |
+| Things in the way | Per application, a short list of interruptions (cookie banner, time-out warning) and how to close each, kept as a shared helper every script calls |
+| Flaky tests | A test that fails and passes on an immediate re-run with nothing changed is `flaky`. Flaky tests are listed apart; three in a row and it is flagged for repair |
+| Known broken | A kept test can be marked `known_broken` with a note. It still runs, is reported apart, and is flagged the first time it passes |
+| How it looks, against a baseline | Playwright's screenshot comparison in the script: fixed browser and window size, masks over parts that always change (dates, ids), a small tolerance. A person approves the baseline per screen. Differences go to `look` for the bot to judge |
+| Structure of a screen | Playwright's outline comparison (`toMatchAriaSnapshot`) with patterns for the parts that change |
+| Canvas and unlabelled controls | `look` returns where the thing is; `act` clicks at that point; the script records the point and the picture |
+| Accessibility | `inspect` runs an axe-core scan on each screen. A script walks the screen by keyboard only: every control reachable, order sensible, focus visible, nothing traps the keyboard. `look` checks contrast and text that is only a picture. Reported as accessibility findings, apart from defects |
+| Phone and tablet sizes | Any script can be run at named device sizes with touch (Playwright devices). `look` checks the layout at each |
+| Slowness | Code records load time and slow requests on every step. A screen much slower than its own history is an oddity. Many users at once is load testing and needs its own tool (11.4) |
+| Basic access checks | A script tries every address in the map as each role and signed out, and reports any that open when they should not. Text typed into fields is checked not to come back as live markup. Real security testing is a specialist's job (11.4) |
+| One-time codes, certificates, Windows sign-in | Code holds the authenticator secret and produces the code at sign-in. Client certificate, basic or Windows sign-in and proxy are browser settings code applies per application. The bot sees the names of secrets, never the values |
+| Flows that send email or a text | A test mailbox or number the tool can read, where the bank provides one. Without it the bot stops at "message sent" and says so |
+| Reports | A suite run produces a JUnit file and an HTML report. Pass rate over time comes from `test_result` |
+| Timetables and pipelines | `schedule` on a suite. A pipeline can start a suite run for a build through one address (`started_by = pipeline`). Failures go to the people in `notify` |
+| Running many at once | Playwright workers. Each worker has its own data prefix so tests do not collide |
+| Reaching the developers | `finding.draft` writes the finding in the tracker's format. Where a connection to the tracker is given, a person files it with one click. On the next build code re-runs the finding's script and adds "fixed" or "still there" |
+
+### 11.3 Timetables
+
+One mechanism for both bots. A `schedule` row names a kept item, when to run it, the parameters, and
+who to tell. Code runs it with no model call. The model is started only when a result needs judging:
+a sign tripped, or a test newly failed. A scheduled run sees the contexts of the notebook where the
+schedule was made.
+
+### 11.4 Outside this tool
+
+| Thing | Why |
+|---|---|
+| Load testing, penetration testing | Specialist tools and people; the bot can hand them its map and scripts |
+| Solving captchas | Not for internal test systems |
+| Recording a person's clicks as a test; tests written in plain English | A kept test is a readable script the bot writes |
+| Changing data, running pipeline jobs, database tuning advice | The analyst reads; it does not operate |
+| Training a model on the bank's data | Memory and notes do that job |
 
 ## 12. Open decisions and what is not verified
 
@@ -914,7 +981,7 @@ Tool names are from the version read for `FOUNDATION.md`; they may change betwee
 | Downloads (Playwright download event) | `act` returns the downloaded file; `verify` checks its name, type and contents |
 | `browser_evaluate`, `browser_run_code_unsafe` | `script.run` |
 | `browser_route` and friends, `browser_network_state_set` (fake responses, offline) | `script.run` |
-| `browser_resize`, `browser_emulate_media` | `script.run`; mobile sizes are a later item (section 11) |
+| `browser_resize`, `browser_emulate_media` | `script.run` at named device sizes (section 11.2) |
 | `browser_pdf_save` | `script.run` |
 | Tracing and video | Code keeps a trace as evidence for every run; video through `script.run` |
 | Mouse by coordinates (`browser_mouse_*_xy`) | `script.run`, as a last resort for a control the outline cannot reach |
