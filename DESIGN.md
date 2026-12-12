@@ -129,7 +129,7 @@ Each variant is a path that shares the recorded steps and changes one thing. Its
 | 1 | UI: console and network errors recorded on every step | Catches defects no assertion was written for | 3.1 row 17 |
 | 2 | Data: unusual-value detection on tracked history | The batch run flags a tracked value that jumped, without a fixed threshold | `FOUNDATION.md` B8 |
 | 3 | UI: heal by the model, as a proposal | Fewer false failures after small page changes | 3.3 levels 3, 4 |
-| 4 | Data: kept queries offered as worked examples when SQL is written | Later questions start from proven SQL | 2.1 row 6 |
+| 4 | Data: charts drawn by the screen from a result and a chart description | Trends and comparisons are readable at a glance; the model produces no values | 2.1 row 16 |
 | 5 | UI: coverage from the map | Which screens and elements were never exercised | query over `transition.times_seen` |
 | 6 | Data: kept queries as examples | Later questions reuse proven SQL | 2.1 row 6 |
 | 7 | UI: failure classes | Separates environment problems from real changes | 3.5 |
