@@ -782,6 +782,44 @@ an attached notebook. `read` on a kept test shows its last results. Code writes 
 and allowed test environments are configuration, not tables. What is particular to one subject,
 the list of requests that count as reads included, is in `subject.settings`.
 
+**One writer at a time.** Concurrency is blocked, not managed.
+
+- A notebook has one run at a time. A new request while one is running is steering for that run.
+- A subject (one source or one application) has one run at a time across all notebooks. Code takes a
+  Postgres advisory lock on the `subject_id` when a run starts and frees it when the run ends or
+  waits for a person. A second run on the same subject queues, and its notebook says "waiting for
+  the run in notebook X". Scheduled and pipeline runs queue the same way.
+- So a map, a set of table notes and a signed-in session never have two writers, and nothing needs
+  merging. People can read and edit notes in the panels at any time; an edit is one row.
+
+**Writes that cannot half-happen.** A step is one transaction: the `run_step` row, any map or note
+change it caused, and the result row go in together. A file is written first and the row that points
+to it second, so a row never points at nothing; files with no row are swept up later. A run that
+dies is found by its stale lock and marked `stopped, error`; it can be resumed from its last step.
+The notebook's local DuckDB file can be rebuilt by re-running the queries in `named_result`.
+
+**Indexes.**
+
+| On | Index | For |
+|---|---|---|
+| `kept`, `memory`, `dict_table`, `dict_column`, `screen`, `path`, `run` | Full-text (GIN) on `search` | Search by words |
+| The same tables | Vector (pgvector HNSW) on `embedding` | Search by meaning |
+| `memory.about`, `kept.tags` | GIN on the array | "Everything about this table or screen" |
+| `kept.uses` | GIN on the JSON | "What is built on this" |
+| `memory` | (`scope`, `scope_id`) where `active` | The notes that apply to this person, team, subject |
+| `run_step` | (`run_id`, `n`), unique | Reading a run in order |
+| `run` | (`notebook_id`, `started_at`) | The last ten runs |
+| `kept_result` | (`kept_id`, `at`) | History of a figure or a test |
+| `notebook_context` | (`notebook_id`) where not removed | What is attached |
+| `dict_table`, `dict_column` | Primary key (`subject_id`, `name`) and (`subject_id`, `table_name`, `column_name`) | Straight lookup |
+| `screen` | (`subject_id`, `url_template`) | "Have I seen this page" on every step |
+| `kept`, `screen`, `path`, `dict_*` | `subject_id` | Everything search does is filtered by attached subject first |
+
+**Embeddings.** Used for one thing: search by meaning, so "failed payments" finds a note titled
+"rejected instructions". Code embeds the title and summary of a thing when it is saved, and the
+search words when the bot searches. Results from words and from meaning are merged. If the embedding
+model is down, search by words still works. Table data and page contents are not embedded.
+
 **What the host notebook must provide** (to be confirmed against the real host): messages and their
 storage; people and teams; a side panel we can fill, for details and notes; buttons on a reply for
 keep, thumb, stop and go-ahead; notifications; file attachment. This build adds the rest.
@@ -935,7 +973,7 @@ of the notebook where the schedule was made (`schedule.notebook_id`).
 | Whether a person's own preferences follow them into a new notebook by default, or only when attached | Owner |
 | Whether sums over hidden columns are allowed at all | Data protection owner |
 | Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
-| Which embedding model may be used inside the bank for search by meaning; without one, search is by keywords only | Owner |
+| Which embedding model is used for search by meaning (embeddings are agreed; the model has to be one the bank allows) | Owner |
 | Whether a request that itself says "save" or "submit" counts as the go-ahead for those controls (the design says yes) | Owner |
 | Whether the bots may run code they write (a locked-down Python sandbox for the analyst, browser scripts for the tester), and whether the model may be shown screenshots | Owner and security |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
