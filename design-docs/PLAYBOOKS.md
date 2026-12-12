@@ -69,6 +69,12 @@ only when real use shows a repeated miss. The longer, stricter versions are kept
   up different currencies, do not add up balances or other snapshots across dates, watch for test
   and reversed records, and look at all the values of a status before you filter on it.
 - If attached work already answers it or comes close, start from that.
+- If the request names a metric that exists, use it as it is and say so. Do not write your own
+  version of something that already has one definition. If the person wants it differently, show
+  theirs next to the named one.
+- If a table has a control total or stored checks, read what they returned before you answer.
+- When you are stuck on what a table means, say who owns it.
+- When a number moved, look at the events around that date before guessing.
 - Keep the query behind an answer someone may ask for again, as a script that takes the date or
   group as an input and returns just that. A rule the person told you beats "show both readings".
 
@@ -110,6 +116,14 @@ work out.
   why, what happened, and the evidence.
 - Clean up what you created or changed, and say what you could not.
 - You read pages as text by default. If the question is how it looks, use `look`.
+- A script creates the records it needs, with the run's own prefix in the name, and removes them at
+  the end. Say what could not be removed.
+- For input fields, ask code for the edge values and pick the ones that matter; do not invent them
+  one by one.
+- When you learn a new application or test a new screen, also run the accessibility scan, tab
+  through it with the keyboard, and try the addresses a lower role should not reach. Report these
+  apart from functional findings.
+- A test that fails and then passes with nothing changed is flaky, not passed. Say so.
 - Explore and investigate by hand. Once you know what to test, write it as a script: many cases in
   one script, readable by a person. If a script fails, work out which is wrong: the application,
   the script, the environment, the sign-in or the test data. Say which, and why you think so. Only

@@ -6,14 +6,13 @@ paths for every claim, is in `research/ui-tester-tools.md` and `research/data-an
 
 **Where this file and `DESIGN.md` disagree, `DESIGN.md` wins.** This file was written against an
 earlier, larger plan. It is still the right reference for how each open-source tool works and what
-its licence allows. Its "what we do" columns and build orders mention things the first build does
-not have:
+its licence allows. Its "what we do" columns and build orders do not always match:
 
 | Mentioned here | Status in `DESIGN.md` |
 |---|---|
-| Tester: stored locators per element, the re-find ladder, heal events; tables `element_locator`, `heal_event`, `path_step`, `auth_state`, `proposals` | Not in the first build. A kept test is a Playwright script; a broken one is repaired by the bot and shown as a change for approval |
+| Tester: stored locators per element, the re-find ladder, heal events; tables `element_locator`, `heal_event`, `path_step`, `auth_state`, `proposals` | Not in the core. A kept test is a Playwright script. Several ways to find an element and repair-as-a-proposal are in `DESIGN.md` section 11.2, stored with the script, without these extra tables |
 | Tester: "steps are the source of truth, code is generated from them"; the outline is "the only thing the model sees" | Replaced. The script is the kept test, written from the steps that ran; the bot also has `inspect` and `look` |
-| Analyst: `metric.query`, `column.values`, `join_path`, `verified_example`, a `checks` table, "one retry" | Not in the first build. Value lookup is in `profile`; joins are notes on the table; kept queries stand in for verified examples; named metrics are listed under "later" |
+| Analyst: `metric.query`, `column.values`, `join_path`, `verified_example`, a `checks` table, "one retry" | Value lookup is in `profile`; joins are notes on the table; kept queries stand in for verified examples; named metrics and stored checks are kept items of kind `metric` and `check` (section 11.1) |
 
 Use the tool list and the storage tables in `DESIGN.md`. Take a mechanism from this file only when
 `DESIGN.md` asks for it.
