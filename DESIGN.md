@@ -254,7 +254,7 @@ ways, cheapest first:
 | **Filed by what it is about** | Every note, memory, kept item and path is tagged with the tables, columns or screens it concerns | Looking up "everything about this table" is an exact lookup, not a search. It is as fast and as accurate with 50,000 items as with 50 |
 | **Pushed, not pulled** | When a tool touches a table or screen, code adds the notes and corrections filed under it to that tool's result, most trusted first, a few lines at most | The model does not have to think of searching. What it needs arrives with the thing it is working on |
 | **Small, then open** | `search` returns up to ten one-line hits; `read` opens one. The package holds one line per attached context, never the contents | The cost of a step does not grow with the size of the store |
-| **Search by words and by meaning** | Two searches run together and their results are merged: keyword match, and likeness of meaning (an embedding of each item's title and summary) | Keywords find exact names and codes. Meaning finds "payments bounced" when the note says "returned items" |
+| **Search by words** | Keyword match over each item's title, summary and the other names people use for it. The bot tries other words when the first ones miss, and adds the words that worked to `other_names` | Keywords find exact names and codes. Other names cover "payments bounced" when the note says "returned items". Search by meaning (embeddings) is a later addition (section 11.4) |
 | **Routes worked out by code** | "How do I get to this screen?" is answered by code from the map: the shortest recorded route | The model never reads the whole map to find its way |
 
 **Narrowing down, the way a person goes through notes.** As the store grows the bot spends more
@@ -727,7 +727,7 @@ run(id, notebook_id, status,            -- running | waiting | done | stopped
     started_by,        -- a person | schedule | pipeline
     started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
--- kept, memory, screen, path, dict_table and run each also carry: summary text, embedding vector
+-- kept, memory, screen, path, dict_table and run each also carry: summary text, other_names text[]
 kept(id, kind,                          -- query | answer | test (a script) | helper | document | finding
                                         -- section 11: metric | check | suite
      subject_id, title, body jsonb, parameters jsonb, version, replaces_id,
@@ -772,7 +772,7 @@ path(id, subject_id, title, role, steps jsonb, outcomes jsonb, created_by_run)
 signin(role, subject_id, state_file, expires_at)
 ```
 
-Search is Postgres full-text plus a vector match (the pgvector extension) over kept work, memory, table and column notes, screens, path titles,
+Search is Postgres full-text over kept work, memory, table and column notes, screens, path titles,
 and the request and final reply of runs, plus a match on the tables, columns or screens a thing
 concerns. `search` returns up to ten one-line hits: kind, handle, title, which context it came from.
 A handle is `kind:id` (for example `screen:17`, `kept:204`, `run:88`); `read` takes any handle. Search is limited by code to the notebook's attached contexts and its own work. Hits are ordered by the one rule in section 3.2.
@@ -803,7 +803,6 @@ The notebook's local DuckDB file can be rebuilt by re-running the queries in `na
 | On | Index | For |
 |---|---|---|
 | `kept`, `memory`, `dict_table`, `dict_column`, `screen`, `path`, `run` | Full-text (GIN) on `search` | Search by words |
-| The same tables | Vector (pgvector HNSW) on `embedding` | Search by meaning |
 | `memory.about`, `kept.tags` | GIN on the array | "Everything about this table or screen" |
 | `kept.uses` | GIN on the JSON | "What is built on this" |
 | `memory` | (`scope`, `scope_id`) where `active` | The notes that apply to this person, team, subject |
@@ -814,11 +813,6 @@ The notebook's local DuckDB file can be rebuilt by re-running the queries in `na
 | `dict_table`, `dict_column` | Primary key (`subject_id`, `name`) and (`subject_id`, `table_name`, `column_name`) | Straight lookup |
 | `screen` | (`subject_id`, `url_template`) | "Have I seen this page" on every step |
 | `kept`, `screen`, `path`, `dict_*` | `subject_id` | Everything search does is filtered by attached subject first |
-
-**Embeddings.** Used for one thing: search by meaning, so "failed payments" finds a note titled
-"rejected instructions". Code embeds the title and summary of a thing when it is saved, and the
-search words when the bot searches. Results from words and from meaning are merged. If the embedding
-model is down, search by words still works. Table data and page contents are not embedded.
 
 **What the host notebook must provide** (to be confirmed against the real host): messages and their
 storage; people and teams; a side panel we can fill, for details and notes; buttons on a reply for
@@ -870,7 +864,7 @@ show the general one is not enough.
 3. **Analyst, end to end:** `plan`, table notes, `profile`, `sql.run` on the source and locally, with checks and the hard rules, `compare`, `code.run` with `query()`, `export`, numbers inserted by code, replies.
 4. **Tester, end to end, on one real test application:** signing in, the browser session, `observe`, `act` with the health line, `verify`, `look`, `script.run`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product. The guard and go-ahead are parked (section 0) and come later.
 5. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
-6. **Kept work and full search:** titles and summaries at save time, search by words and by meaning, notes pushed with tool results, `kept.run`, `replay`.
+6. **Kept work and full search:** titles and summaries at save time, search by words, notes pushed with tool results, `kept.run`, `replay`.
 7. **Measure.**
 8. **The rest of the job** (section 11), in the order the measurements ask for. Each item uses the
    tools and tables above, so none needs a redesign.
@@ -936,8 +930,8 @@ feature in each case.
 | Canvas and unlabelled controls | `look` gives the point where the thing is; `act` clicks at that point; the script records the point and the picture |
 | Accessibility | `inspect` runs an axe-core scan on each screen. A script walks the screen by keyboard only: every control reachable, order sensible, focus visible, nothing traps the keyboard. `look` checks contrast and text that is only a picture. Reported as accessibility findings, apart from defects |
 | Phone and tablet sizes | Any script can be run at named device sizes with touch (Playwright devices). `look` checks the layout at each |
-| Slowness | Code records load time and slow requests on every step. A screen much slower than its own history is an oddity. Many users at once is load testing and needs its own tool (11.4) |
-| Basic access checks | A script tries every address in the map as each role and signed out, and reports any that open when they should not. Text typed into fields is checked not to come back as live markup. Real security testing is a specialist's job (11.4) |
+| Slowness | Code records load time and slow requests on every step. A screen much slower than its own history is an oddity. Many users at once is load testing and needs its own tool (11.5) |
+| Basic access checks | A script tries every address in the map as each role and signed out, and reports any that open when they should not. Text typed into fields is checked not to come back as live markup. Real security testing is a specialist's job (11.5) |
 | One-time codes, certificates, Windows sign-in | Code holds the authenticator secret and produces the code at sign-in. Client certificate, basic or Windows sign-in and proxy are browser settings code applies per application. The bot sees the names of secrets, never the values |
 | Flows that send email or a text | A test mailbox or number the tool can read, where the bank provides one. Without it the bot stops at "message sent" and says so |
 | Reports | A suite run produces a JUnit file and an HTML report. Pass rate over time comes from `kept_result`. A failure nobody has judged is shown as "not judged", not as a defect |
@@ -952,7 +946,14 @@ who to tell. Code runs it with no model call. The model is started only when a r
 a sign tripped, or a test newly failed (`not_judged` until then). A scheduled run sees the contexts
 of the notebook where the schedule was made (`schedule.notebook_id`).
 
-### 11.4 Outside this tool
+### 11.4 Search by meaning (later)
+
+Add it when the measurements show people's words missing notes that exist. Code embeds the title and
+summary of a thing when it is saved and the search words when the bot searches (one `embedding`
+column and a pgvector index on each searchable table), and merges those hits with the keyword hits.
+Nothing else changes: `search` keeps the same shape. Table data and page contents are not embedded.
+
+### 11.5 Outside this tool
 
 | Thing | Why |
 |---|---|
@@ -973,7 +974,7 @@ of the notebook where the schedule was made (`schedule.notebook_id`).
 | Whether a person's own preferences follow them into a new notebook by default, or only when attached | Owner |
 | Whether sums over hidden columns are allowed at all | Data protection owner |
 | Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
-| Which embedding model is used for search by meaning (embeddings are agreed; the model has to be one the bank allows) | Owner |
+| When to add search by meaning, and which embedding model the bank allows for it (section 11.4) | Owner |
 | Whether a request that itself says "save" or "submit" counts as the go-ahead for those controls (the design says yes) | Owner |
 | Whether the bots may run code they write (a locked-down Python sandbox for the analyst, browser scripts for the tester), and whether the model may be shown screenshots | Owner and security |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
