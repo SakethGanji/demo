@@ -148,7 +148,7 @@ says. Code applies this, not the model.
   learns is kept as a separate context.
 - **A notebook is attached to what it starts.** A new notebook that begins a context is attached to
   it from then on, so it can pull back its own learning.
-- **Not context.** The list of allowed tables with their columns and types, the allowed applications
+- **Not context.** The list of allowed tables with their columns and types (for a large source, see 3.2), the allowed applications
   with their start addresses, and today's date are in every package. For a column, only its name,
   type and whether it is safe show when nothing is attached; its meaning is context.
 - **Where new learning goes.** While a subject's context is attached, map updates, notes and kept
@@ -165,6 +165,35 @@ says. Code applies this, not the model.
 | Tester asked to check the limit field | `search` "limit" finds the screen in the map; `read` gives its outline and the path to it; `act` goes straight there; `verify` | `act` opens the application; `observe`; finds its way by looking; the map is built as it goes |
 | Analyst asked how many payments failed | `search` "failed payments" finds the table notes and a kept query; `kept.run` or `sql.run` from that | `profile` on the likely tables; learns what one row is; `sql.run`; offers notes at the end |
 | "Have we seen this before?" | `search` over the attached kept work and past runs | Says nothing from before is attached, and offers to attach the context if one exists |
+
+### 3.2 Finding things
+
+The store can be large. What matters is that the right few lines reach the model at each step. Five
+ways, cheapest first:
+
+| Way | How it works | Why it scales |
+|---|---|---|
+| **Filed by what it is about** | Every note, memory, kept item and path is tagged with the tables, columns or screens it concerns | Looking up "everything about this table" is an exact lookup, not a search. It is as fast and as accurate with 50,000 items as with 50 |
+| **Pushed, not pulled** | When a tool touches a table or screen, code adds the notes and corrections filed under it to that tool's result, most trusted first, a few lines at most | The model does not have to think of searching. What it needs arrives with the thing it is working on |
+| **Small, then open** | `search` returns up to ten one-line hits; `read` opens one. The package holds one line per attached context, never the contents | The cost of a step does not grow with the size of the store |
+| **Search by words and by meaning** | Two searches run together and their results are merged: keyword match, and likeness of meaning (an embedding of each item's title and summary) | Keywords find exact names and codes. Meaning finds "payments bounced" when the note says "returned items" |
+| **Routes worked out by code** | "How do I get to this screen?" is answered by code from the map: the shortest recorded route | The model never reads the whole map to find its way |
+
+- **Written to be found.** Whatever is saved gets a one-line title and summary, written when it is
+  saved, and the other names people use for the thing (`other_names`). Search works on these lines.
+  A thing saved without a good line is a thing not found later.
+- **Trust and freshness decide the order.** Within what matches: told and corrected before noticed,
+  kept before draft, newer before older. A hit says how old it is.
+- **When nothing is found, say so.** An empty search is reported as "nothing attached matches", so
+  the bot does not answer from a vague memory.
+- **Large sources.** Up to about 50 tables, the list of tables with columns is in every package.
+  Beyond that only table names and one-line descriptions are; beyond about 500, tables are found
+  with `search` like anything else. Starting values.
+- **Long notebooks.** The package shows the last ten runs of the notebook; older ones are found
+  with `search`. A starting value.
+- **Checked in the measurements.** For each of the thirty requests, record whether the thing the
+  bot needed was in what it was given or in its first search. Retrieval misses are counted
+  separately from reasoning misses, because the fixes differ.
 
 ## 4. Listening
 
@@ -387,6 +416,7 @@ run(id, notebook_id, status,            -- running | waiting | done | stopped
     stop_reason,       -- budget | blocked | waited | stopped_by_person | error
     request, reply, plan, size, handover, model_version, started_by, started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
+-- kept, memory, screen, path, dict_table and run each also carry: summary text, embedding vector
 kept(id, kind,                          -- query | answer | test | finding
      subject, title, body jsonb, version, replaces_id, state,   -- draft | kept
      kept_by, kept_at, search tsvector)
@@ -411,7 +441,7 @@ test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked
 signin(role, subject, state_file, expires_at)
 ```
 
-Search is Postgres full-text over kept work, memory, table and column notes, screens, path titles,
+Search is Postgres full-text plus a vector match (the pgvector extension) over kept work, memory, table and column notes, screens, path titles,
 and the request and final reply of runs, plus a match on the tables, columns or screens a thing
 concerns. `search` returns up to ten one-line hits: kind, handle, title, which context it came from.
 A handle is `kind:id` (for example `screen:17`, `kept:204`, `run:88`); `read` takes any handle. Search is limited by code to the notebook's attached contexts and its own work. Results are ranked by fit: text match first, then overlap in what the thing concerns, then newest.
@@ -466,7 +496,7 @@ show the general one is not enough.
 2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `export`, numbers inserted by code, replies.
 3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
 4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
-5. **Kept work and search:** keep, find, `kept.run`, `replay`.
+5. **Kept work and search:** titles and summaries at save time, search by words and by meaning, notes pushed with tool results, keep, find, `kept.run`, `replay`.
 6. **Measure.**
 
 **Measuring.** Collect about thirty real requests per bot from people who do the work. For each,
@@ -501,6 +531,7 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Whether a person's own preferences follow them into a new notebook by default, or only when attached | Owner |
 | Whether sums over hidden columns are allowed at all | Data protection owner |
 | Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
+| Which embedding model may be used inside the bank for search by meaning; without one, search is by keywords only | Owner |
 | Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
