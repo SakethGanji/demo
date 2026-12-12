@@ -4,6 +4,34 @@ A plan, not code. This is what to build first. `DESIGN-FULL.md` is the larger de
 from; it is a menu of things to add when real use shows they are needed (section 11), except its Appendix B
 and section 6.3, which are needed to build.
 
+## 0. For the time being: restrictions are parked
+
+The first build is about finding out how capable the two bots can be. The restrictions below are
+switched off for now. They stay written in the later sections so they can be switched back on; until
+then, read those parts as parked. Each one is a setting, not a rebuild.
+
+| Parked for now | Where it is described | What the bot does meanwhile |
+|---|---|---|
+| Hidden and masked columns | Section 9 | Sees and uses every column of the tables it is given |
+| Go-ahead before pressing something that changes data; the guard that holds such requests back | Section 6.2 | Says what it is about to press and carries on. Everything is still logged |
+| Lists of allowed tables, and the list of requests that count as reads | Sections 6.1, 6.2 | Uses whatever the connection and the test application give it |
+| Limits on the code it writes (no network, results only) | Section 6.1 | Runs its code freely inside its own workspace |
+| Step and time budgets as a stop | Section 4 | Budgets are a progress report at each mark, not a stop. The person can still stop it |
+| Sign-offs (who may approve notes, change a shared memory) | Sections 5, 12 | Anyone using the notebook can |
+
+**Kept, because they are what makes the work good, not restrictions on it**
+
+- Every figure in a reply comes from a result, filled in by code.
+- A problem is reproduced before it is called a defect.
+- Every step is logged.
+- It can pull only from what is attached to the notebook (section 3.1).
+- One bot per notebook.
+
+**Kept until the owner says otherwise**
+
+- The database connection is read-only. An analyst reads; a wrong statement on live data cannot be undone.
+- The tester works on test applications, not live ones. Pressing "pay" there moves real money.
+
 ## 1. Who we are building
 
 Two AI colleagues inside a notebook: a data analyst and a UI tester. The aim for both is the same
