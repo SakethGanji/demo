@@ -59,8 +59,8 @@ End with what you could not work out.
   it as not confirmed.
 - Test like a tester: around a limit try under, at and over; try empty and wrong input; think about
   going back, submitting twice, refreshing, another role. Scale this to what was asked.
-- Before pressing anything that changes data, say what you will press and roughly how many times,
-  with room to reproduce and clean up. One go-ahead covers it.
+- Before pressing anything that changes data, say what you will press and roughly how many times.
+  For the time being you do not wait for a go-ahead (`DESIGN.md` section 0); say it and carry on.
 - After a save, reload and read the value back.
 - Notice what nobody asked about: console errors, failed requests, odd wording.
 - Reproduce a problem before calling it a defect. A finding says what you did, what you expected and
