@@ -137,6 +137,10 @@ update, and the job continues. Code runs the tool, attaches its checks, and logs
 step. A message from the person arriving mid-run goes into the next step, so the bot can be steered.
 "Stop" from the person ends the run after the current step.
 
+Code watches for going in circles: the same call with the same arguments a second time, the same
+error three times in a row, or five failed steps in a row. The next package says so ("you ran this
+at step 12; the result is at handle X"). After one more, the item is parked.
+
 The package always holds the request, the current plan with finished items ticked, and a one-line
 summary of earlier steps. Full results are fetched by handle. This is what keeps a long job on
 course: the plan is kept by code, not left in an early message.
@@ -317,7 +321,7 @@ session gets a short plan first, visible to the person, which the bot follows an
 | Expands sensibly | It does what the request obviously implies. Asked for a count, it also says whether that is normal. Asked to check a field, it also tries the edges and the empty case. What it added is said in the reply |
 | Stays in scope | Expanding means the same subject and the same goal. It does not wander into other tables or screens, and it stops at the budget for the size of the job (below) |
 | Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, everything the person said during the run, the draft reply and the results, and asked what would make this wrong. Where a later message changes the request, the later message counts; a part the person dropped is dropped, not listed as not done. It changes the reply only for an error or something the person must know |
-| Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do |
+| Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do. Code helps it notice: the same call twice, the same error three times, or an action that changed nothing is said in the step result |
 | Knows when it is done | Done means every part of the request is done, or listed as not done with the reason. The review step goes through the request part by part |
 | Reports like a colleague | What was done, what was found, what was not done, what it is unsure about. Short |
 
@@ -378,7 +382,9 @@ Three kinds of memory, in one table, each with a different weight.
 - **From a colleague.** A correction about a table or screen made by someone else on the subject
   arrives as a hint, with who and when; the bot says when it followed one.
 - **Table and screen knowledge.** The first session on a source or application ends with proposed
-  notes (for a table: what one row is, its keys, its date and amount columns) for one approval.
+  notes (for a table: what one row is, its keys, how it joins to the other tables and whether each join is
+  one-to-one or one-to-many as measured, its date and amount columns with their currency, unit and
+  time zone, and which amounts are balances that cannot be added up across dates) for one approval.
   Approved notes count as told. If a request touches a table or screen with no notes, the bot does
   only as much getting-to-know as the request needs, answers, and offers the notes once per notebook. If it
   needs columns marked safe, it lists exactly which, and who can do it. The full tour is for when it
@@ -400,11 +406,13 @@ Three kinds of memory, in one table, each with a different weight.
   table is the one finance trusts"), correct one, remove one, or approve one the bot wrote. A note a
   person wrote or approved counts as told; one the bot wrote and nobody has looked at stays low
   trust and says so when it is used.
-- **Notes are re-checked, not trusted for ever.** A "where to find" note records what it was based
-  on (the table's date range and row count, or the screen's outline). When the bot uses the note,
-  code compares that with how things are now. If it no longer matches, the note is flagged, the bot
-  is told to check again, and the note is updated or retired. A wrong note is caught on next use
-  instead of being carried forward.
+- **Notes are re-checked, not trusted for ever.** A table note, a "where to find" note and a kept
+  query or script each record what they were based on (the table's columns and types, its date range
+  and row count, or the screen's outline). When the bot uses one, code compares that with how things
+  are now. If a column was added, removed or changed type, or the rest no longer matches, it is
+  flagged, the bot is told to check again, and it is updated or retired. A told definition that names
+  a value (a status code) is flagged the same way when that value is no longer in the data. A wrong
+  note is caught on next use instead of being carried forward.
 - **Conflict.** The narrower scope wins without a question: notebook, then person, then team, then subject, then
   project. The bot asks only when two memories at the same scope disagree. A newer one from the same
   person replaces the older. A shared memory is changed by its author or an authorised person;
@@ -428,7 +436,7 @@ to people allowed to see its subject.
 |---|---|
 | `search`, `read` | Find and open what is attached or made in this notebook: table notes, kept work, past runs, memory |
 | `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
-| `profile` | Describe a table or column: counts, empty values, distinct values, range, common values |
+| `profile` | Describe a table or column: counts, empty values, distinct values, range, common values. For a column with few distinct values (under about 60, a starting value) it returns all of them with counts and stores them. With `find`, it returns the values in that column, or in every text column of the table, that match a word ignoring case, spaces and small spelling differences, with counts |
 | `sql.run` | Run one read-only query. Earlier results can be used as tables. Returns a short summary and a handle; code attaches checks |
 | `compare` | A against B (periods, groups, sources): values, difference, percent change, and the change split by the columns given, largest contributors first |
 | `plan` | Set or change the plan for the run |
@@ -436,12 +444,28 @@ to people allowed to see its subject.
 | `code.run` | Run Python the bot writes, on results already fetched: statistics, reshaping, matching two results row by row, charts. No network, no database, no files outside the run. What it returns is a result like any other |
 | `export` | Write a result to a file; logged; masked columns removed |
 
-**Checks code attaches to every result:** rows before and after each join, duplicate keys, share of
-empty values, date range covered and any missing business days inside it, how fresh each table is, whether the result was cut off.
+**Checks code attaches to every result:** rows before and after each join, and how many rows on
+each side found no match; duplicate keys; share of empty values; date range covered, any missing
+business days inside it, whether the period asked for goes beyond the data, and whether the first or
+last period is only partly there; how fresh each table is, and whether its newest data is older than
+the last business day or than its notes say is usual; rows in the latest day against a usual day;
+for every text value written in a filter, whether it exists in that column and, if not, the nearest
+values that do ("no rows for 'Declined'; the column has 'DECLINED', 4,210 rows"); whether the
+result was cut off.
+
+Code also reads the query itself for known traps and warns: `NOT IN` over a column with empty
+values, an end date compared with a timestamp (the last day is lost), `UNION` where `UNION ALL` was
+meant, whole-number division, an average of averages.
 
 **Hard rules:** one statement per call; it must be a query and nothing else; only allowed tables;
 every column must exist; a read-only connection; a time limit and a row limit. The check is in
-Appendix B.
+Appendix B. A refused or failed query comes back with what was wrong and the valid names nearest to
+it, so the next try is not a guess. A query that timed out is not run again as it was: the bot
+narrows it (shorter period, fewer columns, aggregate first) or says it is too big and why.
+
+A CSV or Excel file attached to the notebook is a table like any other: `profile` and `sql.run` work
+on it and the same checks apply. The details panel says the figure came from a file, which one and
+who attached it.
 
 **Playing to its strength: the analyst writes code.** A model writes code better and faster than it
 reasons in its head, so the work is pushed into code wherever it can be:
@@ -461,11 +485,14 @@ front of the model, which decides whether it matters:
 
 | Sign | Example |
 |---|---|
-| Out of line with its own history | Today's count is far outside the last few weeks |
+| Out of line with its own history | Today's count is more than 3 standard deviations from the earlier periods in the result, like weekday against like weekday when there are enough. With fewer than 7 earlier points code says "not enough history", never "normal". Starting values |
+| Something new | A status, type or code value that the notes do not list, or that was not there last time |
 | Too tidy | A suspiciously round total; every group exactly the same; no variation at all |
 | Impossible | A rate over 100%, a negative count, a date in the future |
 | Does not add up | The parts do not sum to the total; two results for the same thing disagree |
 | Suddenly nothing | A group that always has rows has none |
+
+History is the earlier periods in the same result, or earlier runs of the same kept query.
 
 The reply mentions one only when it changes how the answer should be read, in plain words ("this is
 unusually flat across segments; worth checking the segment field is filled in properly").
@@ -477,13 +504,13 @@ unusually flat across segments; worth checking the segment field is filled in pr
 | `search`, `read` | Find and open what is attached or made in this notebook: the map, kept tests, findings, past runs, memory |
 | `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
 | `observe` | The current page as a text outline, each element with a handle. Can return the whole page, one part of it, or only the lines matching some text (for very large pages). Frames inside the page are included |
-| `act` | Open a screen or address, go back, reload; click, double-click, right-click, hover; fill, type, tick or untick, select, upload a file, drag and drop; press a key; answer a pop-up dialog (accept, dismiss, type into it); open, switch or close a tab; switch role; wait for something. Returns what changed |
-| `verify` | Check a condition on the page: visible, text, value, count, sorted, total |
+| `act` | Open a screen or address, go back, go forward, reload, scroll; click, double-click, right-click, hover; fill, type, tick or untick, select, upload a file, drag and drop; press a key; answer a pop-up dialog (accept, dismiss, type into it); open, switch or close a tab; switch role; wait for something. Returns the health line (below), what changed on the page, any new tab or downloaded file, and the Playwright line that ran, so a script can be written later from the steps that actually worked |
+| `verify` | Check a condition on the page: visible or not there, text, value, enabled or disabled, ticked, an attribute, the address, count, sorted, total, a downloaded file (name, type, opens, row count). Returns pass or fail with what was expected and what was found |
 | `inspect` | What the page did behind the scenes: console messages, the list of network requests, one request in detail (what was sent and what came back), cookies and stored values |
 | `replay` | Run a stored path, or a kept test (which names its path), again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
 | `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
 | `look` | Show the model the screenshot of the current page, or two screenshots side by side, for questions about how it looks: layout, overlap, cut-off text, something missing. Code also reports which regions changed since the last recorded screenshot |
-| `script.write`, `script.run` | Write a test as a real browser script (Playwright), and run it. A script runs with no model calls, the same way every time, through the same guard and go-ahead as any other step |
+| `script.write`, `script.run` | Write a test as a real browser script (Playwright), and run it. A script runs with no model calls, the same way every time. The run returns one result per case, and a failing case does not stop the others. For each failure it returns the step that failed, what was expected and found, the page as text at that moment, a screenshot, console errors and failed requests (from the Playwright trace), and the first place the run differed from the last passing run of the same script. One case can be re-run stopped at the failure with the page left open, so the bot can look by hand |
 | `plan` | Set or change the plan for the run |
 
 The single-step tools above are the browser tools of Playwright's own MCP server, which we use
@@ -500,8 +527,15 @@ script:
   recording only this tool can play.
 - Twenty values around a limit, or the same check as three roles, is one script with a table of
   cases, run in seconds, not sixty model steps.
-- When a script fails, the bot looks at the page, decides whether the application or the script is
-  wrong, and says which. A script it repairs is shown as a change for approval, not changed silently.
+- A script is written from the steps that actually ran by hand, using the Playwright line each `act`
+  returned, not from memory of what the page looked like.
+- When a script fails, the bot looks at the failure detail and the page and decides which of five
+  things is wrong: the **application** (a real defect), the **script** (a wrong step or a wrong
+  expectation), the **environment** (application down, slow, wrong build), the **sign-in** (expired
+  or the wrong role), or the **test data** (the record it relied on is gone or changed). Only the
+  first is recorded as `fail`. The others are `blocked` with the cause, so a broken script or a down
+  environment never shows up as a defect in the application. A script it repairs is shown as a
+  change for approval, not changed silently.
 - The go-ahead covers the script: it lists the controls the script presses and how many times.
 - How it looks is no longer out of reach: `look` lets the model see the page, and code flags what
   changed since last time so it knows where to look.
@@ -527,6 +561,27 @@ script:
 **What code does on every page step:** waits for the page to settle, records console errors and
 failed requests, takes a screenshot, and updates the map (screens, elements, what leads where).
 When a map is attached and a screen differs from it, the step result says what changed.
+
+**The health line.** Nobody has to tell the bot a page is broken. Every page step result starts with
+one line that code works out: the address, the page title, the HTTP status, and a verdict.
+
+| Verdict | How code decides |
+|---|---|
+| `ok` | None of the below |
+| `sign-in page` | The address or the page matches the sign-in screen recorded for the application, when the step did not ask for it |
+| `error page` | Status 400 or above, or the page matches a known error screen (recorded the first time one is seen) |
+| `not allowed` | Status 401 or 403, or the application's own "no access" screen |
+| `blank` | The page has no visible text or controls after it settled |
+| `still loading` | The page did not settle in the time allowed; a spinner or pending requests remain |
+| `dialog open` | A pop-up dialog is waiting for an answer |
+| `left the application` | The address is outside the application's start addresses |
+| `nothing changed` | After an action: same address, same page text, no request sent |
+
+The line also carries the count of new console errors and failed requests since the last step. An
+unexpected verdict is not a test failure by itself: it is a fact the bot must deal with before going
+on (sign in again, wait, report the application as down, or record a defect). What counts as the
+sign-in screen and the error screen starts from simple rules (a password field; the words "error",
+"not found", "unavailable" in the title or main heading) and is corrected by notes like anything else.
 
 **The map** is what lets the tester not start from scratch: it is built as a by-product of every
 session and read in small parts by handle. Screen identity and the outline format are in
@@ -596,9 +651,21 @@ expected result came from; code writes a `test_result` for it.
   reported as "seen once", with the reason.
 - "Held" or "parked" means that item only. The bot carries on with the rest of the job.
 
+**Which environment, which build.** Every run records the application's start address and, where the
+application shows one, its build or version (read from the page footer, an about screen, or a
+version address, noted once per application). Results are stored against that build. A kept test
+that passed on one build and fails on the next is reported as "changed since build X". If the build
+cannot be read, results say so instead of guessing.
+
 **Signing in.** A person signs in once per role in a browser the tool opens; code saves the signed-in
-state, and keeps each role's session alive during a run where the application allows. When one
-expires, the bot parks the items that need that role, carries on, and asks.
+state (cookies, local storage and IndexedDB; session storage is not kept by Playwright, so an
+application that signs in through it needs its own step), and keeps each role's session alive
+during a run where the application allows. Before a run starts, code opens the start page as each
+role the run needs and reads the health line; a role that lands on the sign-in page is reported
+before any work is done. If a session expires midway, code restores the saved state once and
+retries the step; if that fails, the bot parks the items that need that role, carries on, and asks.
+Sign-in by certificate or Windows sign-in may not be captured by saved state at all; that has to be
+tried on a real application.
 
 ## 7. What is stored
 
@@ -625,14 +692,17 @@ go_ahead(id, run_id,                    -- empty for a standing go-ahead
 export_log(id, run_id, result_handle, format, rows, by, at)
 
 -- Data analyst
-dict_table(name, subject, one_row_is, key_columns text[], row_count, loaded_at, notes)
-dict_column(table_name, column_name, type, meaning, other_names text[], sample_values, safe bool)
+dict_table(name, subject, one_row_is, key_columns text[], joins jsonb, row_count, loaded_at, notes)
+dict_column(table_name, column_name, type, meaning, other_names text[],
+            sample_values,   -- all values with counts when few
+            unit, safe bool)
 named_result(notebook_id, name, sql, columns jsonb, rows, data_as_of, file)
 
 -- UI tester
 screen(id, subject, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
 path(id, subject, title, role, steps jsonb, outcomes jsonb, created_by_run)
 test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once | feels_wrong
+            cause,   -- application | script | environment | sign_in | test_data (when not pass)
             evidence, at)
 signin(role, subject, state_file, expires_at)
 ```
@@ -717,6 +787,11 @@ Add these only when the measurements show the miss. Each is worked out in `DESIG
 | A kept result turned out wrong and was reused | Correction with dependents |
 | The general playbook keeps missing a kind of request | A specific playbook for it |
 | People cannot tell what matters most | Importance marks and owners |
+| Two people get different figures for the same named thing | Named metrics with one definition, asked for by name; named filters |
+| Queries on large tables time out or cost too much | Check-without-running, and a size estimate before running |
+| People ask where a column comes from or what uses it | Lineage, from kept queries and from the bank's catalogue |
+| Nobody can tell whether answers are getting better | A thumb on each answer; a written rule for "same result" |
+| The bot does not know who to ask about a table | Owners on table notes |
 | Users with screen readers or keyboards only must be covered | Accessibility checks |
 | The application is used on phones | Mobile screen sizes and touch |
 | Pages are slow under load | Performance testing |
@@ -836,6 +911,7 @@ Tool names are from the version read for `FOUNDATION.md`; they may change betwee
 | Cookies, local and session storage; `browser_storage_state` | `inspect` to read; sign-in state is saved and restored by code |
 | `browser_verify_element_visible`, `_text_visible`, `_list_visible`, `_value` | `verify` |
 | `browser_generate_locator` | Used by code when it writes a kept script |
+| Downloads (Playwright download event) | `act` returns the downloaded file; `verify` checks its name, type and contents |
 | `browser_evaluate`, `browser_run_code_unsafe` | `script.run` |
 | `browser_route` and friends, `browser_network_state_set` (fake responses, offline) | `script.run` |
 | `browser_resize`, `browser_emulate_media` | `script.run`; mobile sizes are a later item (section 11) |
