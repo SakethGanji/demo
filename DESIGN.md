@@ -428,6 +428,24 @@ script:
 - How it looks is no longer out of reach: `look` lets the model see the page, and code flags what
   changed since last time so it knows where to look.
 
+**Scripts are kept and extended, not rewritten.** As the application and the number of tests grow:
+
+| Kind | What happens to it |
+|---|---|
+| Throwaway | Written to poke at something or answer a one-off. Used once, logged, not kept |
+| Kept test | Worth checking again. Saved, filed under the screen or feature it tests, and reused |
+
+- One kept script per thing tested, not one per request. Its cases are a table inside it; adding a
+  case is adding a row.
+- Before writing, the bot searches for a script on that screen. If one exists it re-runs or extends it.
+- Shared steps (sign in, switch role, get to a screen) are small helpers written once and used by
+  every script.
+- A script that breaks because the page changed is repaired where it broke, and the change is shown.
+  It is rewritten only when the screen has changed so much that the old one no longer makes sense.
+- Each kept script carries a title, what it covers and when it last passed. One that has not run or
+  passed for a long time is flagged for retiring.
+- The same holds for the analyst: a kept query takes parameters and is re-run, not rewritten.
+
 **What code does on every page step:** waits for the page to settle, records console errors and
 failed requests, takes a screenshot, and updates the map (screens, elements, what leads where).
 When a map is attached and a screen differs from it, the step result says what changed.
