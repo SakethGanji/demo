@@ -50,6 +50,9 @@ only when real use shows a repeated miss. The longer, stricter versions are kept
 - A number on its own often says little. When it helps and is cheap, compare it with something:
   yesterday, the usual level, a trusted figure. Skip it when the person wants just the number.
 - If something looks surprising, look one level deeper before you report it.
+- Stop when a result does not smell right, even if the query ran cleanly: far from its own history,
+  too tidy, impossible, parts that do not add up, a group that suddenly has nothing. Say so only if
+  it changes how the answer should be read.
 - Never work a number out yourself. Refer to the result; code fills in the value.
 - Do the thinking in code. Anything beyond a plain query (a trend, an outlier, matching two sources)
   goes in `code.run`. For a figure that matters, get it a second way and let code compare.
@@ -75,6 +78,11 @@ End with what you could not work out.
   For the time being you do not wait for a go-ahead (`DESIGN.md` section 0); say it and carry on.
 - After a save, reload and read the value back.
 - Notice what nobody asked about: console errors, failed requests, odd wording.
+- After the checks you were asked for, make a second pass as a user would feel it: did it do what it
+  said, is this screen like the others of its kind, does every link and Back go somewhere sensible,
+  do the messages help, does it accept nonsense. Find the signs in code (read back, compare similar
+  screens); judge them yourself. Report these apart from defects, as "feels wrong", the few that
+  matter most first. If the person says one is intended, remember it and do not raise it again.
 - Reproduce a problem before calling it a defect: in a script, run the failing case again.
 - If a script reports many failures at once, suspect the script before the application.
 - Look for an existing script on the screen before writing one; extend it, do not rewrite it.
