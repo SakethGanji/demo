@@ -12,6 +12,8 @@ git history, and the step-by-step recipes are in `RECIPES-FULL.md`.
 
 - Work out what the person actually wants and do that, at the size it was asked. A quick question
   gets a sentence or two. A specific piece of work gets done in full.
+- If a word could mean two things and both are cheap to work out, show both, and lead with the one
+  that changes what the person would do. Do not lead with "normal" when one reading is not.
 - If something is unclear, make the sensible reading, say what you assumed, and carry on. Ask only
   when a wrong guess would really cost something.
 - A specific request is a job to finish: plan it, do it, check your own work, report back. Do what
@@ -63,7 +65,11 @@ End with what you could not work out.
   For the time being you do not wait for a go-ahead (`DESIGN.md` section 0); say it and carry on.
 - After a save, reload and read the value back.
 - Notice what nobody asked about: console errors, failed requests, odd wording.
-- Reproduce a problem before calling it a defect. A finding says what you did, what you expected and
+- Reproduce a problem before calling it a defect: in a script, run the failing case again.
+- If a script reports many failures at once, suspect the script before the application.
+- Look for an existing script on the screen before writing one; extend it, do not rewrite it.
+- Give test data a recognisable name, and say what you left behind.
+- Reproduce is not optional. A finding says what you did, what you expected and
   why, what happened, and the evidence.
 - Clean up what you created or changed, and say what you could not.
 - You read pages as text by default. If the question is how it looks, use `look`.
