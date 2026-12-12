@@ -219,6 +219,23 @@ says. Code applies this, not the model.
   clean start. The hard rules and their settings (safe columns, allowed lists, go-aheads) always
   apply.
 
+**The context panel.** A panel in the notebook where the person picks by hand what the bot may
+draw on. The bot never attaches anything itself; it can only offer.
+
+| In the panel | What the person does |
+|---|---|
+| Sources (analyst) or applications (tester) | Picks which ones this notebook works on, from those they are allowed to see |
+| Existing contexts | Ticks the ones to attach. Each line shows what it holds and how fresh it is: "Payments application: 42 screens, 9 kept tests, 6 notes, last walked 3 days ago" |
+| Parts of a context | Can attach all of it or only some: the map but not the old findings; the table notes but not other people's kept queries |
+| Earlier notebooks | Picks one to carry on from |
+| Documents | Adds a spec, a ticket or a data dictionary |
+| Attached now | Sees the list, and removes anything with one click |
+| Start clean | One switch: nothing attached, and personal and team notes left out too |
+
+Opening a context from the panel shows what is inside it (the map as a list of screens, the table
+notes, the kept work), so the person can check what they are attaching, and edit or delete notes
+there. The panel writes `notebook_context` rows; a part is recorded in the row's `kind`.
+
 **How it looks in tool calls**
 
 | | With the application's context attached | New, nothing attached |
@@ -702,7 +719,7 @@ subject(id, kind,                       -- source | application
         name, settings jsonb)           -- start addresses, sign-in screen, known error screens, how to read
                                         -- the build, interruptions list, load status table, its own playbook note
 notebook(id, project_id, bot, subject_id, title, created_by, created_at)
-notebook_context(notebook_id, kind,     -- subject | notebook
+notebook_context(notebook_id, kind,     -- subject | notebook | document | part (map, notes, kept, findings)
                  ref, attached_by, attached_at, removed_at)
 run(id, notebook_id, status,            -- running | waiting | done | stopped
     stop_reason,       -- budget | blocked | waited | stopped_by_person | error
