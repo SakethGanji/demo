@@ -96,7 +96,7 @@ the package, so the summary of a step says what was learned, not only how many r
 The package is ordered with what does not change first (role, rules, playbook, memories, request),
 then the step lines, this run's messages, the plan, the budget used, and the last result in full.
 Steps under a finished plan item collapse to that item's one line. Earlier runs in the notebook
-appear as request, final reply and the names of their results; `read` opens the query or steps
+appear as request, what the person said during the run, final reply and the names of their results; `read` opens the query or steps
 behind one. So a follow-up starts from the previous query, not from scratch.
 
 **Who steers.** Steering and a go-ahead come from the person who started the run. Anyone in the
@@ -242,7 +242,7 @@ session gets a short plan first, visible to the person, which the bot follows an
 | Works on its own | The run continues in the background until it is done, blocked or out of budget. The person is told when it finishes or needs them, and can watch the steps as they happen |
 | Expands sensibly | It does what the request obviously implies. Asked for a count, it also says whether that is normal. Asked to check a field, it also tries the edges and the empty case. What it added is said in the reply |
 | Stays in scope | Expanding means the same subject and the same goal. It does not wander into other tables or screens, and it stops at the budget for the size of the job (below) |
-| Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, the draft reply and the results, and asked what would make this wrong. It changes the reply only for an error or something the person must know |
+| Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, everything the person said during the run, the draft reply and the results, and asked what would make this wrong. Where a later message changes the request, the later message counts; a part the person dropped is dropped, not listed as not done. It changes the reply only for an error or something the person must know |
 | Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do |
 | Knows when it is done | Done means every part of the request is done, or listed as not done with the reason. The review step goes through the request part by part |
 | Reports like a colleague | What was done, what was found, what was not done, what it is unsure about. Short |
@@ -267,13 +267,12 @@ count; those are the model's own words. Anything else, and
 code sends the reply back once to be fixed; if the retry fails, the figure is removed and a warning
 is shown. Ratios and differences are worked out
 in a query or by `compare`, never by the model. Numbers that are part of a name, such as a table
-called `payments_v2`, are left alone. So are dates, times, ordinals and small counting numbers
+called `payments_v2`, are left alone. So are dates, times, ordinals, a rounded form of a figure from a result ("about 1,200") and small counting numbers
 (under 10) in ordinary prose.
 
-**No forced format.** The reply is the bot's own words. Anything code adds to the reply goes after
-the bot's first sentence. Code adds the details panel: the query or
-steps, the step notes, the checks that ran and any warnings, data as-of, and what the bot relied on. A warning that
-matters is brought up into the reply by code, not left in the panel. A reply can place a result as a
+**No forced format.** The reply is the bot's own words. Anything code adds goes after
+the bot's own words. Code adds the details panel: the query or
+steps, the step notes, the checks that ran and any warnings, data as-of, and what the bot relied on. The model sees the warnings and decides which one changes how to read the answer. Code adds a line only when a result was cut off or a join multiplied rows and the reply does not mention it. A reply can place a result as a
 table or a simple chart by its handle; the notebook draws it.
 
 ## 5. Learning
@@ -287,7 +286,8 @@ Three kinds of memory, in one table, each with a different weight.
 | **Noticed** | The bot wrote it down itself while working | Low. A hint about where to look or how something was done; never used as a fact or to fill in a meaning | "Table `pay_evt` loads late on Mondays" |
 
 - **Subject.** A subject is one data source or one application.
-- **Scope.** Each memory belongs to a person, a team, a subject, or the whole project. The bot
+- **Scope.** Each memory belongs to this notebook, a person, a team, a subject, or the whole project.
+  A notebook memory ("in here, always show EUR") is always in the package for that notebook. The bot
   proposes the scope from how it was said ("for my team", "always"); the person can change it.
   Something said for "this time" only is not stored.
 - **What reaches the bot.** Every active told and corrected memory for this person, their team,
@@ -306,7 +306,7 @@ Three kinds of memory, in one table, each with a different weight.
 - **Table and screen knowledge.** The first session on a source or application ends with proposed
   notes (for a table: what one row is, its keys, its date and amount columns) for one approval.
   Approved notes count as told. If a request touches a table or screen with no notes, the bot does
-  only as much getting-to-know as the request needs, answers, and offers the notes at the end. If it
+  only as much getting-to-know as the request needs, answers, and offers the notes once per notebook. If it
   needs columns marked safe, it lists exactly which, and who can do it. The full tour is for when it
   is asked.
 - **Ageing.** A noticed memory not used for 90 days is retired; told and corrected ones stay until
@@ -321,7 +321,7 @@ Three kinds of memory, in one table, each with a different weight.
   said as standing, or offered when given a second time.
 - **Used openly.** When a memory shaped an answer, the details panel names it.
 - **Editable.** A person can list, change or delete what the bot has learned. "Forget that" works.
-- **Conflict.** The narrower scope wins without a question: person, then team, then subject, then
+- **Conflict.** The narrower scope wins without a question: notebook, then person, then team, then subject, then
   project. The bot asks only when two memories at the same scope disagree. A newer one from the same
   person replaces the older. A shared memory is changed by its author or an authorised person;
   anyone else's version is stored at their own scope.
@@ -330,7 +330,8 @@ Three kinds of memory, in one table, each with a different weight.
   versions and can be found and re-run later. "Have we done this before?" is a search over kept work,
   memory, and the request and final reply of past runs in the attached contexts. Code saves the
   query behind every final answer, and every tester run's path and checks, as a searchable draft
-  titled from the request; "keep" marks it kept. So nobody has to press keep for it to be found.
+  with a one-line title and summary the model writes with its final reply (what, which period,
+  which table or screen), because a raw request such as "and for last week?" cannot be found later; "keep" marks it kept. So nobody has to press keep for it to be found.
 
 Sensitive values are masked in memory the same way as everywhere else, and a memory is shown only
 to people allowed to see its subject.
@@ -351,7 +352,7 @@ to people allowed to see its subject.
 | `export` | Write a result to a file; logged; masked columns removed |
 
 **Checks code attaches to every result:** rows before and after each join, duplicate keys, share of
-empty values, date range covered and any missing days inside it, how fresh each table is, whether the result was cut off.
+empty values, date range covered and any missing business days inside it, how fresh each table is, whether the result was cut off.
 
 **Hard rules:** one statement per call; it must be a query and nothing else; only allowed tables;
 every column must exist; a read-only connection; a time limit and a row limit. The check is in
@@ -401,8 +402,7 @@ expected result came from; code writes a `test_result` for it.
   those if they turn out to change something.
 - **The go-ahead.** The bot says which controls it will use and an upper limit on how many times.
   That covers the run and later runs in the same notebook on the same controls, until the limit is
-  used up or a week passes (a starting value), including reproducing a problem and cleaning up. If the request itself
-  names controls and a limit, the bot sends the go-ahead request already filled in, for one click. An authorised person may
+  used up or a week passes (a starting value), including reproducing a problem and cleaning up. If the person's own request tells the bot to save or submit ("check a payment can be saved"), that message is the go-ahead for those controls: code matches the control names, applies a default limit (20, a starting value), and the bot says in its first update what it will press. Delete, approve, pay, send, release and post still need the explicit go-ahead. An authorised person may
   give a standing go-ahead for named controls on one test application; it is listed and can be withdrawn.
   A go-ahead request carries its controls (screen and control) and its limit as fields. The person
   gives it on that request: a button, or a plain yes that code matches. Code writes the `go_ahead`
@@ -437,7 +437,7 @@ kept(id, kind,                          -- query | answer | test | finding
      subject, title, body jsonb, version, replaces_id, state,   -- draft | kept
      kept_by, kept_at, search tsvector)
 memory(id, kind,                        -- told | corrected | noticed
-       scope, scope_id,                 -- person | team | subject | project
+       scope, scope_id,                 -- notebook | person | team | subject | project
        text, quote, said_by, said_at, last_used_at, about text[],  -- tables, columns, screens it concerns
        replaces_id, active, search tsvector)
 go_ahead(id, run_id,                    -- empty for a standing go-ahead
@@ -548,6 +548,7 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Whether sums over hidden columns are allowed at all | Data protection owner |
 | Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
 | Which embedding model may be used inside the bank for search by meaning; without one, search is by keywords only | Owner |
+| Whether a request that itself says "save" or "submit" counts as the go-ahead for those controls (the design says yes) | Owner |
 | Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
