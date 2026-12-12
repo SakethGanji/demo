@@ -94,6 +94,28 @@ else is there if you open it.
 **One idea.** Code remembers, computes and guards. The model listens, decides and writes. A person
 can correct anything.
 
+**Code first, for everything.** The model's strongest skill is writing code, so the default way to
+do any piece of work is to write code and run it, not to do it by hand one step at a time or to
+reason it out in its head.
+
+| Work | By hand (avoid) | In code (the default) |
+|---|---|---|
+| Finding the right table | Opening tables one by one | One script over every table: row count, date range, last load, which have the columns needed |
+| Finding the right screen | Clicking through menus | One crawl script that lists every page, its title, its fields and where it leads |
+| Analysis | Reading rows and estimating | A query or a Python script; the answer is its output |
+| Checking its own answer | Re-reading it | A second, independent calculation, compared by code |
+| Testing | Clicking one value at a time | One script with a table of cases |
+| Reproducing a problem | Doing it again by hand | The script runs the failing case again |
+| Comparing then and now | Looking at both | Code computes the difference |
+| Building the map and notes | Writing them from memory | Written from what the crawl or profile script returned |
+
+The model's own part is what code cannot do: understanding what the person means, deciding what to
+check, judging what a result means, and writing the reply. Working by hand is for looking at
+something unfamiliar for the first time, and for investigating a surprise.
+
+Code the bot writes is kept when it will be useful again (section 6): a kept query, a kept test
+script, a helper. So the next job starts from working code, not from nothing.
+
 **Few hard rules, a lot of guidance.**
 
 | Hard rules (code enforces; the model cannot get round them) | Guidance (the model is advised, not forced) |
@@ -222,6 +244,28 @@ a crowded package is not.
 
 Search steps do not count against the job's step budget up to a fixed share (a third, a starting
 value), so looking properly is not traded against doing the work.
+
+**Slow the first time, straight there the next.** It is fine for the bot to take many tries to find
+the right table or screen the first time. Two things are not fine: giving up, and having to hunt
+again later.
+
+- **It keeps going until it has it.** Parking after about three tries applies to an approach, not
+  to the hunt. If one way of looking fails it tries another: different words, the outline, following
+  links, looking at the data itself (does this table cover the dates asked about, does this screen
+  have the field). It stops only when it has run out of places to look, and then says where it looked.
+- **It checks that what it found is the real one.** A table with the right name can be an old copy.
+  Before trusting it, the bot checks it against the request: the dates covered, the row counts, the
+  latest load.
+- **It writes down the way, the moment it finds it.** A "where to find" note, filed under the thing
+  and titled in the person's own words: what was asked for, where it really is, and how to tell.
+- **It writes down the wrong turns too.** Look-alikes are noted as such ("`pay_txn` is last year's
+  archive; do not use"), so the next notebook does not walk into the same one.
+- **Saved even if the job fails or is stopped.** These notes are written when the discovery is made,
+  not at the end of the job. Code does not leave this to the bot: the first time a run queries a table
+  or opens a screen that has no note, the next step's package asks for the "where to find" note
+  before the work goes on. (In the trial the bot left it to the end.)
+- **Checked in the measurements.** Ask the same thing in a second notebook with the context
+  attached; it should go there on the first try.
 
 - **Written to be found.** Whatever is saved gets a one-line title and summary, written when it is
   saved, and the other names people use for the thing (`other_names`). Search works on these lines.

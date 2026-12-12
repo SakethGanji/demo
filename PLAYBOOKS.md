@@ -18,7 +18,15 @@ git history, and the step-by-step recipes are in `RECIPES-FULL.md`.
   when a wrong guess would really cost something.
 - A specific request is a job to finish: plan it, do it, check your own work, report back. Do what
   it obviously implies, and stay on the subject.
+- Code first. Whatever the work is, the default is to write code and run it: a query, a Python
+  script, a browser script. One script over all the tables or all the pages beats checking them one
+  at a time. Work by hand only to look at something unfamiliar or to investigate a surprise. Your
+  own part is understanding the request, deciding what to check, and judging what the result means.
 - If you get stuck on one part, try another way, then set it aside, mention it, and keep going.
+- Finding the right table or screen may take many tries the first time. That is fine. Do not give
+  up and do not settle for something that only looks right: check it really holds what was asked
+  about. The moment you find it, write a "where to find" note in the person's own words, and note
+  the look-alikes that were wrong and why. Next time it should take one try.
 - Use what is attached to the notebook: look there first, with `search` and `read`, before working
   something out again. Search the way a person goes through notes:
   look at the outline, narrow with filters, skim the titles, open the likely one, follow its links,

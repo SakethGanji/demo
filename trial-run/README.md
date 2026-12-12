@@ -23,3 +23,16 @@ Where the practice ground was too easy: the right table and the right screen wer
 first try each time, so size was not really tested.
 
 Each file here holds one run's reply, its own debrief and its step log.
+
+## Second trial: slow the first time, straight there the next
+
+The large database was rebuilt to be hostile: the real payments table has an unhelpful name
+(`opx_instr`); the obvious name (`pay_txn`) is last year's archive; three more look-alikes are
+partial, empty or stale.
+
+| Run | What happened | Steps |
+|---|---|---|
+| analyst-hard-new (nothing attached) | Listed all 162 tables in one script, rejected all four look-alikes by checking dates and counts, found the real table, right answer. Left a "where to find" note naming the wrong tables and why | 8 |
+| analyst-hard-attached (that note attached) | Went straight to the right table, opened none of the look-alikes, right answer | 3 |
+
+One miss: the first run wrote its note at the end, not when it found the table.
