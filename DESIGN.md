@@ -349,6 +349,7 @@ to people allowed to see its subject.
 | `compare` | A against B (periods, groups, sources): values, difference, percent change, and the change split by the columns given, largest contributors first |
 | `plan` | Set or change the plan for the run |
 | `kept.run` | Re-run a kept query, with new parameters if given |
+| `code.run` | Run Python the bot writes, on results already fetched: statistics, reshaping, matching two results row by row, charts. No network, no database, no files outside the run. What it returns is a result like any other |
 | `export` | Write a result to a file; logged; masked columns removed |
 
 **Checks code attaches to every result:** rows before and after each join, duplicate keys, share of
@@ -357,6 +358,18 @@ empty values, date range covered and any missing business days inside it, how fr
 **Hard rules:** one statement per call; it must be a query and nothing else; only allowed tables;
 every column must exist; a read-only connection; a time limit and a row limit. The check is in
 `DESIGN-FULL.md` Appendix B (needed to build).
+
+**Playing to its strength: the analyst writes code.** A model writes code better and faster than it
+reasons in its head, so the work is pushed into code wherever it can be:
+
+- Anything beyond a plain query is done in `code.run`, not in the model's head: a trend, an outlier
+  test, a reconciliation of two sources row by row, a forecast, a chart.
+- It checks itself in code. For a figure that matters it gets the number a second, independent way
+  and lets code compare the two. For a rule ("fee is 0.5%, minimum 2") it writes what each row should
+  be, and code counts the rows that differ.
+- Code output is a result, so the rule about figures still holds: the reply refers to it, and code
+  fills in the value.
+- Hidden columns never enter `code.run` as values; only what a query is allowed to return does.
 
 ### 6.2 UI tester
 
@@ -369,7 +382,23 @@ every column must exist; a read-only connection; a time limit and a row limit. T
 | `verify` | Check a condition on the page: visible, text, value, count, sorted, total |
 | `replay` | Run a stored path, or a kept test (which names its path), again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
 | `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
+| `look` | Show the model the screenshot of the current page, or two screenshots side by side, for questions about how it looks: layout, overlap, cut-off text, something missing. Code also reports which regions changed since the last recorded screenshot |
+| `script.write`, `script.run` | Write a test as a real browser script (Playwright), and run it. A script runs with no model calls, the same way every time, through the same guard and go-ahead as any other step |
 | `plan` | Set or change the plan for the run |
+
+**Playing to its strength: the tester writes code.** Clicking through one step at a time is how it
+explores and how it investigates a surprise. Once it knows what to test, it writes the test as a
+script:
+
+- A kept test is a script a person can read, review and run in their own pipeline. It is not a
+  recording only this tool can play.
+- Twenty values around a limit, or the same check as three roles, is one script with a table of
+  cases, run in seconds, not sixty model steps.
+- When a script fails, the bot looks at the page, decides whether the application or the script is
+  wrong, and says which. A script it repairs is shown as a change for approval, not changed silently.
+- The go-ahead covers the script: it lists the controls the script presses and how many times.
+- How it looks is no longer out of reach: `look` lets the model see the page, and code flags what
+  changed since last time so it knows where to look.
 
 **What code does on every page step:** waits for the page to settle, records console errors and
 failed requests, takes a screenshot, and updates the map (screens, elements, what leads where).
@@ -433,7 +462,7 @@ run(id, notebook_id, status,            -- running | waiting | done | stopped
     request, reply, plan, size, handover, model_version, started_by, started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
 -- kept, memory, screen, path, dict_table and run each also carry: summary text, embedding vector
-kept(id, kind,                          -- query | answer | test | finding
+kept(id, kind,                          -- query | answer | test (a script) | finding
      subject, title, body jsonb, version, replaces_id, state,   -- draft | kept
      kept_by, kept_at, search tsvector)
 memory(id, kind,                        -- told | corrected | noticed
@@ -509,8 +538,8 @@ show the general one is not enough.
 
 0. **Collect the thirty requests** per bot (below), so each later step can be tried against them.
 1. **The loop:** notebooks, starting new or with context attached, runs and steps, the step package, pause and resume, hand-over, the details panel.
-2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `export`, numbers inserted by code, replies.
-3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
+2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `code.run`, `export`, numbers inserted by code, replies.
+3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `look`, `script.write` and `script.run`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
 4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
 5. **Kept work and search:** titles and summaries at save time, search by words and by meaning, notes pushed with tool results, keep, find, `kept.run`, `replay`.
 6. **Measure.**
@@ -549,6 +578,7 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
 | Which embedding model may be used inside the bank for search by meaning; without one, search is by keywords only | Owner |
 | Whether a request that itself says "save" or "submit" counts as the go-ahead for those controls (the design says yes) | Owner |
+| Whether the bots may run code they write (a locked-down Python sandbox for the analyst, browser scripts for the tester), and whether the model may be shown screenshots | Owner and security |
 | Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
