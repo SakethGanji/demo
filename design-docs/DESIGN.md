@@ -393,6 +393,16 @@ Three kinds of memory, in one table, each with a different weight.
   said as standing, or offered when given a second time.
 - **Used openly.** When a memory shaped an answer, the details panel names it.
 - **Editable.** A person can list, change or delete what the bot has learned. "Forget that" works.
+- **The notes panel.** Every context has a plain list of its notes that people can read and edit
+  directly, without going through the chat: add a note (business background nobody wrote down, "this
+  table is the one finance trusts"), correct one, remove one, or approve one the bot wrote. A note a
+  person wrote or approved counts as told; one the bot wrote and nobody has looked at stays low
+  trust and says so when it is used.
+- **Notes are re-checked, not trusted for ever.** A "where to find" note records what it was based
+  on (the table's date range and row count, or the screen's outline). When the bot uses the note,
+  code compares that with how things are now. If it no longer matches, the note is flagged, the bot
+  is told to check again, and the note is updated or retired. A wrong note is caught on next use
+  instead of being carried forward.
 - **Conflict.** The narrower scope wins without a question: notebook, then person, then team, then subject, then
   project. The bot asks only when two memories at the same scope disagree. A newer one from the same
   person replaces the older. A shared memory is changed by its author or an authorised person;
