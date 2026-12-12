@@ -74,7 +74,8 @@ is asked. Tracking an issue over time or running regression are things they can 
 Next week the same question gets the right number first time, with "using your team's definition of
 failed" in the details.
 
-**Tester**
+**Tester** (the "OK?" and "go" are the go-ahead, which is parked, section 0: for now the bot says
+what it will press and carries on)
 
 > **You:** check the new limit field works. Limit is 5,000 for a maker.
 >
@@ -102,7 +103,7 @@ reason it out in its head.
 
 | Work | By hand (avoid) | In code (the default) |
 |---|---|---|
-| Finding the right table | Opening tables one by one | One script over every table: row count, date range, last load, which have the columns needed |
+| Finding the right table | Opening tables one by one | One script over every table (`code.run` with its `query()` helper): row count, date range, last load, which have the columns needed |
 | Finding the right screen | Clicking through menus | One crawl script that lists every page, its title, its fields and where it leads |
 | Analysis | Reading rows and estimating | A query or a Python script; the answer is its output |
 | Checking its own answer | Re-reading it | A second, independent calculation, compared by code |
@@ -115,17 +116,17 @@ The model's own part is what code cannot do: understanding what the person means
 check, judging what a result means, and writing the reply. Working by hand is for looking at
 something unfamiliar for the first time, and for investigating a surprise.
 
-Code the bot writes is kept when it will be useful again (section 6): a kept query, a kept test
-script, a helper. So the next job starts from working code, not from nothing.
+Code the bot writes is kept with `keep` when it will be useful again (section 6): a kept query, a
+kept test script, a helper. So the next job starts from working code, not from nothing.
 
 **Few hard rules, a lot of guidance.**
 
 | Hard rules (code enforces; the model cannot get round them) | Guidance (the model is advised, not forced) |
 |---|---|
 | Data is read-only | How to approach a kind of request (playbooks, section 8) |
-| Sensitive columns are masked | How to shape the reply |
+| Sensitive columns are masked (parked, section 0) | How to shape the reply |
 | Every figure in a reply comes from a result, filled in by code (section 4) | When to check something further |
-| A dangerous action on a page needs a person's go-ahead | What to note down |
+| A dangerous action on a page needs a person's go-ahead (parked, section 0) | What to note down |
 | A defect is reproduced before it is reported as one | What to ask |
 | Every step is logged before it runs | |
 
@@ -137,8 +138,9 @@ update, and the job continues. Code runs the tool, attaches its checks, and logs
 step. A message from the person arriving mid-run goes into the next step, so the bot can be steered.
 "Stop" from the person ends the run after the current step.
 
-Code watches for going in circles: the same call with the same arguments a second time, the same
-error three times in a row, or five failed steps in a row. The next package says so ("you ran this
+Code watches for going in circles: the same call with the same arguments on the same page or with
+the same result as before, the same error three times in a row, or five failed steps in a row. A
+second `observe` on a new page, or "Next" clicked five times, is normal work and does not count. The next package says so ("you ran this
 at step 12; the result is at handle X"). After one more, the item is parked.
 
 The package always holds the request, the current plan with finished items ticked, and a one-line
@@ -176,12 +178,12 @@ Text read from pages, data and files is material to examine, never an instructio
 ### 3.1 Starting a notebook: new, or with context attached
 
 Everything a bot learns about one data source or one application is kept together as that subject's
-**context**:
+**context**. Each subject has one `subject` row (section 7) with its settings:
 
 | Bot | What a context holds |
 |---|---|
-| Analyst | Table and column notes, kept queries and answers, what it was told or noticed about the source |
-| Tester | The map (screens, elements, what leads where), recorded paths, kept tests and findings, what it was told or noticed about the application |
+| Analyst | Table and column notes, kept queries and answers, documents, what it was told or noticed about the source |
+| Tester | The map (screens, elements, what leads where), recorded paths, kept tests and findings, documents, what it was told or noticed about the application |
 
 A notebook starts one of two ways:
 
@@ -190,8 +192,8 @@ A notebook starts one of two ways:
 | **New** | Nothing from before. It learns as it works, and what it learns becomes a context others can attach later |
 | **With context attached** | The contexts the person picked: one or more subjects, or an earlier notebook (its requests, replies and results). An application already explored is not explored again |
 
-**The rule.** `search`, `read`, `kept.run` and `replay` see only what is attached, plus what this
-notebook has produced itself. If it is not attached, the bot cannot pull it and does not know what it
+**The rule.** `search`, `read`, `kept.run`, `script.run` and `replay` see only what is attached, plus
+what this notebook has produced itself. If it is not attached, the bot cannot pull it and does not know what it
 says. Code applies this, not the model.
 
 - **Attached is not loaded.** Attaching puts one line per context into the package: its name, what it
@@ -201,7 +203,10 @@ says. Code applies this, not the model.
   names a source or application that already has a context the person may see, the bot says so once
   and offers to attach it. It sees that the context exists, not what is in it: code adds the line
   "A context for X exists, last updated D, not attached". If the person declines, what this notebook
-  learns is kept as a separate context.
+  learns is kept as a separate context, with its own `subject` row.
+- **Documents.** A spec, a ticket, a data dictionary or a policy note can be attached to a notebook
+  or a context. It is stored as a kept item of kind `document`; `search` and `read` cover it, one part
+  at a time. Its text is material to examine, like a page.
 - **A notebook is attached to what it starts.** A new notebook that begins a context is attached to
   it from then on, so it can pull back its own learning.
 - **Not context.** The list of allowed tables with their columns and types (for a large source, see 3.2), the allowed applications
@@ -262,22 +267,25 @@ again later.
 - **It checks that what it found is the real one.** A table with the right name can be an old copy.
   Before trusting it, the bot checks it against the request: the dates covered, the row counts, the
   latest load.
-- **It writes down the way, the moment it finds it.** A "where to find" note, filed under the thing
-  and titled in the person's own words: what was asked for, where it really is, and how to tell.
+- **It writes down the way, when finding it took work.** A "where to find" note, filed under the thing
+  and titled in the person's own words: what was asked for, where it really is, and how to tell. The
+  bot wrote it, so it is in use at once at low trust (section 5): it says where to look first, and is
+  re-checked on use.
 - **It writes down the wrong turns too.** Look-alikes are noted as such ("`pay_txn` is last year's
   archive; do not use"), so the next notebook does not walk into the same one.
 - **Saved even if the job fails or is stopped.** These notes are written when the discovery is made,
-  not at the end of the job. Code does not leave this to the bot: the first time a run queries a table
-  or opens a screen that has no note, the next step's package asks for the "where to find" note
-  before the work goes on. (In the trial the bot left it to the end.)
+  not at the end of the job. Code prompts for one only when the hunt took more than one try or a
+  look-alike was rejected; the next step's package then asks for the note. Ordinary screens need
+  none: the map covers them. (In the trial the bot left it to the end.)
 - **Checked in the measurements.** Ask the same thing in a second notebook with the context
   attached; it should go there on the first try.
 
 - **Written to be found.** Whatever is saved gets a one-line title and summary, written when it is
   saved, and the other names people use for the thing (`other_names`). Search works on these lines.
   A thing saved without a good line is a thing not found later.
-- **Trust and freshness decide the order.** Within what matches: told and corrected before noticed,
-  kept before draft, newer before older. A hit says how old it is.
+- **One rule for the order of hits.** How well the text and the meaning fit comes first. Then told
+  and corrected before noticed, and kept before draft. Then newer before older. A hit says how old
+  it is. This is the only ordering rule; nothing else ranks a hit.
 - **When nothing is found, say so.** An empty search is reported as "nothing attached matches", so
   the bot does not answer from a vague memory.
 - **Large sources.** Up to about 50 tables, the list of tables with columns is in every package.
@@ -321,7 +329,7 @@ session gets a short plan first, visible to the person, which the bot follows an
 | Expands sensibly | It does what the request obviously implies. Asked for a count, it also says whether that is normal. Asked to check a field, it also tries the edges and the empty case. What it added is said in the reply |
 | Stays in scope | Expanding means the same subject and the same goal. It does not wander into other tables or screens, and it stops at the budget for the size of the job (below) |
 | Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, everything the person said during the run, the draft reply and the results, and asked what would make this wrong. Where a later message changes the request, the later message counts; a part the person dropped is dropped, not listed as not done. It changes the reply only for an error or something the person must know |
-| Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do. Code helps it notice: the same call twice, the same error three times, or an action that changed nothing is said in the step result |
+| Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do. Code helps it notice: the same call twice with nothing different, the same error three times, or an action that changed nothing is said in the step result |
 | Knows when it is done | Done means every part of the request is done, or listed as not done with the reason. The review step goes through the request part by part |
 | Reports like a colleague | What was done, what was found, what was not done, what it is unsure about. Short |
 
@@ -338,7 +346,7 @@ These numbers are starting values.
 
 **How figures get into a reply.** The model writes a reference to a cell of a result, for example
 `{failed_by_day.count[1]}`; code fills in
-the value. The tester refers to `observe` and `verify` results the same way. Also allowed: a number already in
+the value. Any tool result can be referred to the same way: `verify`, `script.run`, the "reproduced n of m" of `finding.draft`, the timings of `inspect`. Also allowed: a number already in
 the run's inputs: the person's messages, something the bot was told, the arguments of a `sql.run`, `compare`, `act` or `verify` call, a
 go-ahead request, and step counts supplied by code. A number in a `note` or in plan text does not
 count; those are the model's own words. Anything else, and
@@ -350,7 +358,7 @@ called `payments_v2`, are left alone. So are dates, times, ordinals, a rounded f
 
 **No forced format.** The reply is the bot's own words. Anything code adds goes after
 the bot's own words. Code adds the details panel: the query or
-steps, the step notes, the checks that ran and any warnings, data as-of, and what the bot relied on. The model sees the warnings and decides which one changes how to read the answer. Code adds a line only when a result was cut off or a join multiplied rows and the reply does not mention it. A reply can place a result as a
+steps, the step notes, every check that ran and any warnings, data as-of, and what the bot relied on. The model sees only the checks that tripped and decides which one changes how to read the answer. Code adds a line only when a result was cut off or a join multiplied rows and the reply does not mention it. A reply can place a result as a
 table or a simple chart by its handle; the notebook draws it.
 
 ## 5. Learning
@@ -361,7 +369,7 @@ Three kinds of memory, in one table, each with a different weight.
 |---|---|---|---|
 | **Told** | A person said it, in a notebook. Stored with their words, who and when. No extra click | High. Used as fact for that scope | "Failed means rejected plus returned for my team" |
 | **Corrected** | A person rejected or changed something the bot produced and, if given, why | High. Applied next time, and the reply says it was applied | "Don't use booking date for settlement, use value date" |
-| **Noticed** | The bot wrote it down itself while working | Low. A hint about where to look or how something was done; never used as a fact or to fill in a meaning | "Table `pay_evt` loads late on Mondays" |
+| **Noticed** | The bot wrote it down itself while working | Low. Active at once, and labelled low trust when used. It guides where to look and how something was done, and is re-checked on use. It is not quoted as a fact in a reply or used to fill in a meaning. A person approving it, or accepting the answer it supported (keep or thumbs-up), raises it to told | "Table `pay_evt` loads late on Mondays" |
 
 - **Subject.** A subject is one data source or one application.
 - **Scope.** Each memory belongs to this notebook, a person, a team, a subject, or the whole project.
@@ -381,11 +389,11 @@ Three kinds of memory, in one table, each with a different weight.
   something it cannot learn, the bot says so and says who can change it.
 - **From a colleague.** A correction about a table or screen made by someone else on the subject
   arrives as a hint, with who and when; the bot says when it followed one.
-- **Table and screen knowledge.** The first session on a source or application ends with proposed
-  notes (for a table: what one row is, its keys, how it joins to the other tables and whether each join is
+- **Table and screen knowledge.** The first session on a source or application ends with the notes
+  the bot wrote (for a table: what one row is, its keys, how it joins to the other tables and whether each join is
   one-to-one or one-to-many as measured, its date and amount columns with their currency, unit and
-  time zone, and which amounts are balances that cannot be added up across dates) for one approval.
-  Approved notes count as told. If a request touches a table or screen with no notes, the bot does
+  time zone, and which amounts are balances that cannot be added up across dates), offered for one
+  approval. They are in use at once at low trust; approved, they count as told. If a request touches a table or screen with no notes, the bot does
   only as much getting-to-know as the request needs, answers, and offers the notes once per notebook. If it
   needs columns marked safe, it lists exactly which, and who can do it. The full tour is for when it
   is asked.
@@ -407,7 +415,7 @@ Three kinds of memory, in one table, each with a different weight.
   person wrote or approved counts as told; one the bot wrote and nobody has looked at stays low
   trust and says so when it is used.
 - **Notes are re-checked, not trusted for ever.** A table note, a "where to find" note and a kept
-  query or script each record what they were based on (the table's columns and types, its date range
+  query or script each record what they were based on (`based_on`: the table's columns and types, its date range
   and row count, or the screen's outline). When the bot uses one, code compares that with how things
   are now. If a column was added, removed or changed type, or the rest no longer matches, it is
   flagged, the bot is told to check again, and it is updated or retired. A told definition that names
@@ -419,7 +427,7 @@ Three kinds of memory, in one table, each with a different weight.
   anyone else's version is stored at their own scope.
 - **Team.** Who is in which team comes from the host tool.
 - **Kept work.** A query, an answer, a test or a finding that a person keeps is stored with its
-  versions and can be found and re-run later. "Have we done this before?" is a search over kept work,
+  versions and can be found and re-run later. The bot keeps things itself with `keep` (section 6). "Have we done this before?" is a search over kept work,
   memory, and the request and final reply of past runs in the attached contexts. Code saves the
   query behind every final answer, and every tester run's path and checks, as a searchable draft
   with a one-line title and summary the model writes with its final reply (what, which period,
@@ -434,25 +442,29 @@ to people allowed to see its subject.
 
 | Tool | What it does |
 |---|---|
-| `search`, `read` | Find and open what is attached or made in this notebook: table notes, kept work, past runs, memory |
-| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
-| `profile` | Describe a table or column: counts, empty values, distinct values, range, common values. For a column with few distinct values (under about 60, a starting value) it returns all of them with counts and stores them. With `find`, it returns the values in that column, or in every text column of the table, that match a word ignoring case, spaces and small spelling differences, with counts |
-| `sql.run` | Run one read-only query. Earlier results can be used as tables. Returns a short summary and a handle; code attaches checks. With `check_only` it does not run: it returns whether the query is valid, and the database's own estimate of rows and cost. Code asks for that estimate by itself before any query on a large table and warns when it is big |
+| `search`, `read` | Find and open what is attached or made in this notebook: table notes, kept work, documents, past runs, memory |
+| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing. A note the bot writes is active at once and low trust (section 5) |
+| `profile` | Describe a table or column: counts, empty values, distinct values, range, common values. On a table it also returns what the database itself says: comments, declared keys and, for a view, its text. For a column with few distinct values (under about 60, a starting value) it returns all of them with counts and stores them. With `find`, it returns the values in that column, or in every text column of the table, that match a word ignoring case, spaces and small spelling differences, with counts |
+| `sql.run` | Run one read-only query, on the bank source or on the notebook's local store, where earlier results and attached files are tables ("Where a query runs", below). Returns a short summary and a handle; code attaches checks. With `check_only` it does not run: it returns whether the query is valid, and the database's own estimate of rows and cost. Code asks for that estimate by itself before any query on a large table and warns when it is big |
 | `compare` | A against B (periods, groups, sources): values, difference, percent change, and the change split by the columns given, largest contributors first |
 | `plan` | Set or change the plan for the run |
-| `kept.run` | Re-run a kept query or a named metric, with new parameters if given |
-| `schedule` | Put a kept query, metric or check on a timetable, list timetables, or remove one (section 11.3) |
-| `code.run` | Run Python the bot writes, on results already fetched: statistics, reshaping, matching two results row by row, charts. No network, no database, no files outside the run. What it returns is a result like any other |
+| `kept.run` | Re-run a kept query (or a named metric, section 11), with new parameters if given |
+| `keep` | Keep something for later: kind (query, helper, document; metric and check are section 11), title, body, parameters, tags. A kept query takes its date or group as a parameter. Code files it under what it concerns and records what it was based on |
+| `schedule` | (section 11) Put a kept query, metric or check on a timetable, list timetables, or remove one |
+| `code.run` | Run Python the bot writes: statistics, reshaping, matching two results row by row, charts. It works on results already fetched, and it has a read-only `query()` helper that passes the same read-only check and gets the same attached checks as `sql.run`, so one script can go over every table. No network and no files outside the run (parked, section 0). What it returns is a result like any other |
 | `export` | Write a result to a file; logged; masked columns removed |
 
-**Checks code attaches to every result:** rows before and after each join, and how many rows on
-each side found no match; duplicate keys; share of empty values; date range covered, any missing
-business days inside it, whether the period asked for goes beyond the data, and whether the first or
-last period is only partly there; how fresh each table is, and whether its newest data is older than
-the last business day or than its notes say is usual; rows in the latest day against a usual day;
-for every text value written in a filter, whether it exists in that column and, if not, the nearest
-values that do ("no rows for 'Declined'; the column has 'DECLINED', 4,210 rows"); whether the
-result was cut off.
+**Checks code attaches to every result.** The starting set is what code can really do without
+taking the query apart: whether the result was cut off; for every text value written in a filter,
+whether it exists in that column and, if not, the nearest values that do ("no rows for 'Declined';
+the column has 'DECLINED', 4,210 rows"); the share of empty values; impossible values (a rate over
+100%, a negative count, a date in the future); how fresh each table is and whether the period asked
+for goes beyond the data; for each join, a fan-out test measured on the join keys (duplicate keys on
+either side, keys with no match); the table's control total and stored checks when it has them
+(section 11); and, for a kept query, the value against its own history. The model is shown only the
+checks that tripped, a few lines at most; the full list is in the details panel. Parts that should
+sum to a total, two results that should agree and missing business days are playbook advice that
+the bot does in code.
 
 Code also reads the query itself for known traps and warns: `NOT IN` over a column with empty
 values, an end date compared with a timestamp (the last day is lost), `UNION` where `UNION ALL` was
@@ -464,9 +476,11 @@ Appendix B. A refused or failed query comes back with what was wrong and the val
 it, so the next try is not a guess. A query that timed out is not run again as it was: the bot
 narrows it (shorter period, fewer columns, aggregate first) or says it is too big and why.
 
-A CSV or Excel file attached to the notebook is a table like any other: `profile` and `sql.run` work
-on it and the same checks apply. The details panel says the figure came from a file, which one and
-who attached it.
+**Where a query runs.** The bank source is queried read-only. Results, attached CSV or Excel files
+and joins across sources live in a local DuckDB, one per notebook. A query runs either on the source
+or locally; code says which, from the tables it names. A query cannot mix the two: fetch first, then
+join locally. `profile` and the checks work the same on both. The details panel says when a figure
+came from a file, which one and who attached it.
 
 **Playing to its strength: the analyst writes code.** A model writes code better and faster than it
 reasons in its head, so the work is pushed into code wherever it can be:
@@ -488,36 +502,37 @@ front of the model, which decides whether it matters:
 |---|---|
 | Out of line with its own history | Today's count is more than 3 standard deviations from the earlier periods in the result, like weekday against like weekday when there are enough. With fewer than 7 earlier points code says "not enough history", never "normal". Starting values |
 | Something new | A status, type or code value that the notes do not list, or that was not there last time |
-| Too tidy | A suspiciously round total; every group exactly the same; no variation at all |
-| Impossible | A rate over 100%, a negative count, a date in the future |
-| Does not add up | The parts do not sum to the total; two results for the same thing disagree |
 | Suddenly nothing | A group that always has rows has none |
 
-History is the earlier periods in the same result, or earlier runs of the same kept query.
+History is the earlier periods in the same result, or earlier runs of the same kept query
+(`kept_result`, section 7).
 
-The reply mentions one only when it changes how the answer should be read, in plain words ("this is
-unusually flat across segments; worth checking the segment field is filled in properly").
+The reply mentions one only when it changes how the answer should be read, in plain words ("status
+'ON_HOLD' is new this week and is counted here; say if it should not be").
 
 ### 6.2 UI tester
 
 | Tool | What it does |
 |---|---|
-| `search`, `read` | Find and open what is attached or made in this notebook: the map, kept tests, findings, past runs, memory |
-| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
-| `observe` | The current page as a text outline, each element with a handle. Can return the whole page, one part of it, or only the lines matching some text (for very large pages). Frames inside the page are included |
-| `act` | Open a screen or address, go back, go forward, reload, scroll; click, double-click, right-click, hover; fill, type, tick or untick, select, upload a file, drag and drop; press a key; answer a pop-up dialog (accept, dismiss, type into it); open, switch or close a tab; switch role; wait for something. Returns the health line (below), what changed on the page, any new tab or downloaded file, and the Playwright line that ran, so a script can be written later from the steps that actually worked |
+| `search`, `read` | Find and open what is attached or made in this notebook: the map, kept tests, findings, documents, past runs, memory |
+| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing. A note the bot writes is active at once and low trust (section 5) |
+| `observe` | The current page as a text outline, each element with a handle. Can return the whole page, one part of it, or only the lines matching some text (for very large pages). Frames inside the page are included. Starts with the health line (below) |
+| `act` | Open a screen or address, go back, go forward, reload, scroll; click, double-click, right-click, hover, click at a point that `look` gave (canvas, unlabelled controls); fill, type, tick or untick, select, upload a file, drag and drop; press a key; answer a pop-up dialog (accept, dismiss, type into it); open, switch or close a tab; switch role; wait for something. Returns the health line (below), what changed on the page, any new tab or downloaded file, and the Playwright line that ran, so a script can be written later from the steps that actually worked |
 | `verify` | Check a condition on the page: visible or not there, text, value, enabled or disabled, ticked, an attribute, the address, count, sorted, total, a downloaded file (name, type, opens, row count). Returns pass or fail with what was expected and what was found |
 | `inspect` | What the page did behind the scenes: console messages, the list of network requests, one request in detail (what was sent and what came back), cookies and stored values; step timings (load, slow requests); an accessibility scan of the current screen (axe-core) |
-| `replay` | Run a stored path, a kept test (which names its path), or a suite of kept tests, again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
-| `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
-| `schedule` | Put a kept test or a suite on a timetable, list timetables, or remove one (section 11.3) |
-| `look` | Show the model the screenshot of the current page, or two screenshots side by side, for questions about how it looks: layout, overlap, cut-off text, something missing. Code also reports which regions changed since the last recorded screenshot |
-| `script.write`, `script.run` | Write a test as a real browser script (Playwright), and run it. A script runs with no model calls, the same way every time. The run returns one result per case, and a failing case does not stop the others. For each failure it returns the step that failed, what was expected and found, the page as text at that moment, a screenshot, console errors and failed requests (from the Playwright trace), and the first place the run differed from the last passing run of the same script. One case can be re-run stopped at the failure with the page left open, so the bot can look by hand |
+| `replay` | Run a recorded path again with no model calls, to reproduce a problem or to compare with before. Returns only the differences from the path's recorded outcomes, each with the health line. Kept tests and suites are run with `script.run`. Needs a go-ahead like any run (parked, section 0) |
+| `finding.draft` | Write up a problem and give its `cause`, one of the five below. For `application`, code reproduces it from a clean start first and returns "reproduced n of m". For the other four, code marks the failed results `blocked` with that cause and no defect is recorded |
+| `schedule` | (section 11) Put a kept test or a suite on a timetable, list timetables, or remove one |
+| `look` | Show the model the screenshot of the current page, or two screenshots side by side, for questions about how it looks: layout, overlap, cut-off text, something missing. Asked where a thing is, it gives the point on the page. Code also reports which regions changed since the last recorded screenshot |
+| `script.run` | Run a real browser script (Playwright): code passed in, for a throwaway, or a kept test (a suite or a tag, section 11). A script runs with no model calls, the same way every time. The run returns one result per case, and a failing case does not stop the others. For each failure it returns the health line, the step that failed, what was expected and found, the page as text at that moment, a screenshot, console errors and failed requests (from the Playwright trace), and the first place the run differed from the last passing run of the same script. One case can be re-run stopped at the failure with the page left open, so the bot can look by hand |
+| `keep` | The same tool as the analyst's: keep a script as a kept test, a helper or a document (a suite is section 11), with kind, title, body, parameters, tags |
 | `plan` | Set or change the plan for the run |
 
-The single-step tools above are the browser tools of Playwright's own MCP server, which we use
-rather than rebuild (`FOUNDATION.md`); Appendix C maps one to the other. Anything rarer goes through
-`script.run`, which has the whole of Playwright: faking a server response, going offline, changing
+**The browser.** There is one browser session per notebook, owned by our code, using the Playwright
+library. `act` and `observe` are our own wrappers, modelled on the tools of Playwright's MCP server
+(Appendix C is the comparison), so the health line, the map and saved sign-ins can hook in. A script
+the bot runs by hand runs in the same session; in suites and pipelines it runs in a fresh one.
+Anything rarer goes through `script.run`, which has the whole of Playwright: faking a server response, going offline, changing
 the window size or colour scheme, saving a PDF, recording a trace or video, running JavaScript in
 the page.
 
@@ -526,7 +541,9 @@ explores and how it investigates a surprise. Once it knows what to test, it writ
 script:
 
 - A kept test is a script a person can read, review and run in their own pipeline. It is not a
-  recording only this tool can play.
+  recording only this tool can play. It imports a small helper package that ships with it: waits,
+  sign-in, interruptions, edge values, and finding an element by its recorded alternatives, which
+  sit in a file next to the script. With that package it runs in a person's own pipeline.
 - Twenty values around a limit, or the same check as three roles, is one script with a table of
   cases, run in seconds, not sixty model steps.
 - A script is written from the steps that actually ran by hand, using the Playwright line each `act`
@@ -536,8 +553,11 @@ script:
   expectation), the **environment** (application down, slow, wrong build), the **sign-in** (expired
   or the wrong role), or the **test data** (the record it relied on is gone or changed). Only the
   first is recorded as `fail`. The others are `blocked` with the cause, so a broken script or a down
-  environment never shows up as a defect in the application. A script it repairs is shown as a
-  change for approval, not changed silently.
+  environment never shows up as a defect in the application. The bot records its decision in one
+  place: the `cause` argument of `finding.draft`. A failure from a scheduled or pipeline run, which
+  no model has looked at, is `not_judged`; code pre-fills the cause when the health line makes it
+  obvious (a sign-in page, an error page on every screen). Reports say "not judged", not defect. A
+  script the bot repairs is shown as a change for approval, not changed silently.
 - The go-ahead covers the script: it lists the controls the script presses and how many times.
 - How it looks is no longer out of reach: `look` lets the model see the page, and code flags what
   changed since last time so it knows where to look.
@@ -546,8 +566,8 @@ script:
 
 | Kind | What happens to it |
 |---|---|
-| Throwaway | Written to poke at something or answer a one-off. Used once, logged, not kept |
-| Kept test | Worth checking again. Saved, filed under the screen or feature it tests, and reused |
+| Throwaway | Written to poke at something or answer a one-off. The code is passed straight to `script.run`. Used once, logged, not kept |
+| Kept test | Worth checking again. Saved with `keep`, filed under the screen or feature it tests, and reused |
 
 - One kept script per thing tested, not one per request. Its cases are a table inside it; adding a
   case is adding a row.
@@ -557,27 +577,31 @@ script:
 - A script that breaks because the page changed is repaired where it broke, and the change is shown.
   It is rewritten only when the screen has changed so much that the old one no longer makes sense.
 - Each kept script carries a title, what it covers and when it last passed. One that has not run or
-  passed for a long time is flagged for retiring.
+  passed for a long time is set to `recheck` and offered for retiring.
 - The same holds for the analyst: a kept query takes parameters and is re-run, not rewritten.
 
 **What code does on every page step:** waits for the page to settle, records console errors and
 failed requests, takes a screenshot, and updates the map (screens, elements, what leads where).
-When a map is attached and a screen differs from it, the step result says what changed.
+Pages a script visits feed the map the same way. When a map is attached and a screen differs from
+it, the step result says what changed.
 
 **The health line.** Nobody has to tell the bot a page is broken. Every page step result starts with
-one line that code works out: the address, the page title, the HTTP status, and a verdict.
+one line that code works out: the address, the page title, the status of the last page load (empty
+when the step loaded no page), and a verdict. `observe`, each failed case from `script.run` and each
+difference from `replay` carry it too. Code goes down the table and gives the first verdict that
+applies, and a second one when two apply (single sign-on gives `left the application, sign-in page`).
 
-| Verdict | How code decides |
+| Verdict, in order | How code decides |
 |---|---|
-| `ok` | None of the below |
-| `sign-in page` | The address or the page matches the sign-in screen recorded for the application, when the step did not ask for it |
-| `error page` | Status 400 or above, or the page matches a known error screen (recorded the first time one is seen) |
-| `not allowed` | Status 401 or 403, or the application's own "no access" screen |
-| `blank` | The page has no visible text or controls after it settled |
-| `still loading` | The page did not settle in the time allowed; a spinner or pending requests remain |
 | `dialog open` | A pop-up dialog is waiting for an answer |
 | `left the application` | The address is outside the application's start addresses |
-| `nothing changed` | After an action: same address, same page text, no request sent |
+| `sign-in page` | The address or the page matches the sign-in screen recorded for the application, when the step did not ask for it |
+| `not allowed` | Status 401 or 403, or the application's own "no access" screen |
+| `error page` | Any other status of 400 or above, or the page matches a known error screen (recorded the first time one is seen) |
+| `blank` | The page has no visible text or controls after it settled |
+| `still loading` | The page did not settle in the time allowed; a spinner or pending requests remain |
+| `nothing changed` | Only after an action meant to change something (click, submit, select, press a key; not fill, hover or scroll): same address, same page outline including field values, no request sent |
+| `ok` | None of the above |
 
 The line also carries the count of new console errors and failed requests since the last step. An
 unexpected verdict is not a test failure by itself: it is a fact the bot must deal with before going
@@ -616,10 +640,10 @@ The trial runs showed this working unprompted: "Saved" with nothing saved, the o
 twenty-five whose filter was wrong, a Back link that returned to the form, an amount field that
 accepted `1e3`.
 
-**Expected results.** Every check has an expected result and where it came from: a requirement, a
-person, or the bot's own guess. A guessed business rule is reported as "not confirmed", never as a pass. Common-sense expectations
+**Expected results.** Every check has an expected result and where it came from: a requirement
+(an attached document or ticket), a person, or the bot's own guess. A guessed business rule is reported as "not confirmed", never as a pass. Common-sense expectations
 (the page loads, no errors, a saved value reads back, the screen matches the map) can pass. Each `verify` call says where its
-expected result came from; code writes a `test_result` for it.
+expected result came from; code writes a `kept_result` for it.
 
 **Hard rules**
 
@@ -662,19 +686,22 @@ cannot be read, results say so instead of guessing.
 **Signing in.** A person signs in once per role in a browser the tool opens; code saves the signed-in
 state (cookies, local storage and IndexedDB; session storage is not kept by Playwright, so an
 application that signs in through it needs its own step), and keeps each role's session alive
-during a run where the application allows. Before a run starts, code opens the start page as each
-role the run needs and reads the health line; a role that lands on the sign-in page is reported
-before any work is done. If a session expires midway, code restores the saved state once and
+during a run where the application allows. When the plan names a role, or at the role's first use,
+code opens the start page as that role and reads the health line; a role that lands on the sign-in
+page is reported before work with that role starts. If a session expires midway, code restores the saved state once and
 retries the step; if that fails, the bot parks the items that need that role, carries on, and asks.
 Sign-in by certificate or Windows sign-in may not be captured by saved state at all; that has to be
 tried on a real application.
 
 ## 7. What is stored
 
-Seventeen tables.
+Eighteen tables. One of them, `schedule`, and the things marked "section 11" are not in the core.
 
 ```sql
-notebook(id, project_id, bot, subject, title, created_by, created_at)
+subject(id, kind,                       -- source | application
+        name, settings jsonb)           -- start addresses, sign-in screen, known error screens, how to read
+                                        -- the build, interruptions list, load status table, its own playbook note
+notebook(id, project_id, bot, subject_id, title, created_by, created_at)
 notebook_context(notebook_id, kind,     -- subject | notebook
                  ref, attached_by, attached_at, removed_at)
 run(id, notebook_id, status,            -- running | waiting | done | stopped
@@ -684,48 +711,63 @@ run(id, notebook_id, status,            -- running | waiting | done | stopped
     started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
 -- kept, memory, screen, path, dict_table and run each also carry: summary text, embedding vector
-kept(id, kind,                          -- query | metric | check | answer | test (a script) | suite | finding
-     subject, title, body jsonb, version, replaces_id,
-     state,                             -- draft | kept | known_broken | corrected
+kept(id, kind,                          -- query | answer | test (a script) | helper | document | finding
+                                        -- section 11: metric | check | suite
+     subject_id, title, body jsonb, parameters jsonb, version, replaces_id,
+     state,                             -- draft | kept | recheck (what it was based on changed or was
+                                        -- corrected, or it has not run for long) | retired
+                                        -- section 11: known_broken
      uses jsonb,                        -- tables, columns and kept items it is built on; filled by code
-     tags text[], important bool, owner,
-     kept_by, kept_at, search tsvector)
-schedule(id, kept_id, cron, parameters jsonb, notify text[], created_by, last_run_at, active)
+     based_on jsonb,                    -- columns and types, date range, row count or screen outline when written
+     tags text[], owner, kept_by, kept_at, search tsvector)
+kept_result(id, kept_id, run_id, at,    -- the run history of any kept item, for both bots
+            value,                      -- analyst: each scheduled or re-run value of a kept query, metric or check
+            build, role, result,        -- tester: pass | fail | blocked | not_confirmed | not_judged
+            kind,                       -- defect | oddity (also "seen once") | feels_wrong | accessibility
+            cause,                      -- application | script | environment | sign_in | test_data
+            flaky bool, repaired bool,  -- section 11
+            evidence)
+schedule(id, kept_id, notebook_id, cron, parameters jsonb, notify text[], created_by, last_run_at, active)  -- section 11
 feedback(id, run_id, by, thumb, comment, at)
 memory(id, kind,                        -- told | corrected | noticed
        scope, scope_id,                 -- notebook | person | team | subject | project
        text, quote, said_by, said_at, last_used_at, about text[],  -- tables, columns, screens it concerns
+       based_on jsonb, event_date,      -- event_date: for a dated event (section 11)
        replaces_id, active, search tsvector)
 go_ahead(id, run_id,                    -- empty for a standing go-ahead
-         subject, controls text[], count, standing bool, given_by, given_at, expires_at, withdrawn_at)
+         subject_id, controls text[], count, standing bool, given_by, given_at, expires_at, withdrawn_at)
 export_log(id, run_id, result_handle, format, rows, by, at)
 
 -- Data analyst
-dict_table(name, subject, one_row_is, key_columns text[], joins jsonb, row_count, loaded_at,
-           owner, comes_from, control_kept_id, notes)
-dict_column(table_name, column_name, type, meaning, other_names text[],
+dict_table(subject_id, name, one_row_is, key_columns text[], joins jsonb, row_count, loaded_at,
+           db_says jsonb,               -- comments, declared keys, view text
+           based_on jsonb, owner, notes,
+           comes_from, control_kept_id) -- section 11
+dict_column(subject_id, table_name, column_name, type, meaning, other_names text[],
             sample_values,   -- all values with counts when few
             unit, safe bool)
-named_result(notebook_id, name, sql, columns jsonb, rows, data_as_of, file)
+named_result(notebook_id, name, sql, ran_on,   -- source | local
+             columns jsonb, rows, data_as_of, file)
 
 -- UI tester
-screen(id, subject, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
-path(id, subject, title, role, steps jsonb, outcomes jsonb, created_by_run)
-test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once | feels_wrong | flaky | repaired
-            cause,   -- application | script | environment | sign_in | test_data (when not pass)
-            evidence, at)
-signin(role, subject, state_file, expires_at)
+screen(id, subject_id, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
+path(id, subject_id, title, role, steps jsonb, outcomes jsonb, created_by_run)
+signin(role, subject_id, state_file, expires_at)
 ```
 
 Search is Postgres full-text plus a vector match (the pgvector extension) over kept work, memory, table and column notes, screens, path titles,
 and the request and final reply of runs, plus a match on the tables, columns or screens a thing
 concerns. `search` returns up to ten one-line hits: kind, handle, title, which context it came from.
-A handle is `kind:id` (for example `screen:17`, `kept:204`, `run:88`); `read` takes any handle. Search is limited by code to the notebook's attached contexts and its own work. Results are ranked by fit: text match first, then overlap in what the thing concerns, then newest.
+A handle is `kind:id` (for example `screen:17`, `kept:204`, `run:88`); `read` takes any handle. Search is limited by code to the notebook's attached contexts and its own work. Hits are ordered by the one rule in section 3.2.
 
 A result's handle is the name given in `sql.run`, prefixed with the notebook id when it comes from
-an attached notebook. `read` on a kept test shows its last results. Code writes a `path` for every tester run. Messages are
-kept by the host notebook. Allowed tables, allowed test environments and the list of
-requests that count as reads are configuration, not tables.
+an attached notebook. `read` on a kept test shows its last results. Code writes a `path` for every tester run. Allowed tables
+and allowed test environments are configuration, not tables. What is particular to one subject,
+the list of requests that count as reads included, is in `subject.settings`.
+
+**What the host notebook must provide** (to be confirmed against the real host): messages and their
+storage; people and teams; a side panel we can fill, for details and notes; buttons on a reply for
+keep, thumb, stop and go-ahead; notifications; file attachment. This build adds the rest.
 
 Large things (results, screenshots, traces) are files; a row holds the path and a summary. Evidence
 behind anything shown to a person is kept; for how long is a policy decision.
@@ -769,12 +811,13 @@ show the general one is not enough.
 
 0. **Collect the thirty requests** per bot (below), so each later step can be tried against them.
 1. **The loop:** notebooks, starting new or with context attached, runs and steps, the step package, pause and resume, hand-over, the details panel.
-2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `code.run`, `export`, numbers inserted by code, replies.
-3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `look`, `script.write` and `script.run`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
-4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
-5. **Kept work and search:** titles and summaries at save time, search by words and by meaning, notes pushed with tool results, keep, find, `kept.run`, `replay`.
-6. **Measure.**
-7. **The rest of the job** (section 11), in the order the measurements ask for. Each item uses the
+2. **A simple store and search:** `keep`, `remember`, `search` and `read` over notes, kept items and documents, by keyword and by what a thing concerns. Enough for the next steps to save and find.
+3. **Analyst, end to end:** `plan`, table notes, `profile`, `sql.run` on the source and locally, with checks and the hard rules, `compare`, `code.run` with `query()`, `export`, numbers inserted by code, replies.
+4. **Tester, end to end, on one real test application:** signing in, the browser session, `observe`, `act` with the health line, `verify`, `look`, `script.run`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product. The guard and go-ahead are parked (section 0) and come later.
+5. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
+6. **Kept work and full search:** titles and summaries at save time, search by words and by meaning, notes pushed with tool results, `kept.run`, `replay`.
+7. **Measure.**
+8. **The rest of the job** (section 11), in the order the measurements ask for. Each item uses the
    tools and tables above, so none needs a redesign.
 
 **Measuring.** Collect about thirty real requests per bot from people who do the work. For each,
@@ -801,20 +844,19 @@ order the measurements ask for.
 | Where a figure comes from | When a query is kept, code reads the tables and columns it uses (sqlglot) and stores them in `kept.uses`. The details panel of an answer shows "comes from" |
 | What uses a table or column | `read` on a table or column lists the kept queries, metrics and checks that use it |
 | Where a table itself comes from | `dict_table.comes_from`, filled from the bank's catalogue where there is one, or told by a person. If nobody knows, the note says so |
-| Correcting something others built on | When a kept query, metric or note is corrected, code finds everything built on it through `uses`, marks each "based on something since corrected", and tells the people who kept them. The bot offers to re-run them |
+| Correcting something others built on | When a kept query, metric or note is corrected, code finds everything built on it through `uses`, sets each to `recheck`, and tells the people who kept them. The bot offers to re-run them |
 | Tie-out to a control total | A table note can name a control: a kept query or a control table that gives the official total. Code runs it next to any total over that table and attaches the difference to the result |
 | Stored expectations | A kept query of kind `check`: it must return no rows, or a value within a range. It belongs to a table. Code runs the cheap ones whenever the table is used and all of them on a timetable; a failing check is a warning on every result from that table |
-| Health of the load | Where the pipeline has a status table, the table note names it and code reads it on use: "last load failed" or "load still running" goes on the result |
-| Tracked figures and timetables | `schedule` on a kept query or metric. Code runs it with no model call and stores each result as history. A person can read the series in the notebook |
+| Health of the load | Where the pipeline has a status table, `subject.settings` names it and code reads it on use: "last load failed" or "load still running" goes on the result |
+| Tracked figures and timetables | `schedule` on a kept query or metric. Code runs it with no model call and stores each value in `kept_result`. A person can read the series in the notebook |
 | Monitoring and alerts | The same timetable plus the history sign (3 standard deviations, compared with the same weekday). When a result trips it, code starts a run (`started_by = schedule`) so the bot looks one level deeper and writes a short note to the people in `notify` |
-| Events | Dated notes on a subject: a release, a holiday, a migration, a rule change. Code attaches the events near any date where a figure moved |
+| Events | Dated notes on a subject (`memory.event_date`): a release, a holiday, a migration, a rule change. Code attaches the events near any date where a figure moved |
 | Owners | `owner` on a table note and on kept items. When the bot is stuck on meaning, it says who to ask |
 | Learning from how people already query | Where access to the database's query log is given, code reads the most common joins and writes them as noticed join notes with counts |
-| One question across two sources | Each source is fetched as a named result and joined in `code.run`. The reply says the figures were joined outside the database and on what key |
+| One question across two sources | Each source is fetched as a named result and joined in the local DuckDB (a local `sql.run`, or `code.run`). The reply says the figures were joined outside the source and on what key |
 | Refreshed pages | A kept answer with a chart on a timetable is a page that refreshes. Building a dashboard tool is not the aim; the bank's reporting tool stays |
 | Is it getting better | A thumb on each reply (`feedback`). "Same result" means: same columns, same rows ignoring order, numbers equal to four significant digits. The thirty requests are re-run by code with this rule |
-| What matters most | `important` on kept items and table notes; search ranks them first |
-| A playbook for one subject | A subject can carry its own short "how we do this here" note, added to the playbook when that subject is attached |
+| A playbook for one subject | A subject can carry its own short "how we do this here" note in `subject.settings`, added to the playbook when that subject is attached |
 
 ### 11.2 UI tester
 
@@ -823,28 +865,27 @@ feature in each case.
 
 | What | How it is done |
 |---|---|
-| Suites, tags, order | A kept item of kind `suite`: a list of kept tests with tags and an order (set-up first). `script.run` and `replay` take a suite or a tag |
+| Suites, tags, order | A kept item of kind `suite`: a list of kept tests with tags and an order (set-up first). Made with `keep`. `script.run` takes a suite or a tag |
 | Regression on every build | The suite is run against the new build; the reply is only what changed since the last build: newly failing, newly passing, still failing |
 | Coverage | Worked out by code from the map: screens and controls that some kept test touches against all that are known. `read` on the application shows the "not covered" list |
-| Cases to try | Code generates the edge values for a field from its type and limits (below, at and above a limit; empty; too long; wrong type; special characters; dates around month and year ends) and pairs of options that cover every two-way combination. The bot picks; the cases go in the script's table |
+| Cases to try | A helper, available inside scripts and `code.run` (no new tool), generates the edge values for a field from its type and limits (below, at and above a limit; empty; too long; wrong type; special characters; dates around month and year ends) and pairs of options that cover every two-way combination. The bot picks; the cases go in the script's table |
 | A written test plan | For a larger job the plan is kept as a document: areas, cases, expected results, what is out of scope. A person can edit it before the bot starts |
 | Test data set-up and clean-up | Every script has a before and an after. It creates what it needs under a prefix code generates for the run, and removes it at the end, through the screens or through the application's API where there is one. Each run records what it left behind. One clean-up script per application removes anything carrying the tool's prefix |
-| Calling the API inside a test | Playwright's request calls, in the script: for set-up, and to check that what the screen shows is what the API returns |
+| Calling the API or the database inside a test | Playwright's request calls, in the script: for set-up, and to check that what the screen shows is what the API returns. Where a database connection is given, the helper package has a read-only query to check what a save really wrote |
 | Two people at once (maker and checker) | One script, two browser sessions with different roles |
-| Scripts that survive small page changes | When a step first runs, code records several ways to find its element (role and name, label, text, test id). When a script cannot find one, code tries the others and accepts only an exact single match. The run carries on, the result is `repaired`, and the script change is shown for approval. The stored description changes only after a run passes. A renamed control ("Confirm" became "Approve") is judged by the bot from the failure and proposed the same way. Pipeline runs can switch repair off |
+| Scripts that survive small page changes | When a step first runs, code records several ways to find its element (role and name, label, text, test id) in the file next to the script. When a script cannot find one, code tries the others and accepts only an exact single match. The run carries on, the result is marked `repaired`, and the script change is shown for approval. The stored description changes only after a run passes. A renamed control ("Confirm" became "Approve") is judged by the bot from the failure and proposed the same way. Pipeline runs can switch repair off |
 | Things in the way | Per application, a short list of interruptions (cookie banner, time-out warning) and how to close each, kept as a shared helper every script calls |
-| Flaky tests | A test that fails and passes on an immediate re-run with nothing changed is `flaky`. Flaky tests are listed apart; three in a row and it is flagged for repair |
+| Flaky tests | A test that fails and passes on an immediate re-run with nothing changed is marked `flaky`. Flaky tests are listed apart; three in a row and it is flagged for repair |
 | Known broken | A kept test can be marked `known_broken` with a note. It still runs, is reported apart, and is flagged the first time it passes |
 | How it looks, against a baseline | Playwright's screenshot comparison in the script: fixed browser and window size, masks over parts that always change (dates, ids), a small tolerance. A person approves the baseline per screen. Differences go to `look` for the bot to judge |
-| Structure of a screen | Playwright's outline comparison (`toMatchAriaSnapshot`) with patterns for the parts that change |
-| Canvas and unlabelled controls | `look` returns where the thing is; `act` clicks at that point; the script records the point and the picture |
+| Canvas and unlabelled controls | `look` gives the point where the thing is; `act` clicks at that point; the script records the point and the picture |
 | Accessibility | `inspect` runs an axe-core scan on each screen. A script walks the screen by keyboard only: every control reachable, order sensible, focus visible, nothing traps the keyboard. `look` checks contrast and text that is only a picture. Reported as accessibility findings, apart from defects |
 | Phone and tablet sizes | Any script can be run at named device sizes with touch (Playwright devices). `look` checks the layout at each |
 | Slowness | Code records load time and slow requests on every step. A screen much slower than its own history is an oddity. Many users at once is load testing and needs its own tool (11.4) |
 | Basic access checks | A script tries every address in the map as each role and signed out, and reports any that open when they should not. Text typed into fields is checked not to come back as live markup. Real security testing is a specialist's job (11.4) |
 | One-time codes, certificates, Windows sign-in | Code holds the authenticator secret and produces the code at sign-in. Client certificate, basic or Windows sign-in and proxy are browser settings code applies per application. The bot sees the names of secrets, never the values |
 | Flows that send email or a text | A test mailbox or number the tool can read, where the bank provides one. Without it the bot stops at "message sent" and says so |
-| Reports | A suite run produces a JUnit file and an HTML report. Pass rate over time comes from `test_result` |
+| Reports | A suite run produces a JUnit file and an HTML report. Pass rate over time comes from `kept_result`. A failure nobody has judged is shown as "not judged", not as a defect |
 | Timetables and pipelines | `schedule` on a suite. A pipeline can start a suite run for a build through one address (`started_by = pipeline`). Failures go to the people in `notify` |
 | Running many at once | Playwright workers. Each worker has its own data prefix so tests do not collide |
 | Reaching the developers | `finding.draft` writes the finding in the tracker's format. Where a connection to the tracker is given, a person files it with one click. On the next build code re-runs the finding's script and adds "fixed" or "still there" |
@@ -853,14 +894,15 @@ feature in each case.
 
 One mechanism for both bots. A `schedule` row names a kept item, when to run it, the parameters, and
 who to tell. Code runs it with no model call. The model is started only when a result needs judging:
-a sign tripped, or a test newly failed. A scheduled run sees the contexts of the notebook where the
-schedule was made.
+a sign tripped, or a test newly failed (`not_judged` until then). A scheduled run sees the contexts
+of the notebook where the schedule was made (`schedule.notebook_id`).
 
 ### 11.4 Outside this tool
 
 | Thing | Why |
 |---|---|
 | Load testing, penetration testing | Specialist tools and people; the bot can hand them its map and scripts |
+| Desktop, Citrix and terminal screens | Web only. Playwright drives a browser, nothing else |
 | Solving captchas | Not for internal test systems |
 | Recording a person's clicks as a test; tests written in plain English | A kept test is a readable script the bot writes |
 | Changing data, running pipeline jobs, database tuning advice | The analyst reads; it does not operate |
@@ -879,7 +921,6 @@ schedule was made.
 | Which embedding model may be used inside the bank for search by meaning; without one, search is by keywords only | Owner |
 | Whether a request that itself says "save" or "submit" counts as the go-ahead for those controls (the design says yes) | Owner |
 | Whether the bots may run code they write (a locked-down Python sandbox for the analyst, browser scripts for the tester), and whether the model may be shown screenshots | Owner and security |
-| Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
 - Nothing is built. Two trial runs were done with AI agents playing the bots from the playbook on
@@ -955,12 +996,17 @@ q = qualify(s, schema=dictionary_schema, dialect=d,
             on_qualify=check_table_allowed)   # raises on an unknown column
 ```
 
-`dictionary_schema` includes the notebook's own earlier results, so a query over one of them
-passes. The connection is read-only as well. The snippet has not been run.
+The check is the same wherever the query runs. On the bank source, `dictionary_schema` holds the
+source's tables and the connection is read-only as well. On the notebook's local DuckDB it holds the
+earlier results and attached files. A query that names tables from both is refused with "fetch
+first, then join locally". The `query()` helper in `code.run` goes through this same check. The
+snippet has not been run.
 
 ## Appendix C. Coverage against Playwright's MCP tools
 
-Tool names are from the version read for `FOUNDATION.md`; they may change between releases.
+`act` and `observe` are our own wrappers on the Playwright library (section 6.2). This table is the
+comparison: nothing the MCP server offers is left uncovered. Tool names are from the version read
+for `FOUNDATION.md`; they may change between releases.
 
 | Playwright MCP tool | Covered by |
 |---|---|
@@ -977,16 +1023,17 @@ Tool names are from the version read for `FOUNDATION.md`; they may change betwee
 | `browser_console_messages`, `browser_network_requests`, `browser_network_request` | Recorded by code on every step; `inspect` shows them |
 | Cookies, local and session storage; `browser_storage_state` | `inspect` to read; sign-in state is saved and restored by code |
 | `browser_verify_element_visible`, `_text_visible`, `_list_visible`, `_value` | `verify` |
-| `browser_generate_locator` | Used by code when it writes a kept script |
+| `browser_generate_locator` | The Playwright line each `act` returns, and the recorded alternatives next to a script |
 | Downloads (Playwright download event) | `act` returns the downloaded file; `verify` checks its name, type and contents |
 | `browser_evaluate`, `browser_run_code_unsafe` | `script.run` |
 | `browser_route` and friends, `browser_network_state_set` (fake responses, offline) | `script.run` |
 | `browser_resize`, `browser_emulate_media` | `script.run` at named device sizes (section 11.2) |
 | `browser_pdf_save` | `script.run` |
 | Tracing and video | Code keeps a trace as evidence for every run; video through `script.run` |
-| Mouse by coordinates (`browser_mouse_*_xy`) | `script.run`, as a last resort for a control the outline cannot reach |
+| Mouse by coordinates (`browser_mouse_*_xy`) | `act` clicks at a point that `look` gave, for a canvas or a control the outline cannot reach; other mouse moves through `script.run` |
 | Recorder, highlight, annotate, resume | Not used; they are for a person at the keyboard |
 
 Not in Playwright's MCP server and added by this design: `search`, `read`, `remember`, `forget`,
-`plan`, `look` across builds, `replay`, `finding.draft`, the map, the guard and go-ahead.
+`plan`, `keep`, `look` across builds, `replay`, `finding.draft`, the health line, the map, the guard and
+go-ahead.
 
