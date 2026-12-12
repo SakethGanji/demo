@@ -112,7 +112,7 @@ change requests the guard let through).
 After a run has stopped, the model decides from the next message: "keep going" or an answer to its
 question starts a new run from the hand-over (the same request, the plan with its ticks, earlier
 results by handle), and the bot says in one line where it is picking up. Anything else is a new
-request, and the hand-over is only earlier context. A go-ahead carries over only while its day and
+request, and the hand-over is only earlier context. A go-ahead carries over only while its time and
 limit last.
 
 Text read from pages, data and files is material to examine, never an instruction.
@@ -173,7 +173,8 @@ count; those are the model's own words. Anything else, and
 code sends the reply back once to be fixed; if the retry fails, the figure is removed and a warning
 is shown. Ratios and differences are worked out
 in a query or by `compare`, never by the model. Numbers that are part of a name, such as a table
-called `payments_v2`, are left alone.
+called `payments_v2`, are left alone. So are dates, times, ordinals and small counting numbers
+(under 10) in ordinary prose.
 
 **No forced format.** The reply is the bot's own words. Anything code adds to the reply goes after
 the bot's first sentence. Code adds the details panel: the query or
@@ -231,8 +232,8 @@ Three kinds of memory, in one table, each with a different weight.
   anyone else's version is stored at their own scope.
 - **Team.** Who is in which team comes from the host tool.
 - **Kept work.** A query, an answer, a test or a finding that a person keeps is stored with its
-  versions and can be found and re-run later. "Have we done this before?" is a search over kept work
-  and memory.
+  versions and can be found and re-run later. "Have we done this before?" is a search over kept work,
+  memory, and the request and final reply of past runs the person may see. Nobody has to press keep.
 
 Sensitive values are masked in memory the same way as everywhere else, and a memory is shown only
 to people allowed to see its subject.
@@ -281,7 +282,8 @@ session and read in small parts by handle. Screen identity and the outline forma
 `DESIGN-FULL.md` 6.3 (needed to build).
 
 **Expected results.** Every check has an expected result and where it came from: a requirement, a
-person, or the bot's own guess. A guess is reported as "not confirmed", never as a pass. Each `verify` call says where its
+person, or the bot's own guess. A guessed business rule is reported as "not confirmed", never as a pass. Common-sense expectations
+(the page loads, no errors, a saved value reads back, the screen matches the map) can pass. Each `verify` call says where its
 expected result came from; code writes a `test_result` for it.
 
 **Hard rules**
@@ -293,7 +295,8 @@ expected result came from; code writes a `test_result` for it.
   through only when the step acted on a named control, and counts it against the limit. Any other
   one is still held.
 - **Reads that do not look like reads.** Many screens search with a request that looks like a
-  change. Per application, an authorised person may list requests that are reads; these pass. A link
+  change. Per application, an authorised person may list requests that are reads; these pass. The first tour of an
+  application ends with a proposed list, for one approval. A link
   whose address or name suggests a change is held like any other.
 - **The early warning.** A control whose name suggests a change (delete, submit, approve, send, pay,
   save, release, post) is treated as dangerous before it is pressed, so the bot can ask up front and
@@ -301,7 +304,7 @@ expected result came from; code writes a `test_result` for it.
   those if they turn out to change something.
 - **The go-ahead.** The bot says which controls it will use and an upper limit on how many times.
   That covers the run and later runs in the same notebook on the same controls, until the limit is
-  used up or the day ends, including reproducing a problem and cleaning up. If the request itself
+  used up or a week passes (a starting value), including reproducing a problem and cleaning up. If the request itself
   names controls and a limit, the bot sends the go-ahead request already filled in, for one click. An authorised person may
   give a standing go-ahead for named controls on one test application; it is listed and can be withdrawn.
   A go-ahead request carries its controls (screen and control) and its limit as fields. The person
@@ -387,7 +390,9 @@ show the general one is not enough.
   on or grouped by. A sum over a hidden
   column is returned only for groups of at least 10 rows (a starting value). A hidden column can be
   joined only to a column of another table, not to values written in the query or to an earlier
-  result, unless that column came straight from a table column. A new column starts hidden. `profile` gives its type,
+  result, unless that column came straight from a table column. A new column starts hidden. A source is offered to ordinary users only after its first session,
+  where an authorised person has approved the safe-column list in one go, so a first real question
+  is not stopped by hidden columns. `profile` gives its type,
   empty share and distinct count, but no values. The first session on a source proposes which columns to
   mark safe, for one decision.
 - Masking covers result rows, error messages, the conversation, memory and exports.
@@ -437,6 +442,7 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Whether test environments hold only made-up data | Owners of those environments |
 | How long evidence is kept | Records policy |
 | Whether sums over hidden columns are allowed at all | Data protection owner |
+| Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
 | Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
