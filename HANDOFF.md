@@ -53,6 +53,8 @@ Five rules:
 |---|---|
 | `HANDOFF.md` | In full. About 17,000 tokens |
 | `OVERVIEW.md` | Plain-language summary, open decisions, and where each topic is documented |
+| `RECIPES.md` | The written procedures each bot follows: six per bot plus a general one |
+| `VALIDATE-DATA-ANALYST.md`, `VALIDATE-UI-TESTER.md` | Independent reviews of the design: ten requests walked through each, scores, ranked fixes |
 | `ROLE-DATA-ANALYST.md`, `ROLE-UI-TESTER.md` | The whole job a skilled person does in each role, checked activity by activity against the design. `DESIGN.md` section 0 is built from these |
 | `PERSON-DATA-ANALYST.md`, `PERSON-UI-TESTER.md` | Earlier, narrower profiles (issue tracking; regression). Kept for the day-in-the-work scenes and habits |
 | `DESIGN.md` | **The current design. Section 0 is what to build** and wins over this file where they differ: two general roles, parts, tools, recipes, work lists, how the model is fed, storage and retrieval. Sections 1 to 3 compare with Genie, Cortex Analyst, WrenAI, Momentic, Datadog and Playwright |

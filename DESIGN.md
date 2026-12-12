@@ -1,7 +1,7 @@
 # Design document: Data analyst and UI tester
 
 What each bot must do, measured against the best products, and how to implement each feature.
-Table definitions and tool lists not repeated here are in `HANDOFF.md` sections 5 to 8.
+Section 0 is self-contained and is what to build. The written recipes are in `RECIPES.md`. `HANDOFF.md` is older; use it only for table columns not given here.
 
 **Reference products**
 
@@ -69,6 +69,24 @@ date range, freshness of each table read, and a truncation flag. The model never
 **Answer template.** Every answer has: the answer, how it was derived, assumptions, checks done,
 data as-of and period (resolved dates, time zone), and what is not known. An empty section is
 refused. Finish types: `answer`, `clarify`, `cannot_answer`.
+
+**Rules that make the answer trustworthy** (all enforced by code)
+
+| Rule | Meaning |
+|---|---|
+| Frame slots carry a source | Each slot is stated, from a metric, or assumed. Assumed slots are printed under "assumptions". The bot asks only when a slot is empty or two readings would change the result |
+| Grain on every result | The summary says what one row is and how many duplicate keys the result itself has, not only its joins |
+| Warnings block | An unresolved check warning stops `answer`. The model must fix the query or state why the warning does not apply |
+| Tie-out | When a metric, kept query or expectation covers the figure, code compares and prints the difference. If none exists, the answer says "not tied to any control" |
+| Checks written by code | The "checks done" section is produced by code from what actually ran. The model cannot edit it |
+| Values by reference | The answer cites result fields (`r3.total`); code inserts and rounds the value. If the retry after a rejected number also fails, the run ends as partial with a hand-over |
+| `cannot_answer` content | What is missing, the nearest thing that can be answered, and who to ask |
+
+**Named results.** A result name (`r1`) lasts for the notebook. It is registered as a temporary
+read-only table with its columns, so a later query over it passes the query check.
+
+**Files and matching.** `file.load` asks for sheet and header row and reports unusable rows.
+`data.match` normalises keys (trim, case, leading zeros) and takes a numeric tolerance.
 
 **Stores**
 
@@ -166,6 +184,49 @@ Result statuses: pass, fail, blocked, not run, not yet confirmed.
 screenshot, plain layout facts (overlap, clipped text, sideways scroll), accessibility on each new
 screen state. The model receives only the top issues with counts.
 
+**Seeing and acting**
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `observe` | scope? (an element handle), find? (text) | The page outline, one line per element with a handle. Over the size limit, the outline is cut to landmarks and the model narrows by scope or find |
+| `act` | handle, verb (click, fill, select, check, upload, key, hover), value? | What changed: new screen or state, the differences in the outline, and any standing-check issues |
+
+- A handle is valid only for the observation it came from. After any `act`, old handles are refused.
+- "Settle" is Playwright's rule (`FOUNDATION.md` A1): wait, then wait for navigation or for the
+  requests the action started, then wait again.
+- A screen the outline cannot represent (canvas, a frame that cannot be read, a virtual list) is
+  marked "not readable" by code and listed under not tested.
+
+**Safety by default**
+
+- Any element whose name or role suggests delete, submit, approve, send, pay, cancel or confirm is
+  treated as dangerous until a person clears it on the map. Nobody has to mark an application first.
+- A dangerous action is refused unless a person approves that element for that run. The approval is
+  stored with the run: who, which element, when.
+- Each test case names a set-up path and a clean-up path. Code runs the clean-up at the end and
+  every report shows what was "not cleaned".
+
+**Reproduce before reporting.** Before a finding leaves draft, code replays its steps from a clean
+start. Attempts and successes are stored on the finding. One that does not reproduce is filed as an
+oddity, not a defect.
+
+**Approval of derived cases.** A case table whose expected values the model derived from a
+requirement is shown to a person once before its first run. Only then is its source "requirement".
+
+**Tables and files**
+
+| Tool or assertion | Does |
+|---|---|
+| `table.read` | Reads a column or all rows across pages |
+| `sorted`, `all_rows_match`, `total_equals` | Order, a filter holding for every row, a total; computed by code |
+| `compare` | Rows of a downloaded file against values on the page, with sums done by code |
+
+`cases.generate` accepts constraints ("field B is required when A is X"). `path.run_table` accepts
+conditional steps and, per row, the expected message and the field it appears on.
+
+**One test model.** A `path` is what was done. A test is a path plus purpose, requirement, data,
+expected result and assertions (`test_case`). "Flow" means a named path that other tests can call.
+
 **Variant templates** used by `cases.generate` and for any recorded path: empty, too long, wrong
 format, special characters; zero, negative, at the limit, just under, just over; each required
 field left out; each toggle state; each dropdown option; back mid-way, repeat submit, refresh,
@@ -238,10 +299,11 @@ second tab, session timeout, wrong role.
 | S5 | Recipes as data; the step package (0.7) | Adding a kind of request needs no code |
 | S6 | Secrets by name | No secret value appears in a step or log |
 | S7 | Scheduler (reuse the target repository's if it has one) | A job runs at a set time and records the outcome |
+| S8 | Test set: ten agreed requests per written recipe, rerun after any change; time per step and per answer recorded | A change to a recipe shows its effect on outcomes and on time before it is used |
 
 Order:
 
-1. S1 to S6.
+1. S1 to S6, S8.
 2. One thing end to end: D1–D4, D7; U1–U3.
 3. Know the subject: D2, D5, D8; U4–U6.
 4. The general work: D6, D9, D10; U7–U11.
@@ -318,8 +380,10 @@ A fixed layout, in this order. Sizes are starting values to tune, not measured.
 | Conversation | The last few messages in full; earlier ones as a summary | 1,000 |
 | Steps so far | The latest tool result in full; older ones as one line each with their handle | 1,500 |
 | Tools | Only the tools the recipe allows | 800 |
+| Progress | Kept by code: current recipe step, the plan, cases or screens done and left | 300 |
+| Flags | Lessons for this recipe (at most five), events that overlap, failed expectations and check warnings | 400 |
 
-About 5,000 to 6,000 tokens a step, whatever the size of the site map or the schema. Anything larger
+About 6,000 to 7,000 tokens a step, whatever the size of the site map or the schema. Anything larger
 stays in the store and is opened by handle when needed.
 
 The notebook brief is what replaces memory. It is rebuilt from stored records on every step, so a
@@ -344,7 +408,15 @@ finish: [answer, clarify, cannot_answer]
 stop: 15 steps
 ```
 
-The full recipe lists are in 0.2 and 0.3. Recipes are data, not code. Adding a kind of request means adding a recipe.
+The written recipes are in `RECIPES.md`: six per bot plus one general recipe used when none fits.
+The person sees which recipe was picked and can change it; a run may switch recipe once. The longer
+lists in 0.2 and 0.3 are added later as more recipes. Recipes are data, not code.
+
+Step limits: 15 for a question, 25 to 40 for an analysis, 60 for site work. At the limit, code
+writes a hand-over (results so far, the open step) and the person can extend.
+
+Notes and lessons: every recipe may propose a note or a lesson with `note.add`. It is a draft until
+a person confirms it.
 
 #### Tools shaped for a model
 
@@ -389,7 +461,7 @@ updated by code whenever the thing changes.
 search_entry(
   handle,        -- 'screen:42', 'tracked:17', 'column:payments.val_dt', 'item:88', 'note:301'
   kind,          -- table | column | metric | query | answer | tracked | file | screen | element | route |
-                 -- requirement | test_case | finding | item | note | run
+                 -- path | requirement | test_case | finding | expectation | item | note | run
   bot,           -- which bot owns it, or null for knowledge
   project_id, subject_id,
   title,         -- one line shown to the model
@@ -515,11 +587,27 @@ the design:
 | J8 | Sure-or-not line; review queue; stop-and-ask rules; daily summary | Nothing waits on a person without appearing in their queue |
 | J9 | Review dates and sampling of kept things | Each period a person re-checks a sample |
 
-Build J1, J5, J6 and J8 with step 2 of the order in 0.4; the rest with step 5.
+Build J1, J5, J6 and J8 with step 2 of the order in 0.4; J2 to J4 with step 5. J7 (vision check)
+and J9 (sampling), the daily summary, golden-image comparison and repair of a broken step by the
+model are later.
+
+**Stop-and-ask triggers for the tester:** scope unclear, no role or sign-in, no starting data,
+ambiguous requirement wording, no expected result for a case marked critical.
 
 **What still is not covered.** These reduce the gaps; they do not close them. The bot will still
 miss what nobody marked, expected, noted or corrected, and it works only as well as people keep
 answering its questions and reviewing its queue.
+
+### 0.10 Sensitive data
+
+- A column is masked until a person marks it safe. A masked column cannot be selected, filtered on
+  or grouped by in the clear.
+- Queries run with the data permissions of the person who asked. Kept answers and exports inherit them.
+- Uploaded files are masked the same way and expire with the notebook.
+- Exports are logged, with a limit on record-level output.
+- Small groups in aggregates can be suppressed; the threshold is a policy setting.
+
+This is the minimum for a bank and has not been reviewed by anyone responsible for data policy.
 
 ---
 
@@ -544,7 +632,7 @@ notebook_attachment(id, notebook_id, kind, target_id, part_handle,
                     pinned_version, added_by, added_at, removed_by, removed_at)
 ```
 
-- `kind`: `site_map`, `path`, `flow`, `dictionary`, `metric`, `saved_query`, `tracked_query`, `file`, `note`.
+- `kind`: `site_map`, `path`, `flow`, `dictionary`, `metric`, `saved_query`, `answer`, `tracked_query`, `requirement`, `test_case`, `finding`, `expectation`, `file`, `note`.
 - `part_handle` narrows an attachment to a part: one screen, one route, one table's columns.
 - `pinned` freezes the version; `following` takes the latest. Each run records the versions it read.
 
@@ -573,6 +661,11 @@ The bot is never given a whole store. It gets the outline, then opens or searche
    `convertToBestGuessRegex`), collapse repeated list rows to one, hash the result.
 
 A dialog, open menu or empty list on the same screen is a `state` of it, not a new screen.
+
+Exact equality of the skeleton hash is too strict. Two pages with the same URL template whose
+skeletons are at least 90% alike are one screen; the threshold is a starting value to tune. Apps can
+add their own id patterns to the URL template. Role is recorded per element, so one screen is not
+copied per role.
 
 **Search index.** One text column per screen: title, headings, element names and labels, route
 template. Index it with Postgres full-text search (`tsvector`). No vector database is needed to start.
@@ -658,12 +751,12 @@ re-observes only that screen.
 |---|---|---|---|---|---|
 | 1 | Curated set of tables per space | Up to 50 tables or views | Tables listed in the model | Models | `subject` lists allowed tables; enforced when the query is checked (2.3) |
 | 2 | Column meanings and other names | Descriptions, synonyms, hidden columns | `description`, `synonyms` | Column properties | `column_dictionary(description, aliases, hidden)` |
-| 3 | Declared joins | Left, right, condition, type | `relationships` | `relationships` with join type | `join_path`; a query may join only along these (2.3) |
+| 3 | Declared joins | Left, right, condition, type | `relationships` | `relationships` with join type | `join_path`; other joins are allowed with a warning and a row-count check (2.3) |
 | 4 | Named measures, filters, dimensions | SQL expressions of three kinds | `metrics`, `filters`, `dimensions`, `facts` | Cubes: measures, dimensions | `metric(kind, name, expr, aliases, instructions)`; compiled to SQL by `metric.query` |
 | 5 | Instructions | General instructions, up to 100 | `custom_instructions`, split by stage | Instructions with scope | Context items of kind instruction, with a scope; searched per request |
 | 6 | Verified question and SQL pairs | Example SQL queries | `verified_queries` with who and when | `store_query`, `recall_queries` | `verified_example`; searched before SQL is written; the answer says when one was used |
 | 7 | Matching a word to a stored value | Up to 120 columns, 1,024 values each | `sample_values`, search service | — | `column_value` table (2.4) |
-| 8 | Answer or suggest, never guess | Suggested questions | Returns SQL or suggestions, never both | — | `finish` part is `answer` or `clarify` with up to 3 answerable questions |
+| 8 | Answer or suggest, never guess | Suggested questions | Returns SQL or suggestions, never both | — | `finish` is `answer`, `clarify`, or `cannot_answer` with the nearest answerable questions |
 | 9 | Says how it got there | `thoughts`, query description | Text block with interpretation | — | `explain` part: the interpretation, tables, filters, metric used |
 | 10 | Visible progress | Status: fetching, filtering, asking, executing | Streaming | — | `runs.status` values in 2.2, sent to the screen as events |
 | 11 | Read-only, limits | Runs on a warehouse | Caller runs the SQL | Read-only check; 1,000 rows, cap 10,000 | 2.3 |
@@ -676,6 +769,8 @@ re-observes only that screen.
 Beyond these products, already in our design: tracked queries, analysis templates, kept answers, lineage.
 
 ### 2.2 Request pipeline
+
+This is a loop, not a single pass: steps 4 to 6 repeat, each query building on earlier named results, until the frame is answered or the step limit is reached.
 
 | Step | Status shown | What happens |
 |---|---|---|
@@ -813,4 +908,6 @@ See 0.4. Features in sections 2 and 3 that are not in the work lists of 0.2 to 0
 - The site-map views in 1.4 and their token counts are estimates; none has been measured.
 - The URL template and skeleton rules have not been tried on a real application.
 - DuckDB as the engine is an assumption about the target repository.
+- Two independent reviews scored the design before these fixes: 6 out of 10 for the Data analyst and 5.5 for the UI tester (`VALIDATE-*.md`). The fixes have not been re-scored.
+- No time targets are set. Whether the bots are fast enough to be useful is unknown until the test set runs.
 - The role coverage in section 0 comes from two reviews that reasoned about how skilled people work; no analyst or tester has reviewed it.
