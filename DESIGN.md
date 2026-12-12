@@ -1,8 +1,10 @@
 # Design: Data analyst and UI tester
 
-A plan, not code. This is what to build first. `DESIGN-FULL.md` is the larger design this was cut
-from; it is a menu of things to add when real use shows they are needed (section 11), except its Appendix B
-and section 6.3, which are needed to build.
+A plan, not code. This is what to build first. Three files are all that is needed to build it:
+this one, `PLAYBOOKS.md` (the advice the bots read) and `FOUNDATION.md` (how the open-source tools
+we borrow from do each thing). A larger, stricter design (`DESIGN-FULL.md`), the review reports and
+the trial runs are kept on the `workplace-mockups` branch as background; section 11 says when to
+take something from it.
 
 ## 0. For the time being: restrictions are parked
 
@@ -439,7 +441,7 @@ empty values, date range covered and any missing business days inside it, how fr
 
 **Hard rules:** one statement per call; it must be a query and nothing else; only allowed tables;
 every column must exist; a read-only connection; a time limit and a row limit. The check is in
-`DESIGN-FULL.md` Appendix B (needed to build).
+Appendix B.
 
 **Playing to its strength: the analyst writes code.** A model writes code better and faster than it
 reasons in its head, so the work is pushed into code wherever it can be:
@@ -506,7 +508,7 @@ When a map is attached and a screen differs from it, the step result says what c
 
 **The map** is what lets the tester not start from scratch: it is built as a by-product of every
 session and read in small parts by handle. Screen identity and the outline format are in
-`DESIGN-FULL.md` 6.3 (needed to build).
+Appendix A.
 
 **Expected results.** Every check has an expected result and where it came from: a requirement, a
 person, or the bot's own guess. A guessed business rule is reported as "not confirmed", never as a pass. Common-sense expectations
@@ -551,7 +553,7 @@ expires, the bot parks the items that need that role, carries on, and asks.
 
 ## 7. What is stored
 
-Fifteen tables. Everything else in `DESIGN-FULL.md` Appendix A is later.
+Fifteen tables. Everything else is later (section 11).
 
 ```sql
 notebook(id, project_id, bot, subject, title, created_by, created_at)
@@ -652,7 +654,8 @@ same question a week after a correction).
 
 ## 11. What to add, and when
 
-Add from `DESIGN-FULL.md` only when the measurements show the miss.
+Add these only when the measurements show the miss. Each is worked out in `DESIGN-FULL.md` on the
+`workplace-mockups` branch.
 
 | If you see this | Add |
 |---|---|
@@ -682,8 +685,79 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
-- Nothing is built or run.
-- The reviews behind this were done by AI agents (`REVIEW-*.md`); no working analyst or tester has read it.
+- Nothing is built. Two trial runs were done with AI agents playing the bots from the playbook on
+  made-up databases and websites (fifteen runs, one per case). They found the planted problems,
+  reused attached notes and kept scripts, and reported a release's changes correctly. That is a
+  feel for the approach, not a measurement.
+- The reviews behind this were done by AI agents; no working analyst or tester has read it.
 - The example exchanges in section 2 are the target, not observed behaviour.
 - Whether a model listens and learns this well with this little structure is the main unknown. The
   thirty requests are how to find out.
+
+## Appendix A. The map: when two pages are the same screen, and what the bot is shown
+
+**Same screen.** Two pages are the same screen when both hold:
+
+1. **Same address pattern.** Numbers, UUIDs and long hex strings in the address become `:id`. The
+   query string is dropped, except keys listed for that application.
+2. **Outlines at least 90% alike** (a starting value). Before comparing, changing text is replaced
+   by patterns and repeated list rows are collapsed to one. Likeness is the share of lines that match.
+
+A screen has **changed** when its likeness to the stored outline falls below the same mark, or an
+element a kept script expects is missing. The role is recorded per element, so a screen is not
+stored once per role.
+
+**What the bot is shown, in three sizes**
+
+The outline of the map, one line per screen. When it is too long it is grouped by area.
+
+```
+app: payments-portal  build: 2026.12.3  screens: 38  roles: maker, checker
+screen:12 /payments       "Payments"        -> screen:13 screen:14
+screen:13 /payments/new   "New payment"     -> screen:12 screen:14
+screen:14 /payments/:id   "Payment detail"  -> screen:12
+```
+
+One screen:
+
+```
+screen:13 /payments/new "New payment" (seen build 2026.12.3, role maker)
+  textbox "Beneficiary"  required
+  textbox "Amount"       required
+  combobox "Currency"    options: EUR, USD, GBP
+  button "Submit"        -> screen:14   changes data
+```
+
+One route, worked out by code as the shortest path over `screen.leads_to`:
+
+```
+route screen:12 -> screen:14 as maker (3 steps, last passed 2026-12-09)
+1 click button "New payment"                 screen:12 -> screen:13
+2 fill  "Beneficiary", "Amount"
+3 click button "Submit"                      screen:13 -> screen:14   changes data
+```
+
+Each screen stores the last build it was seen in. A screen never seen before is reported as not
+tested, not hidden behind passing tests.
+
+## Appendix B. The read-only check
+
+Every query the analyst writes passes this before it runs, with sqlglot. It is a list of what is
+allowed; a list of what is forbidden leaks.
+
+```python
+stmts = sqlglot.parse(sql, dialect=d)
+assert len(stmts) == 1
+s = stmts[0]
+assert isinstance(s, (exp.Select, exp.Union, exp.Intersect, exp.Except))
+assert not any(isinstance(n, (exp.DML, exp.DDL, exp.Command, exp.Into, exp.Lock)) for n in s.walk())
+for f in s.find_all(exp.Func):
+    assert not isinstance(f, exp.Anonymous) and f.key in ALLOWED_FUNCTIONS   # about 90 names
+assert list(s.find_all(exp.Table))                                           # must read a table
+q = qualify(s, schema=dictionary_schema, dialect=d,
+            on_qualify=check_table_allowed)   # raises on an unknown column
+```
+
+`dictionary_schema` includes the notebook's own earlier results, so a query over one of them
+passes. The connection is read-only as well. The snippet has not been run.
+
