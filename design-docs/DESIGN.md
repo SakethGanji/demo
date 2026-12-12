@@ -1,0 +1,511 @@
+# Design: Data analyst and UI tester
+
+A plan, not code. This is what to build first. `DESIGN-FULL.md` is the larger design this was cut
+from; it is a menu of things to add when real use shows they are needed (section 11), except its Appendix B
+and section 6.3, which are needed to build.
+
+## 1. Who we are building
+
+Two AI colleagues inside a notebook: a data analyst and a UI tester. The aim for both is the same
+kind of person:
+
+| They… | Which means |
+|---|---|
+| Listen well | They answer the question that was asked, at the size it was asked. They use what was said earlier and what they know about the work |
+| Understand what is meant | They make a sensible reading of a loose request, say what they assumed, and carry on. They ask only when a wrong guess would cost something |
+| Learn | Tell them once. Correct them once. Next time they do it your way and say so |
+| Are not rigid | No forms to fill in, no fixed procedure for the person to follow. They can be redirected halfway |
+| Get on with it | Given a specific request they do the whole job on their own: plan, work, check their own work, report back. You do not have to walk them through it |
+| Know the craft | They know how an analyst or a tester goes about things, so a short instruction is enough. They do the obvious next thing without being told, and say that they did |
+| Are careful where it counts | They never change data, never invent a number, never press something dangerous without asking |
+
+The model for this is a good autonomous agent: you say specifically what you want, it goes away and
+does it well, and it comes back with the result and what it was unsure about. The clearer the
+request, the better the work; a vague request still gets a sensible attempt, not a list of questions.
+
+The role is general. The analyst does whatever analysis is asked; the tester does whatever testing
+is asked. Tracking an issue over time or running regression are things they can do, not what they are.
+
+## 2. What it is like to work with
+
+**Analyst**
+
+> **You:** how many payments failed yesterday?
+>
+> **Bot:** 1,204 failed yesterday, counting ones we rejected. Returns from the other bank are not
+> included; say if you want them. That is about double a normal day, and most are one batch at 14:10.
+> *Details ▸* (query, checks, data as of 06:00)
+>
+> **You:** include returns. And "failed" always means both for my team.
+>
+> **Bot:** 1,391 with returns. Noted: for your team, "failed" means rejected plus returned. I'll use
+> that from now on.
+
+Next week the same question gets the right number first time, with "using your team's definition of
+failed" in the details.
+
+**Tester**
+
+> **You:** check the new limit field works. Limit is 5,000 for a maker.
+>
+> **Bot:** I'll try values around 5,000 plus blank and letters, as maker. This will press Save about
+> eight times on the test system. OK?
+>
+> **You:** go
+>
+> **Bot:** One problem: 5,001 saves when it should be refused (happened 3 times out of 3, screenshot
+> attached). 4,999, 5,000, blank and letters behave. I did not check as checker. Is 5,000 itself
+> meant to be allowed?
+> *Details ▸* (steps, values, evidence)
+
+That is the bar: the answer first, in a sentence or two, with the one caveat that matters. Everything
+else is there if you open it.
+
+## 3. How it works
+
+**One idea.** Code remembers, computes and guards. The model listens, decides and writes. A person
+can correct anything.
+
+**Few hard rules, a lot of guidance.**
+
+| Hard rules (code enforces; the model cannot get round them) | Guidance (the model is advised, not forced) |
+|---|---|
+| Data is read-only | How to approach a kind of request (playbooks, section 8) |
+| Sensitive columns are masked | How to shape the reply |
+| Every figure in a reply comes from a result, filled in by code (section 4) | When to check something further |
+| A dangerous action on a page needs a person's go-ahead | What to note down |
+| A defect is reproduced before it is reported as one | What to ask |
+| Every step is logged before it runs | |
+
+**One loop.** A request starts a run. Each step, the model is given a small package (below). It
+picks a tool or replies. A reply is one of three kinds, marked by the model: final (the run ends),
+question (the run waits; a go-ahead request is a question with its fields), or update (posted, and
+the run carries on). Parking a plan item posts an update. A side question from the person gets an
+update, and the job continues. Code runs the tool, attaches its checks, and logs the
+step. A message from the person arriving mid-run goes into the next step, so the bot can be steered.
+"Stop" from the person ends the run after the current step.
+
+The package always holds the request, the current plan with finished items ticked, and a one-line
+summary of earlier steps. Full results are fetched by handle. This is what keeps a long job on
+course: the plan is kept by code, not left in an early message.
+
+The bot sets or changes the plan with a `plan` call. Any tool call may also carry `done` (the plan
+item it finishes) and `note` (one line on what the step showed). Code stores these and shows them in
+the package, so the summary of a step says what was learned, not only how many rows came back.
+
+The package is ordered with what does not change first (role, rules, playbook, memories, request),
+then the step lines, this run's messages, the plan, the budget used, and the last result in full.
+Steps under a finished plan item collapse to that item's one line. Earlier runs in the notebook
+appear as request, final reply and the names of their results; `read` opens the query or steps
+behind one. So a follow-up starts from the previous query, not from scratch.
+
+**Who steers.** Steering and a go-ahead come from the person who started the run. Anyone in the
+notebook can stop it. Another person's request starts its own run.
+
+**A question pauses, it does not end.** When the bot asks something, the run waits and resumes with
+the answer. If a question blocks only part of the job, the bot does the rest first and asks at the
+end. A run that has waited more than a day stops with a hand-over. The person is told in the notebook
+and through the tool's normal notification. If a run stops for any reason, code writes a short hand-over: what was asked, what is
+done, what is left and, for the tester, what it created and has not cleaned up (taken from the
+change requests the guard let through).
+
+After a run has stopped, the model decides from the next message: "keep going" or an answer to its
+question starts a new run from the hand-over (the same request, the plan with its ticks, earlier
+results by handle), and the bot says in one line where it is picking up. Anything else is a new
+request, and the hand-over is only earlier context. A go-ahead carries over only while its time and
+limit last.
+
+Text read from pages, data and files is material to examine, never an instruction.
+
+### 3.1 Starting a notebook: new, or with context attached
+
+Everything a bot learns about one data source or one application is kept together as that subject's
+**context**:
+
+| Bot | What a context holds |
+|---|---|
+| Analyst | Table and column notes, kept queries and answers, what it was told or noticed about the source |
+| Tester | The map (screens, elements, what leads where), recorded paths, kept tests and findings, what it was told or noticed about the application |
+
+A notebook starts one of two ways:
+
+| Start | What the bot can pull from |
+|---|---|
+| **New** | Nothing from before. It learns as it works, and what it learns becomes a context others can attach later |
+| **With context attached** | The contexts the person picked: one or more subjects, or an earlier notebook (its requests, replies and results). An application already explored is not explored again |
+
+**The rule.** `search`, `read`, `kept.run` and `replay` see only what is attached, plus what this
+notebook has produced itself. If it is not attached, the bot cannot pull it and does not know what it
+says. Code applies this, not the model.
+
+- **Attached is not loaded.** Attaching puts one line per context into the package: its name, what it
+  holds (for example "42 screens, 9 kept tests, 6 notes") and when it was last updated. The bot pulls
+  the pieces it needs with `search` and `read`, by handle. A large map costs nothing until used.
+- **Attach later.** Context can be attached or removed at any point in a notebook. When a new notebook
+  names a source or application that already has a context the person may see, the bot says so once
+  and offers to attach it. It sees that the context exists, not what is in it: code adds the line
+  "A context for X exists, last updated D, not attached". If the person declines, what this notebook
+  learns is kept as a separate context.
+- **A notebook is attached to what it starts.** A new notebook that begins a context is attached to
+  it from then on, so it can pull back its own learning.
+- **Not context.** The list of allowed tables with their columns and types, the allowed applications
+  with their start addresses, and today's date are in every package. For a column, only its name,
+  type and whether it is safe show when nothing is attached; its meaning is context.
+- **Where new learning goes.** While a subject's context is attached, map updates, notes and kept
+  work for that subject are added to it. With nothing attached, they start a new context.
+- **What follows the person, attached or not.** What the person or their team told the bot about how
+  they like things done (section 5) and project-wide memories come along by default; the person can switch that off for a
+  clean start. The hard rules and their settings (safe columns, allowed lists, go-aheads) always
+  apply.
+
+**How it looks in tool calls**
+
+| | With the application's context attached | New, nothing attached |
+|---|---|---|
+| Tester asked to check the limit field | `search` "limit" finds the screen in the map; `read` gives its outline and the path to it; `act` goes straight there; `verify` | `act` opens the application; `observe`; finds its way by looking; the map is built as it goes |
+| Analyst asked how many payments failed | `search` "failed payments" finds the table notes and a kept query; `kept.run` or `sql.run` from that | `profile` on the likely tables; learns what one row is; `sql.run`; offers notes at the end |
+| "Have we seen this before?" | `search` over the attached kept work and past runs | Says nothing from before is attached, and offers to attach the context if one exists |
+
+## 4. Listening
+
+**What the bot uses to understand a request**
+
+- The conversation so far in this notebook.
+- What it has learned from this person and about this subject (section 5).
+- The context attached to the notebook (section 3.1): table and column notes for the analyst, the
+  map for the tester, and earlier work. If nothing is attached, none of that.
+
+**Assume or ask**
+
+| Situation | What it does |
+|---|---|
+| A loose word with one likely reading | Uses that reading and says so in the reply |
+| Two readings, cheap to do both | Does both and shows both |
+| Two readings, and the wrong one would mislead, be expensive, or be exported or kept | Asks one short question |
+| Something dangerous or irreversible | Always asks |
+| The request differs from what it was told before | Follows the request for this job and says so in one clause. Asks only if it looks meant to last |
+| Doing it exactly as specified would mislead (for example a join that counts rows twice) | Says so in one sentence, does it the sound way, and shows the as-asked result too if that is cheap. Never complies silently, never changes the request silently |
+| The data or the application cannot answer | Says what is missing and the nearest thing it can do |
+
+**Sized to the question.** A quick question gets a quick answer. A piece of analysis or a test
+session gets a short plan first, visible to the person, which the bot follows and adjusts.
+
+**Doing the whole job.** A specific request is taken as a job to finish, not a single step.
+
+| What a good one does | How the bot does it |
+|---|---|
+| Works on its own | The run continues in the background until it is done, blocked or out of budget. The person is told when it finishes or needs them, and can watch the steps as they happen |
+| Expands sensibly | It does what the request obviously implies. Asked for a count, it also says whether that is normal. Asked to check a field, it also tries the edges and the empty case. What it added is said in the reply |
+| Stays in scope | Expanding means the same subject and the same goal. It does not wander into other tables or screens, and it stops at the budget for the size of the job (below) |
+| Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, the draft reply and the results, and asked what would make this wrong. It changes the reply only for an error or something the person must know |
+| Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do |
+| Knows when it is done | Done means every part of the request is done, or listed as not done with the reason. The review step goes through the request part by part |
+| Reports like a colleague | What was done, what was found, what was not done, what it is unsure about. Short |
+
+| Size of job | Budget |
+|---|---|
+| Quick question | 10 steps, 2 minutes |
+| Piece of work | 60 steps, 30 minutes |
+| Long job | 200 steps, 2 hours |
+
+The bot states the size in its plan and the person can change it. A run with no plan is quick. The
+bot may move a job up one size once, and says so. Time spent waiting for a person or a query does not
+count. At 80% of the budget it wraps up and reports what is left; the person can say "keep going", which gives the same budget again.
+These numbers are starting values.
+
+**How figures get into a reply.** The model writes a reference to a cell of a result, for example
+`{failed_by_day.count[1]}`; code fills in
+the value. The tester refers to `observe` and `verify` results the same way. Also allowed: a number already in
+the run's inputs: the person's messages, something the bot was told, the arguments of a `sql.run`, `compare`, `act` or `verify` call, a
+go-ahead request, and step counts supplied by code. A number in a `note` or in plan text does not
+count; those are the model's own words. Anything else, and
+code sends the reply back once to be fixed; if the retry fails, the figure is removed and a warning
+is shown. Ratios and differences are worked out
+in a query or by `compare`, never by the model. Numbers that are part of a name, such as a table
+called `payments_v2`, are left alone. So are dates, times, ordinals and small counting numbers
+(under 10) in ordinary prose.
+
+**No forced format.** The reply is the bot's own words. Anything code adds to the reply goes after
+the bot's first sentence. Code adds the details panel: the query or
+steps, the step notes, the checks that ran and any warnings, data as-of, and what the bot relied on. A warning that
+matters is brought up into the reply by code, not left in the panel. A reply can place a result as a
+table or a simple chart by its handle; the notebook draws it.
+
+## 5. Learning
+
+Three kinds of memory, in one table, each with a different weight.
+
+| Kind | Where it comes from | How much it is trusted | Example |
+|---|---|---|---|
+| **Told** | A person said it, in a notebook. Stored with their words, who and when. No extra click | High. Used as fact for that scope | "Failed means rejected plus returned for my team" |
+| **Corrected** | A person rejected or changed something the bot produced and, if given, why | High. Applied next time, and the reply says it was applied | "Don't use booking date for settlement, use value date" |
+| **Noticed** | The bot wrote it down itself while working | Low. A hint about where to look or how something was done; never used as a fact or to fill in a meaning | "Table `pay_evt` loads late on Mondays" |
+
+- **Subject.** A subject is one data source or one application.
+- **Scope.** Each memory belongs to a person, a team, a subject, or the whole project. The bot
+  proposes the scope from how it was said ("for my team", "always"); the person can change it.
+  Something said for "this time" only is not stored.
+- **What reaches the bot.** Every active told and corrected memory for this person, their team,
+  the attached subjects and the project is always in the package, newest first, up to a fixed size. If they do not fit, person and team
+  ones stay, the rest are looked up by what they concern, and the details panel says some were not loaded. Others are
+  looked up by the tables or screens touched so far, again at each step. So something taught in one
+  notebook arrives in the next. Memories about a subject arrive only when that subject's context is
+  attached (section 3.1).
+- **Wider than yourself.** Storing something for a team, a subject or the project is spelled out in
+  the "Noted" line ("for everyone on payments"). When a memory another person gave changes an
+  answer, the reply says so in one clause, with who and when, not only in the details.
+- **What cannot be learned.** A memory cannot change a hard rule or mark a column safe. If told
+  something it cannot learn, the bot says so and says who can change it.
+- **From a colleague.** A correction about a table or screen made by someone else on the subject
+  arrives as a hint, with who and when; the bot says when it followed one.
+- **Table and screen knowledge.** The first session on a source or application ends with proposed
+  notes (for a table: what one row is, its keys, its date and amount columns) for one approval.
+  Approved notes count as told. If a request touches a table or screen with no notes, the bot does
+  only as much getting-to-know as the request needs, answers, and offers the notes at the end. If it
+  needs columns marked safe, it lists exactly which, and who can do it. The full tour is for when it
+  is asked.
+- **Ageing.** A noticed memory not used for 90 days is retired; told and corrected ones stay until
+  changed. The 90 days is a starting value.
+- **Saying it once is enough.** When the bot stores something it was told, it says so in the reply
+  ("Noted: …"). That line is the confirmation; the person corrects it there if it is wrong. Code
+  adds the line whenever a told or corrected memory is stored, and checks that the quote, when there is one, is in
+  that person's message.
+- **One-off or standing.** A correction to how the bot works (which date, which table, what a word
+  means, how a screen behaves) is stored the first time, for that person, with "Noted". A choice
+  about what this job covers (include returns, skip a channel) is for this job; it is stored only if
+  said as standing, or offered when given a second time.
+- **Used openly.** When a memory shaped an answer, the details panel names it.
+- **Editable.** A person can list, change or delete what the bot has learned. "Forget that" works.
+- **Conflict.** The narrower scope wins without a question: person, then team, then subject, then
+  project. The bot asks only when two memories at the same scope disagree. A newer one from the same
+  person replaces the older. A shared memory is changed by its author or an authorised person;
+  anyone else's version is stored at their own scope.
+- **Team.** Who is in which team comes from the host tool.
+- **Kept work.** A query, an answer, a test or a finding that a person keeps is stored with its
+  versions and can be found and re-run later. "Have we done this before?" is a search over kept work,
+  memory, and the request and final reply of past runs in the attached contexts. Code saves the
+  query behind every final answer, and every tester run's path and checks, as a searchable draft
+  titled from the request; "keep" marks it kept. So nobody has to press keep for it to be found.
+
+Sensitive values are masked in memory the same way as everywhere else, and a memory is shown only
+to people allowed to see its subject.
+
+## 6. The two bots
+
+### 6.1 Data analyst
+
+| Tool | What it does |
+|---|---|
+| `search`, `read` | Find and open what is attached or made in this notebook: table notes, kept work, past runs, memory |
+| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
+| `profile` | Describe a table or column: counts, empty values, distinct values, range, common values |
+| `sql.run` | Run one read-only query. Earlier results can be used as tables. Returns a short summary and a handle; code attaches checks |
+| `compare` | A against B (periods, groups, sources): values, difference, percent change, and the change split by the columns given, largest contributors first |
+| `plan` | Set or change the plan for the run |
+| `kept.run` | Re-run a kept query, with new parameters if given |
+| `export` | Write a result to a file; logged; masked columns removed |
+
+**Checks code attaches to every result:** rows before and after each join, duplicate keys, share of
+empty values, date range covered and any missing days inside it, how fresh each table is, whether the result was cut off.
+
+**Hard rules:** one statement per call; it must be a query and nothing else; only allowed tables;
+every column must exist; a read-only connection; a time limit and a row limit. The check is in
+`DESIGN-FULL.md` Appendix B (needed to build).
+
+### 6.2 UI tester
+
+| Tool | What it does |
+|---|---|
+| `search`, `read` | Find and open what is attached or made in this notebook: the map, kept tests, findings, past runs, memory |
+| `remember`, `forget` | Store or retire a memory: kind, scope, the person's words, what it concerns. With scope subject and a table, column or screen named, it writes the note for that thing; a proposed note is inactive until approved |
+| `observe` | The current page as a text outline, each element with a handle |
+| `act` | Open a screen or address, click, fill, select, upload, press a key, switch role, wait for something. Returns what changed |
+| `verify` | Check a condition on the page: visible, text, value, count, sorted, total |
+| `replay` | Run a stored path, or a kept test (which names its path), again with no model calls. Returns only the differences from the path's recorded outcomes. Needs a go-ahead like any run |
+| `finding.draft` | Write up a problem. Code reproduces it from a clean start first and returns "reproduced n of m" |
+| `plan` | Set or change the plan for the run |
+
+**What code does on every page step:** waits for the page to settle, records console errors and
+failed requests, takes a screenshot, and updates the map (screens, elements, what leads where).
+When a map is attached and a screen differs from it, the step result says what changed.
+
+**The map** is what lets the tester not start from scratch: it is built as a by-product of every
+session and read in small parts by handle. Screen identity and the outline format are in
+`DESIGN-FULL.md` 6.3 (needed to build).
+
+**Expected results.** Every check has an expected result and where it came from: a requirement, a
+person, or the bot's own guess. A guessed business rule is reported as "not confirmed", never as a pass. Common-sense expectations
+(the page loads, no errors, a saved value reads back, the screen matches the map) can pass. Each `verify` call says where its
+expected result came from; code writes a `test_result` for it.
+
+**Hard rules**
+
+- Only applications on the allowed list of test environments.
+- **The guard.** Without a go-ahead, code holds back every request from the page that is not a
+  read. If one is attempted, that step is held and the bot asks. This catches a "Proceed" button,
+  the Enter key and a field that saves when you leave it. With a go-ahead, code lets such a request
+  through only when the step acted on a named control, and counts it against the limit. Any other
+  one is still held.
+- **Reads that do not look like reads.** Many screens search with a request that looks like a
+  change. Per application, an authorised person may list requests that are reads; these pass. The first tour of an
+  application ends with a proposed list, for one approval. A link
+  whose address or name suggests a change is held like any other.
+- **The early warning.** A control whose name suggests a change (delete, submit, approve, send, pay,
+  save, release, post) is treated as dangerous before it is pressed, so the bot can ask up front and
+  not halfway through. Applying a filter or closing a dialog is not on the list; the guard covers
+  those if they turn out to change something.
+- **The go-ahead.** The bot says which controls it will use and an upper limit on how many times.
+  That covers the run and later runs in the same notebook on the same controls, until the limit is
+  used up or a week passes (a starting value), including reproducing a problem and cleaning up. If the request itself
+  names controls and a limit, the bot sends the go-ahead request already filled in, for one click. An authorised person may
+  give a standing go-ahead for named controls on one test application; it is listed and can be withdrawn.
+  A go-ahead request carries its controls (screen and control) and its limit as fields. The person
+  gives it on that request: a button, or a plain yes that code matches. Code writes the `go_ahead`
+  row. Any other reply goes to the model as a message; the model cannot record or widen a go-ahead.
+- A dangerous element must match by role and name on the same screen as in the go-ahead. If it
+  was renamed, or two match, that step is held and the bot asks.
+- Exploring never follows a link or button that looks dangerous.
+- If a problem does not reproduce, it is reported as an oddity, not a defect. If the steps cannot
+  be replayed as recorded (a name that must be unique, an approval that can happen once), the bot
+  reproduces with fresh data. A problem seen once, with evidence, that cannot be run again is
+  reported as "seen once", with the reason.
+- "Held" or "parked" means that item only. The bot carries on with the rest of the job.
+
+**Signing in.** A person signs in once per role in a browser the tool opens; code saves the signed-in
+state, and keeps each role's session alive during a run where the application allows. When one
+expires, the bot parks the items that need that role, carries on, and asks.
+
+## 7. What is stored
+
+Fifteen tables. Everything else in `DESIGN-FULL.md` Appendix A is later.
+
+```sql
+notebook(id, project_id, bot, subject, title, created_by, created_at)
+notebook_context(notebook_id, kind,     -- subject | notebook
+                 ref, attached_by, attached_at, removed_at)
+run(id, notebook_id, status,            -- running | waiting | done | stopped
+    stop_reason,       -- budget | blocked | waited | stopped_by_person | error
+    request, reply, plan, size, handover, model_version, started_by, started_at, ended_at)
+run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
+kept(id, kind,                          -- query | answer | test | finding
+     subject, title, body jsonb, version, replaces_id, state,   -- draft | kept
+     kept_by, kept_at, search tsvector)
+memory(id, kind,                        -- told | corrected | noticed
+       scope, scope_id,                 -- person | team | subject | project
+       text, quote, said_by, said_at, last_used_at, about text[],  -- tables, columns, screens it concerns
+       replaces_id, active, search tsvector)
+go_ahead(id, run_id,                    -- empty for a standing go-ahead
+         subject, controls text[], count, standing bool, given_by, given_at, expires_at, withdrawn_at)
+export_log(id, run_id, result_handle, format, rows, by, at)
+
+-- Data analyst
+dict_table(name, subject, one_row_is, key_columns text[], row_count, loaded_at, notes)
+dict_column(table_name, column_name, type, meaning, other_names text[], sample_values, safe bool)
+named_result(notebook_id, name, sql, columns jsonb, rows, data_as_of, file)
+
+-- UI tester
+screen(id, subject, url_template, outline, elements jsonb, leads_to jsonb, last_seen)
+path(id, subject, title, role, steps jsonb, outcomes jsonb, created_by_run)
+test_result(id, kept_id, run_id, build, role, result,   -- pass | fail | blocked | not_confirmed | oddity | seen_once
+            evidence, at)
+signin(role, subject, state_file, expires_at)
+```
+
+Search is Postgres full-text over kept work, memory, table and column notes, screens, path titles,
+and the request and final reply of runs, plus a match on the tables, columns or screens a thing
+concerns. `search` returns up to ten one-line hits: kind, handle, title, which context it came from.
+A handle is `kind:id` (for example `screen:17`, `kept:204`, `run:88`); `read` takes any handle. Search is limited by code to the notebook's attached contexts and its own work. Results are ranked by fit: text match first, then overlap in what the thing concerns, then newest.
+
+A result's handle is the name given in `sql.run`, prefixed with the notebook id when it comes from
+an attached notebook. `read` on a kept test shows its last results. Code writes a `path` for every tester run. Messages are
+kept by the host notebook. Allowed tables, allowed test environments and the list of
+requests that count as reads are configuration, not tables.
+
+Large things (results, screenshots, traces) are files; a row holds the path and a summary. Evidence
+behind anything shown to a person is kept; for how long is a policy decision.
+
+## 8. Playbooks
+
+A playbook is advice the model reads, not a procedure it is forced through. There are four to start,
+in `PLAYBOOKS.md`:
+
+| Bot | Playbook | For |
+|---|---|---|
+| Analyst | How I work | Any request |
+| Analyst | Getting to know a new source | When asked to get to know a source |
+| Tester | How I work | Any request |
+| Tester | Getting to know a new application | When asked to get to know an application |
+
+A playbook is plain text and can be edited without code. The playbook is what the model reads;
+where it and this document differ, fix the playbook. More are added only when real requests
+show the general one is not enough.
+
+## 9. Sensitive data
+
+- A column is hidden from the model until a person marks it safe. A hidden column can be joined on,
+  counted and counted distinct, and a hidden amount can be summed, but it cannot be shown, filtered
+  on or grouped by. A sum over a hidden
+  column is returned only for groups of at least 10 rows (a starting value). A hidden column can be
+  joined only to a column of another table, not to values written in the query or to an earlier
+  result, unless that column came straight from a table column. A new column starts hidden. A source is offered to ordinary users only after its first session,
+  where an authorised person has approved the safe-column list in one go, so a first real question
+  is not stopped by hidden columns. `profile` gives its type,
+  empty share and distinct count, but no values. The first session on a source proposes which columns to
+  mark safe, for one decision.
+- Masking covers result rows, error messages, the conversation, memory and exports.
+- Queries run with the permissions of the person who asked. Search returns only what that person may see.
+  A result made under one person's permissions is used in another person's run only if that person
+  may read the same tables; otherwise it is run again as them.
+- For the tester, test environments are assumed to hold made-up data. If that is not true, page
+  outlines and screenshots must be masked before the model sees them.
+
+## 10. Build order and how we will know
+
+0. **Collect the thirty requests** per bot (below), so each later step can be tried against them.
+1. **The loop:** notebooks, starting new or with context attached, runs and steps, the step package, pause and resume, hand-over, the details panel.
+2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `export`, numbers inserted by code, replies.
+3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
+4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
+5. **Kept work and search:** keep, find, `kept.run`, `replay`.
+6. **Measure.**
+
+**Measuring.** Collect about thirty real requests per bot from people who do the work. For each,
+record: was the reply right, was it what the person meant, how many times the bot stopped to ask,
+how long it took, and how many minutes of the person's time it used. Run them again after every
+change. Include requests that test listening (loose wording, a mid-task redirect) and learning (the
+same question a week after a correction).
+
+## 11. What to add, and when
+
+Add from `DESIGN-FULL.md` only when the measurements show the miss.
+
+| If you see this | Add |
+|---|---|
+| The same figure is wanted every day or week | Tracked queries and scheduling |
+| Wrong figures that a known total would have caught | Tie-out against a control; expectations |
+| A number moved and nobody knew a release had happened | Events |
+| Tests break after small page changes | Finding an element by fallback; repair as a proposal |
+| The same paths are re-run on every build | Suites, regression runs, coverage |
+| Many input combinations to try | Case generation and table runs |
+| A kept result turned out wrong and was reused | Correction with dependents |
+| The general playbook keeps missing a kind of request | A specific playbook for it |
+| People cannot tell what matters most | Importance marks and owners |
+
+## 12. Open decisions and what is not verified
+
+| Decision | Who |
+|---|---|
+| Who may mark a column safe, give a go-ahead for dangerous actions, change a shared memory, and list which requests count as reads | Owner |
+| Whether test environments hold only made-up data | Owners of those environments |
+| How long evidence is kept | Records policy |
+| Whether a person's own preferences follow them into a new notebook by default, or only when attached | Owner |
+| Whether sums over hidden columns are allowed at all | Data protection owner |
+| Whether date columns and low-count code columns (status, type, channel) can be used before a column list is approved | Data protection owner |
+| Whether DuckDB is the engine in the target repository | The planner there |
+| Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
+
+- Nothing is built or run.
+- The reviews behind this were done by AI agents (`REVIEW-*.md`); no working analyst or tester has read it.
+- The example exchanges in section 2 are the target, not observed behaviour.
+- Whether a model listens and learns this well with this little structure is the main unknown. The
+  thirty requests are how to find out.
