@@ -15,129 +15,265 @@ For the closed products we know what they do and the formats they publish, not t
 
 ---
 
-## 0. Minimum needed, work list, and what to add next
+## 0. Core design: two general roles
 
-Sections 1 to 4 list everything the reference products do. The two use cases need less. Build this
-section first; treat the rest as a menu.
+Sections 1 to 3 list everything the reference products do. This section is what to build. It
+describes each bot as the whole job a skilled person does, not one task. The role reviews behind it
+are `ROLE-DATA-ANALYST.md` and `ROLE-UI-TESTER.md`.
 
-**Use cases**
+### 0.1 The two roles
 
-- **Data analyst:** a general analyst. It learns a database, answers questions with safe queries,
-  profiles and compares data, digs into why a number moved, and keeps what was agreed so it is not
-  redone. Tracking production issues ("have you seen this before?", a stored query per issue, run in
-  batch, counts over time) is one thing it can do with the same parts, not a separate system. See 0.9.
-- **UI tester:** learn a site, navigate it, try toggles and negative cases, remember what it did and
-  what happened, and check whether the same thing happens now (regression).
+- **Data analyst.** Works out what is really being asked, gets to know the data, answers with safe
+  queries, compares, explains why a number moved, reconciles sources, presents the result with its
+  caveats, and keeps what was agreed so it is not redone. Tracking a production issue over time is
+  one use of the same parts.
+- **UI tester.** Checks that an application does what it should and reports what it does not. It
+  learns the application, plans, designs cases with an expected result, runs them, checks, and
+  reports. Regression, toggles and negative cases are some of the work, not all of it.
 
-### 0.1 Work list: core
+Both follow 0.7: code remembers, computes and checks; the model reads, decides and writes; a person
+confirms.
 
-"Done when" is the test for each item.
+### 0.2 Data analyst
 
-**Shared**
+**Parts**
+
+| Part | What it does | Tools |
+|---|---|---|
+| Frame | Turns a request into measure, population, period, grain and purpose. An empty slot means ask | Question frame in every recipe |
+| Understand | Tables, columns, meanings, other names, what one row is, known quirks | `context.search`, `context.read` |
+| Profile | Describes a table or column | `data.profile`, `data.stats` |
+| Query | Writes, checks and runs read-only SQL. Each result gets a name (`r1`, `r2`) and a later query can read it as a table | `sql.check`, `sql.run`, `file.load` |
+| Analyse | Fixed templates the model fills in; the database does the arithmetic | `data.compare`, `data.breakdown`, `data.trend`, `data.match` |
+| Present | Written answer in a fixed template, a chart description, an export file | `finish`, `result.export` |
+| Keep | Saves a query, a measure definition or a whole answer for reuse | `query.keep`, `metric.define`, `note.add` |
+| Track | Runs a kept query on a schedule and keeps its values over time | `query.track`, batch runner |
+
+**Tools that compute**
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `data.profile` | table, column? | Row count, nulls, distinct values, minimum, maximum, most common values, date range |
+| `data.stats` | result or column, measure, by? | Count, mean, median, percentiles, spread, histogram buckets. A rate comes with its numerator and denominator. Results under the minimum count are flagged |
+| `data.compare` | measure, by (period, group or source), a, b | Value a, value b, difference, percent change, optional per-group rows |
+| `data.breakdown` | measure, columns[], period? | For each column, the values contributing most to the total or the change |
+| `data.trend` | measure, period unit, range | Series with incomplete periods marked |
+| `data.match` | a, b, key, compare[] | Only in a, only in b, differing; three counts and example rows |
+| `file.load` | uploaded CSV or spreadsheet | A temporary read-only table, profiled on load |
+| `result.export` | result, format | A draft file; masked columns removed |
+
+**What every `sql.run` result carries** (code, not the model): a summary chosen by shape (single
+value, table, series), row counts before and after each join against the table's key, null share,
+date range, freshness of each table read, and a truncation flag. The model never pages through rows.
+
+**Answer template.** Every answer has: the answer, how it was derived, assumptions, checks done,
+data as-of and period (resolved dates, time zone), and what is not known. An empty section is
+refused. Finish types: `answer`, `clarify`, `cannot_answer`.
+
+**Stores**
+
+| Store | Holds |
+|---|---|
+| Dictionary | Tables and columns: type, meaning, other names, sample values, "one row is…", key columns, mask |
+| Calendar | Day, business day, month end, reporting period |
+| Metrics | The one home for a named measure. Kept and tracked queries point to it |
+| Kept queries and kept answers | Query versions, data as-of, result handle. A kept answer is never deleted by the clean-up rules |
+| Tracked queries | Kind (issue, measure, check), versions, and points over time; a point may carry a breakdown (`dims`) or a result handle, not only one number |
+| Notes | Finding, decision, assumption, quirk, question, open item — attached to a table, query or result |
+
+**Recipes**
+
+| Recipe | Produces |
+|---|---|
+| Answer a question (the reference recipe) | Answer with query and caveats |
+| Explore or profile a table | Profile and draft dictionary notes |
+| Describe a distribution | Statistics and histogram |
+| Trend over time | Series and chart |
+| Compare two periods, groups or sources | Values, difference, per-group rows |
+| Segment | Table by group |
+| Find out why a number moved | Ranked contributors, after load and rule checks |
+| Reconcile two sources | Unmatched and differing records |
+| Data quality review | Findings by column |
+| Find unusual records or values | Ranked list with the reason |
+| Analyse an uploaded file | Profile, joins to tables, answer |
+| Define a measure | Draft metric |
+| Done before? | Matches with status and history |
+| Track over time (issue, measure, check) | Draft tracked query |
+| Change a tracked rule | New version, old and new run on the same day, marker on the history |
+| Recurring report | Kept set of queries with a layout |
+| Data pull and export | File plus its specification |
+| Review a query or a number | Explanation, checks, differences |
+| Explain a column, table or past result | Plain explanation with source |
+| Write up or hand over | Summary built only from stored records |
+
+**Work list**
 
 | # | Work | Done when |
 |---|---|---|
-| S1 | Notebook and attachment tables; start new or from existing (1.2) | A notebook can attach a stored thing and a run lists the versions it read |
-| S2 | Run loop: queue, step written before the tool runs, step limit, typed finish | A killed worker resumes a run from its written steps |
+| D1 | Register a source; read-only connection; time and row limits | A write fails at the connection even if the check is bypassed |
+| D2 | Schema scan into the dictionary, with grain, key columns and quirk notes that people fill in | The outline of a 200-table source fits the size limit |
+| D3 | Query check (2.3) | Ten known-bad statements are refused; a query over `r1` is accepted |
+| D4 | `sql.run`: named results, result summary by shape, join and null checks, freshness | A join that multiplies rows produces a warning line |
+| D5 | `data.profile`, `data.stats`, minimum-count flag | A new column is described without the model writing SQL |
+| D6 | Templates: compare, breakdown, trend, match | "Why did this move?" returns ranked contributors computed by a query |
+| D7 | Question frame and answer template, enforced by code | An answer with an empty "assumptions" or "as-of" section is refused |
+| D8 | Calendar table and period resolution | "Last month" is shown back as two dates |
+| D9 | `file.load` | An uploaded file can be joined to a table in the same session |
+| D10 | Chart description drawn by the screen; `result.export` | The model supplies no values for a chart |
+| D11 | Keep: kept queries, metrics, kept answers | A kept answer can be reproduced a year later |
+| D12 | Track: tracked queries with versions and points; batch runner; history answer | A rule changes without losing earlier points; one failing query does not stop the others |
+| D13 | "Done before?" search (0.5) | A reworded question or issue finds the stored one |
+| D14 | Notes and open items | A decision shows who made it, when and why |
+
+### 0.3 UI tester
+
+**Parts**
+
+| Part | What it does | Tools and tables |
+|---|---|---|
+| Learn | Builds and reuses the map of the application | `map.*` (1.4) |
+| Plan | Scope, risks, roles, data, when to stop; requirements to cover | `requirement`, plan note, `risk` on screens and paths |
+| Design | Cases with an expected result written before the run, and where that expectation came from | `test_case`, `cases.generate` |
+| Run | Acts and records; replays stored steps without the model; loops over a table of inputs; switches role mid-flow | `act`, replay, `path.run_table`, step verbs `switch_role`, `capture`, `wait_until` |
+| Check | Compares actual with expected; runs standing checks on every step | Assertions (3.4), standing checks below |
+| Report | Findings with a lifecycle, results per run, coverage, handover | `finding`, `test_result`, coverage queries |
+| Safety | Refuses the wrong environment and dangerous actions; records test data | Environment allow-list, `dangerous` on `element`, `test_data` |
+
+**Where the expected result comes from**
+
+| Source | Meaning | Status until confirmed |
+|---|---|---|
+| Requirement | A rule or acceptance criterion says so | Pass or fail at once |
+| Business | A person stated it | Pass or fail at once |
+| Baseline | What a confirmed earlier run showed (the page outline with changing text replaced by patterns) | Pass or fail at once |
+| Guess | The model's proposal | "Not yet confirmed"; never shown as pass |
+
+Result statuses: pass, fail, blocked, not run, not yet confirmed.
+
+**Tools that compute**
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `cases.generate` | fields with type, minimum, maximum, required, options; technique | Boundary rows (at, just under, just over), class rows, or pairwise combinations, as a table |
+| `path.run_table` | path, rows | Runs every row with no model call: counts and the failing rows |
+| `wait_until` | condition, timeout | Reloads and checks at intervals |
+| `matches_query` (assertion) | kept query, parameters | Whether a value on the page equals the result of a query a person kept in a data notebook |
+| `a11y.scan` | screen state | Accessibility issues by rule (axe-core) |
+| `file.read` | downloaded file | Rows to compare with the page |
+
+**Standing checks on every step** (code): console errors, failed network requests, step duration, a
+screenshot, plain layout facts (overlap, clipped text, sideways scroll), accessibility on each new
+screen state. The model receives only the top issues with counts.
+
+**Variant templates** used by `cases.generate` and for any recorded path: empty, too long, wrong
+format, special characters; zero, negative, at the limit, just under, just over; each required
+field left out; each toggle state; each dropdown option; back mid-way, repeat submit, refresh,
+second tab, session timeout, wrong role.
+
+**Stores**
+
+| Store | Holds |
+|---|---|
+| Map | Screens, states, elements with ranked locators, transitions, risk and dangerous marks |
+| Paths | Steps with the outcome after each |
+| Requirements and test cases | `requirement(id, text, source, status)`; `test_case(requirement_id, path_id, data, expected, expected_source, status)` |
+| Results | One row per test run: test, build, role, browser, viewport, result, failure class, duration |
+| Findings | Defect, oddity or question: steps, expected, actual, severity, status, build found, build fixed, evidence |
+| Test data | What each run created, and whether it was cleaned up |
+| Sign-in states | One saved session per role |
+| Notes | Plan, decision, assumption, open item |
+
+**Recipes**
+
+| Recipe | Produces |
+|---|---|
+| Learn a site or an area | Map |
+| Plan testing | Plan draft with scope, risks and what will not be tested |
+| Test against a requirement | Requirements, cases, results |
+| Design cases for a form or rule | Case table with expected results |
+| Run cases over a table | Result per row |
+| Record a path | Path with outcomes |
+| Explore with a charter | Session notes and draft findings, within a step budget |
+| Test a flow across roles | One test with role switches |
+| Check permissions | Role-by-action table |
+| Smoke check | Short pass or fail list |
+| Run regression on a build | Differences from before |
+| Verify a fix | Retest result and nearby checks |
+| Check quality aspects | Findings on accessibility, browsers, sizes, layout, speed, wording |
+| Check the screen against the data | Match or mismatch |
+| Investigate a failure | Class and explanation |
+| Write up a finding | Defect, oddity or question, after a duplicate search |
+| Report and hand over | Tested, failed, blocked, not tested, open questions |
+
+**Work list**
+
+| # | Work | Done when |
+|---|---|---|
+| U1 | Browser session: observe, act, settle, dialogs | A click on a stale handle is refused, not guessed |
+| U2 | Safety: allowed environments, dangerous elements, test data record | A dangerous button is never pressed without a person's approval |
+| U3 | Sign-in per role; `switch_role`; `capture` | A maker-then-checker flow runs as one test |
+| U4 | Map writer (1.4) | Visiting the same page twice creates one screen |
+| U5 | Map tools: outline, search, screen, route | "How do I reach X as role Y" is answered without opening a browser |
+| U6 | Path recording with outcomes | A finished session can be listed step by step |
+| U7 | Requirements and test cases with expected result and its source | A case from a requirement passes or fails on its first run |
+| U8 | `cases.generate` and variant templates | Boundary and pairwise rows are produced by code |
+| U9 | Replay without the model; `path.run_table`; `wait_until`; browser and viewport parameters | 200 rows run with zero model calls |
+| U10 | Checks: assertions against expected; baseline comparison; `matches_query` | A changed label is reported; a changed date or counter is not |
+| U11 | Standing checks on every step; `a11y.scan`; `file.read` | A console error on a passing step appears in the report |
+| U12 | Findings with lifecycle, duplicate search, retest of fixed findings | A finding marked fixed is replayed on the next build |
+| U13 | Result history; failure classes (3.5) plus blocked, data missing, expected unclear | "How did this behave in the last five builds" is one query |
+| U14 | Coverage and report: by requirement first, by map second; against the plan | Every report lists what was not tested |
+| U15 | Plan note with risk order; exploratory session with a charter | High-risk paths run first |
+
+### 0.4 Shared work list and order
+
+| # | Work | Done when |
+|---|---|---|
+| S1 | Notebook and attachment tables; start new or from existing (1.2) | A run lists the versions it read |
+| S2 | Run loop: queue, step written before the tool runs, step limit, typed finish | A killed worker resumes from its written steps |
 | S3 | Tool result shape: short text for the model, handle, full result stored | No tool returns more than the size limit to the model |
-| S4 | Store contract: outline, open, search, version (1.3) | Both bots' stores answer the same four calls |
-| S5 | Secrets by name | No secret value appears in a run step or log |
-| S6 | Scheduler for batch runs (reuse the target repository's if it has one) | A job runs at a set time and records success or failure |
+| S4 | Store contract and the search index (0.8) | Both bots' stores answer search and read through the same two calls |
+| S5 | Recipes as data; the step package (0.7) | Adding a kind of request needs no code |
+| S6 | Secrets by name | No secret value appears in a step or log |
+| S7 | Scheduler (reuse the target repository's if it has one) | A job runs at a set time and records the outcome |
 
-**Data analyst**
+Order:
 
-| # | Work | Done when |
-|---|---|---|
-| D1 | Register a source; read-only connection; time and row limits | A write statement fails at the connection even if the check is bypassed |
-| D2 | Schema scan into the column dictionary: tables, columns, types, row counts, 3 sample rows; a person can add notes | The outline of a 200-table source fits the size limit |
-| D3 | Query check, steps 1 to 5 of 2.3 | Ten known-bad statements are all refused with a reason |
-| D4 | `sql.run` with stored result | Truncation is reported when the result exceeds the limit |
-| D5 | `data.profile`: one call that describes a table or column (0.9) | A column never seen before can be described without the model writing SQL |
-| D6 | Kept queries: `saved_query` with versions; `query.keep` | A kept query can be found and rerun from another notebook |
-| D7 | Tracked queries: `tracked_query`, `tracked_point`; `query.track` (0.9) | A rule can change without losing earlier values; an issue is a tracked query of kind `issue` |
-| D8 | "Done before?" search (0.2) | A reworded question or issue description finds the stored one |
-| D9 | Batch runner: run every active tracked query, write one point each | One failing query does not stop the others |
-| D10 | History answer: first seen, last seen, values over time | Every number in the answer is found in a query result |
-| D11 | Analysis helpers: `data.compare`, `data.breakdown` (0.9) | "Why did this move?" is answered with a ranked breakdown, computed by a query |
+1. S1 to S6.
+2. One thing end to end: D1–D4, D7; U1–U3.
+3. Know the subject: D2, D5, D8; U4–U6.
+4. The general work: D6, D9, D10; U7–U11.
+5. Remember and repeat: D11–D14; U12–U15; S7.
 
-**UI tester**
+Later, in order of value: unusual-value detection on any series; repair of a broken step by the
+model as a proposal; golden-image comparison; cohort template; run-cost estimate and sampling;
+small-group suppression; shortest reproduction (`path.minimise`); smoke `suite` label; emails and
+notifications; value matching (2.4); benchmark per recipe (2.5).
 
-| # | Work | Done when |
-|---|---|---|
-| U1 | Browser session: observe (page as text), act, wait to settle, dialogs | A click on a stale handle is refused, not guessed |
-| U2 | Sign-in: saved session per role | A second run starts signed in without typing credentials |
-| U3 | Map writer: screens, states, elements, locators, transitions (1.4) | Visiting the same page twice creates one screen |
-| U4 | Map tools: outline, search, screen, route | "How do I reach X as role Y" is answered without opening a browser |
-| U5 | Path recording: every step with the page outcome after it | A finished session can be listed step by step with outcomes |
-| U6 | Replay without the model, locator levels 1 and 2 of 3.3 | A recorded path replays with zero model calls |
-| U7 | Compare then and now (0.3) | A changed label is reported; a changed date or counter is not |
-| U8 | Variants: negative and toggle cases from a recorded path (0.4) | Each variant has a recorded outcome and a status |
-| U9 | Baseline confirm: a person marks an outcome as expected | Unconfirmed outcomes are reported as "not yet confirmed", never as pass |
-| U10 | Run report with trace | A failed step links to its trace and both outcomes |
+### 0.5 "Done before?" search
 
-### 0.2 "Done before?" search
-
-Three matches, combined into one ranked list:
+One search over everything in the index (0.8): kept and tracked queries, kept answers, metrics,
+notes, findings, test cases. Three matches, combined into one ranked list:
 
 | Match | How | Catches |
 |---|---|---|
-| Words | Full-text search over the title, description and rule text of kept and tracked queries | Same question or problem described differently |
-| Tables and columns | sqlglot lists the tables and columns in each stored query; kept in `search_entry.refs`; compare with the new query or the tables named | Same data, different wording |
-| Rows | Run the new query and each candidate's query; compare the key values returned | Same records affected |
+| Words | Full-text search over title, description and rule text | The same thing described differently |
+| References | The tables, columns, measures or screens each thing mentions (`search_entry.refs`) | Same subject, different wording |
+| Rows | For lists of records only: run both queries and compare the key values | The same records affected |
 
-The same search serves "have you seen this issue before?" and "did we already answer this?". The
-answer lists each match with why it matched, its status, and its history if it is tracked. If
-nothing matches, the bot does the work and offers to keep or track it.
+The answer lists each match with why it matched, its status, and its history if tracked. If nothing
+matches, the bot does the work and offers to keep or track it.
 
-### 0.3 Compare then and now
+### 0.6 Changes to the later sections
 
-- Stored per step: the page outline after the step, with changing text (dates, ids, counters)
-  replaced by patterns.
-- On replay: match today's outline against the stored one with Playwright's snapshot matching.
-- Reported differences: element missing, element added, text changed, different screen reached,
-  step could not run. Plus new console errors and failed network requests.
-
-### 0.4 Variants
-
-From one recorded path the bot proposes cases; a person picks which to keep.
-
-| Kind | Cases generated |
-|---|---|
-| Text field | Empty, too long, wrong format, leading and trailing spaces, special characters |
-| Number or amount | Zero, negative, over the limit, non-numeric |
-| Date | Past, far future, wrong format |
-| Required field | Each one left out in turn |
-| Toggle or checkbox | Each state |
-| Dropdown | Each option, up to a limit |
-| Flow | Back button mid-way, repeat the submit, wrong role |
-
-Each variant is a path that shares the recorded steps and changes one thing. Its first outcome is
-"not yet confirmed" until a person marks it expected.
-
-### 0.5 Order
-
-1. S1 to S5.
-2. D1 to D4 and U1 to U2 (each bot can do one thing end to end).
-3. D5 to D7 and U3 to U5 (each bot remembers).
-4. D8 to D9 and U6 to U7 (batch and regression).
-5. U8 to U10, S6.
-
-### 0.6 What to add next, in order of value
-
-| # | Addition | What it gives | Section |
-|---|---|---|---|
-| 1 | UI: console and network errors recorded on every step | Catches defects no assertion was written for | 3.1 row 17 |
-| 2 | Data: unusual-value detection on tracked history | The batch run flags a tracked value that jumped, without a fixed threshold | `FOUNDATION.md` B8 |
-| 3 | UI: heal by the model, as a proposal | Fewer false failures after small page changes | 3.3 levels 3, 4 |
-| 4 | Data: charts drawn by the screen from a result and a chart description | Trends and comparisons are readable at a glance; the model produces no values | 2.1 row 16 |
-| 5 | UI: coverage from the map | Which screens and elements were never exercised | query over `transition.times_seen` |
-| 6 | Data: kept queries as examples | Later questions reuse proven SQL | 2.1 row 6 |
-| 7 | UI: failure classes | Separates environment problems from real changes | 3.5 |
-| 8 | Data: value matching | Filters use real stored values | 2.4 |
-| 9 | Both: notify an owner | A person hears about a jump or a regression | `HANDOFF.md` 10 |
-| 10 | Cross-bot attach | A UI finding attached to a data notebook, and the reverse | 1.2 |
-
-Everything else in sections 2 and 3 is later.
+- **2.2** is a loop, not one query: frame, query, check, build on the result, answer.
+- **2.3** allows earlier named results and loaded files as inputs, and allows a join that is not a
+  declared path with a warning and a row-count check.
+- **Measures** have one home, the metric. A tracked query of kind `measure` points to a metric.
+- **Retention:** kept answers and the steps behind them are exempt from the 30, 90 and 7-day deletes.
+- **3.2:** a test is steps and assertions plus purpose, requirement, starting data and expected result.
+- **`HANDOFF.md`** still describes the earlier, narrower version (issue tables, regression focus).
+  Where it differs, this section wins.
 
 ### 0.7 Making it work for a language model
 
@@ -153,24 +289,19 @@ are not left to the model. Each one is assigned to code, to the model, or to a p
 |---|---|---|
 | Keep a logbook | Code | Every step is recorded by the run loop. The model is never asked to remember to log |
 | Look in the records first | Code | Before the model's first step, the platform runs the searches and puts the top matches in front of it |
-| Check a result before trusting it | Code | `sql.run` appends three lines to every result: row count against table size, duplicate keys, null share and date range |
+| Check a result before trusting it | Code | `sql.run` attaches checks chosen by the result's shape: row counts through joins, duplicate keys, null share, date range |
 | Know data freshness | Code | Every result carries the last load time of each table read |
 | Never do anything destructive | Code | The act tool refuses a dangerous element or a non-test environment; the model cannot override it |
 | Compare then and now | Code | Outline matching; the model receives only the differences |
-| Generate standard negative cases | Code | Templates per field type (0.4). The model adds cases that need knowledge of the business |
+| Generate cases | Code | `cases.generate` and the variant templates (0.3). The model supplies field rules and cases that need knowledge of the business |
 | Classify a failure | Code | Fixed checks (3.5) |
 | Numbers in the answer are real | Code | Every number in the answer must appear in a result, or the answer is rejected once and retried |
-| Notice a jump | Code | Statistics query over the history |
+| All arithmetic and statistics | Code | Sums, differences, percent change, rates with numerator and denominator, percentiles, period boundaries, rounding, ranking. The model copies named fields and never calculates |
 | Understand the question; ask when unclear | Model | Chooses `answer`, `clarify` or `cannot_answer` |
 | Write the SQL; choose the next click | Model | Within the tools the recipe allows |
 | Say what a result means; state assumptions | Model | The `explain` part |
 | Propose the expected result of a test case | Model | Stored with its source: rule, business, or guess |
 | Decide what is correct, keep, confirm | Person | Drafts and "not yet confirmed" until then |
-
-Core additions from the profiles: result checks, freshness, the destructive guard, a notes table
-(`note(target, kind, text, author, at)` with kinds finding, decision, assumption, question), a
-`finding` table for the UI tester (defect, oddity, question, pointing at a path and step), and the
-`cannot_answer` finish. The other profile gaps join the list in 0.6.
 
 #### What the model is given on each step
 
@@ -181,7 +312,7 @@ A fixed layout, in this order. Sizes are starting values to tune, not measured.
 | Role and rules | Who it is, the rules in `HANDOFF.md` 2 | 600 |
 | Recipe | The procedure for this kind of request (below) | 300 |
 | Notebook brief | Generated from the tables each step: subject, attachments with versions, open items, what this notebook has kept so far | 300 |
-| Prepared matches | Top results of the searches run in advance: issues, screens, columns, notes | 800 |
+| Prepared matches | Top results of the searches run in advance: definitions, columns, kept queries, past answers, screens, test cases, notes | 800 |
 | Conversation | The last few messages in full; earlier ones as a summary | 1,000 |
 | Steps so far | The latest tool result in full; older ones as one line each with their handle | 1,500 |
 | Tools | Only the tools the recipe allows | 800 |
@@ -198,38 +329,27 @@ A recipe is a short stored procedure for one kind of request. A small first call
 the run then follows it.
 
 ```yaml
-recipe: done-before
-when: a person describes a data problem or question and asks whether it is known
-prepared: search of kept and tracked queries by words and by tables named; column dictionary entries for those tables
-tools: [context.search, context.read, sql.check, sql.run, query.keep, query.track, finish]
+recipe: answer-a-question
+when: a person asks for a figure, a list or an explanation from the data
+prepared: dictionary entries, metrics, kept queries, past answers and notes that match the request
+tools: [context.search, context.read, data.profile, sql.check, sql.run, data.compare, data.stats, finish]
 steps:
-  1. Restate the problem as table, column and condition. If a term has two meanings, clarify.
-  2. Read the prepared matches. If one fits, answer from its history.
-  3. Otherwise write a query, check it, run it, show the count and five rows.
-  4. Ask whether this is what was meant. On yes, keep the query, or track it if it should run again.
-finish: [answer, clarify, cannot_answer, track]
+  1. Fill the question frame: measure, population, period, grain, purpose. An empty slot: clarify.
+  2. Read the prepared matches. If a kept answer or metric fits, use it.
+  3. Otherwise query in stages; read the checks attached to each result before going on.
+  4. Answer in the template: answer, how derived, assumptions, checks, as-of, not known.
+finish: [answer, clarify, cannot_answer]
 stop: 15 steps
 ```
 
-| Data analyst recipes | UI tester recipes |
-|---|---|
-| Answer a question | Learn a site or an area |
-| Explore or profile a table | Record a path |
-| Compare two periods, groups or sources | Run regression on a build |
-| Find out why a number moved | Propose and run variants |
-| Done before? / seen this issue before? | Investigate a failure |
-| Track something over time (issue, measure, check) | Write up a finding |
-| Change a tracked rule | |
-| Explain a column, table or past result | |
-
-Recipes are data, not code. Adding a kind of request means adding a recipe.
+The full recipe lists are in 0.2 and 0.3. Recipes are data, not code. Adding a kind of request means adding a recipe.
 
 #### Tools shaped for a model
 
 | Rule | Why |
 |---|---|
 | At most about ten tools per recipe | Fewer choices, fewer wrong calls |
-| One tool does the routine | `query.track` checks, runs, and saves the draft in one call; the model does not chain five steps |
+| One tool does the routine | `query.track` checks, runs and saves the draft in one call; `path.run_table` runs hundreds of rows in one call; the model does not chain five steps |
 | Short result plus a handle | The full result never enters the context |
 | An error says what to do next | "Column `val_dt` not found in `payments`. Columns: …" |
 | Handles, not descriptions | The model names `e134` or `tracked:17`; code resolves it |
@@ -251,7 +371,7 @@ is loaded when it does not.
 | Kind | Examples | Stored as |
 |---|---|---|
 | Knowledge | Definitions, instructions, how-to-get-in recipes, notes, files, examples | Rows in `context_items`, written or approved by people |
-| Bot stores | Site map, paths, findings; column dictionary, issues, kept queries | Each bot's own tables (1.4, 1.5) |
+| Bot stores | Site map, paths, requirements, test cases, results, findings; dictionary, metrics, kept queries and answers, tracked queries | Each bot's own tables (1.4, 1.5) |
 | Work history | Runs, steps, notes, decisions | `runs`, `run_steps`, `note` |
 | Large items | Page snapshots, query results, traces, uploaded files | Files; a row holds the path, size and a short summary |
 
@@ -266,7 +386,8 @@ updated by code whenever the thing changes.
 ```sql
 search_entry(
   handle,        -- 'screen:42', 'tracked:17', 'column:payments.val_dt', 'item:88', 'note:301'
-  kind,          -- screen | element | route | tracked | column | query | item | note | finding | run
+  kind,          -- table | column | metric | query | answer | tracked | file | screen | element | route |
+                 -- requirement | test_case | finding | item | note | run
   bot,           -- which bot owns it, or null for knowledge
   project_id, subject_id,
   title,         -- one line shown to the model
@@ -316,72 +437,15 @@ pinned version.
 - Every compact view and every search result list has a token limit. Over the limit, the view is
   grouped (by area, by table) and the model drills down by handle.
 - Drafts are deleted after 30 days, run steps after 90, one-off query rows after 7. Kept and
-  confirmed things stay. Deleting a thing deletes its `search_entry` row.
+  confirmed things stay, including a kept answer and the steps behind it. Deleting a thing deletes its `search_entry` row.
 
 #### Limits of this approach
 
 Word search misses a paraphrase that shares no words ("missing value date" against "null
-settlement day"). Three things reduce this: aliases on columns and issues, the `refs` match on
+settlement day"). Three things reduce this: other names on columns, metrics and tracked queries, the `refs` match on
 tables and columns, and recording each person's wording when a match is confirmed. If the test sets
 in 0.7 still show misses, add an embedding column to `search_entry` (pgvector) and merge its results
 into step 3 of the ranking. Nothing else changes.
-
-### 0.9 A general analyst, built from six parts
-
-The Data analyst is not an issue tracker. It has six general parts; every kind of request,
-including issue tracking, is a recipe that combines them.
-
-| Part | What it does | Tool |
-|---|---|---|
-| Understand | Tables, columns, meanings, sample values, other names | Dictionary, `context.search`, `context.read` |
-| Profile | Describe a table or column: row count, nulls, distinct values, minimum, maximum, most common values, date range | `data.profile` (DuckDB `SUMMARIZE` plus fixed queries) |
-| Query | Write, check and run read-only SQL; result checks and freshness attached | `sql.check`, `sql.run` |
-| Analyse | Fixed query templates the model fills in, so the arithmetic is done by the database | `data.compare`, `data.breakdown` |
-| Keep | Save a query and its meaning so it is reused | `query.keep` |
-| Track | Run a kept query on a schedule and keep its values over time | `query.track`, batch runner |
-
-**Analysis templates**
-
-| Tool | Parameters | Returns |
-|---|---|---|
-| `data.compare` | `query` or table, `measure`, `by` (period, group or source), `a`, `b` | Value for a, value for b, difference, percent change; optional per-group rows |
-| `data.breakdown` | `query` or tracked handle, `measure`, `columns[]`, `period?` | For each column, the values that contribute most to the total or to the change, ranked |
-
-Both compile to SQL that passes the same check as any other query.
-
-**What a true analyst does, and which parts cover it**
-
-| Work | Parts used |
-|---|---|
-| Answer a one-off question | Understand, Query |
-| Get to know new data | Understand, Profile |
-| Totals, trends, top lists | Query |
-| This month against last; one branch against another | Analyse (compare) |
-| Reconcile two sources | Analyse (compare by source), Query for the unmatched rows |
-| Why did a number move | Analyse (breakdown), Profile |
-| Find odd records | Profile, Query |
-| Define a measure everyone uses | Keep |
-| Recurring report or data check | Keep, Track |
-| Production issue: seen before, track, count over time | "Done before?" search, Keep, Track |
-| Explain how a figure was produced | Stored run steps and query versions |
-
-**One tracking table for all kinds**
-
-```sql
-tracked_query(id, subject_id, kind,        -- 'issue' | 'measure' | 'check'
-              title, description, status, owner, review_date, query_id, created_from_run)
-tracked_version(tracked_id, n, query_version, rule_text, why, changed_by, changed_at)
-tracked_point(tracked_id, run_id, at, value, query_version, data_as_of, restated)
-```
-
-- An **issue** is a tracked query whose value is a count of bad records; status open or closed.
-- A **measure** is a tracked query whose value is a figure people watch.
-- A **check** is a tracked query with a threshold; a point outside it raises a notice.
-
-Where `HANDOFF.md` and sections 1 and 2 say `issue`, `issue_version`, `issue_point`, `issue.track`
-and `issue.get`, read `tracked_query`, `tracked_version`, `tracked_point`, `query.track` and
-`context.read` on a `tracked:` handle. Scheduled checks (`checks`, `check_results`) fold into the
-same tables.
 
 ---
 
@@ -535,7 +599,7 @@ re-observes only that screen.
 | 15 | Masked and filtered data | Masked columns excluded from sampling | — | Row and column access rules | `column_dictionary.mask`; masked columns never sampled or shown |
 | 16 | Charts | Yes | No | No | Chart drawn by the screen from the result and a chart spec; the model never produces values |
 
-Beyond these products, already in our design: tracked issues, scheduled checks, lineage.
+Beyond these products, already in our design: tracked queries, analysis templates, kept answers, lineage.
 
 ### 2.2 Request pipeline
 
@@ -551,12 +615,12 @@ Beyond these products, already in our design: tracked issues, scheduled checks, 
 
 ### 2.3 Query check (sqlglot, order matters)
 
-1. Parse; exactly one statement.
+1. Parse; exactly one statement per call. It may read earlier named results (`r1`) and loaded files as tables.
 2. Root is a select or set operation; no write, DDL, command, `SELECT INTO` or lock anywhere in the tree.
 3. Every function is on an allow-list.
 4. The query reads at least one table.
 5. `qualify` against the dictionary: every table is allowed for this subject, every column exists.
-6. Every join matches a `join_path` row and lands on a key; many-to-many refused.
+6. A join along a `join_path` row passes. Any other join is allowed with a warning, and the row count before and after is reported against the table's key.
 7. `annotate_types`: no sum over text, no date compared with text.
 8. Hidden or masked columns are not selected in the clear.
 9. Engine `EXPLAIN` succeeds.
@@ -667,18 +731,7 @@ The model writes the explanation from the trace; it does not choose the class.
 
 ## 4. Build order
 
-| Step | Data analyst | UI tester |
-|---|---|---|
-| 1 | Read-only connection, limits | Browser session, observe, act, settle |
-| 2 | Query check 1 to 5 | Map writer: screens, states, elements, locators |
-| 3 | Dictionary scan and `column_value` | Outline, search, screen, route tools |
-| 4 | Verified examples and instructions search | Replay with locator levels 1 and 2 |
-| 5 | Metrics and join check | Tests from steps; assertions; trace |
-| 6 | Answer-or-suggest, explain, feedback | Heal levels 3 and 4 with proposals |
-| 7 | Benchmark | Triage, quarantine, sign-in reuse |
-| 8 | Issues and checks | Visual checks, network steps, reusable flows |
-
-Shared, built first: notebooks and attachments (1.2), the run loop, proposals.
+See 0.4. Features in sections 2 and 3 that are not in the work lists of 0.2 to 0.4 are later.
 
 ## 5. Not verified
 
@@ -686,3 +739,4 @@ Shared, built first: notebooks and attachments (1.2), the run loop, proposals.
 - The site-map views in 1.4 and their token counts are estimates; none has been measured.
 - The URL template and skeleton rules have not been tried on a real application.
 - DuckDB as the engine is an assumption about the target repository.
+- The role coverage in section 0 comes from two reviews that reasoned about how skilled people work; no analyst or tester has reviewed it.

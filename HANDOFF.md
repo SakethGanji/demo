@@ -53,8 +53,9 @@ Five rules:
 |---|---|
 | `HANDOFF.md` | In full. About 17,000 tokens |
 | `OVERVIEW.md` | Plain-language summary, open decisions, and where each topic is documented |
-| `PERSON-DATA-ANALYST.md`, `PERSON-UI-TESTER.md` | The best human in each job in plain words: a day in their work, habits, what they keep track of, and gaps against `DESIGN.md` |
-| `DESIGN.md` | Feature-by-feature design for both bots against Genie, Cortex Analyst, WrenAI, Momentic, Datadog and Playwright; notebook start and the site-map store |
+| `ROLE-DATA-ANALYST.md`, `ROLE-UI-TESTER.md` | The whole job a skilled person does in each role, checked activity by activity against the design. `DESIGN.md` section 0 is built from these |
+| `PERSON-DATA-ANALYST.md`, `PERSON-UI-TESTER.md` | Earlier, narrower profiles (issue tracking; regression). Kept for the day-in-the-work scenes and habits |
+| `DESIGN.md` | **The current design. Section 0 is what to build** and wins over this file where they differ: two general roles, parts, tools, recipes, work lists, how the model is fed, storage and retrieval. Sections 1 to 3 compare with Genie, Cortex Analyst, WrenAI, Momentic, Datadog and Playwright |
 | `FOUNDATION.md` | Read second. Per open-source tool: how it implements each mechanism, and whether we use, copy or rebuild it; build order per bot |
 | `research/ui-tester-tools.md` | Only when planning the UI tester in detail: section 2 (how Playwright and others work, with source paths) and "To replicate" at the end |
 | `research/data-analyst-tools.md` | Same, for the Data analyst |
