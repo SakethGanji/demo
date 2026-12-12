@@ -22,9 +22,10 @@ section first; treat the rest as a menu.
 
 **Use cases**
 
-- **Data analyst:** a person describes a production issue and asks "have you seen this before?". The
-  bot keeps a table of issues, each with a SQL query that detects it, runs them in batch, and keeps
-  the count over time.
+- **Data analyst:** a general analyst. It learns a database, answers questions with safe queries,
+  profiles and compares data, digs into why a number moved, and keeps what was agreed so it is not
+  redone. Tracking production issues ("have you seen this before?", a stored query per issue, run in
+  batch, counts over time) is one thing it can do with the same parts, not a separate system. See 0.9.
 - **UI tester:** learn a site, navigate it, try toggles and negative cases, remember what it did and
   what happened, and check whether the same thing happens now (regression).
 
@@ -51,11 +52,13 @@ section first; treat the rest as a menu.
 | D2 | Schema scan into the column dictionary: tables, columns, types, row counts, 3 sample rows; a person can add notes | The outline of a 200-table source fits the size limit |
 | D3 | Query check, steps 1 to 5 of 2.3 | Ten known-bad statements are all refused with a reason |
 | D4 | `sql.run` with stored result | Truncation is reported when the result exceeds the limit |
-| D5 | Issue tables: `issue`, `issue_version`, `issue_point` | An issue's rule can change without losing earlier counts |
-| D6 | `issue.track`: create an issue from a description and a checked query | A new issue shows its first count immediately |
-| D7 | "Seen before?" search (0.2) | A reworded description of a stored issue finds it |
-| D8 | Batch runner: run every active issue query, write one `issue_point` each | One failing query does not stop the others |
-| D9 | Issue history answer: first seen, last seen, counts over time | Every number in the answer is found in a query result |
+| D5 | `data.profile`: one call that describes a table or column (0.9) | A column never seen before can be described without the model writing SQL |
+| D6 | Kept queries: `saved_query` with versions; `query.keep` | A kept query can be found and rerun from another notebook |
+| D7 | Tracked queries: `tracked_query`, `tracked_point`; `query.track` (0.9) | A rule can change without losing earlier values; an issue is a tracked query of kind `issue` |
+| D8 | "Done before?" search (0.2) | A reworded question or issue description finds the stored one |
+| D9 | Batch runner: run every active tracked query, write one point each | One failing query does not stop the others |
+| D10 | History answer: first seen, last seen, values over time | Every number in the answer is found in a query result |
+| D11 | Analysis helpers: `data.compare`, `data.breakdown` (0.9) | "Why did this move?" is answered with a ranked breakdown, computed by a query |
 
 **UI tester**
 
@@ -72,18 +75,19 @@ section first; treat the rest as a menu.
 | U9 | Baseline confirm: a person marks an outcome as expected | Unconfirmed outcomes are reported as "not yet confirmed", never as pass |
 | U10 | Run report with trace | A failed step links to its trace and both outcomes |
 
-### 0.2 "Seen before?" search
+### 0.2 "Done before?" search
 
 Three matches, combined into one ranked list:
 
 | Match | How | Catches |
 |---|---|---|
-| Words | Full-text search over issue title, description and rule text | Same problem described differently |
-| Tables and columns | sqlglot lists the tables and columns in each issue query; stored in `issue_ref(issue_id, table_name, column_name)`; compare with the new query or the tables named | Same data, different wording |
+| Words | Full-text search over the title, description and rule text of kept and tracked queries | Same question or problem described differently |
+| Tables and columns | sqlglot lists the tables and columns in each stored query; kept in `search_entry.refs`; compare with the new query or the tables named | Same data, different wording |
 | Rows | Run the new query and each candidate's query; compare the key values returned | Same records affected |
 
-The answer lists each match with why it matched, its status, and its count history. If nothing
-matches, the bot offers to track it as a new issue.
+The same search serves "have you seen this issue before?" and "did we already answer this?". The
+answer lists each match with why it matched, its status, and its history if it is tracked. If
+nothing matches, the bot does the work and offers to keep or track it.
 
 ### 0.3 Compare then and now
 
@@ -123,9 +127,9 @@ Each variant is a path that shares the recorded steps and changes one thing. Its
 | # | Addition | What it gives | Section |
 |---|---|---|---|
 | 1 | UI: console and network errors recorded on every step | Catches defects no assertion was written for | 3.1 row 17 |
-| 2 | Data: unusual-count detection on issue history | The batch run flags an issue that jumped, without a fixed threshold | `FOUNDATION.md` B8 |
+| 2 | Data: unusual-value detection on tracked history | The batch run flags a tracked value that jumped, without a fixed threshold | `FOUNDATION.md` B8 |
 | 3 | UI: heal by the model, as a proposal | Fewer false failures after small page changes | 3.3 levels 3, 4 |
-| 4 | Data: breakdown of an issue by a column | "Mostly branch 12, since Tuesday" | new tool `issue.breakdown` |
+| 4 | Data: kept queries offered as worked examples when SQL is written | Later questions start from proven SQL | 2.1 row 6 |
 | 5 | UI: coverage from the map | Which screens and elements were never exercised | query over `transition.times_seen` |
 | 6 | Data: kept queries as examples | Later questions reuse proven SQL | 2.1 row 6 |
 | 7 | UI: failure classes | Separates environment problems from real changes | 3.5 |
@@ -194,27 +198,29 @@ A recipe is a short stored procedure for one kind of request. A small first call
 the run then follows it.
 
 ```yaml
-recipe: seen-before
-when: a person describes a data problem and asks whether it is known
-prepared: issue search by words and by tables named; column dictionary entries for those tables
-tools: [context.read, sql.check, sql.run, issue.get, issue.track, finish]
+recipe: done-before
+when: a person describes a data problem or question and asks whether it is known
+prepared: search of kept and tracked queries by words and by tables named; column dictionary entries for those tables
+tools: [context.search, context.read, sql.check, sql.run, query.keep, query.track, finish]
 steps:
   1. Restate the problem as table, column and condition. If a term has two meanings, clarify.
   2. Read the prepared matches. If one fits, answer from its history.
   3. Otherwise write a query, check it, run it, show the count and five rows.
-  4. Ask whether this is what was meant. On yes, track it as a draft issue.
+  4. Ask whether this is what was meant. On yes, keep the query, or track it if it should run again.
 finish: [answer, clarify, cannot_answer, track]
 stop: 15 steps
 ```
 
 | Data analyst recipes | UI tester recipes |
 |---|---|
-| Seen before? | Learn a site or an area |
-| Track a new issue | Record a path |
-| Investigate a jump | Run regression on a build |
-| Change a rule | Propose and run variants |
-| Explain a column or table | Investigate a failure |
-| Free question | Write up a finding |
+| Answer a question | Learn a site or an area |
+| Explore or profile a table | Record a path |
+| Compare two periods, groups or sources | Run regression on a build |
+| Find out why a number moved | Propose and run variants |
+| Done before? / seen this issue before? | Investigate a failure |
+| Track something over time (issue, measure, check) | Write up a finding |
+| Change a tracked rule | |
+| Explain a column, table or past result | |
 
 Recipes are data, not code. Adding a kind of request means adding a recipe.
 
@@ -223,10 +229,10 @@ Recipes are data, not code. Adding a kind of request means adding a recipe.
 | Rule | Why |
 |---|---|
 | At most about ten tools per recipe | Fewer choices, fewer wrong calls |
-| One tool does the routine | `issue.track` checks, runs, and saves the draft in one call; the model does not chain five steps |
+| One tool does the routine | `query.track` checks, runs, and saves the draft in one call; the model does not chain five steps |
 | Short result plus a handle | The full result never enters the context |
 | An error says what to do next | "Column `val_dt` not found in `payments`. Columns: …" |
-| Handles, not descriptions | The model names `e134` or `issue:17`; code resolves it |
+| Handles, not descriptions | The model names `e134` or `tracked:17`; code resolves it |
 
 #### How to know it works
 
@@ -259,8 +265,8 @@ updated by code whenever the thing changes.
 
 ```sql
 search_entry(
-  handle,        -- 'screen:42', 'issue:17', 'column:payments.val_dt', 'item:88', 'note:301'
-  kind,          -- screen | element | route | issue | column | query | item | note | finding | run
+  handle,        -- 'screen:42', 'tracked:17', 'column:payments.val_dt', 'item:88', 'note:301'
+  kind,          -- screen | element | route | tracked | column | query | item | note | finding | run
   bot,           -- which bot owns it, or null for knowledge
   project_id, subject_id,
   title,         -- one line shown to the model
@@ -282,7 +288,7 @@ Plain Postgres: full-text search on `tsv`, trigram match on `title` for misspell
 | `context.search` | `query`, `kinds?`, `limit` | Up to `limit` lines: handle, kind, title, status, why it matched |
 | `context.read` | `handle`, `part?`, `as_of?` | The compact view of that thing (1.4, 1.5), within the size limit |
 
-The store-specific tools (`map.route`, `issue.get`, `column.values`) stay for questions that need
+The store-specific tools (`map.route`, `column.values`) stay for questions that need
 structure, such as the shortest route between two screens.
 
 #### Ranking
@@ -320,6 +326,63 @@ tables and columns, and recording each person's wording when a match is confirme
 in 0.7 still show misses, add an embedding column to `search_entry` (pgvector) and merge its results
 into step 3 of the ranking. Nothing else changes.
 
+### 0.9 A general analyst, built from six parts
+
+The Data analyst is not an issue tracker. It has six general parts; every kind of request,
+including issue tracking, is a recipe that combines them.
+
+| Part | What it does | Tool |
+|---|---|---|
+| Understand | Tables, columns, meanings, sample values, other names | Dictionary, `context.search`, `context.read` |
+| Profile | Describe a table or column: row count, nulls, distinct values, minimum, maximum, most common values, date range | `data.profile` (DuckDB `SUMMARIZE` plus fixed queries) |
+| Query | Write, check and run read-only SQL; result checks and freshness attached | `sql.check`, `sql.run` |
+| Analyse | Fixed query templates the model fills in, so the arithmetic is done by the database | `data.compare`, `data.breakdown` |
+| Keep | Save a query and its meaning so it is reused | `query.keep` |
+| Track | Run a kept query on a schedule and keep its values over time | `query.track`, batch runner |
+
+**Analysis templates**
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `data.compare` | `query` or table, `measure`, `by` (period, group or source), `a`, `b` | Value for a, value for b, difference, percent change; optional per-group rows |
+| `data.breakdown` | `query` or tracked handle, `measure`, `columns[]`, `period?` | For each column, the values that contribute most to the total or to the change, ranked |
+
+Both compile to SQL that passes the same check as any other query.
+
+**What a true analyst does, and which parts cover it**
+
+| Work | Parts used |
+|---|---|
+| Answer a one-off question | Understand, Query |
+| Get to know new data | Understand, Profile |
+| Totals, trends, top lists | Query |
+| This month against last; one branch against another | Analyse (compare) |
+| Reconcile two sources | Analyse (compare by source), Query for the unmatched rows |
+| Why did a number move | Analyse (breakdown), Profile |
+| Find odd records | Profile, Query |
+| Define a measure everyone uses | Keep |
+| Recurring report or data check | Keep, Track |
+| Production issue: seen before, track, count over time | "Done before?" search, Keep, Track |
+| Explain how a figure was produced | Stored run steps and query versions |
+
+**One tracking table for all kinds**
+
+```sql
+tracked_query(id, subject_id, kind,        -- 'issue' | 'measure' | 'check'
+              title, description, status, owner, review_date, query_id, created_from_run)
+tracked_version(tracked_id, n, query_version, rule_text, why, changed_by, changed_at)
+tracked_point(tracked_id, run_id, at, value, query_version, data_as_of, restated)
+```
+
+- An **issue** is a tracked query whose value is a count of bad records; status open or closed.
+- A **measure** is a tracked query whose value is a figure people watch.
+- A **check** is a tracked query with a threshold; a point outside it raises a notice.
+
+Where `HANDOFF.md` and sections 1 and 2 say `issue`, `issue_version`, `issue_point`, `issue.track`
+and `issue.get`, read `tracked_query`, `tracked_version`, `tracked_point`, `query.track` and
+`context.read` on a `tracked:` handle. Scheduled checks (`checks`, `check_results`) fold into the
+same tables.
+
 ---
 
 ## 1. Notebook and context
@@ -343,7 +406,7 @@ notebook_attachment(id, notebook_id, kind, target_id, part_handle,
                     pinned_version, added_by, added_at, removed_by, removed_at)
 ```
 
-- `kind`: `site_map`, `path`, `flow`, `dictionary`, `metric`, `saved_query`, `issue`, `file`, `note`.
+- `kind`: `site_map`, `path`, `flow`, `dictionary`, `metric`, `saved_query`, `tracked_query`, `file`, `note`.
 - `part_handle` narrows an attachment to a part: one screen, one route, one table's columns.
 - `pinned` freezes the version; `following` takes the latest. Each run records the versions it read.
 
@@ -444,7 +507,8 @@ re-observes only that screen.
 | Dictionary | One line per table: name, row count, description | One table: columns, types, meanings, sample values |
 | Metrics | One line per metric: name, description | Definition, allowed dimensions, compiled SQL |
 | Verified examples | Found by search only | Question and SQL |
-| Issue | Title, status, latest count | Rule, version history, the table of counts over time |
+| Kept queries | Found by search only | Question, SQL, versions, last result summary |
+| Tracked queries (issues, measures, checks) | Title, kind, status, latest value | Rule, version history, the table of values over time |
 
 ---
 
