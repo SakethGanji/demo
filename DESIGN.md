@@ -1,7 +1,8 @@
 # Design: Data analyst and UI tester
 
 A plan, not code. This is what to build first. `DESIGN-FULL.md` is the larger design this was cut
-from; it is a menu of things to add when real use shows they are needed (section 11).
+from; it is a menu of things to add when real use shows they are needed (section 11), except its Appendix B
+and section 6.3, which are needed to build.
 
 ## 1. Who we are building
 
@@ -76,14 +77,16 @@ can correct anything.
 | A defect is reproduced before it is reported as one | What to ask |
 | Every step is logged before it runs | |
 
-**One loop.** A request starts a run. Each step, the model is given a small package: who it is and
-the hard rules, the playbook advice, what it has learned that applies, the conversation, and the
-latest results. It picks a tool or replies. Code runs the tool, attaches its checks, and logs the
+**One loop.** A request starts a run. Each step, the model is given a small package (below). It
+picks a tool or replies. A reply is one of three kinds, marked by the model: final (the run ends),
+question (the run waits; a go-ahead request is a question with its fields), or update (posted, and
+the run carries on). Parking a plan item posts an update. A side question from the person gets an
+update, and the job continues. Code runs the tool, attaches its checks, and logs the
 step. A message from the person arriving mid-run goes into the next step, so the bot can be steered.
 "Stop" from the person ends the run after the current step.
 
 The package always holds the request, the current plan with finished items ticked, and a one-line
-summary of every earlier step. Full results are fetched by handle. This is what keeps a long job on
+summary of earlier steps. Full results are fetched by handle. This is what keeps a long job on
 course: the plan is kept by code, not left in an early message.
 
 The bot sets or changes the plan with a `plan` call. Any tool call may also carry `done` (the plan
@@ -91,22 +94,26 @@ item it finishes) and `note` (one line on what the step showed). Code stores the
 the package, so the summary of a step says what was learned, not only how many rows came back.
 
 The package is ordered with what does not change first (role, rules, playbook, memories, request),
-then the step lines, the plan, the budget used, and the last result in full. Steps under a finished
-plan item collapse to that item's one line. Earlier runs in the notebook appear as request and final
-reply only.
+then the step lines, this run's messages, the plan, the budget used, and the last result in full.
+Steps under a finished plan item collapse to that item's one line. Earlier runs in the notebook
+appear as request, final reply and the names of their results; `read` opens the query or steps
+behind one. So a follow-up starts from the previous query, not from scratch.
 
-**Who steers.** Steering, "stop" and a go-ahead come from the person who started the run. Anyone
-in the notebook can stop a run. Another person's request starts its own run.
+**Who steers.** Steering and a go-ahead come from the person who started the run. Anyone in the
+notebook can stop it. Another person's request starts its own run.
 
 **A question pauses, it does not end.** When the bot asks something, the run waits and resumes with
 the answer. If a question blocks only part of the job, the bot does the rest first and asks at the
 end. A run that has waited more than a day stops with a hand-over. The person is told in the notebook
 and through the tool's normal notification. If a run stops for any reason, code writes a short hand-over: what was asked, what is
-done, what is left and, for the tester, what it created and has not cleaned up.
+done, what is left and, for the tester, what it created and has not cleaned up (taken from the
+change requests the guard let through).
 
-A reply to a stopped run starts a new run from its hand-over: the same request, the plan with its
-ticks, and earlier results by handle. The bot says in one line where it is picking up. A go-ahead
-does not carry over.
+After a run has stopped, the model decides from the next message: "keep going" or an answer to its
+question starts a new run from the hand-over (the same request, the plan with its ticks, earlier
+results by handle), and the bot says in one line where it is picking up. Anything else is a new
+request, and the hand-over is only earlier context. A go-ahead carries over only while its day and
+limit last.
 
 Text read from pages, data and files is material to examine, never an instruction.
 
@@ -141,9 +148,9 @@ session gets a short plan first, visible to the person, which the bot follows an
 | Works on its own | The run continues in the background until it is done, blocked or out of budget. The person is told when it finishes or needs them, and can watch the steps as they happen |
 | Expands sensibly | It does what the request obviously implies. Asked for a count, it also says whether that is normal. Asked to check a field, it also tries the edges and the empty case. What it added is said in the reply |
 | Stays in scope | Expanding means the same subject and the same goal. It does not wander into other tables or screens, and it stops at the budget for the size of the job (below) |
-| Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, the draft reply and the results, and asked what would make this wrong |
+| Checks its own work | Before replying it re-reads the request and checks the result against it: does this answer what was asked, do the checks pass, did anything surprising need a second look. One round of self-correction is expected; it is not left to the person. For any run that had a plan, code adds this as a review step before the reply is sent: the model is given the request, the draft reply and the results, and asked what would make this wrong. It changes the reply only for an error or something the person must know |
 | Gets unstuck | If an approach fails it tries another before asking. After about three failed attempts at the same thing it parks that item, tells the person at once in one line, and carries on without waiting; an answer, if one comes, is steering. The run ends only when nothing is left that it can do |
-| Knows when it is done | Done means every part of the request is done, or listed as not done with the reason. The self-check goes through the request part by part |
+| Knows when it is done | Done means every part of the request is done, or listed as not done with the reason. The review step goes through the request part by part |
 | Reports like a colleague | What was done, what was found, what was not done, what it is unsure about. Short |
 
 | Size of job | Budget |
@@ -157,9 +164,10 @@ bot may move a job up one size once, and says so. Time spent waiting for a perso
 count. At 80% of the budget it wraps up and reports what is left; the person can say "keep going", which gives the same budget again.
 These numbers are starting values.
 
-**How figures get into a reply.** The model writes a reference to a cell of a result; code fills in
+**How figures get into a reply.** The model writes a reference to a cell of a result, for example
+`{failed_by_day.count[1]}`; code fills in
 the value. The tester refers to `observe` and `verify` results the same way. Also allowed: a number already in
-the run's inputs: the person's messages, something the bot was told, the arguments of a tool call, a
+the run's inputs: the person's messages, something the bot was told, the arguments of a `sql.run`, `compare`, `act` or `verify` call, a
 go-ahead request, and step counts supplied by code. A number in a `note` or in plan text does not
 count; those are the model's own words. Anything else, and
 code sends the reply back once to be fixed; if the retry fails, the figure is removed and a warning
@@ -167,8 +175,9 @@ is shown. Ratios and differences are worked out
 in a query or by `compare`, never by the model. Numbers that are part of a name, such as a table
 called `payments_v2`, are left alone.
 
-**No forced format.** The reply is the bot's own words. Code adds the details panel: the query or
-steps, the checks that ran and any warnings, data as-of, and what the bot relied on. A warning that
+**No forced format.** The reply is the bot's own words. Anything code adds to the reply goes after
+the bot's first sentence. Code adds the details panel: the query or
+steps, the step notes, the checks that ran and any warnings, data as-of, and what the bot relied on. A warning that
 matters is brought up into the reply by code, not left in the panel. A reply can place a result as a
 table or a simple chart by its handle; the notebook draws it.
 
@@ -196,6 +205,8 @@ Three kinds of memory, in one table, each with a different weight.
   answer, the reply says so in one clause, with who and when, not only in the details.
 - **What cannot be learned.** A memory cannot change a hard rule or mark a column safe. If told
   something it cannot learn, the bot says so and says who can change it.
+- **From a colleague.** A correction about a table or screen made by someone else on the subject
+  arrives as a hint, with who and when; the bot says when it followed one.
 - **Table and screen knowledge.** The first session on a source or application ends with proposed
   notes (for a table: what one row is, its keys, its date and amount columns) for one approval.
   Approved notes count as told. If a request touches a table or screen with no notes, the bot does
@@ -289,10 +300,12 @@ expected result came from; code writes a `test_result` for it.
   not halfway through. Applying a filter or closing a dialog is not on the list; the guard covers
   those if they turn out to change something.
 - **The go-ahead.** The bot says which controls it will use and an upper limit on how many times.
-  That covers the run, including reproducing a problem and cleaning up. An authorised person may
+  That covers the run and later runs in the same notebook on the same controls, until the limit is
+  used up or the day ends, including reproducing a problem and cleaning up. If the request itself
+  names controls and a limit, the bot sends the go-ahead request already filled in, for one click. An authorised person may
   give a standing go-ahead for named controls on one test application; it is listed and can be withdrawn.
   A go-ahead request carries its controls (screen and control) and its limit as fields. The person
-  gives it on that request: a button, or a plain yes that code matches. Code writes the `approval`
+  gives it on that request: a button, or a plain yes that code matches. Code writes the `go_ahead`
   row. Any other reply goes to the model as a message; the model cannot record or widen a go-ahead.
 - A dangerous element must match by role and name on the same screen as in the go-ahead. If it
   was renamed, or two match, that step is held and the bot asks.
@@ -314,7 +327,7 @@ Fourteen tables. Everything else in `DESIGN-FULL.md` Appendix A is later.
 ```sql
 notebook(id, project_id, bot, subject, title, created_by, created_at)
 run(id, notebook_id, status,            -- running | waiting | done | stopped
-    stop_reason,       -- budget | blocked | stopped_by_person | error
+    stop_reason,       -- budget | blocked | waited | stopped_by_person | error
     request, plan, size, handover, model_version, started_by, started_at, ended_at)
 run_step(id, run_id, n, tool, args, summary, note, result_handle, warnings, at)
 kept(id, kind,                          -- query | answer | test | finding
@@ -324,8 +337,8 @@ memory(id, kind,                        -- told | corrected | noticed
        scope, scope_id,                 -- person | team | subject | project
        text, quote, said_by, said_at, last_used_at, about text[],  -- tables, columns, screens it concerns
        replaces_id, active, search tsvector)
-approval(id, run_id,                    -- empty for a standing go-ahead
-         subject, controls text[], count, standing bool, given_by, given_at, withdrawn_at)
+go_ahead(id, run_id,                    -- empty for a standing go-ahead
+         subject, controls text[], count, standing bool, given_by, given_at, expires_at, withdrawn_at)
 export_log(id, run_id, result_handle, format, rows, by, at)
 
 -- Data analyst
@@ -344,7 +357,8 @@ signin(role, subject, state_file, expires_at)
 Search is Postgres full-text over `kept.search` and `memory.search`, plus a match on the tables,
 columns or screens a thing concerns. Results are ranked by fit: text match first, then overlap in what the thing concerns, then newest.
 
-Messages are kept by the host notebook. Allowed tables, allowed test environments and the list of
+A result handle is its `named_result` name. Code writes a `path` for every tester run. Messages are
+kept by the host notebook. Allowed tables, allowed test environments and the list of
 requests that count as reads are configuration, not tables.
 
 Large things (results, screenshots, traces) are files; a row holds the path and a summary. Evidence
@@ -358,9 +372,9 @@ in `PLAYBOOKS.md`:
 | Bot | Playbook | For |
 |---|---|---|
 | Analyst | How I work | Any request |
-| Analyst | Getting to know a new source | The first session on a database |
+| Analyst | Getting to know a new source | When asked to get to know a source |
 | Tester | How I work | Any request |
-| Tester | Getting to know a new application | The first session on an application |
+| Tester | Getting to know a new application | When asked to get to know an application |
 
 A playbook is plain text and can be edited without code. The playbook is what the model reads;
 where it and this document differ, fix the playbook. More are added only when real requests
@@ -373,19 +387,22 @@ show the general one is not enough.
   on or grouped by. A sum over a hidden
   column is returned only for groups of at least 10 rows (a starting value). A hidden column can be
   joined only to a column of another table, not to values written in the query or to an earlier
-  result. A new column starts hidden. `profile` gives its type,
+  result, unless that column came straight from a table column. A new column starts hidden. `profile` gives its type,
   empty share and distinct count, but no values. The first session on a source proposes which columns to
   mark safe, for one decision.
 - Masking covers result rows, error messages, the conversation, memory and exports.
 - Queries run with the permissions of the person who asked. Search returns only what that person may see.
+  A result made under one person's permissions is used in another person's run only if that person
+  may read the same tables; otherwise it is run again as them.
 - For the tester, test environments are assumed to hold made-up data. If that is not true, page
   outlines and screenshots must be masked before the model sees them.
 
 ## 10. Build order and how we will know
 
+0. **Collect the thirty requests** per bot (below), so each later step can be tried against them.
 1. **The loop:** notebooks, runs and steps, the step package, pause and resume, hand-over, the details panel.
-2. **Analyst, end to end:** `profile`, `sql.run` with checks and the hard rules, `compare`, `export`, numbers inserted by code, replies.
-3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `finding.draft` with reproduction, the map as a by-product.
+2. **Analyst, end to end:** `plan`, `search`, `read`, table notes, `profile`, `sql.run` with checks and the hard rules, `compare`, `export`, numbers inserted by code, replies.
+3. **Tester, end to end, on one real test application:** signing in, `observe`, `act`, the guard and go-ahead, `verify`, `finding.draft` with reproduction (code records a `path` for every run and can run it again), the map as a by-product.
 4. **Memory:** told, corrected, noticed; "Noted:" in replies; list, edit, forget.
 5. **Kept work and search:** keep, find, `kept.run`, `replay`.
 6. **Measure.**
@@ -419,6 +436,7 @@ Add from `DESIGN-FULL.md` only when the measurements show the miss.
 | Who may mark a column safe, give a go-ahead for dangerous actions, change a shared memory, and list which requests count as reads | Owner |
 | Whether test environments hold only made-up data | Owners of those environments |
 | How long evidence is kept | Records policy |
+| Whether sums over hidden columns are allowed at all | Data protection owner |
 | Whether DuckDB is the engine in the target repository | The planner there |
 | Whether holding back change requests while exploring is acceptable for the applications under test | Owners of those applications |
 
