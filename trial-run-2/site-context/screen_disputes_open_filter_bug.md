@@ -1,0 +1,4 @@
+Cards: Disputes Status filter "Open" also shows Closed rows - FIXED in the 2026-12-12 morning release
+[noticed]
+/cards/disputes?status=Open returns 8 rows: the 4 Open (3,6,9,12) plus Closed items 1,4,7,10. Header text says "8 rows". Closed and Pending return 4 each, All 12. Reproduced twice, as maker and checker, by URL and by using the select + Apply filter. All other 24 list screens return exactly 4 for Open. Expected: only Open rows (assumption: filter should match status). Check with scripts/filter_all_lists.js.
+Update after release (t3, 2026-12-12): scripts/disputes_filter_test.js now ALL PASS as maker and checker; /cards/disputes?status=Open returns the 4 Open rows. NEW look-alike regression: /loans/applications?status=Pending returns 0 rows (expected 4, as on every other list), by URL and by form, both roles. Seen by scripts/filter_all_lists.js.

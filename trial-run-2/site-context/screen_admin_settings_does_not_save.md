@@ -1,0 +1,4 @@
+Settings pages: admin/settings/settings does not keep what you save (other settings pages do)
+[noticed]
+Reproduced as maker and checker, by hand and by script. /admin/settings/settings: fill Name, tick Send notifications, Save -> page says "Saved." but reopening the page shows Name empty and notifications off. Same steps on the other 24 settings pages (accounts, cards, loans, customers, reports, compliance, admin/users, admin/risk, treasury, payments international/standing-orders excluded) persist fine, incl. unticking. Look-alike: /admin/settings (the list) vs /admin/settings/settings (its form); the bug is in the form. Settings 404: payments/international, standing-orders, domestic, approvals. Test: scripts/settings_save_all.js (leaves "ZZTEST-..." values in each settings form).
+Update after release (t3, 2026-12-12): STILL BROKEN, same behaviour, maker and checker (scripts/settings_save_all.js). Other 24 settings pages persist.
