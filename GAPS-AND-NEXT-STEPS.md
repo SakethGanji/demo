@@ -1,15 +1,26 @@
-# What we know, what is missing, and what to do next
+# What we know, what is missing, decisions, and plan
 
-Status date: 2026-12-20. Subject: whether and how to build a bank-owned replacement
-for REA (github.com/morluto/rea, MIT) for modernizing legacy applications.
+Status date: 2026-12-20 (revision 2). Subject: a bank-owned, fully understood version of
+REA (github.com/morluto/rea, MIT) for modernizing legacy applications.
 
 Evidence base:
 - `deep-dive/01..07-*.md`: seven code-reading reports (no code was run).
 - `validation/02-managed.md`: REA run on real .NET and Java samples.
 - `validation/04-claim-audit.md`: independent re-check of 15 load-bearing claims.
-- Still running when this was written: native validation (Ghidra), web/JS
-  validation, and the test baseline (`deep-dive/08-test-baseline.md`). Results from
-  those are NOT in this document. Section 6 lists what each will decide.
+- Still running when this was written: native validation (Ghidra), web/JS validation,
+  and the test baseline (`deep-dive/08-test-baseline.md`). Their results are NOT in this
+  document; section 7 says what each decides.
+
+## 0. What the user asked for (revision 2)
+
+- Full control and **full understanding of all the code**. Using REA as a black box is not
+  acceptable because the bank cannot see what code exists.
+- "Parity" means every feature that really matters for **converting legacy apps**. If all
+  293 tools turn out to be useful, keep all 293; otherwise drop the ones that are not.
+- Anything is on the table, including a full copy of REA, as long as the team can come to
+  understand it.
+- Model hosting: undecided. Signed evidence: not needed; understanding what is there is.
+- The open decisions were delegated to Claude. They are made in section 3.
 
 ## 1. What we know (verified)
 
@@ -20,133 +31,126 @@ Evidence base:
 | REA does **not** decompile .NET to C#; it parses metadata and IL by hand. Java decompilation goes to an external Vineflower you configure | deep-dive 05, validation 02, audit |
 | On real samples REA's managed tools were correct but token-heavy (8.4 MB of output for a 308 KB assembly against a 32 KB budget; 32-37 KB per type vs 2.3 KB of C# from ilspycmd) | validation 02 |
 | REA's .NET member comparison found exactly the two changed methods but missed a constant-string change and reported where, not what, changed | validation 02 |
-| Evidence is content-hashed (tamper-evident) but has **no signatures or timestamps** | deep-dive 02, audit |
+| Evidence is content-hashed (tamper-evident); no signatures or timestamps | deep-dive 02, audit |
+| **REA makes no model calls.** No model SDK in `package.json`, no model API endpoints in `src/` or `scripts/`. It is an MCP server that any agent can drive | grep, 2026-12-20 |
 | No GPL/AGPL is bundled; `openpgp` (LGPL-3.0+) and `frida` (LGPL-2.0 + exception) are avoidable; the Windows addon statically links MinGW/GCC runtimes (GPLv3 + runtime exception) | deep-dive 07, audit |
-| Pruning mobile and desktop is mechanical but wide (Android ~386 files plus edits across registries, tests, CI, docs; Apple core is shared by Ghidra/IDA/PE code and cannot be removed whole) | deep-dive 06, audit |
+| Pruning mobile and desktop is mechanical but wide (Android ~386 files plus edits; Apple core is shared by Ghidra/IDA/PE code and cannot be removed whole) | deep-dive 06, audit |
 | Roughly 25% of production code is irrelevant to a Windows/Linux/.NET/Java/web bank; ~30% is directly relevant; the rest is plumbing that could be smaller | deep-dive synthesis |
+| Layering is clean: REA's own boundary check passes on all 5,867 files; domain imports nothing outward | deep-dive 01, 02 |
 
 ## 2. What changed in our thinking
 
-1. **Parity with REA is the wrong target.** The power comes from the engines REA wraps
-   (Ghidra, decompilers) plus a few things around them, not from REA's 905K lines. On
-   managed code, `ilspycmd`/CFR/Vineflower + `diff` beat REA's own tools on answer
-   quality per token.
-2. **Define parity as outcomes,** not tool count: the same questions answered correctly,
-   with evidence, on the same targets. That is also the test suite (see section 5).
-3. **Keep, because they are worth the code:** evidence with limitations and confidence;
+1. **The goal is understanding and control, not a rewrite for its own sake.** That makes
+   "own a complete copy and understand it" a first-class option, not a fallback.
+2. **REA itself becomes the reference implementation.** If we hold a pinned full copy, we
+   can compare any module we later replace against REA's output (differential testing).
+   That is a stronger parity test than anything we could write from scratch.
+3. **The power is in the engines and in a few cross-cutting features,** not in line
+   count. On managed code, `ilspycmd`/CFR/Vineflower + `diff` beat REA's own tools on
+   answer quality per token. Rewrite or replace only where the evidence says REA is weak.
+4. **Keep, because they are worth the code:** evidence with limitations and confidence;
    result budgeting and paging; the small default tool catalog (hot-cold: 5 tools / 9 KB
-   vs 517 KB); safe process supervision; read-only, no-execution default; cross-build
-   comparison (and make it better: it must say *what* changed).
-4. **Do not rebuild 1:1:** the hand-written .NET parser (~22K lines) and Java parsers
-   (~4K) as analysis tools. Wrap decompilers; keep a thin metadata layer for provenance.
-5. **Revisions to `DESIGN-PLAN.md`:**
-   - Wrapper-first for managed code (ilspycmd, Vineflower or CFR), deterministic diffing.
-   - Add signatures and trusted timestamps to evidence (REA has neither; a bank needs
-     non-repudiation either way).
-   - Add per-tool output budgets measured in tokens, with a "summary then page" default.
-   - Tool surface is not capped at ~12; target is outcome coverage, tagged per tool.
+   vs 517 KB); safe process supervision; read-only default; cross-build comparison (fix its
+   "says where, not what" weakness).
 
-## 3. What is missing (gaps, with why it matters)
+## 3. Decisions (made by Claude on the user's delegation; revisit if any is wrong)
 
-### 3a. Evidence we do not have yet
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Prune, rebuild, or depend on REA as-is? | **Vendor a full pinned copy, understand it, then own it incrementally** ("understand, then strangle"): replace or delete module by module, using the original as the oracle. | Meets the "understand all the code" requirement, delivers a working tool on day 1, and avoids a multi-year big-bang rewrite. |
+| 2 | Language | **Keep TypeScript** for the vendored core. New small adapters (PyGhidra wrapper, decompiler wrappers) may be Python or TypeScript, chosen per adapter. | Revises my earlier Python recommendation. That assumed a from-scratch build. With a vendored core, rewriting it in Python would throw away the 1.6M-line test suite and the oracle for no gain. |
+| 3 | Stacks first | **.NET, Java, native Windows/Linux (PE/ELF), and JS/web.** COBOL/mainframe is a separate, source-based track later (REA does not cover it). | Matches REA's strengths and typical bank legacy. |
+| 4 | What "parity" means | Outcome-based: the same questions answered correctly, with evidence, on the same targets. Every one of the 293 tools gets triaged; any that is legitimately useful for conversion stays. Default for mobile, desktop capture, firmware, console ROM, and the env-state simulator: **drop unless a real need appears**. | Matches the user's definition. |
+| 5 | Model hosting | **Not a project decision.** REA makes no model calls. Whichever approved agent drives the MCP server handles hosting; the bank's security team approves that separately. | Verified: no model SDK or endpoints in REA. |
+| 6 | Signed evidence | **Not needed. Drop it.** Keep content-hash evidence and add per-module documentation of what each tool does. | User requirement. |
+| 7 | NOCA / runtime capture | **Out of phase 1.** Revisit after static analysis is solid. | Young (v0.0.1) and a different problem. |
+| 8 | Ownership | A small team plus AI agents. Documentation and the comprehension layer (section 4) are what make that sustainable. | Follows from decision 1. |
+| 9 | Real targets | **One thing we still need from the user:** 3-5 approved, non-production legacy apps with someone who knows their behavior. Until then, use open-source and synthetic samples. | Cannot be decided for them. |
+
+## 4. How the team will come to understand all the code (the comprehension layer)
+
+This is the core deliverable of the first phase.
+
+1. **Code map.** Per area (core, domain, process, artifacts, native, managed, JS/web,
+   browser, mobile/Apple, desktop, firmware/misc): purpose, entry points, size, key files
+   with line references, dependencies in and out. Seven first-draft reports exist in
+   `deep-dive/`; they are model-written and only partly verified. Verify and correct them
+   as people read the code.
+2. **Tool triage table (all 293).** For each tool: what it does, the code that backs it,
+   inputs and outputs, test coverage, whether it needs an external binary, and a verdict
+   (keep / drop / optional) with the evidence for the verdict. Starting data: the table in
+   `deep-dive/01`, Appendix A, plus the validation reports.
+3. **Dependency graph and layering rules.** Generate it from imports; keep REA's boundary
+   check running.
+4. **Guided reading order.** Evidence model, then one tool end to end, then process
+   supervision, then each provider. About a week of reading to be productive in the core.
+5. **Runnable examples.** One worked analysis per stack with expected output, so a reader
+   can see each tool working on a known target.
+6. **Glossary and design notes** drawn from REA's own `AGENTS.md`, `docs/development/` and
+   the contribution scope.
+7. **Understanding checks.** A short list of questions per area that a new owner must be
+   able to answer before the area is considered understood.
+
+## 5. What is missing (gaps)
 
 | Gap | Why it matters | How to close it |
 |---|---|---|
 | Native analysis quality unknown (REA on Ghidra) | Core of any bank use | Native validation (running) |
 | Web/JS analysis quality unknown | Many legacy front ends | Web validation (running) |
-| Whether REA's tests can verify a rewrite (black-box vs white-box split) | Decides the cost of "test it" | Test baseline (running) |
-| **Nothing has been run on the bank's real apps or stacks** | All samples so far are small, synthetic and unobfuscated | Section 4, step 1 |
-| MCP mode with a real agent never tested (only CLI) | Token behavior in practice is what matters | Eval harness with an agent in the loop |
-| .NET Framework assemblies, obfuscated code, large JARs, big native binaries | Typical legacy reality | Add to the eval set |
-| Windows PE analysis under Ghidra (REA marks Windows support experimental) | Most bank legacy is Windows | Test on a Windows VM or PE samples via Linux Ghidra |
-| IDA integration | Banks often hold IDA licenses | Only if licenses available |
-| COBOL / mainframe / batch / stored procedures | Likely a large share of bank legacy; REA does not cover it | Separate source-based track; scope decision |
-| Runtime observation (Frida, traffic capture, NOCA) as evidence | The static/runtime cross-check is the main validation idea | Spike after core works |
-| NOCA read at README level only | Claims about its fit are unproven | Clone and evaluate if it stays in scope |
+| Whether REA's tests can verify a replacement (black-box vs white-box split) | Decides the cost of "test it" | Test baseline (running) |
+| **Nothing has been run on the bank's real apps** | All samples so far are small, synthetic, unobfuscated | Decision 9 |
+| MCP mode with a real agent never tested (only CLI) | Token behavior in practice | Evaluation harness with an agent |
+| .NET Framework, obfuscated code, large JARs, big native binaries | Typical legacy reality | Add to the evaluation set |
+| Windows PE under Ghidra (REA marks Windows support experimental) | Most bank legacy is Windows | Test PE samples; Windows VM if needed |
+| IDA integration | Banks often hold licenses | Only if licenses available |
+| COBOL / mainframe / batch / stored procedures | Probably a large share of bank legacy; REA does not cover it | Separate source-based track |
+| Runtime observation (Frida, traffic, NOCA) as evidence | The static/runtime cross-check | Later phase |
 | Third-party licenses not fully verified (empty submodules; `agentenv-framework`; missing license texts for `clean-git-ref`, `minimisted`, `@napi-rs/lzma`, `frida`) | Legal sign-off | Legal review of `THIRD_PARTY_NOTICES.md` and a fresh scan of whatever we ship |
+| Wakaru (JS unbundler) submodule is empty in the clone | JS deobfuscation path may not work | Web validation; fetch the pinned submodule |
 
-### 3b. Decisions only you can make
+## 6. Plan
 
-1. Which legacy stacks first (native Windows, .NET, Java, JS/web, COBOL/mainframe)?
-2. What does "feature parity" mean: all 293 tools, or the outcomes needed for those stacks?
-3. Why can REA not be forked/used as-is: legal, policy or ownership? This decides prune vs
-   rebuild vs depend-on-unmodified.
-4. Approved model hosting (external endpoint or self-hosted)?
-5. Is NOCA / runtime capture in the first phase?
-6. Who owns it long term and how large is the team?
-7. Is non-repudiation (signed evidence) a requirement?
-
-### 3c. Engineering work not yet done
-
-- Tag all 293 tools keep / drop / optional (data is in `deep-dive/01`, Appendix A).
-- Build the outcome-based evaluation set (section 5).
-- Spike: PyGhidra for open / analyze / list / decompile / xrefs (the native validator is
-  testing this; the Python route was never used by REA).
-- Spike: decompiler wrappers with token-budgeted output and a real diff (what changed).
-- Define the evidence schema, including signatures and timestamps.
-- Threat model and sandbox design for the analysis host.
-
-## 4. Plan
-
-| Step | Output | Exit criteria |
+| Phase | Output | Exit criteria |
 |---|---|---|
 | 0. Finish validation (in progress) | Native, web and test-baseline reports | Tool-value ranking; share of REA tests reusable as a black-box oracle |
-| 1. Get real targets | 3-5 representative, approved legacy apps (non-production, no customer data), plus their known behavior | Legal/security approval to analyze them; ground truth from someone who knows the app |
-| 2. Decide scope | Answers to 3b | Stack list, parity definition, ownership model |
-| 3. Tool triage | 293 tools tagged, with evidence from validation | Written keep/drop/optional list with reasons |
-| 4. Evaluation set | ~10 questions per target, expected answers, scoring script | REA scored as the baseline; plain-tools baseline scored too |
-| 5. Spikes (2 weeks) | PyGhidra wrapper, decompiler wrappers, evidence with signing | Spike beats or matches REA's score on the eval set at lower token cost |
-| 6. Build core + first provider | MCP server, case folder, evidence store, one provider | Passes the eval set for that stack |
-| 7. Add providers in value order | Per stack | Each passes its eval set; no regressions |
-| 8. Harden | Audit log verification, redaction, sandbox, packaging | Security and legal sign-off |
+| 1. Vendor and baseline | Full pinned copy of REA in the bank's repo; reproducible build; test suite running; third-party mirrors | Build and tests pass in CI; legal has the notices |
+| 2. Comprehension layer (section 4) | Code map, 293-tool triage table, dependency graph, reading guide | Each area has an owner who passes its understanding check |
+| 3. Evaluation set | ~10 questions per target with expected answers, scoring script | REA scored as the baseline; plain-tools baseline scored too |
+| 4. Cut | Drop areas triaged as not needed (mobile, desktop capture, firmware, console ROM, env-state), using REA's own tests as the regression check | Build and remaining tests green; size reduced; each removal documented |
+| 5. Strengthen where REA is weak | Managed-code wrappers (ilspycmd, Vineflower/CFR) with token-budgeted output; a "what changed" diff; PyGhidra spike for native; WAR support and Java string/disassembly gaps | Each replacement beats or matches REA on the evaluation set at lower token cost, and differential tests against the original agree |
+| 6. Harden | Sandbox, threat model, dependency pinning and scanning, docs | Security and legal sign-off |
+| 7. Later tracks | COBOL/mainframe, runtime capture / NOCA, IDA | Separate scoping |
 
-Stop rule: after step 5, if wrapping plain engines already scores as well as REA, then
-the bank's best option may be "use REA unmodified in a sandbox, plus our own thin
-orchestrator" rather than a rebuild.
-
-## 5. How parity will be tested
-
-- **Outcome tests (primary):** for each target, a fixed question list with expected answers.
-  Score correctness, tool calls, tokens, and whether the answer carried evidence and
-  stated limitations. Run the same set against REA, against plain tools, and against the
-  rebuild.
-- **Diff tests:** v1 vs v2 builds with planted differences (constants, rounding rule,
-  control flow); pass only if the tool says *what* changed.
-- **Contract tests:** the evidence schema and tool schemas.
-- **Reuse REA's own tests only where black-box:** the baseline report quantifies how many
-  call the CLI or MCP and assert on output; those can be reused against a different
-  implementation. White-box tests (importing TypeScript internals) cannot.
-- **Safety tests:** process cleanup, cancellation and PID-reuse scenarios (REA's ~25
-  lifecycle test files are a good checklist).
-
-## 6. What the three running agents will decide
+## 7. What the three running agents will decide
 
 | Agent | Decides |
 |---|---|
-| Native validation | Whether Ghidra-backed native analysis is worth keeping as-is, how much PyGhidra replaces |
+| Native validation | Whether Ghidra-backed native analysis is kept as-is; how much PyGhidra can replace |
 | Web/JS validation | Whether the ~73K-line JS analysis beats `grep` + source maps + an LLM; whether Wakaru is needed |
-| Test baseline | How much of the 1.6M-line test suite is reusable; whether REA's tests pass in this environment |
+| Test baseline | How much of the 1.6M-line test suite is reusable as a black-box oracle; whether REA's tests pass in a clean environment |
 
-Update this document with their results before step 3.
+Update this document with their results before phase 2 starts.
 
-## 7. Size estimates (my estimates, not measurements)
+## 8. Size and effort (my estimates, not measurements)
 
-| Option | Production lines |
-|---|---|
-| Full parity with all 293 tools | ~600-900K |
-| Prune a copy of REA | ~650K remain |
-| Bank-relevant rebuild | ~200-300K, likely less if managed code is wrapper-first |
-| Thin PoC | ~10-15K |
+| Path | Production lines to own | Notes |
+|---|---|---|
+| Vendor a full copy | ~905K | Works immediately; understanding it all is the effort |
+| Vendor, then cut (phase 4) | ~650K | Removes areas triaged as not needed |
+| Vendor, cut, and strengthen (phases 4-5) | ~600K or less | Managed-code parsers may shrink if wrappers replace them |
+| Full from-scratch rebuild | ~200-300K for bank-relevant parity; ~600-900K for all 293 tools | Not recommended: much more work than vendoring, and loses the oracle |
 
-Given the managed-code validation, the bank-relevant rebuild is probably at or below the
-low end of its range. Revisit after the native and web results.
+Reading and understanding ~650K lines is a team-months task, not a person-week. The code map,
+triage table and reading guide exist to make that tractable.
 
-## 8. Risks
+## 9. Risks
 
-- Optimizing for tool count instead of answer quality.
-- Samples that are easier than real legacy code (all so far are small and unobfuscated).
-- Agent token cost: output too large to use, as seen with REA's default .NET output.
+- Taking on ~650K+ lines without enough owners. Mitigation: the comprehension layer and
+  cutting early.
+- Optimizing for tool count instead of answer quality. Mitigation: the evaluation set.
+- Samples easier than real legacy code. Mitigation: decision 9.
+- Token cost: REA's default managed output is too large for agents. Mitigation: phase 5.
 - Ghidra/JDK environment management on bank machines.
-- Mainframe/COBOL being a large uncovered area.
-- Treating an LLM-read report as ground truth: all analyst reports are model output and were
-  spot-checked only in part (the audit confirmed or corrected 15 claims, not all).
+- COBOL/mainframe being a large uncovered area.
+- Treating model-written reports as ground truth: the audit confirmed or corrected 15
+  claims, not all of them.
