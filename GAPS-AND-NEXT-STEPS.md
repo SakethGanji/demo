@@ -37,6 +37,7 @@ Evidence base:
 | Pruning mobile and desktop is mechanical but wide (Android ~386 files plus edits; Apple core is shared by Ghidra/IDA/PE code and cannot be removed whole) | deep-dive 06, audit |
 | Roughly 25% of production code is irrelevant to a Windows/Linux/.NET/Java/web bank; ~30% is directly relevant; the rest is plumbing that could be smaller | deep-dive synthesis |
 | Layering is clean: REA's own boundary check passes on all 5,867 files; domain imports nothing outward | deep-dive 01, 02 |
+| On web front ends REA was marginal to mixed: grep + prettier + an LLM answered more business-logic questions (endpoints, rules, rate tiers, secrets). REA found 4/5 and 5/7 endpoints (missed template-literal URLs), 1 of 2 secrets, no rules or tiers, no HTTP methods; its secret scan silently skips files over ~256 KB; analysis evidence is 17-40 MB and takes 30 s for a 400 KB bundle. Worked well: Electron/ASAR analysis, OpenAPI inspection, Wakaru-based recovery, HAR decoding | validation 03 |
 
 ## 2. What changed in our thinking
 
@@ -126,7 +127,7 @@ This is the core deliverable of the first phase.
 | Agent | Decides |
 |---|---|
 | Native validation | Whether Ghidra-backed native analysis is kept as-is; how much PyGhidra can replace |
-| Web/JS validation | Whether the ~73K-line JS analysis beats `grep` + source maps + an LLM; whether Wakaru is needed |
+| Web/JS validation (DONE, `validation/03-web-js.md`) | Result: the JS semantic analysis does not beat grep + prettier + an LLM on business-logic questions. Keep the Electron graph, source-map/Wakaru plumbing, OpenAPI and HAR tools; treat the ~35K-line semantic engine as a candidate to cut. Wakaru is needed (npm `wakaru@1.14.0` works; `REA_WAKARU_COMMAND` must be set) |
 | Test baseline | How much of the 1.6M-line test suite is reusable as a black-box oracle; whether REA's tests pass in a clean environment |
 
 Update this document with their results before phase 2 starts.
