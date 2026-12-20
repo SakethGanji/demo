@@ -7,9 +7,8 @@ Evidence base:
 - `deep-dive/01..07-*.md`: seven code-reading reports (no code was run).
 - `validation/02-managed.md`: REA run on real .NET and Java samples.
 - `validation/04-claim-audit.md`: independent re-check of 15 load-bearing claims.
-- Still running when this was written: native validation (Ghidra), web/JS validation,
-  and the test baseline (`deep-dive/08-test-baseline.md`). Their results are NOT in this
-  document; section 7 says what each decides.
+- `validation/01-native.md`, `validation/03-web-js.md` and `deep-dive/08-test-baseline.md`:
+  native (Ghidra), web/JS and test-baseline results, now included.
 
 ## 0. What the user asked for (revision 2)
 
@@ -38,6 +37,7 @@ Evidence base:
 | Roughly 25% of production code is irrelevant to a Windows/Linux/.NET/Java/web bank; ~30% is directly relevant; the rest is plumbing that could be smaller | deep-dive synthesis |
 | Layering is clean: REA's own boundary check passes on all 5,867 files; domain imports nothing outward | deep-dive 01, 02 |
 | **Test baseline (run on Node 22.23.5, Linux).** build, typecheck, knip, architecture and boundary guards pass; composition+conformance+evaluation 2,028/2,028 pass; domain+services+adapters 40,721 of 40,799 pass (2 failed, 76 skipped; failures look like Node 22 vs the pinned Node 24); Python tests 72 OK; 11 failures in 5 boundary files not fully explained; acceptance (449 files) and full boundary/process-global lanes not completed. Default suites use fakes, so they pass without Ghidra/IDA/Java/Frida; real engines are covered only by ~150 `verify:*` scripts and 24 `real-*` CI workflows (status not checked) | deep-dive 08 |
+| **Native (ELF) validation: all 10 questions answered correctly** on 12 binaries (3 C programs x -O0/-O2 x stripped/unstripped), including the rate tiers, penalty, divisor and magic constant on stripped -O2 builds. The answers came from Ghidra's decompiler; REA added no analysis of its own. REA's demonstrated extras: headless interface, limitation metadata (it reported a partial callers list where Ghidra had missed `main`), `search-instructions --scalar` (magic constant to function in one call), cheap in-session calls (5-80 ms after a ~10 s first call). Weaknesses: CLI re-imports the binary every call (11-18 s); very verbose output (102-byte answer in a 7 KB response; 50 KB dossier for an 8-block function); nothing decodes data tables into typed rows. PyGhidra did open/analyze/list/decompile/xrefs in 11 lines and 9 s with identical decompile output. PE not tested (no mingw-w64); the official Ghidra release was blocked by the proxy (403), so Ghidra 12.2 was built from the public tag | validation 01 |
 | **The test suite is not a parity oracle for a rewrite.** 4,515 test files / 1.54M lines, all vitest + TypeScript. Only 594 files (13%, ~1,760 cases) spawn the real CLI/MCP process; just 221 files (~590 cases, 2.3% of test lines) do so with little or no import of `src/`. 3,368 files (75%, ~87% of cases) are white-box. Better language-neutral oracles: the 293-tool `mcp-catalog.json` with schemas, 111 golden CLI captures in `tests/fixtures/cli-parity`, and 71 Python tests | deep-dive 08 |
 | On web front ends REA was marginal to mixed: grep + prettier + an LLM answered more business-logic questions (endpoints, rules, rate tiers, secrets). REA found 4/5 and 5/7 endpoints (missed template-literal URLs), 1 of 2 secrets, no rules or tiers, no HTTP methods; its secret scan silently skips files over ~256 KB; analysis evidence is 17-40 MB and takes 30 s for a 400 KB bundle. Worked well: Electron/ASAR analysis, OpenAPI inspection, Wakaru-based recovery, HAR decoding | validation 03 |
 
@@ -128,11 +128,11 @@ This is the core deliverable of the first phase.
 
 | Agent | Decides |
 |---|---|
-| Native validation | Whether Ghidra-backed native analysis is kept as-is; how much PyGhidra can replace |
+| Native validation (DONE, `validation/01-native.md`) | Result: Ghidra does the analysis; REA's value is the headless session interface, limitation metadata and in-session speed. PyGhidra reproduces the core operations in ~11 lines. Keep REA's session/limitations layer; the 25K-line TS + 11K-line Java Ghidra integration is a candidate for slimming (installation discovery, exotic architectures) after PE is tested |
 | Web/JS validation (DONE, `validation/03-web-js.md`) | Result: the JS semantic analysis does not beat grep + prettier + an LLM on business-logic questions. Keep the Electron graph, source-map/Wakaru plumbing, OpenAPI and HAR tools; treat the ~35K-line semantic engine as a candidate to cut. Wakaru is needed (npm `wakaru@1.14.0` works; `REA_WAKARU_COMMAND` must be set) |
 | Test baseline (DONE, `deep-dive/08-test-baseline.md`) | Result: tests pass in a clean environment apart from a handful of unexplained failures, but only ~2-13% are usable against a different implementation. A from-scratch rewrite would lose almost all of the test suite. This strongly favors vendoring (decision 1) and replacing modules one at a time with differential tests against the original |
 
-Update this document with their results before phase 2 starts.
+All three have reported. Results are folded in above. Remaining unknowns: PE under Ghidra, real targets, MCP mode with a real agent, and the unexplained boundary-test failures.
 
 ## 8. Size and effort (my estimates, not measurements)
 
