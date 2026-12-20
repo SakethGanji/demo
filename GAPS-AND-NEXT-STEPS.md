@@ -37,6 +37,8 @@ Evidence base:
 | Pruning mobile and desktop is mechanical but wide (Android ~386 files plus edits; Apple core is shared by Ghidra/IDA/PE code and cannot be removed whole) | deep-dive 06, audit |
 | Roughly 25% of production code is irrelevant to a Windows/Linux/.NET/Java/web bank; ~30% is directly relevant; the rest is plumbing that could be smaller | deep-dive synthesis |
 | Layering is clean: REA's own boundary check passes on all 5,867 files; domain imports nothing outward | deep-dive 01, 02 |
+| **Test baseline (run on Node 22.23.5, Linux).** build, typecheck, knip, architecture and boundary guards pass; composition+conformance+evaluation 2,028/2,028 pass; domain+services+adapters 40,721 of 40,799 pass (2 failed, 76 skipped; failures look like Node 22 vs the pinned Node 24); Python tests 72 OK; 11 failures in 5 boundary files not fully explained; acceptance (449 files) and full boundary/process-global lanes not completed. Default suites use fakes, so they pass without Ghidra/IDA/Java/Frida; real engines are covered only by ~150 `verify:*` scripts and 24 `real-*` CI workflows (status not checked) | deep-dive 08 |
+| **The test suite is not a parity oracle for a rewrite.** 4,515 test files / 1.54M lines, all vitest + TypeScript. Only 594 files (13%, ~1,760 cases) spawn the real CLI/MCP process; just 221 files (~590 cases, 2.3% of test lines) do so with little or no import of `src/`. 3,368 files (75%, ~87% of cases) are white-box. Better language-neutral oracles: the 293-tool `mcp-catalog.json` with schemas, 111 golden CLI captures in `tests/fixtures/cli-parity`, and 71 Python tests | deep-dive 08 |
 | On web front ends REA was marginal to mixed: grep + prettier + an LLM answered more business-logic questions (endpoints, rules, rate tiers, secrets). REA found 4/5 and 5/7 endpoints (missed template-literal URLs), 1 of 2 secrets, no rules or tiers, no HTTP methods; its secret scan silently skips files over ~256 KB; analysis evidence is 17-40 MB and takes 30 s for a 400 KB bundle. Worked well: Electron/ASAR analysis, OpenAPI inspection, Wakaru-based recovery, HAR decoding | validation 03 |
 
 ## 2. What changed in our thinking
@@ -128,7 +130,7 @@ This is the core deliverable of the first phase.
 |---|---|
 | Native validation | Whether Ghidra-backed native analysis is kept as-is; how much PyGhidra can replace |
 | Web/JS validation (DONE, `validation/03-web-js.md`) | Result: the JS semantic analysis does not beat grep + prettier + an LLM on business-logic questions. Keep the Electron graph, source-map/Wakaru plumbing, OpenAPI and HAR tools; treat the ~35K-line semantic engine as a candidate to cut. Wakaru is needed (npm `wakaru@1.14.0` works; `REA_WAKARU_COMMAND` must be set) |
-| Test baseline | How much of the 1.6M-line test suite is reusable as a black-box oracle; whether REA's tests pass in a clean environment |
+| Test baseline (DONE, `deep-dive/08-test-baseline.md`) | Result: tests pass in a clean environment apart from a handful of unexplained failures, but only ~2-13% are usable against a different implementation. A from-scratch rewrite would lose almost all of the test suite. This strongly favors vendoring (decision 1) and replacing modules one at a time with differential tests against the original |
 
 Update this document with their results before phase 2 starts.
 
