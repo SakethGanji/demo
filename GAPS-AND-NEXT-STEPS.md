@@ -62,7 +62,7 @@ Evidence base:
 |---|---|---|---|
 | 1 | Prune, rebuild, or depend on REA as-is? | **Vendor a full pinned copy, understand it, then own it incrementally** ("understand, then strangle"): replace or delete module by module, using the original as the oracle. | Meets the "understand all the code" requirement, delivers a working tool on day 1, and avoids a multi-year big-bang rewrite. |
 | 2 | Language | **Keep TypeScript** for the vendored core. New small adapters (PyGhidra wrapper, decompiler wrappers) may be Python or TypeScript, chosen per adapter. | Revises my earlier Python recommendation. That assumed a from-scratch build. With a vendored core, rewriting it in Python would throw away the 1.6M-line test suite and the oracle for no gain. |
-| 3 | Scope of targets | **Any bank legacy application is in scope** (user, 2026-12-21). Work is organized as two tracks that share one platform: **Track A, binary and bundle analysis** (REA's strength: native PE/ELF, .NET, Java, JS/web) and **Track B, source and system comprehension** (COBOL/JCL/CICS/DB2, PL/I, RPG, stored procedures, batch, integration; REA covers none of it). Priority inside each track comes from the bank's own inventory (section 10), not from REA's coverage. | REA covers only part of a typical bank estate. See the coverage map in section 10. |
+| 3 | Scope of targets | **Build a foundation that can cover most bank legacy, and start with everything that is not mainframe** (user, 2026-12-21). Wave 1: Java/JVM and Java EE, .NET (including VB.NET and ASP), native Windows and Unix binaries (C/C++, Delphi, VB6, PowerBuilder), web front ends, database logic (PL/SQL, T-SQL), integration and file formats (MQ, ISO 8583, SWIFT, fixed-width), batch scripts. **Deferred:** COBOL, PL/I, RPG, JCL/CICS/DB2 on z/OS and IBM i, green-screen capture. They can be added later as providers on the same foundation. | Matches the user's scope. The foundation is designed so a new category is a new provider, not a new product. |
 | 4 | What "parity" means | Outcome-based: the same questions answered correctly, with evidence, on the same targets. Every one of the 293 tools gets triaged; any that is legitimately useful for conversion stays. Default for mobile, desktop capture, firmware, console ROM, and the env-state simulator: **drop unless a real need appears**. | Matches the user's definition. |
 | 5 | Model hosting | **Not a project decision.** REA makes no model calls. Whichever approved agent drives the MCP server handles hosting; the bank's security team approves that separately. | Verified: no model SDK or endpoints in REA. |
 | 6 | Signed evidence | **Not needed. Drop it.** Keep content-hash evidence and add per-module documentation of what each tool does. | User requirement. |
@@ -122,8 +122,8 @@ This is the core deliverable of the first phase.
 | 4. Cut | Drop areas triaged as not needed (mobile, desktop capture, firmware, console ROM, env-state), using REA's own tests as the regression check | Build and remaining tests green; size reduced; each removal documented |
 | 5. Strengthen where REA is weak | Managed-code wrappers (ilspycmd, Vineflower/CFR) with token-budgeted output; a "what changed" diff; PyGhidra spike for native; WAR support and Java string/disassembly gaps | Each replacement beats or matches REA on the evaluation set at lower token cost, and differential tests against the original agree |
 | 6. Harden | Sandbox, threat model, dependency pinning and scanning, docs | Security and legal sign-off |
-| 7. Landscape inventory and Track B | Estate inventory; coverage map filled in with real numbers; Track B spikes (COBOL/copybook/JCL parsing, call and data-lineage graph, business-rule extraction) built as new providers on the vendored core | First-tier categories have a provider or a documented decision to use an existing tool; each category has an evaluation set |
-| 8. Later tracks | Runtime capture / NOCA, IDA, green-screen (3270/5250) capture, other categories from the inventory | Separate scoping |
+| 7. Wave 1 coverage | One provider per wave-1 category not covered by REA (database logic, integration and file formats, batch scripts, framework-aware Java EE and .NET analysis), built as wrappers on the foundation | Each wave-1 category has a provider or a documented decision to use an existing tool, and an evaluation set |
+| 8. Later waves | Mainframe and COBOL/PL/I/RPG, green-screen capture, runtime capture / NOCA, IDA, other categories from the inventory | Separate scoping, using the same foundation |
 
 ## 7. What the three running agents will decide
 
@@ -194,3 +194,26 @@ What this implies:
 - Because source often exists for these categories, the key questions change from "what does
   this binary do" to "which program owns this rule, what data does it touch, and what calls
   it", so the evaluation set needs lineage and impact questions, not only decompile questions.
+
+## 11. What 'foundation' means (agreed direction, 2026-12-21)
+
+The foundation is what must exist so that adding a category later is a provider, not a rebuild:
+
+1. **A vendored, pinned, building, tested copy of REA** as the platform and reference
+   (decision 1). Core to reuse: MCP/CLI adapters, evidence and limitation model, session
+   handling, result budgeting and paging, process supervision.
+2. **A documented provider contract:** how a new analyzer registers tools, runs its engine
+   under supervision, returns evidence with limitations, and stays within result budgets.
+   REA already has a generic pattern for wrapping external command-line tools (objdump,
+   Rizin and GDB commands capture stdout and stderr as Evidence); the first spike measures
+   how hard it is to add a trivial provider end to end.
+3. **A generic external-tool provider:** run any approved CLI analyzer in a sandbox, capture
+   output, wrap it as evidence with the tool, version, input hash and limits. This is the
+   cheap path to broad coverage (decompilers, SQL and script parsers, protocol decoders).
+4. **The evaluation harness** (outcome questions per target, scoring script, REA and
+   plain-tool baselines).
+5. **The comprehension layer** (section 4) so the team understands what it owns.
+
+Open question for the first spike: how much of REA's contract and schema machinery (21K
+lines of contracts, 294 snapshot files) a new provider must go through. If it is heavy, the
+foundation needs a simpler registration path.
