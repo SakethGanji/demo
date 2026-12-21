@@ -10,6 +10,8 @@ Evidence base:
 - `validation/01-native.md`, `validation/03-web-js.md` and `deep-dive/08-test-baseline.md`:
   native (Ghidra), web/JS and test-baseline results, now included.
 
+> **Update 2026-12-21:** the head-to-head evaluation is complete. See `VERDICT.md` for the decision (run REA and a small owned tool side by side; do not replace REA) and `validation/` for all evidence. Where this document and `VERDICT.md` differ, `VERDICT.md` is current.
+
 ## 0. What the user asked for (revision 2)
 
 - Full control and **full understanding of all the code**. Using REA as a black box is not

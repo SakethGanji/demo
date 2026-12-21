@@ -83,7 +83,7 @@ These are real power losses if we replace REA with Lite as built:
 1. **Vendor REA, pinned, as the platform and backstop.** Do not rewrite it. Strip the
    problem dependencies at vendoring (`openpgp`, `frida` if not needed, the statically linked
    GCC/MinGW runtime, empty submodules). Run it in its small `hot-cold` catalog profile
-   (5 tools, 9 KB, instead of 517 KB). Keep the 148 tools triaged keep or improve; the other
+   (5 tools, 9 KB, instead of 517 KB). Of the 293 tools, 148 are not drop candidates (136 keep or improve, 12 replace with a wrapper); the other
    145 (mobile, desktop capture, firmware, console ROMs and so on) are disabled, not
    maintained. Delete them only where cheap: the Android prune took ~45 minutes, 366 files
    deleted and 95 edited, with 25 boundary-test expectations still stale; desktop capture is
