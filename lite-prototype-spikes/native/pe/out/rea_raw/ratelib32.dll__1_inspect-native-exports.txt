@@ -1,0 +1,61 @@
+evidence_id: ev_c24c6e61cb5970a340d1022600268257f0c33e2fa5f6dd90f37aa684291c26d9
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: e3d0957e943116575e3a85622129240a11cb54f3d354b632d4c39b4650efbca0
+    selection: null
+    format: pe
+    architecture: null
+  name: ratelib32.dll
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+provider:
+  id: rea-native-exports
+  name: REA PE/ELF export table reader
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_native_exports
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+  max_entries: 262144
+  max_text_bytes: 16777216
+  max_file_bytes: 268435456
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+    sha256: e3d0957e943116575e3a85622129240a11cb54f3d354b632d4c39b4650efbca0
+    bytes: 14336
+  format: pe
+  architecture: "386"
+  bits: 32
+  image_base: 0x71000000
+  export_directory:
+    rva: 28672
+    size: 133
+    dll_name: ratelib.dll
+    ordinal_base: 4
+    timestamp: 1797887347
+  exports[4]{name,ordinal,rva,address,forwarder}:
+    CalcInterest,4,5376,0x71001500,null
+    GetRateBps,5,5328,0x710014d0,null
+    LibVersion,6,5440,0x71001540,null
+    null,7,5456,0x71001550,null
+  coverage:
+    status: complete
+    reason: null
+    examined_entries: 4
+    exports: 4
+  issues: []
+  header_anomalies: []
+  limitations[2]: "Rows reproduce the PE export directory; they do not establish that an export is reachable, safe to call or loaded at runtime.","Forwarded exports resolve in another DLL, which is not opened; ordinal-only exports have no name in this image."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "Rows reproduce the PE export directory; they do not establish that an export is reachable, safe to call or loaded at runtime.","Forwarded exports resolve in another DLL, which is not opened; ordinal-only exports have no name in this image."
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll

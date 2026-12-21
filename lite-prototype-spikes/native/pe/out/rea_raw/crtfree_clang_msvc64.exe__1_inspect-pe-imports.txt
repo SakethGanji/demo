@@ -1,0 +1,83 @@
+evidence_id: ev_099f87c5f921c5b12c87026069328d8d56d29c3cd5efd1208ba09ab7df55a40f
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: af7a34849bcc696e22c6a9fd16f874f2a3cacb2b50c4d2a81cfaecdd1ad76222
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: crtfree_clang_msvc64.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+provider:
+  id: rea-pe-imports
+  name: REA PE import parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_imports
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+  max_file_bytes: 67108864
+  max_dlls: 256
+  max_functions: 8192
+  max_text_bytes: 16777216
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+    sha256: af7a34849bcc696e22c6a9fd16f874f2a3cacb2b50c4d2a81cfaecdd1ad76222
+    bytes: 2048
+  format: pe32-plus
+  machine: 34404
+  bits: 64
+  architecture: amd64
+  image_base: 0x140000000
+  import_directory:
+    rva: 8236
+    size: 40
+    locations[1]{offset,bytes}:
+      1580,40
+  delay_import_directory: null
+  imports[1]:
+    - index: 0
+      name: kernel32.dll
+      name_rva: 8386
+      original_first_thunk_rva: 8280
+      first_thunk_rva: 8312
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 1580
+        bytes: 20
+      functions[3]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,ExitProcess,null,8280,8312,0x140002078,"2098"
+        0,GetStdHandle,null,8288,8320,0x140002080,20a6
+        0,WriteFile,null,8296,8328,0x140002088,20b6
+  delay_imports: []
+  imphash:
+    algorithm: pefile
+    md5: 733671eb2f1ac029df421a54678f7279
+    reason: null
+  coverage:
+    status: complete
+    reason: null
+    examined_dlls: 1
+    imports: 3
+    delay_imports: 0
+  issues: []
+  header_anomalies: []
+  limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+relationship_coverage: null
+locations[2]:
+  - kind: artifact-path
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+  - kind: file-offset-range
+    start: 1580
+    end: 1620
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe

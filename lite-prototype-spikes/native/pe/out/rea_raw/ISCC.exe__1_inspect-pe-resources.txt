@@ -1,0 +1,1399 @@
+evidence_id: ev_03cc1560d9fe34cf4065e3994e2840d8c1e20316ab37003b5a13902e0dc3d6d8
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 29856cf82d9a993afd7da8f99fb89f24d65ce3271c5b042cf387257c8fd7660f
+    selection: null
+    format: pe
+    architecture: x86
+  name: ISCC.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+provider:
+  id: rea-pe-resources
+  name: REA PE resource parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_resources
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+  max_file_bytes: 67108864
+  max_metadata_bytes: 8388608
+  max_entries: 16384
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+    sha256: 29856cf82d9a993afd7da8f99fb89f24d65ce3271c5b042cf387257c8fd7660f
+    bytes: 874968
+  format: pe32
+  machine: 332
+  image_base: 0x400000
+  directory:
+    rva: 839680
+    location:
+      offset: 786944
+      bytes: 70144
+    data_directory_location:
+      offset: 392
+      bytes: 8
+  directories[34]:
+    - path: []
+      entry_locations: []
+      location:
+        offset: 786944
+        bytes: 64
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 6
+    - path[1]{kind,id}:
+        id,3
+      entry_locations[1]{offset,bytes}:
+        786960,8
+      location:
+        offset: 787008
+        bytes: 96
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 10
+    - path[2]{kind,id}:
+        id,3
+        id,1
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787024,8
+      location:
+        offset: 787320
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,2
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787032,8
+      location:
+        offset: 787344
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,3
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787040,8
+      location:
+        offset: 787368
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,4
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787048,8
+      location:
+        offset: 787392
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,5
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787056,8
+      location:
+        offset: 787416
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,6
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787064,8
+      location:
+        offset: 787440
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,7
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787072,8
+      location:
+        offset: 787464
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,8
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787080,8
+      location:
+        offset: 787488
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,9
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787088,8
+      location:
+        offset: 787512
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,10
+      entry_locations[2]{offset,bytes}:
+        786960,8
+        787096,8
+      location:
+        offset: 787536
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,6
+      entry_locations[1]{offset,bytes}:
+        786968,8
+      location:
+        offset: 787104
+        bytes: 112
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 12
+    - path[2]{kind,id}:
+        id,6
+        id,4085
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787120,8
+      location:
+        offset: 787560
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4086
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787128,8
+      location:
+        offset: 787584
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4087
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787136,8
+      location:
+        offset: 787608
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4088
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787144,8
+      location:
+        offset: 787632
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4089
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787152,8
+      location:
+        offset: 787656
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4090
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787160,8
+      location:
+        offset: 787680
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4091
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787168,8
+      location:
+        offset: 787704
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4092
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787176,8
+      location:
+        offset: 787728
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4093
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787184,8
+      location:
+        offset: 787752
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4094
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787192,8
+      location:
+        offset: 787776
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4095
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787200,8
+      location:
+        offset: 787800
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,4096
+      entry_locations[2]{offset,bytes}:
+        786968,8
+        787208,8
+      location:
+        offset: 787824
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,10
+      entry_locations[1]{offset,bytes}:
+        786976,8
+      location:
+        offset: 787216
+        bytes: 32
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 2
+      id_entries: 0
+    - path[2]:
+        - kind: id
+          id: 10
+        - kind: name
+          name: DVCLAL
+          utf16le_hex: 4400560043004c0041004c00
+          location:
+            offset: 788400
+            bytes: 14
+      entry_locations[2]{offset,bytes}:
+        786976,8
+        787232,8
+      location:
+        offset: 787848
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]:
+        - kind: id
+          id: 10
+        - kind: name
+          name: PACKAGEINFO
+          utf16le_hex: 5000410043004b0041004700450049004e0046004f00
+          location:
+            offset: 788414
+            bytes: 24
+      entry_locations[2]{offset,bytes}:
+        786976,8
+        787240,8
+      location:
+        offset: 787872
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,14
+      entry_locations[1]{offset,bytes}:
+        786984,8
+      location:
+        offset: 787248
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 1
+      id_entries: 0
+    - path[2]:
+        - kind: id
+          id: 14
+        - kind: name
+          name: MAINICON
+          utf16le_hex: 4d00410049004e00490043004f004e00
+          location:
+            offset: 788438
+            bytes: 18
+      entry_locations[2]{offset,bytes}:
+        786984,8
+        787264,8
+      location:
+        offset: 787896
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,16
+      entry_locations[1]{offset,bytes}:
+        786992,8
+      location:
+        offset: 787272
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,16
+        id,1
+      entry_locations[2]{offset,bytes}:
+        786992,8
+        787288,8
+      location:
+        offset: 787920
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,24
+      entry_locations[1]{offset,bytes}:
+        787000,8
+      location:
+        offset: 787296
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,24
+        id,1
+      entry_locations[2]{offset,bytes}:
+        787000,8
+        787312,8
+      location:
+        offset: 787944
+        bytes: 24
+      characteristics: 0
+      timestamp: 1448050376
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+  resources[27]:
+    - index: 0
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 1
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787024,8
+        787336,8
+      data_entry_location:
+        offset: 787968
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 841192
+        location:
+          offset: 788456
+          bytes: 296
+        sha256: 9d13deac9dee1dfcb3cdcaa67fd9febd08270dc0729488506c41743e7f68f683
+    - index: 1
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 2
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787032,8
+        787360,8
+      data_entry_location:
+        offset: 787984
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 841488
+        location:
+          offset: 788752
+          bytes: 1384
+        sha256: 35bdb424a2b8677c98370a25bde24ac3c03d07243d799fec6fd9a0cf2eab8c93
+    - index: 2
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 3
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787040,8
+        787384,8
+      data_entry_location:
+        offset: 788000
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 842872
+        location:
+          offset: 790136
+          bytes: 744
+        sha256: b5e0d948539480377b766a150234f329105aee5244df3a446873e184ff166a9b
+    - index: 3
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 4
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787048,8
+        787408,8
+      data_entry_location:
+        offset: 788016
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 843616
+        location:
+          offset: 790880
+          bytes: 2216
+        sha256: 89852d5059e4eb5b04417962ee471e34367d61d65f7a1a24bb3c6d61b34f832c
+    - index: 4
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 5
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787056,8
+        787432,8
+      data_entry_location:
+        offset: 788032
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 845832
+        location:
+          offset: 793096
+          bytes: 1640
+        sha256: 236532acee0b9716081fd9dd24129be89a27ebb8f6bdd2f3b685a22a09a5ef6b
+    - index: 5
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 6
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787064,8
+        787456,8
+      data_entry_location:
+        offset: 788048
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 847472
+        location:
+          offset: 794736
+          bytes: 3752
+        sha256: 003bfc410583d250e866fa70b99cd2ad7614b04168218fb1709838f4bb24c2ef
+    - index: 6
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 7
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787072,8
+        787480,8
+      data_entry_location:
+        offset: 788064
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 851224
+        location:
+          offset: 798488
+          bytes: 1128
+        sha256: 2f05d9af514cf352975dcf598c89988177ac4b358825b478b4c5e4889700f671
+    - index: 7
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 8
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787080,8
+        787504,8
+      data_entry_location:
+        offset: 788080
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 852352
+        location:
+          offset: 799616
+          bytes: 4264
+        sha256: 0319e76c03bdda1f4a55d1feff37dce05c4e367b2137f6f9fbacf96ff7d987ff
+    - index: 8
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 9
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787088,8
+        787528,8
+      data_entry_location:
+        offset: 788096
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 856616
+        location:
+          offset: 803880
+          bytes: 9640
+        sha256: 35f5731757cf3d6a0c1b551f20b8c710a844cf93f5346df8eaf6b4de6977d8d7
+    - index: 9
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 10
+      language:
+        kind: id
+        id: 1043
+      entry_locations[3]{offset,bytes}:
+        786960,8
+        787096,8
+        787552,8
+      data_entry_location:
+        offset: 788112
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 866256
+        location:
+          offset: 813520
+          bytes: 32231
+        sha256: 888a11c7153553a14ded3bd981a3b08e1d7daafc4af48068074258c063336eea
+    - index: 10
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4085
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787120,8
+        787576,8
+      data_entry_location:
+        offset: 788128
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 898488
+        location:
+          offset: 845752
+          bytes: 232
+        sha256: 66742ae0f52868bb0b868a960e3dc37d0ea453b20fd5784519e39cd5dc7ff604
+    - index: 11
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4086
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787128,8
+        787600,8
+      data_entry_location:
+        offset: 788144
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 898720
+        location:
+          offset: 845984
+          bytes: 1036
+        sha256: 4edd2bacf11cc8ebaa050997612da35ade79ee90cb56988724f07bd14a2e621f
+    - index: 12
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4087
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787136,8
+        787624,8
+      data_entry_location:
+        offset: 788160
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 899756
+        location:
+          offset: 847020
+          bytes: 884
+        sha256: b62aa58904bd0b2a997bc3d615ab5107d201ea5a996ef61d0aed6a9fe87beb00
+    - index: 13
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4088
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787144,8
+        787648,8
+      data_entry_location:
+        offset: 788176
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 900640
+        location:
+          offset: 847904
+          bytes: 988
+        sha256: 986f031589bde618f76b5da85546a0b10bc1ae88188eaed391727b2c613c8a6c
+    - index: 14
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4089
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787152,8
+        787672,8
+      data_entry_location:
+        offset: 788192
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 901628
+        location:
+          offset: 848892
+          bytes: 1048
+        sha256: 0c20c8c00bd338155d48c80c1745891390e869717865f5471859b2608c903d11
+    - index: 15
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4090
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787160,8
+        787696,8
+      data_entry_location:
+        offset: 788208
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 902676
+        location:
+          offset: 849940
+          bytes: 764
+        sha256: 41a692e9b34d57fa63127c8c9c06b2cc6bf69485a1b953aedcc24389b9d84abb
+    - index: 16
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4091
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787168,8
+        787720,8
+      data_entry_location:
+        offset: 788224
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 903440
+        location:
+          offset: 850704
+          bytes: 192
+        sha256: a0c1f98e0b294c71e3589083fbea354a488553806471e34b1214f53747954ef6
+    - index: 17
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4092
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787176,8
+        787744,8
+      data_entry_location:
+        offset: 788240
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 903632
+        location:
+          offset: 850896
+          bytes: 156
+        sha256: 5a729abba98dd3ddafa2235cf6cc4a8ab7c7e249e978d366858c19d7ced16a9c
+    - index: 18
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4093
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787184,8
+        787768,8
+      data_entry_location:
+        offset: 788256
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 903788
+        location:
+          offset: 851052
+          bytes: 848
+        sha256: b20dea2c3a99f5a78868ad87bf7842a156e1682b13fd8bfe89c3feb7ea3e1bb9
+    - index: 19
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4094
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787192,8
+        787792,8
+      data_entry_location:
+        offset: 788272
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 904636
+        location:
+          offset: 851900
+          bytes: 892
+        sha256: 89f5676c7d19bd4a4d571be2e1584d6e9e9b6a85b3dae71217e09cde4670241a
+    - index: 20
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4095
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787200,8
+        787816,8
+      data_entry_location:
+        offset: 788288
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 905528
+        location:
+          offset: 852792
+          bytes: 908
+        sha256: ef198bffb824914591d3b3bd6883dfd23711c1808b9ffc7166a3ac134e5e2868
+    - index: 21
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 4096
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786968,8
+        787208,8
+        787840,8
+      data_entry_location:
+        offset: 788304
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 906436
+        location:
+          offset: 853700
+          bytes: 676
+        sha256: 351e7d3c756242cde2e4a2bef16d636d5e073e0cf3e9cfa2b1da1efccd7806ae
+    - index: 22
+      type:
+        kind: id
+        id: 10
+      name:
+        kind: name
+        name: DVCLAL
+        utf16le_hex: 4400560043004c0041004c00
+        location:
+          offset: 788400
+          bytes: 14
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786976,8
+        787232,8
+        787864,8
+      data_entry_location:
+        offset: 788320
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 907112
+        location:
+          offset: 854376
+          bytes: 16
+        sha256: e7dbe99baa5c1045cdf7004edb037018b2e0f639a5edcf800ec4514d5c8e35b5
+    - index: 23
+      type:
+        kind: id
+        id: 10
+      name:
+        kind: name
+        name: PACKAGEINFO
+        utf16le_hex: 5000410043004b0041004700450049004e0046004f00
+        location:
+          offset: 788414
+          bytes: 24
+      language:
+        kind: id
+        id: 0
+      entry_locations[3]{offset,bytes}:
+        786976,8
+        787240,8
+        787888,8
+      data_entry_location:
+        offset: 788336
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 907128
+        location:
+          offset: 854392
+          bytes: 652
+        sha256: fb6a72a6dff645b001e74b225917f17afd9e6ee2f7f27892d347129eed00434f
+    - index: 24
+      type:
+        kind: id
+        id: 14
+      name:
+        kind: name
+        name: MAINICON
+        utf16le_hex: 4d00410049004e00490043004f004e00
+        location:
+          offset: 788438
+          bytes: 18
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        786984,8
+        787264,8
+        787912,8
+      data_entry_location:
+        offset: 788352
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 907780
+        location:
+          offset: 855044
+          bytes: 146
+        sha256: 7db2d10e321ccefc57b9989ec7abbe91ba0cf2a91daf164c9e27518de44be6d5
+    - index: 25
+      type:
+        kind: id
+        id: 16
+      name:
+        kind: id
+        id: 1
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        786992,8
+        787288,8
+        787936,8
+      data_entry_location:
+        offset: 788368
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 907928
+        location:
+          offset: 855192
+          bytes: 960
+        sha256: 59275bf97276beefdee7fdbefacf10ef5c679885aa1168db811d85d2fd1e629e
+    - index: 26
+      type:
+        kind: id
+        id: 24
+      name:
+        kind: id
+        id: 1
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        787000,8
+        787312,8
+        787960,8
+      data_entry_location:
+        offset: 788384
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 908888
+        location:
+          offset: 856152
+          bytes: 849
+        sha256: b99f26cbe39957da47022ba06f721553902166ca1f959ba018d47720a64c48d9
+  icon_groups[1]:
+    - resource_index: 24
+      images[10]:
+        - location:
+            offset: 855050
+            bytes: 14
+          width: 16
+          height: 16
+          color_count: 16
+          reserved: 0
+          planes: 1
+          bit_count: 4
+          declared_bytes: 296
+          resource_id: 1
+          candidate_resource_indices[1]: 0
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855064
+            bytes: 14
+          width: 16
+          height: 16
+          color_count: 0
+          reserved: 0
+          planes: 1
+          bit_count: 8
+          declared_bytes: 1384
+          resource_id: 2
+          candidate_resource_indices[1]: 1
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855078
+            bytes: 14
+          width: 32
+          height: 32
+          color_count: 16
+          reserved: 0
+          planes: 1
+          bit_count: 4
+          declared_bytes: 744
+          resource_id: 3
+          candidate_resource_indices[1]: 2
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855092
+            bytes: 14
+          width: 32
+          height: 32
+          color_count: 0
+          reserved: 0
+          planes: 1
+          bit_count: 8
+          declared_bytes: 2216
+          resource_id: 4
+          candidate_resource_indices[1]: 3
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855106
+            bytes: 14
+          width: 48
+          height: 48
+          color_count: 16
+          reserved: 0
+          planes: 1
+          bit_count: 4
+          declared_bytes: 1640
+          resource_id: 5
+          candidate_resource_indices[1]: 4
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855120
+            bytes: 14
+          width: 48
+          height: 48
+          color_count: 0
+          reserved: 0
+          planes: 1
+          bit_count: 8
+          declared_bytes: 3752
+          resource_id: 6
+          candidate_resource_indices[1]: 5
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855134
+            bytes: 14
+          width: 16
+          height: 16
+          color_count: 0
+          reserved: 0
+          planes: 1
+          bit_count: 32
+          declared_bytes: 1128
+          resource_id: 7
+          candidate_resource_indices[1]: 6
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855148
+            bytes: 14
+          width: 32
+          height: 32
+          color_count: 0
+          reserved: 0
+          planes: 1
+          bit_count: 32
+          declared_bytes: 4264
+          resource_id: 8
+          candidate_resource_indices[1]: 7
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855162
+            bytes: 14
+          width: 48
+          height: 48
+          color_count: 0
+          reserved: 0
+          planes: 1
+          bit_count: 32
+          declared_bytes: 9640
+          resource_id: 9
+          candidate_resource_indices[1]: 8
+          same_language_resource_index: null
+          size_matches: null
+        - location:
+            offset: 855176
+            bytes: 14
+          width: 13
+          height: 0
+          color_count: 0
+          reserved: 0
+          planes: 18505
+          bit_count: 21060
+          declared_bytes: 32231
+          resource_id: 10
+          candidate_resource_indices[1]: 9
+          same_language_resource_index: null
+          size_matches: null
+  coverage:
+    status: complete
+    examined_entries: 60
+    resources: 27
+  header_anomalies: []
+  limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe

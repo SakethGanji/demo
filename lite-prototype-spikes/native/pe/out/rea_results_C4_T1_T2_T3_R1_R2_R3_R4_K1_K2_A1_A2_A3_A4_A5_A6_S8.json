@@ -1,0 +1,223 @@
+{
+ "S8_dotnet": {
+  "ok": true,
+  "note": "analyze output mentions managed/.NET: True",
+  "calls": 2,
+  "bytes": 273158,
+  "secs": 675.6,
+  "manual": [],
+  "log": [
+   "rea analyze -> 136579B 337.7s ERR",
+   "rea analyze Humanizer_dotnet.dll -> 136579B 337.9s (measured earlier, reused)"
+  ]
+ },
+ "C4_calcfee_fees32_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 10622,
+  "secs": 74.0,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 2500 -> 5812B 36.4s",
+   "rea decompile 0x401594 -> 4810B 37.6s"
+  ]
+ },
+ "C4_calcfee_fees64_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 11849,
+  "secs": 65.7,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 2500 -> 6443B 37.0s",
+   "rea decompile 0x140001554 -> 5406B 28.7s"
+  ]
+ },
+ "T1_wndproc_O0": {
+  "ok": false,
+  "note": "missing ['CreateWindowExA', '1001', '1002', 'Quit']",
+  "calls": 2,
+  "bytes": 8751,
+  "secs": 77.1,
+  "manual": [],
+  "log": [
+   "rea trace Calculate -> 6427B 40.9s",
+   "rea decompile kind: -> 2324B 36.2s ERR"
+  ]
+ },
+ "T1_wndproc_O2": {
+  "ok": false,
+  "note": "missing ['CreateWindowExA', '1001', '1002']",
+  "calls": 2,
+  "bytes": 9664,
+  "secs": 60.9,
+  "manual": [],
+  "log": [
+   "rea trace Calculate -> 7331B 35.3s",
+   "rea decompile kind: -> 2333B 25.6s ERR"
+  ]
+ },
+ "T2_overdraft_O0": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 9265,
+  "secs": 58.9,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 25000 -> 5497B 28.4s",
+   "rea decompile 0x400000 -> 3768B 30.5s ERR"
+  ]
+ },
+ "T3_strings_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 4878,
+  "secs": 25.6,
+  "manual": [],
+  "log": [
+   "rea search --mode regex --pattern declined|Acme Teller|TellerWnd -> 4878B 25.6s"
+  ]
+ },
+ "R1_table_ratelib32": {
+  "ok": false,
+  "note": "missing ['450', '510', '560']; used manual decode of hex",
+  "calls": 2,
+  "bytes": 9879,
+  "secs": 46.1,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes db010000 -> 5525B 22.6s",
+   "rea read-bytes 0x71004054 --length 20 -> 4354B 23.5s"
+  ]
+ },
+ "R2_export_decompile": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 4564,
+  "secs": 22.7,
+  "manual": [],
+  "log": [
+   "rea decompile GetRateBps -> 4564B 22.7s"
+  ]
+ },
+ "R3_ordinal7": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 6669,
+  "secs": 22.9,
+  "manual": [],
+  "log": [
+   "rea inspect-native-exports -> 2268B 0.8s",
+   "rea decompile 0x71001550 -> 4401B 22.0s"
+  ]
+ },
+ "R4_libversion": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 4798,
+  "secs": 21.9,
+  "manual": [],
+  "log": [
+   "rea search --mode regex --pattern RATELIB -> 4798B 21.9s"
+  ]
+ },
+ "K1_crtfree_entry": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 6154,
+  "secs": 21.0,
+  "manual": [],
+  "log": [
+   "rea decompile entry -> 6154B 21.0s"
+  ]
+ },
+ "K2_crtfree_clang": {
+  "ok": false,
+  "note": "missing ['beef', '695b']",
+  "calls": 1,
+  "bytes": 5490,
+  "secs": 24.4,
+  "manual": [],
+  "log": [
+   "rea decompile entry -> 5490B 24.4s"
+  ]
+ },
+ "A1_ambiguous": {
+  "ok": false,
+  "note": "explicit ambiguity=True; class names present []; first 160 chars: 'error: Analysis failed\\ncode: invalid_request\\ncategory: invalid_input\\nmessage: \"Ghidra procedure name is ambiguous: monthlyFee; select an exact entry address fro'",
+  "calls": 1,
+  "bytes": 2894,
+  "secs": 44.8,
+  "manual": [],
+  "log": [
+   "rea decompile monthlyFee -> 2894B 44.8s ERR"
+  ]
+ },
+ "A2_premium": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 5025,
+  "secs": 44.5,
+  "manual": [],
+  "log": [
+   "rea decompile Premium::monthlyFee -> 5025B 44.5s"
+  ]
+ },
+ "A3_checking": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 5112,
+  "secs": 42.2,
+  "manual": [],
+  "log": [
+   "rea decompile Checking::monthlyFee -> 5112B 42.2s"
+  ]
+ },
+ "A4_notfound": {
+  "ok": true,
+  "note": "output head: 'error: Analysis failed\\ncode: invalid_request\\ncategory: invalid_input\\nmessage: \"Unknown Ghidra procedure name or address: Foo::monthlyFee\"\\nretryable: false\\nretry_class: change_first\\nremediation:\\n  acti'",
+  "calls": 1,
+  "bytes": 2383,
+  "secs": 42.3,
+  "manual": [],
+  "log": [
+   "rea decompile Foo::monthlyFee -> 2383B 42.3s ERR"
+  ]
+ },
+ "A5_stripped_vslot": {
+  "ok": true,
+  "note": "hit 140007bf2; missing []",
+  "calls": 2,
+  "bytes": 11564,
+  "secs": 69.8,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 149999 -> 6473B 34.0s",
+   "rea decompile 0x140007bf2 -> 5091B 35.8s"
+  ]
+ },
+ "A6_msvc64": {
+  "ok": false,
+  "note": "hit 140000000; missing ['800']",
+  "calls": 2,
+  "bytes": 9901,
+  "secs": 47.1,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 149999 -> 6084B 23.5s",
+   "rea decompile 0x140000000 -> 3817B 23.5s ERR"
+  ]
+ }
+}

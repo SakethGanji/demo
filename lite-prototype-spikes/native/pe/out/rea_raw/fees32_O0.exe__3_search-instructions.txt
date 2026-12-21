@@ -1,0 +1,118 @@
+evidence_id: ev_8ac43f229a0bd6f4d1435a4bc408f067493bd5cbf93822177c0bf97921765df1
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 4be2d7064723db590582a564f945c0f68b6fc42b45dad8e95ff670a6c11bb5d5
+    selection: null
+    format: pe
+    architecture: x86
+  name: fees32_O0.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O0.exe
+provider:
+  id: ghidra
+  name: Ghidra
+  version: "12.2"
+analysis_profile:
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  parameters:
+    target_kind: executable
+    target_format: pe
+    executable_role: application
+    managed: false
+    native_aot_metadata:
+      source_bytes: 134217728
+      base_work_units: 67108864
+      work_units_per_source_byte: 8
+      working_memory_bytes: 67108864
+      report_bytes: 4194304
+    architecture: x86
+    available_architectures[1]: x86
+    import_mode: ephemeral-source-immutable
+    producer:
+      rea_version: 7.1.0
+      sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+    annotation_policy: atomic-function-entry-metadata
+    loader_relocation_semantics: volatile-unapplied-relocation-destinations
+    no_return_repair: returning-imports-decoded-return
+    process_launch: inspected-jvm-launch-support
+    decompiler_jump_loads: true
+    loader: auto-from-header
+    language_id: auto-from-header
+    compiler_spec_id: auto-default
+    analyzer_preset: ghidra-default
+    function_coordinate_context:
+      kind: native-function-coordinate-context-v1
+      selected_image: null
+      mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+  digest: 3173b772e0fc6553ca2641524b620743b77d571538e8d2a02b53ae5c21e15cdb
+predicate_type: rea.analysis
+operation: search_instructions
+parameters:
+  scalar: "100000"
+raw_result: null
+normalized_result:
+  matches: []
+  searched:
+    scope: program
+    ranges[3]{start,end}:
+      0x400000,0x4005ff
+      0x401000,0x40cfff
+      0x40e000,0x43dfff
+    skipped[1]{segment,reason}:
+      .bss,uninitialized
+    instructions: 8068
+    first: 0x401000
+    last: 0x4080a0
+  budget:
+    setting: ghidra.instruction_search_max_instructions
+    max_instructions: 1000000
+  truncated: false
+  complete: true
+  next_cursor: null
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[7]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Searches instructions in Ghidra's Listing in address order; bytes that auto-analysis did not disassemble are not searched, so an empty result does not establish that a constant or instruction is absent. Scalars come from decoded immediate operand objects; constants built across several instructions (for example movz/movk or lui/addi pairs) or loaded from data are not reconstructed. The decompiler is not used.","Each page examines at most ghidra.instruction_search_max_instructions instructions (REA_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS, default 1000000). A page that reaches it returns its matches with truncated true and a next_cursor; continue with that cursor or raise the setting with update_analysis_settings. A cursor resumes the same target, profile, query and scope; procedure names are read live on each page.","An unbounded search covers loaded, initialized, non-overlay memory and lists skipped blocks; start/end select any address space, including an overlay. Regex mode uses Java Pattern semantics."
+relationship_coverage: null
+locations: []
+evidence_links: []
+provider_selection:
+  selection_source: auto-single-candidate
+  candidates[4]:
+    - provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      selected: true
+      availability: available
+      target_support: supported
+      rejection_codes: []
+    - provider:
+        id: hopper
+        name: Hopper Disassembler
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: executable_missing
+    - provider:
+        id: ida
+        name: IDA MCP adapter
+        version: "1"
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+    - provider:
+        id: kuna
+        name: Kuna
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: unsupported
+      rejection_codes[2]: not_configured,architecture_unsupported
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O0.exe

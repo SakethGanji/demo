@@ -1,0 +1,27 @@
+
+bin/ratelib32.dll:     file format pei-i386
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         000014c4  71001000  71001000  00000400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE, DATA
+  1 .data         00000028  71003000  71003000  00001a00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  2 .rdata        0000034c  71004000  71004000  00001c00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  3 .eh_fram      00000724  71005000  71005000  00002000  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  4 .bss          0000008c  71006000  71006000  00000000  2**2
+                  ALLOC
+  5 .edata        00000085  71007000  71007000  00002800  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  6 .idata        00000314  71008000  71008000  00002a00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  7 .CRT          0000002c  71009000  71009000  00002e00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  8 .tls          00000008  7100a000  7100a000  00003000  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  9 .rsrc         00000268  7100b000  7100b000  00003200  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+ 10 .reloc        000001e4  7100c000  7100c000  00003600  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA

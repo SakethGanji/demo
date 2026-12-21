@@ -1,0 +1,23 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"result\":{\"path\":\"/home/user/demo/lite-prototype-spikes/dossier/builds/bin/loan_v1_O0\",\"sha256\":\"e43de10f58f751ea913d406bb0a40b4fcdc2a5af9881ad9eb36c483596d0c639\",\"kind\":\"executable\",\"format\":\"elf\",\"architecture\":\"x86_64\"}}"
+  }
+ ],
+ "structuredContent": {
+  "result": {
+   "path": "/home/user/demo/lite-prototype-spikes/dossier/builds/bin/loan_v1_O0",
+   "sha256": "e43de10f58f751ea913d406bb0a40b4fcdc2a5af9881ad9eb36c483596d0c639",
+   "kind": "executable",
+   "format": "elf",
+   "architecture": "x86_64"
+  }
+ }
+}

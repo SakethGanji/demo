@@ -1,0 +1,148 @@
+evidence_id: ev_1c63db891fe991a24b3f838b25e4f8aa18416524661d4cda2d5440a7a92fc202
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 57af87f0f27004d747e82f20f851eddbaab334e2e8fb6cfa8c3e0c321ac02c67
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: teller64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+provider:
+  id: rea-pe-imports
+  name: REA PE import parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_imports
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+  max_file_bytes: 67108864
+  max_dlls: 256
+  max_functions: 8192
+  max_text_bytes: 16777216
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+    sha256: 57af87f0f27004d747e82f20f851eddbaab334e2e8fb6cfa8c3e0c321ac02c67
+    bytes: 16896
+  format: pe32-plus
+  machine: 34404
+  bits: 64
+  architecture: amd64
+  image_base: 0x140000000
+  import_directory:
+    rva: 32768
+    size: 1776
+    locations[1]{offset,bytes}:
+      13312,80
+  delay_import_directory: null
+  imports[3]:
+    - index: 0
+      name: KERNEL32.dll
+      name_rva: 34364
+      original_first_thunk_rva: 32848
+      first_thunk_rva: 33240
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 13312
+        bytes: 20
+      functions[11]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        281,DeleteCriticalSection,null,32848,33240,0x1400081d8,"8360"
+        317,EnterCriticalSection,null,32856,33248,0x1400081e0,"8378"
+        628,GetLastError,null,32864,33256,0x1400081e8,"8390"
+        741,GetStartupInfoA,null,32872,33264,0x1400081f0,83a0
+        890,InitializeCriticalSection,null,32880,33272,0x1400081f8,83b2
+        982,LeaveCriticalSection,null,32888,33280,0x140008200,83ce
+        1391,SetUnhandledExceptionFilter,null,32896,33288,0x140008208,"83e6"
+        1407,Sleep,null,32904,33296,0x140008210,"8404"
+        1442,TlsGetValue,null,32912,33304,0x140008218,840c
+        1489,VirtualProtect,null,32920,33312,0x140008220,841a
+        1491,VirtualQuery,null,32928,33320,0x140008228,842c
+    - index: 1
+      name: msvcrt.dll
+      name_rva: 34484
+      original_first_thunk_rva: 32944
+      first_thunk_rva: 33336
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 13332
+        bytes: 20
+      functions[26]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        56,__C_specific_handler,null,32944,33336,0x140008238,843c
+        82,__getmainargs,null,32952,33344,0x140008240,"8454"
+        83,__initenv,null,32960,33352,0x140008248,"8464"
+        84,__iob_func,null,32968,33360,0x140008250,"8470"
+        97,__set_app_type,null,32976,33368,0x140008258,847e
+        99,__setusermatherr,null,32984,33376,0x140008260,"8490"
+        113,_acmdln,null,32992,33384,0x140008268,84a4
+        120,_amsg_exit,null,33000,33392,0x140008270,84ae
+        137,_cexit,null,33008,33400,0x140008278,84bc
+        149,_commode,null,33016,33408,0x140008280,84c6
+        219,_fmode,null,33024,33416,0x140008288,84d2
+        285,_initterm,null,33032,33424,0x140008290,84dc
+        311,_ismbblead,null,33040,33432,0x140008298,"84e8"
+        553,_onexit,null,33048,33440,0x1400082a0,84f6
+        903,abort,null,33056,33448,0x1400082a8,"8500"
+        920,calloc,null,33064,33456,0x1400082b0,"8508"
+        933,exit,null,33072,33464,0x1400082b8,"8512"
+        953,fprintf,null,33080,33472,0x1400082c0,851a
+        960,free,null,33088,33480,0x1400082c8,"8524"
+        973,fwrite,null,33096,33488,0x1400082d0,852c
+        1021,malloc,null,33104,33496,0x1400082d8,"8536"
+        1029,memcpy,null,33112,33504,0x1400082e0,"8540"
+        1061,signal,null,33120,33512,0x1400082e8,854a
+        1084,strlen,null,33128,33520,0x1400082f0,"8554"
+        1087,strncmp,null,33136,33528,0x1400082f8,855e
+        1120,vfprintf,null,33144,33536,0x140008300,"8568"
+    - index: 2
+      name: USER32.dll
+      name_rva: 34532
+      original_first_thunk_rva: 33160
+      first_thunk_rva: 33552
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 13352
+        bytes: 20
+      functions[9]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        115,CreateWindowExA,null,33160,33552,0x140008310,"8574"
+        164,DefWindowProcA,null,33168,33560,0x140008318,"8586"
+        185,DispatchMessageA,null,33176,33568,0x140008320,"8598"
+        380,GetMessageA,null,33184,33576,0x140008328,85ac
+        613,MessageBoxA,null,33192,33584,0x140008330,85ba
+        656,PostQuitMessage,null,33200,33592,0x140008338,85c8
+        696,RegisterClassA,null,33208,33600,0x140008340,85da
+        865,ShowWindow,null,33216,33608,0x140008348,85ec
+        897,TranslateMessage,null,33224,33616,0x140008350,85fa
+  delay_imports: []
+  imphash:
+    algorithm: pefile
+    md5: 6b437f8cbd594920dc56164a8f1e20de
+    reason: null
+  coverage:
+    status: complete
+    reason: null
+    examined_dlls: 3
+    imports: 46
+    delay_imports: 0
+  issues: []
+  header_anomalies: []
+  limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+relationship_coverage: null
+locations[2]:
+  - kind: artifact-path
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+  - kind: file-offset-range
+    start: 13312
+    end: 13392
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe

@@ -1,0 +1,16 @@
+FAIL S1_sections_fees32         calls=1 bytes=    84   0.0s | missing sections ['.text', '.data', '.rdata', '.eh_fram', '.bss', '.idata', '.CRT', '.tls', '.rsrc', '.reloc']
+FAIL S2_imports_fees32          calls=1 bytes=    84   0.0s | missing ['RegOpenKeyExA', 'RegQueryValueExA', 'RegCloseKey', 'GetSystemTime', 'msvcrt.dll', 'advapi32'] forbidden-present []
+FAIL S3_exports_ratelib32       calls=1 bytes=    84   0.0s | names missing ['GetRateBps', 'CalcInterest', 'LibVersion', 'ratelib']; ordinal-7 unnamed entry ABSENT
+FAIL S6_authenticode_signed     calls=1 bytes=    84   0.0s | authenticode.present=None None
+FAIL S7_packed_upx              calls=1 bytes=    84   0.0s | packed=None
+PASS S8_dotnet                  calls=2 bytes=  1594   6.1s | identify .NET=True; native_info routed to net_*: True (not_native)
+FAIL C3_main_fees32_O0          calls=1 bytes=   152  32.7s | missing ['Usage: fees <amount> <days>', '64', '65', 'bad amount']
+FAIL C3_main_fees32_O2          calls=1 bytes=   152  25.2s | missing ['Usage: fees <amount> <days>', '64', '65', 'bad amount']
+FAIL C3_main_fees64_O2          calls=1 bytes=   152  26.3s | missing ['Usage: fees <amount> <days>', '64', '65', 'bad amount']
+PASS T1_wndproc_O0              calls=2 bytes=  3928  22.6s | missing []
+FAIL R3_ordinal7                calls=1 bytes=    84   0.0s | HARNESS/TOOL EXCEPTION KeyError: 'exports'
+FAIL A1_ambiguous               calls=1 bytes=  1441  35.4s | code=None candidates named []
+FAIL A2_premium                 calls=1 bytes=   167   0.0s | missing ['1100', '100000', '25']
+PASS A5_stripped_vslot          calls=2 bytes=  3426  30.9s | constant hit at 140007bf2 function=FUN_140007bf0; missing []
+PASS A6_msvc64                  calls=3 bytes=  5013  17.7s | constant hit at 1400010c2 function=FUN_1400010c0; missing []
+TOTAL 4 / 15

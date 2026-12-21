@@ -1,0 +1,60 @@
+{
+ "summary": "Accounts: 2 rows, 2 returned; columns ['Id', 'Holder', 'Balance']",
+ "id": "f14b49d544cf4a5d97dc8ba440186b9fd02d4244b61cc0fc790e770b475471b5",
+ "tool": "mdb_export",
+ "engine": {
+  "name": "mdb_export",
+  "binary": "/usr/bin/mdb-export",
+  "version": "1.0.0",
+  "license": "GPL-2.0+ (utilities) / LGPL (libmdb)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/ledger.mdb",
+  "sha256": "87b79a90f0ae8dabcfe30fcc4238966af0a2944b5a96e64854496ba92ffb3e6e",
+  "size": 225280
+ },
+ "command": [
+  "/usr/bin/mdb-export",
+  "/home/user/spikes-wr/samples/ledger.mdb",
+  "Accounts"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 60,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1,
+  "table": "Accounts"
+ },
+ "limitations": [
+  "row data may contain customer PII: it is stored in the evidence file on disk",
+  "licence GPL-2.0+ (utilities) / LGPL (libmdb): GPL utilities: subprocess only, never linked"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/f14b49d544cf4a5d97dc8ba440186b9fd02d4244b61cc0fc790e770b475471b5.json",
+ "items": [
+  {
+   "Id": "1",
+   "Holder": "Alice Ng",
+   "Balance": "1200.5000"
+  },
+  {
+   "Id": "2",
+   "Holder": "Bob Ortiz",
+   "Balance": "87.1000"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 2,
+  "total": 2
+ },
+ "next_cursor": null,
+ "bytes_returned": 1244
+}

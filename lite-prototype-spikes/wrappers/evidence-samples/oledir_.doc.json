@@ -1,0 +1,101 @@
+{
+ "summary": "8 OLE directory entries",
+ "id": "38cfa0138233a371b72d1f0522a2da0c5256900ea36890b04bf6d084c1743ab5",
+ "tool": "oledir",
+ "engine": {
+  "name": "oledir",
+  "binary": "/home/user/spikes-wr/venv/bin/oledir",
+  "version": "0.60.2",
+  "license": "BSD-2-Clause"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/h.doc",
+  "sha256": "0cdb50553ddbaa9ec0b91f141d13cc5feb822d7011cf834731f01d574fdb675d",
+  "size": 9216
+ },
+ "command": [
+  "/home/user/spikes-wr/venv/bin/oledir",
+  "/home/user/spikes-wr/samples/h.doc"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 60,
+   "mem_mb": 512,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1
+ },
+ "limitations": [],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/38cfa0138233a371b72d1f0522a2da0c5256900ea36890b04bf6d084c1743ab5.json",
+ "items": [
+  {
+   "id": "0",
+   "status": "Used",
+   "type": "Root",
+   "name": "Root Entry",
+   "size": "6016"
+  },
+  {
+   "id": "1",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\\x01CompObj",
+   "size": "106"
+  },
+  {
+   "id": "2",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\\x01Ole",
+   "size": "20"
+  },
+  {
+   "id": "3",
+   "status": "Used",
+   "type": "Stream",
+   "name": "1Table",
+   "size": "1841"
+  },
+  {
+   "id": "4",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\\x05SummaryInformation",
+   "size": "172"
+  },
+  {
+   "id": "5",
+   "status": "Used",
+   "type": "Stream",
+   "name": "WordDocument",
+   "size": "3631"
+  },
+  {
+   "id": "6",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\\x05DocumentSummaryInf",
+   "size": "116"
+  },
+  {
+   "id": "7",
+   "status": "unused",
+   "type": "Empty",
+   "name": "",
+   "size": "0"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 8,
+  "total": 8
+ },
+ "next_cursor": null,
+ "bytes_returned": 1507
+}

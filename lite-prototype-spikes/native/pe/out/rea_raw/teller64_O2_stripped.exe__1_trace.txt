@@ -1,0 +1,113 @@
+evidence_id: ev_04376324446171ed7d56004b25968e5ec4f526fb5f5354ed00053c62ca5948fc
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 57af87f0f27004d747e82f20f851eddbaab334e2e8fb6cfa8c3e0c321ac02c67
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: teller64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+provider:
+  id: rea-workflow
+  name: REA composed investigation workflow
+  version: "1"
+analysis_profile:
+  provider:
+    id: rea-workflow
+    name: REA composed investigation workflow
+    version: "1"
+  parameters:
+    upstream_analysis_profile:
+      provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      parameters:
+        target_kind: executable
+        target_format: pe
+        executable_role: application
+        managed: false
+        native_aot_metadata:
+          source_bytes: 134217728
+          base_work_units: 67108864
+          work_units_per_source_byte: 8
+          working_memory_bytes: 67108864
+          report_bytes: 4194304
+        architecture: x86_64
+        available_architectures[1]: x86_64
+        import_mode: ephemeral-source-immutable
+        producer:
+          rea_version: 7.1.0
+          sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+        annotation_policy: atomic-function-entry-metadata
+        loader_relocation_semantics: volatile-unapplied-relocation-destinations
+        no_return_repair: returning-imports-decoded-return
+        process_launch: inspected-jvm-launch-support
+        decompiler_jump_loads: true
+        loader: auto-from-header
+        language_id: auto-from-header
+        compiler_spec_id: auto-default
+        analyzer_preset: ghidra-default
+        function_coordinate_context:
+          kind: native-function-coordinate-context-v1
+          selected_image: null
+          mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+      digest: 6b104d827c59277037d863f9a8035658d328db47eef456a8070acee04bfe5df6
+    source_limitations: provider-operation-caveats-v1
+    workflow_revision: 9
+  digest: de59a14808d626713952e96598ded336ab9cb65ae8239f1181e6fe66c5d62adb
+predicate_type: rea.analysis
+operation: trace_feature
+parameters:
+  query: Calculate
+raw_result: null
+normalized_result:
+  query: Calculate
+  search_mode: literal
+  matches[1]{address,value,string{encoding,termination,byte_length},type}:
+    0x140004005,Calculate,US-ASCII,present_or_not_required,10,string
+  references[1]:
+    - target_address: 0x140004005
+      source_address: 0x1400014ba
+      containing_procedure:
+        query_address: 0x1400014ba
+        found: true
+        procedure:
+          address: 0x140001480
+          name: FUN_140001480
+          symbol:
+            primary: true
+            dynamic: false
+            external: false
+            type: function
+            source: default
+          classification:
+            external: false
+            thunk: false
+            thunk_target: null
+            provenance: ghidra-function-manager
+          body:
+            available: true
+            provenance: ghidra-function-body-address-set
+            ranges[5]{start,end}:
+              0x140001480,0x140001567
+              0x140001570,0x140001591
+              0x140001598,0x1400015a5
+              0x1400015b0,0x140001604
+              0x140001608,0x14000161c
+            total_bytes: 386
+            span_bytes: 413
+            non_contiguous: true
+            contains_entry: true
+  truncated: false
+  residual_unknowns: []
+confidence: derived
+authority: shipped-artifact
+environment: null
+limitations[12]: Derived by an REA composed workflow.,"Reference queries cover only each matched start address, not interior bytes of strings and procedures. Empty references and truncated: false do not establish complete reference coverage.","Ghidra (ghidra 12.2) resolve_containing_procedure, search_procedures, search_strings, xrefs: Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Ghidra (ghidra 12.2) resolve_containing_procedure, search_procedures, search_strings, xrefs: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Ghidra (ghidra 12.2) resolve_containing_procedure, search_procedures, search_strings, xrefs: Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Ghidra (ghidra 12.2) resolve_containing_procedure, search_procedures, search_strings, xrefs: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.","Ghidra (ghidra 12.2) resolve_containing_procedure, search_procedures, xrefs: Known provider defect ghidra-9996 (jump-table-flow-references-omitted): Ghidra 12.2 can omit jump-table flow references and emit incorrect decompiler output for clang -O0 x86-64 switches whose case labels start above zero. Upstream issue https://github.com/NationalSecurityAgency/ghidra/issues/9996 is closed by c93917a622211349998f641de54cfdbe0e0e5bee, milestone 12.2.1, which is not yet released. This limitation is recorded for parsed 12.2 releases whose patch is below 12.2.1, including a zero patch and a suffix, and clears on 12.2.1. REA's verified switch lane compiles with -O2 and does not cover this shape.","Ghidra (ghidra 12.2) resolve_containing_procedure: An exact external entry resolves to its observed function identity even when its body is empty. This does not establish mapped executable bytes or containment of nearby external addresses.","Ghidra (ghidra 12.2) search_procedures, search_strings: Regex mode uses Java Pattern semantics. Matcher or compiler stack exhaustion returns a resource constraint without closing the session; literal mode avoids regex recursion and returns complete matching values.","Ghidra (ghidra 12.2) search_strings: Only Ghidra-defined string Data is observed; packed or undefined string bytes may be absent. Completeness applies to that inventory, and an empty search does not establish that text is absent from the artifact. If an address is known, use read_bytes and xrefs to inspect bytes and references.","Ghidra (ghidra 12.2) xrefs: Synthetic Ghidra entry-point references without actionable memory sources are omitted.","Ghidra (ghidra 12.2) xrefs: The direct address list projects exact Ghidra references to one address but does not expose their kinds; procedure_references and analyze_function preserve available kind metadata."
+relationship_coverage: null
+locations: []
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe

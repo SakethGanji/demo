@@ -1,0 +1,13 @@
+[{"name":"open_O0","tool":"open_binary","args":{"path":"/home/user/eval/native/loan_O0"}},
+ {"name":"an_lookup_O0","tool":"analyze_function","args":{"procedure":"lookup_rate_bp","detail":"complete"}},
+ {"name":"an_monthly_O0","tool":"analyze_function","args":{"procedure":"monthly_interest","detail":"complete"}},
+ {"name":"an_monthly_O0_summary","tool":"analyze_function","args":{"procedure":"monthly_interest"}},
+ {"name":"an_main_O0","tool":"analyze_function","args":{"procedure":"main","detail":"complete"}},
+ {"name":"open_O2","tool":"open_binary","args":{"path":"/home/user/eval/native/loan_O2"}},
+ {"name":"an_monthly_O2","tool":"analyze_function","args":{"procedure":"monthly_interest","detail":"complete"}},
+ {"name":"an_lookup_O2","tool":"analyze_function","args":{"procedure":"lookup_rate_bp","detail":"complete"}},
+ {"name":"cmp_monthly_O0_O2","tool":"compare_functions","args":{"left":{"kind":"retained-evidence","evidence_id":"$ev:an_monthly_O0"},"right":{"kind":"retained-evidence","evidence_id":"$ev:an_monthly_O2"}}},
+ {"name":"cmp_lookup_O0_O2","tool":"compare_functions","args":{"left":{"kind":"retained-evidence","evidence_id":"$ev:an_lookup_O0"},"right":{"kind":"retained-evidence","evidence_id":"$ev:an_lookup_O2"}}},
+ {"name":"trace_monthly","tool":"trace_native_values","args":{"procedure":"monthly_interest"}},
+ {"name":"trace_lookup","tool":"trace_native_values","args":{"procedure":"lookup_rate_bp"}},
+ {"name":"close","tool":"close_binary","args":{}}]

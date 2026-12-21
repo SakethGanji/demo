@@ -1,0 +1,228 @@
+evidence_id: ev_6e0ee3020957031079f3adeaadd335f322c64fbf1f63bdfb884355dda3c998ba
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: aec0cd633224e00ca90422e4a319f667fd661fb13af7e80702e1cf21cae37a9f
+    selection: null
+    format: pe
+    architecture: x86
+  name: fees32_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+provider:
+  id: rea-pe-resources
+  name: REA PE resource parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_resources
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+  max_file_bytes: 67108864
+  max_metadata_bytes: 8388608
+  max_entries: 16384
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+    sha256: aec0cd633224e00ca90422e4a319f667fd661fb13af7e80702e1cf21cae37a9f
+    bytes: 45056
+  format: pe32
+  machine: 332
+  image_base: 0x400000
+  directory:
+    rva: 69632
+    location:
+      offset: 41984
+      bytes: 1096
+    data_directory_location:
+      offset: 264
+      bytes: 8
+  directories[7]:
+    - path: []
+      entry_locations: []
+      location:
+        offset: 41984
+        bytes: 40
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 3
+    - path[1]{kind,id}:
+        id,6
+      entry_locations[1]{offset,bytes}:
+        42000,8
+      location:
+        offset: 42024
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,6
+        id,7
+      entry_locations[2]{offset,bytes}:
+        42000,8
+        42040,8
+      location:
+        offset: 42048
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,10
+      entry_locations[1]{offset,bytes}:
+        42008,8
+      location:
+        offset: 42072
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,10
+        id,100
+      entry_locations[2]{offset,bytes}:
+        42008,8
+        42088,8
+      location:
+        offset: 42096
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,16
+      entry_locations[1]{offset,bytes}:
+        42016,8
+      location:
+        offset: 42120
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,16
+        id,1
+      entry_locations[2]{offset,bytes}:
+        42016,8
+        42136,8
+      location:
+        offset: 42144
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+  resources[3]:
+    - index: 0
+      type:
+        kind: id
+        id: 6
+      name:
+        kind: id
+        id: 7
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        42000,8
+        42040,8
+        42064,8
+      data_entry_location:
+        offset: 42168
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 69864
+        location:
+          offset: 42216
+          bytes: 110
+        sha256: 36d3546ad30e72092a85c6a22f6bcb334cde2ee394c44eb6157ddf74d06062b6
+    - index: 1
+      type:
+        kind: id
+        id: 10
+      name:
+        kind: id
+        id: 100
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        42008,8
+        42088,8
+        42112,8
+      data_entry_location:
+        offset: 42184
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 69976
+        location:
+          offset: 42328
+          bytes: 25
+        sha256: 93538b9c854afc4a3bd5159de9c6ac0c281c85f8017f81ef3adbf92ce81a3b2f
+    - index: 2
+      type:
+        kind: id
+        id: 16
+      name:
+        kind: id
+        id: 1
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        42016,8
+        42136,8
+        42160,8
+      data_entry_location:
+        offset: 42200
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 70008
+        location:
+          offset: 42360
+          bytes: 720
+        sha256: da1a034bb1ae2e42b3ce5e1e6f23b311b3ab3475d59005a50f06734e28b4f4ea
+  icon_groups: []
+  coverage:
+    status: complete
+    examined_entries: 9
+    resources: 3
+  header_anomalies: []
+  limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe

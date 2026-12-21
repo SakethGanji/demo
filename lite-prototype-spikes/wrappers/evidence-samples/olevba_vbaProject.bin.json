@@ -1,0 +1,84 @@
+{
+ "summary": "OLE: 5 VBA module(s), 1 flagged keyword(s)",
+ "id": "26538c5764e7e025e3244be44feb7029f334e1ffbc3f5ad16c6b3a9b9f8394e8",
+ "tool": "olevba",
+ "engine": {
+  "name": "olevba",
+  "binary": "/home/user/spikes-wr/venv/bin/olevba",
+  "version": "0.60.2",
+  "license": "BSD-2-Clause"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/vbaProject.bin",
+  "sha256": "0ced1464b3677e98f5e3a8c5d80135e18dc98dca39299f1a8cfd2a00999fbf9f",
+  "size": 15872
+ },
+ "command": [
+  "/home/user/spikes-wr/venv/bin/olevba",
+  "-j",
+  "/home/user/spikes-wr/samples/vbaProject.bin"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.21
+ },
+ "limitations": [
+  "VBA stomping / p-code mismatch cannot be detected in this mode",
+  "XLM (Excel 4) macros need `--xlm`-style deep run"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/26538c5764e7e025e3244be44feb7029f334e1ffbc3f5ad16c6b3a9b9f8394e8.json",
+ "items": [
+  {
+   "stream": "VBA/ThisWorkbook",
+   "file": "ThisWorkbook.cls",
+   "code_chars": 0,
+   "code_head": ""
+  },
+  {
+   "stream": "VBA/Sheet1",
+   "file": "Sheet1.cls",
+   "code_chars": 0,
+   "code_head": ""
+  },
+  {
+   "stream": "VBA/Module1",
+   "file": "Module1.bas",
+   "code_chars": 57,
+   "code_head": "Sub say_hello()\n    MsgBox (\"Hello from Python!\")\nEnd Sub"
+  },
+  {
+   "stream": "VBA/ThisWorkbook1",
+   "file": "ThisWorkbook1.cls",
+   "code_chars": 0,
+   "code_head": ""
+  },
+  {
+   "stream": "VBA/Sheet2",
+   "file": "Sheet2.cls",
+   "code_chars": 0,
+   "code_head": ""
+  },
+  {
+   "type": "Suspicious",
+   "keyword": "Hex Strings",
+   "why": "Hex-encoded strings were detected, may be used to obfuscate strings (option --decode to see all)"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 6,
+  "total": 6
+ },
+ "next_cursor": null,
+ "bytes_returned": 1658
+}

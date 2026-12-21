@@ -1,0 +1,51 @@
+{
+ "summary": "table 'CustomAction' missing or empty",
+ "id": "119f1951f22bc0049464dee25d0c5d36040c8d150a70dff669e192440a810662",
+ "tool": "msi_table",
+ "engine": {
+  "name": "msi_table",
+  "binary": "/usr/bin/msiinfo",
+  "version": "0.103",
+  "license": "GPL-2.0+ (msitools)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/7z2409-x64.msi",
+  "sha256": "ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a918d8",
+  "size": 1987584
+ },
+ "command": [
+  "/usr/bin/msiinfo",
+  "export",
+  "/home/user/spikes-wr/samples/7z2409-x64.msi",
+  "CustomAction"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 2048,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 1,
+  "elapsed_s": 0.1,
+  "table": "CustomAction"
+ },
+ "limitations": [
+  "licence GPL-2.0+ (msitools): subprocess only"
+ ],
+ "partial": false,
+ "unknown": [
+  "CustomAction"
+ ],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/119f1951f22bc0049464dee25d0c5d36040c8d150a70dff669e192440a810662.json",
+ "items": [],
+ "page": {
+  "offset": 0,
+  "returned": 0,
+  "total": 0
+ },
+ "next_cursor": null,
+ "bytes_returned": 1003
+}

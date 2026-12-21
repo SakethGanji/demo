@@ -1,0 +1,14 @@
+{
+ "C3_main_fees32_O0": {
+  "ok": true,
+  "note": "missing [] after 2 calls",
+  "calls": 2,
+  "bytes": 7809,
+  "secs": 54.8,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2313B 28.9s ERR",
+   "rea decompile _main -> 5496B 25.9s"
+  ]
+ }
+}

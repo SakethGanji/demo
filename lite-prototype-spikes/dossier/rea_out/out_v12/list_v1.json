@@ -1,0 +1,639 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"evidence_id\":\"ev_9be28e9492581b22c392a7c269cac14a7767e0e6b3c9d9b139cf5c4f7dc38f7a\",\"evidence_format\":2,\"subject\":{\"identity\":{\"kind\":\"file\",\"sha256\":\"e43de10f58f751ea913d406bb0a40b4fcdc2a5af9881ad9eb36c483596d0c639\",\"selection\":null,\"format\":\"elf\",\"architecture\":\"x86_64\"},\"name\":\"loan_v1_O0\",\"local_path\":\"/home/user/demo/lite-prototype-spikes/dossier/builds/bin/loan_v1_O0\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.2\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.2\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"elf\",\"architecture\":\"x86_64\",\"available_architectures\":[\"x86_64\"],\"import_mode\":\"ephemeral-source-immutable\",\"producer\":{\"rea_version\":\"7.1.0\",\"sources_sha256\":\"448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2\"},\"annotation_policy\":\"atomic-function-entry-metadata\",\"loader_relocation_semantics\":\"volatile-unapplied-relocation-destinations\",\"no_return_repair\":\"returning-imports-decoded-return\",\"process_launch\":\"inspected-jvm-launch-support\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"99e6ec148b5d619753d70821017413c0c790d7be59ce31a27cdebae95f94eeed\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"list_procedures\",\"parameters\":{},\"raw_result\":null,\"normalized_result\":[{\"address\":\"EXTERNAL:0x1\",\"value\":\"<EXTERNAL>::__libc_start_main\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x2\",\"value\":\"<EXTERNAL>::printf\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x3\",\"value\":\"<EXTERNAL>::atol\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x4\",\"value\":\"<EXTERNAL>::atoi\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x5\",\"value\":\"<EXTERNAL>::__cxa_finalize\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x6\",\"value\":\"<EXTERNAL>::_ITM_deregisterTMCloneTable\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x7\",\"value\":\"<EXTERNAL>::_ITM_registerTMCloneTable\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"EXTERNAL:0x8\",\"value\":\"<EXTERNAL>::__gmon_start__\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":true,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":true,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101000\",\"value\":\"_init\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101060\",\"value\":\"<EXTERNAL>::__cxa_finalize\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"0x105038\"}},{\"address\":\"0x101070\",\"value\":\"<EXTERNAL>::printf\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"0x105010\"}},{\"address\":\"0x101080\",\"value\":\"<EXTERNAL>::atol\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"0x105020\"}},{\"address\":\"0x101090\",\"value\":\"<EXTERNAL>::atoi\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"0x105028\"}},{\"address\":\"0x1010a0\",\"value\":\"_start\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x1010d0\",\"value\":\"deregister_tm_clones\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101100\",\"value\":\"register_tm_clones\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101140\",\"value\":\"__do_global_dtors_aux\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101180\",\"value\":\"frame_dummy\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"0x101100\"}},{\"address\":\"0x101189\",\"value\":\"lookup_rate_bp\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x10121f\",\"value\":\"round_half_even_div\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101283\",\"value\":\"monthly_interest\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x1012da\",\"value\":\"main\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x101364\",\"value\":\"_fini\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"procedure\":{\"external\":false,\"thunk\":false,\"thunk_target\":null}},{\"address\":\"0x105000\",\"value\":\"<EXTERNAL>::__libc_start_main\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x1\"}},{\"address\":\"0x105008\",\"value\":\"<EXTERNAL>::_ITM_deregisterTMCloneTable\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x6\"}},{\"address\":\"0x105010\",\"value\":\"<EXTERNAL>::printf\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x2\"}},{\"address\":\"0x105018\",\"value\":\"<EXTERNAL>::__gmon_start__\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x8\"}},{\"address\":\"0x105020\",\"value\":\"<EXTERNAL>::atol\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x3\"}},{\"address\":\"0x105028\",\"value\":\"<EXTERNAL>::atoi\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x4\"}},{\"address\":\"0x105030\",\"value\":\"<EXTERNAL>::_ITM_registerTMCloneTable\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x7\"}},{\"address\":\"0x105038\",\"value\":\"<EXTERNAL>::__cxa_finalize\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"default\"},\"procedure\":{\"external\":false,\"thunk\":true,\"thunk_target\":\"EXTERNAL:0x5\"}}],\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.\",\"5 session limitations also apply; they are stated once in linked Evidence ev_25fd25c2a9a4ede01c484cc2942a6fa0a7f6553c3d780ec517be011037c35b45. Read them with get_evidence_bundle detail records.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[\"ev_25fd25c2a9a4ede01c484cc2942a6fa0a7f6553c3d780ec517be011037c35b45\"],\"provider_selection\":{\"selection_source\":\"auto-single-candidate\",\"candidates\":[{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.2\"},\"selected\":true,\"availability\":\"available\",\"target_support\":\"supported\",\"rejection_codes\":[]},{\"provider\":{\"id\":\"hopper\",\"name\":\"Hopper Disassembler\",\"version\":null},\"selected\":false,\"availability\":\"unavailable\",\"target_support\":\"supported\",\"rejection_codes\":[\"executable_missing\"]},{\"provider\":{\"id\":\"ida\",\"name\":\"IDA MCP adapter\",\"version\":\"1\"},\"selected\":false,\"availability\":\"unavailable\",\"target_support\":\"supported\",\"rejection_codes\":[\"not_configured\"]},{\"provider\":{\"id\":\"kuna\",\"name\":\"Kuna\",\"version\":null},\"selected\":false,\"availability\":\"unavailable\",\"target_support\":\"supported\",\"rejection_codes\":[\"not_configured\"]}]}}"
+  }
+ ],
+ "structuredContent": {
+  "evidence_id": "ev_9be28e9492581b22c392a7c269cac14a7767e0e6b3c9d9b139cf5c4f7dc38f7a",
+  "evidence_format": 2,
+  "subject": {
+   "identity": {
+    "kind": "file",
+    "sha256": "e43de10f58f751ea913d406bb0a40b4fcdc2a5af9881ad9eb36c483596d0c639",
+    "selection": null,
+    "format": "elf",
+    "architecture": "x86_64"
+   },
+   "name": "loan_v1_O0",
+   "local_path": "/home/user/demo/lite-prototype-spikes/dossier/builds/bin/loan_v1_O0"
+  },
+  "provider": {
+   "id": "ghidra",
+   "name": "Ghidra",
+   "version": "12.2"
+  },
+  "analysis_profile": {
+   "provider": {
+    "id": "ghidra",
+    "name": "Ghidra",
+    "version": "12.2"
+   },
+   "parameters": {
+    "target_kind": "executable",
+    "target_format": "elf",
+    "architecture": "x86_64",
+    "available_architectures": [
+     "x86_64"
+    ],
+    "import_mode": "ephemeral-source-immutable",
+    "producer": {
+     "rea_version": "7.1.0",
+     "sources_sha256": "448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2"
+    },
+    "annotation_policy": "atomic-function-entry-metadata",
+    "loader_relocation_semantics": "volatile-unapplied-relocation-destinations",
+    "no_return_repair": "returning-imports-decoded-return",
+    "process_launch": "inspected-jvm-launch-support",
+    "decompiler_jump_loads": true,
+    "loader": "auto-from-header",
+    "language_id": "auto-from-header",
+    "compiler_spec_id": "auto-default",
+    "analyzer_preset": "ghidra-default",
+    "function_coordinate_context": {
+     "kind": "native-function-coordinate-context-v1",
+     "selected_image": null,
+     "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+    }
+   },
+   "digest": "99e6ec148b5d619753d70821017413c0c790d7be59ce31a27cdebae95f94eeed"
+  },
+  "predicate_type": "rea.analysis",
+  "operation": "list_procedures",
+  "parameters": {},
+  "raw_result": null,
+  "normalized_result": [
+   {
+    "address": "EXTERNAL:0x1",
+    "value": "<EXTERNAL>::__libc_start_main",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x2",
+    "value": "<EXTERNAL>::printf",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x3",
+    "value": "<EXTERNAL>::atol",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x4",
+    "value": "<EXTERNAL>::atoi",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x5",
+    "value": "<EXTERNAL>::__cxa_finalize",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x6",
+    "value": "<EXTERNAL>::_ITM_deregisterTMCloneTable",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x7",
+    "value": "<EXTERNAL>::_ITM_registerTMCloneTable",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "EXTERNAL:0x8",
+    "value": "<EXTERNAL>::__gmon_start__",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": true,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": true,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101000",
+    "value": "_init",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101060",
+    "value": "<EXTERNAL>::__cxa_finalize",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "0x105038"
+    }
+   },
+   {
+    "address": "0x101070",
+    "value": "<EXTERNAL>::printf",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "0x105010"
+    }
+   },
+   {
+    "address": "0x101080",
+    "value": "<EXTERNAL>::atol",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "0x105020"
+    }
+   },
+   {
+    "address": "0x101090",
+    "value": "<EXTERNAL>::atoi",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "0x105028"
+    }
+   },
+   {
+    "address": "0x1010a0",
+    "value": "_start",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x1010d0",
+    "value": "deregister_tm_clones",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101100",
+    "value": "register_tm_clones",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101140",
+    "value": "__do_global_dtors_aux",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101180",
+    "value": "frame_dummy",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "0x101100"
+    }
+   },
+   {
+    "address": "0x101189",
+    "value": "lookup_rate_bp",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x10121f",
+    "value": "round_half_even_div",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101283",
+    "value": "monthly_interest",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x1012da",
+    "value": "main",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x101364",
+    "value": "_fini",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null
+    }
+   },
+   {
+    "address": "0x105000",
+    "value": "<EXTERNAL>::__libc_start_main",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x1"
+    }
+   },
+   {
+    "address": "0x105008",
+    "value": "<EXTERNAL>::_ITM_deregisterTMCloneTable",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x6"
+    }
+   },
+   {
+    "address": "0x105010",
+    "value": "<EXTERNAL>::printf",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x2"
+    }
+   },
+   {
+    "address": "0x105018",
+    "value": "<EXTERNAL>::__gmon_start__",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x8"
+    }
+   },
+   {
+    "address": "0x105020",
+    "value": "<EXTERNAL>::atol",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x3"
+    }
+   },
+   {
+    "address": "0x105028",
+    "value": "<EXTERNAL>::atoi",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x4"
+    }
+   },
+   {
+    "address": "0x105030",
+    "value": "<EXTERNAL>::_ITM_registerTMCloneTable",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x7"
+    }
+   },
+   {
+    "address": "0x105038",
+    "value": "<EXTERNAL>::__cxa_finalize",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "default"
+    },
+    "procedure": {
+     "external": false,
+     "thunk": true,
+     "thunk_target": "EXTERNAL:0x5"
+    }
+   }
+  ],
+  "confidence": "observed",
+  "authority": "shipped-artifact",
+  "environment": null,
+  "limitations": [
+   "External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+   "The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.",
+   "5 session limitations also apply; they are stated once in linked Evidence ev_25fd25c2a9a4ede01c484cc2942a6fa0a7f6553c3d780ec517be011037c35b45. Read them with get_evidence_bundle detail records."
+  ],
+  "relationship_coverage": null,
+  "locations": [],
+  "evidence_links": [
+   "ev_25fd25c2a9a4ede01c484cc2942a6fa0a7f6553c3d780ec517be011037c35b45"
+  ],
+  "provider_selection": {
+   "selection_source": "auto-single-candidate",
+   "candidates": [
+    {
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.2"
+     },
+     "selected": true,
+     "availability": "available",
+     "target_support": "supported",
+     "rejection_codes": []
+    },
+    {
+     "provider": {
+      "id": "hopper",
+      "name": "Hopper Disassembler",
+      "version": null
+     },
+     "selected": false,
+     "availability": "unavailable",
+     "target_support": "supported",
+     "rejection_codes": [
+      "executable_missing"
+     ]
+    },
+    {
+     "provider": {
+      "id": "ida",
+      "name": "IDA MCP adapter",
+      "version": "1"
+     },
+     "selected": false,
+     "availability": "unavailable",
+     "target_support": "supported",
+     "rejection_codes": [
+      "not_configured"
+     ]
+    },
+    {
+     "provider": {
+      "id": "kuna",
+      "name": "Kuna",
+      "version": null
+     },
+     "selected": false,
+     "availability": "unavailable",
+     "target_support": "supported",
+     "rejection_codes": [
+      "not_configured"
+     ]
+    }
+   ]
+  }
+ }
+}

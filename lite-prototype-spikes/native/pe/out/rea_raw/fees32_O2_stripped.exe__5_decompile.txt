@@ -1,0 +1,100 @@
+evidence_id: ev_65631fa1cbfe1245016490cf7855a60e0d2e7e8a0cfe15e8332c61df2a9f4ae2
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: aec0cd633224e00ca90422e4a319f667fd661fb13af7e80702e1cf21cae37a9f
+    selection: null
+    format: pe
+    architecture: x86
+  name: fees32_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+provider:
+  id: ghidra
+  name: Ghidra
+  version: "12.2"
+analysis_profile:
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  parameters:
+    target_kind: executable
+    target_format: pe
+    executable_role: application
+    managed: false
+    native_aot_metadata:
+      source_bytes: 134217728
+      base_work_units: 67108864
+      work_units_per_source_byte: 8
+      working_memory_bytes: 67108864
+      report_bytes: 4194304
+    architecture: x86
+    available_architectures[1]: x86
+    import_mode: ephemeral-source-immutable
+    producer:
+      rea_version: 7.1.0
+      sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+    annotation_policy: atomic-function-entry-metadata
+    loader_relocation_semantics: volatile-unapplied-relocation-destinations
+    no_return_repair: returning-imports-decoded-return
+    process_launch: inspected-jvm-launch-support
+    decompiler_jump_loads: true
+    loader: auto-from-header
+    language_id: auto-from-header
+    compiler_spec_id: auto-default
+    analyzer_preset: ghidra-default
+    function_coordinate_context:
+      kind: native-function-coordinate-context-v1
+      selected_image: null
+      mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+  digest: 3173b772e0fc6553ca2641524b620743b77d571538e8d2a02b53ae5c21e15cdb
+predicate_type: rea.analysis
+operation: procedure_pseudo_code
+parameters:
+  procedure: FUN_00401d20
+raw_result: null
+normalized_result: "\nundefined4 FUN_00401d20(undefined4 *param_1)\n\n{\n  uint uVar1;\n  code *extraout_EAX;\n  undefined4 uVar2;\n  code *extraout_EAX_00;\n  code *extraout_EAX_01;\n  code *pcVar3;\n  code *extraout_EAX_02;\n  \n  uVar1 = *(uint *)*param_1;\n  if (uVar1 == 0xc0000093) {\nLAB_00401dea:\n    signal(8);\n    pcVar3 = extraout_EAX_01;\n    if (extraout_EAX_01 == (code *)0x1) {\n      signal(8);\n      FUN_004017f0();\n      return 0xffffffff;\n    }\nLAB_00401e07:\n    if (pcVar3 != (code *)0x0) {\n      (*pcVar3)(8);\n      return 0xffffffff;\n    }\n  }\n  else {\n    if (uVar1 < 0xc0000094) {\n      if (uVar1 != 0xc000001d) {\n        if (uVar1 < 0xc000001e) {\n          if (uVar1 == 0xc0000005) {\n            signal(0xb);\n            if (extraout_EAX == (code *)0x1) {\n              signal(0xb);\n              return 0xffffffff;\n            }\n            if (extraout_EAX != (code *)0x0) {\n              (*extraout_EAX)(0xb);\n              return 0xffffffff;\n            }\n          }\n          goto LAB_00401d78;\n        }\n        if (4 < uVar1 + 0x3fffff73) goto LAB_00401d78;\n        goto LAB_00401dea;\n      }\n    }\n    else {\n      if (uVar1 == 0xc0000094) {\n        signal(8);\n        pcVar3 = extraout_EAX_02;\n        if (extraout_EAX_02 == (code *)0x1) {\n          signal(8);\n          return 0xffffffff;\n        }\n        goto LAB_00401e07;\n      }\n      if (uVar1 != 0xc0000096) goto LAB_00401d78;\n    }\n    signal(4);\n    if (extraout_EAX_00 == (code *)0x1) {\n      signal(4);\n      return 0xffffffff;\n    }\n    if (extraout_EAX_00 != (code *)0x0) {\n      (*extraout_EAX_00)(4);\n      return 0xffffffff;\n    }\n  }\nLAB_00401d78:\n  if (DAT_0040d07c == (code *)0x0) {\n    return 0;\n  }\n                    /* WARNING: Could not recover jumptable at 0x00401d88. Too many branches */\n                    /* WARNING: Treating indirect jump as call */\n  uVar2 = (*DAT_0040d07c)();\n  return uVar2;\n}\n\n"
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[6]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",External functions and functions without an analyzable body return null; other decompiler failures remain explicit.
+relationship_coverage: null
+locations: []
+evidence_links: []
+provider_selection:
+  selection_source: auto-single-candidate
+  candidates[4]:
+    - provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      selected: true
+      availability: available
+      target_support: supported
+      rejection_codes: []
+    - provider:
+        id: hopper
+        name: Hopper Disassembler
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: executable_missing
+    - provider:
+        id: ida
+        name: IDA MCP adapter
+        version: "1"
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+    - provider:
+        id: kuna
+        name: Kuna
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: unsupported
+      rejection_codes[2]: not_configured,architecture_unsupported
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe

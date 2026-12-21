@@ -1,0 +1,571 @@
+{
+ "S1_sections_fees32": {
+  "ok": true,
+  "note": "missing sections []",
+  "calls": 1,
+  "bytes": 3167,
+  "secs": 1.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 3167B 1.3s"
+  ]
+ },
+ "S1_sections_teller64": {
+  "ok": true,
+  "note": "missing sections []",
+  "calls": 1,
+  "bytes": 3182,
+  "secs": 1.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 3182B 1.3s"
+  ]
+ },
+ "S1_sections_ratelib32": {
+  "ok": true,
+  "note": "missing sections []",
+  "calls": 1,
+  "bytes": 3157,
+  "secs": 1.7,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 3157B 1.7s"
+  ]
+ },
+ "S1_sections_clang": {
+  "ok": true,
+  "note": "missing sections []",
+  "calls": 1,
+  "bytes": 2781,
+  "secs": 1.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 2781B 1.3s"
+  ]
+ },
+ "S2_imports_fees32": {
+  "ok": true,
+  "note": "missing [] forbidden []",
+  "calls": 1,
+  "bytes": 6506,
+  "secs": 1.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-imports -> 6506B 1.3s"
+  ]
+ },
+ "S2_imports_teller64": {
+  "ok": true,
+  "note": "missing [] forbidden []",
+  "calls": 1,
+  "bytes": 6077,
+  "secs": 1.1,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-imports -> 6077B 1.1s"
+  ]
+ },
+ "S2_imports_crtfree": {
+  "ok": true,
+  "note": "missing [] forbidden []",
+  "calls": 1,
+  "bytes": 2915,
+  "secs": 1.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-imports -> 2915B 1.3s"
+  ]
+ },
+ "S2_imports_clang": {
+  "ok": true,
+  "note": "missing [] forbidden []",
+  "calls": 1,
+  "bytes": 2887,
+  "secs": 1.1,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-imports -> 2887B 1.1s"
+  ]
+ },
+ "S2_imports_iscc": {
+  "ok": true,
+  "note": "missing [] forbidden []",
+  "calls": 1,
+  "bytes": 13576,
+  "secs": 1.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-imports -> 13576B 1.3s"
+  ]
+ },
+ "S3_exports_ratelib32": {
+  "ok": true,
+  "note": "names missing []; ordinal-7 row present",
+  "calls": 1,
+  "bytes": 2268,
+  "secs": 1.2,
+  "manual": [],
+  "log": [
+   "rea inspect-native-exports -> 2268B 1.2s"
+  ]
+ },
+ "S3_exports_ratelib64": {
+  "ok": true,
+  "note": "names missing []; ordinal-7 row present",
+  "calls": 1,
+  "bytes": 2273,
+  "secs": 0.9,
+  "manual": [],
+  "log": [
+   "rea inspect-native-exports -> 2273B 0.9s"
+  ]
+ },
+ "S4_version_fees32": {
+  "ok": false,
+  "note": "resource payloads opaque in inspect-pe-resources (['Acme Bank Ltd', 'Fee Scheduler', '3.2.1.0'] not shown); manual read-bytes/UTF-16 decode needed (not performed)",
+  "calls": 1,
+  "bytes": 5942,
+  "secs": 0.8,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-resources -> 5942B 0.8s"
+  ]
+ },
+ "S4_version_ratelib": {
+  "ok": false,
+  "note": "resource payloads opaque in inspect-pe-resources (['Acme Bank Ltd', 'Rate Library', '2.0.7.0'] not shown); manual read-bytes/UTF-16 decode needed (not performed)",
+  "calls": 1,
+  "bytes": 3655,
+  "secs": 0.9,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-resources -> 3655B 0.9s"
+  ]
+ },
+ "S4_version_iscc": {
+  "ok": false,
+  "note": "resource payloads opaque in inspect-pe-resources (['Inno Setup'] not shown); manual read-bytes/UTF-16 decode needed (not performed)",
+  "calls": 1,
+  "bytes": 32002,
+  "secs": 1.0,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-resources -> 32002B 1.0s"
+  ]
+ },
+ "S5_resources_fees32": {
+  "ok": false,
+  "note": "resource payloads opaque in inspect-pe-resources (['FEECFG-V3;TIERS=4;LATE=30', 'Fee schedule loaded', 'License check failed'] not shown); manual read-bytes/UTF-16 decode needed (not performed)",
+  "calls": 1,
+  "bytes": 5942,
+  "secs": 1.2,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-resources -> 5942B 1.2s"
+  ]
+ },
+ "S6_authenticode_signed": {
+  "ok": true,
+  "note": "certificate entries present=True",
+  "calls": 1,
+  "bytes": 3936,
+  "secs": 1.2,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-certificates -> 3936B 1.2s"
+  ]
+ },
+ "S6_authenticode_unsigned": {
+  "ok": true,
+  "note": "certificate entries present=False",
+  "calls": 1,
+  "bytes": 1962,
+  "secs": 1.0,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-certificates -> 1962B 1.0s"
+  ]
+ },
+ "S7_packed_upx": {
+  "ok": false,
+  "note": "REA states packer identified=False; raw section names UPX0/UPX1 listed=True; REA text: 'This inspection does not identify packers'",
+  "calls": 2,
+  "bytes": 8482,
+  "secs": 1.4,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 2758B 0.7s",
+   "rea inspect-binary-hardening -> 5724B 0.7s"
+  ]
+ },
+ "S7_packed_negative": {
+  "ok": true,
+  "note": "REA states packer identified=False; raw section names UPX0/UPX1 listed=False; REA text: 'This inspection does not identify packers'",
+  "calls": 2,
+  "bytes": 8939,
+  "secs": 1.4,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 3167B 0.8s",
+   "rea inspect-binary-hardening -> 5772B 0.7s"
+  ]
+ },
+ "S9_delphi": {
+  "ok": false,
+  "note": "missing ['delphi']",
+  "calls": 1,
+  "bytes": 5424,
+  "secs": 161.5,
+  "manual": [],
+  "log": [
+   "rea analyze -> 5424B 161.5s"
+  ]
+ },
+ "C1_tiers_fees32_O0": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 2,
+  "bytes": 10192,
+  "secs": 59.7,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes a0860100 -> 5789B 29.7s",
+   "rea read-bytes 0x40a060 --length 48 -> 4403B 30.0s"
+  ]
+ },
+ "C1_tiers_fees32_O2": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 4,
+  "bytes": 20675,
+  "secs": 126.4,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes a0860100 -> 5625B 31.5s",
+   "rea read-bytes 0x40151b --length 48 -> 4430B 31.2s",
+   "rea search-instructions --scalar 100000 -> 5810B 31.0s",
+   "rea decompile 0x40155d -> 4810B 32.7s"
+  ]
+ },
+ "C1_tiers_fees64_O2": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 4,
+  "bytes": 22665,
+  "secs": 115.5,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes a0860100 -> 6260B 34.2s",
+   "rea read-bytes 0x1400014d7 --length 48 -> 4418B 32.6s",
+   "rea search-instructions --scalar 100000 -> 6739B 22.2s",
+   "rea decompile 0x1400014d9 -> 5248B 26.6s"
+  ]
+ },
+ "C2_license_fees32_O0": {
+  "ok": true,
+  "note": "missing []; containing procedure named=True",
+  "calls": 1,
+  "bytes": 5818,
+  "secs": 34.1,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 0x5A17C0DE -> 5818B 34.1s"
+  ]
+ },
+ "C2_license_fees32_O2": {
+  "ok": true,
+  "note": "missing []; containing procedure named=True",
+  "calls": 1,
+  "bytes": 5846,
+  "secs": 27.0,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 0x5A17C0DE -> 5846B 27.0s"
+  ]
+ },
+ "C2_license_fees64_O2": {
+  "ok": true,
+  "note": "missing []; containing procedure named=True",
+  "calls": 1,
+  "bytes": 6478,
+  "secs": 29.4,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 0x5A17C0DE -> 6478B 29.4s"
+  ]
+ },
+ "C3_main_fees32_O0": {
+  "ok": true,
+  "note": "missing [] after 2 calls",
+  "calls": 2,
+  "bytes": 7809,
+  "secs": 54.8,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2313B 28.9s ERR",
+   "rea decompile _main -> 5496B 25.9s"
+  ]
+ },
+ "C3_main_fees32_O2": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', 'bad amount'] after 7 calls",
+  "calls": 7,
+  "bytes": 38202,
+  "secs": 246.1,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2323B 38.0s ERR",
+   "rea decompile entry -> 4725B 35.8s",
+   "rea decompile FUN_00401150 -> 6921B 36.3s",
+   "rea decompile FUN_004019c0 -> 9102B 33.2s",
+   "rea decompile FUN_00401d20 -> 6274B 35.0s",
+   "rea decompile FUN_00407760 -> 4496B 34.0s",
+   "rea decompile FUN_004017f0 -> 4361B 33.6s"
+  ]
+ },
+ "C3_main_fees64_O2": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', 'bad amount'] after 7 calls",
+  "calls": 7,
+  "bytes": 43049,
+  "secs": 166.1,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2323B 32.3s ERR",
+   "rea decompile entry -> 5089B 22.8s",
+   "rea decompile FUN_140001190 -> 7952B 23.5s",
+   "rea decompile FUN_140001a30 -> 10372B 21.9s",
+   "rea decompile FUN_140001de0 -> 7258B 21.4s",
+   "rea decompile FUN_1400074c0 -> 5092B 21.4s",
+   "rea decompile FUN_140001000 -> 4963B 22.9s"
+  ]
+ },
+ "S8_dotnet": {
+  "ok": true,
+  "note": "analyze output mentions managed/.NET: True",
+  "calls": 2,
+  "bytes": 273158,
+  "secs": 675.6,
+  "manual": [],
+  "log": [
+   "rea analyze -> 136579B 337.7s ERR",
+   "rea analyze Humanizer_dotnet.dll -> 136579B 337.9s (measured earlier, reused)"
+  ]
+ },
+ "C4_calcfee_fees32_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 10622,
+  "secs": 74.0,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 2500 -> 5812B 36.4s",
+   "rea decompile 0x401594 -> 4810B 37.6s"
+  ]
+ },
+ "C4_calcfee_fees64_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 11849,
+  "secs": 65.7,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 2500 -> 6443B 37.0s",
+   "rea decompile 0x140001554 -> 5406B 28.7s"
+  ]
+ },
+ "T1_wndproc_O0": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 11956,
+  "secs": 51.7,
+  "manual": [],
+  "log": [
+   "rea trace Calculate -> 6427B 25.1s",
+   "rea decompile 0x401548 -> 5529B 26.6s"
+  ]
+ },
+ "T1_wndproc_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 13637,
+  "secs": 57.3,
+  "manual": [],
+  "log": [
+   "rea trace Calculate -> 7331B 28.7s",
+   "rea decompile 0x140001480 -> 6306B 28.6s"
+  ]
+ },
+ "T2_overdraft_O0": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 9265,
+  "secs": 58.9,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 25000 -> 5497B 28.4s",
+   "rea decompile 0x400000 -> 3768B 30.5s ERR"
+  ]
+ },
+ "T3_strings_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 4878,
+  "secs": 25.6,
+  "manual": [],
+  "log": [
+   "rea search --mode regex --pattern declined|Acme Teller|TellerWnd -> 4878B 25.6s"
+  ]
+ },
+ "R1_table_ratelib32": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 2,
+  "bytes": 9879,
+  "secs": 52.3,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes db010000 -> 5525B 26.6s",
+   "rea read-bytes 0x71004054 --length 20 -> 4354B 25.8s"
+  ]
+ },
+ "R2_export_decompile": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 4564,
+  "secs": 22.7,
+  "manual": [],
+  "log": [
+   "rea decompile GetRateBps -> 4564B 22.7s"
+  ]
+ },
+ "R3_ordinal7": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 6669,
+  "secs": 22.9,
+  "manual": [],
+  "log": [
+   "rea inspect-native-exports -> 2268B 0.8s",
+   "rea decompile 0x71001550 -> 4401B 22.0s"
+  ]
+ },
+ "R4_libversion": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 4798,
+  "secs": 21.9,
+  "manual": [],
+  "log": [
+   "rea search --mode regex --pattern RATELIB -> 4798B 21.9s"
+  ]
+ },
+ "K1_crtfree_entry": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 6154,
+  "secs": 21.0,
+  "manual": [],
+  "log": [
+   "rea decompile entry -> 6154B 21.0s"
+  ]
+ },
+ "K2_crtfree_clang": {
+  "ok": false,
+  "note": "missing ['beef', '695b']",
+  "calls": 1,
+  "bytes": 5490,
+  "secs": 24.4,
+  "manual": [],
+  "log": [
+   "rea decompile entry -> 5490B 24.4s"
+  ]
+ },
+ "A1_ambiguous": {
+  "ok": false,
+  "note": "explicit ambiguity=True; class names present []; first 160 chars: 'error: Analysis failed\\ncode: invalid_request\\ncategory: invalid_input\\nmessage: \"Ghidra procedure name is ambiguous: monthlyFee; select an exact entry address fro'",
+  "calls": 1,
+  "bytes": 2894,
+  "secs": 44.8,
+  "manual": [],
+  "log": [
+   "rea decompile monthlyFee -> 2894B 44.8s ERR"
+  ]
+ },
+ "A2_premium": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 5025,
+  "secs": 44.5,
+  "manual": [],
+  "log": [
+   "rea decompile Premium::monthlyFee -> 5025B 44.5s"
+  ]
+ },
+ "A3_checking": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 1,
+  "bytes": 5112,
+  "secs": 42.2,
+  "manual": [],
+  "log": [
+   "rea decompile Checking::monthlyFee -> 5112B 42.2s"
+  ]
+ },
+ "A4_notfound": {
+  "ok": true,
+  "note": "output head: 'error: Analysis failed\\ncode: invalid_request\\ncategory: invalid_input\\nmessage: \"Unknown Ghidra procedure name or address: Foo::monthlyFee\"\\nretryable: false\\nretry_class: change_first\\nremediation:\\n  acti'",
+  "calls": 1,
+  "bytes": 2383,
+  "secs": 42.3,
+  "manual": [],
+  "log": [
+   "rea decompile Foo::monthlyFee -> 2383B 42.3s ERR"
+  ]
+ },
+ "A5_stripped_vslot": {
+  "ok": true,
+  "note": "hit 140007bf2; missing []",
+  "calls": 2,
+  "bytes": 11564,
+  "secs": 69.8,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 149999 -> 6473B 34.0s",
+   "rea decompile 0x140007bf2 -> 5091B 35.8s"
+  ]
+ },
+ "A6_msvc64": {
+  "ok": true,
+  "note": "hit 0x1400010c2; missing []",
+  "calls": 3,
+  "bytes": 17884,
+  "secs": 76.9,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 149999 -> 6084B 25.1s",
+   "rea search-instructions --scalar 150000 -> 6330B 25.9s",
+   "rea decompile 0x1400010c2 -> 5470B 25.9s"
+  ]
+ }
+}

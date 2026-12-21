@@ -1,0 +1,57 @@
+{
+ "summary": "CustomAction: 1 rows (Action, Type, Source, Target, ExtendedType)",
+ "id": "c9447631094fe089bdb510345024c2763d5a520a5bd814e8de82bfe90f8db3b4",
+ "tool": "msi_table",
+ "engine": {
+  "name": "msi_table",
+  "binary": "/usr/bin/msiinfo",
+  "version": "0.103",
+  "license": "GPL-2.0+ (msitools)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/legacy.msi",
+  "sha256": "a684d237df18b34256d6887410046ebdc4aa7f3457da4517d2fd402303b5b10b",
+  "size": 10240
+ },
+ "command": [
+  "/usr/bin/msiinfo",
+  "export",
+  "/home/user/spikes-wr/samples/legacy.msi",
+  "CustomAction"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 2048,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1,
+  "table": "CustomAction"
+ },
+ "limitations": [
+  "licence GPL-2.0+ (msitools): subprocess only"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/c9447631094fe089bdb510345024c2763d5a520a5bd814e8de82bfe90f8db3b4.json",
+ "items": [
+  {
+   "Action": "RunSetup",
+   "Type": "3090",
+   "Source": "cfg",
+   "Target": "/silent /register",
+   "ExtendedType": ""
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 1,
+  "total": 1
+ },
+ "next_cursor": null,
+ "bytes_returned": 1104
+}

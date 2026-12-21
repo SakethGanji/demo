@@ -1,0 +1,57 @@
+evidence_id: ev_e3506ad96e97598f426fe1c781f48b584f172386dae9a87fd36874788b9f012f
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 8c4d0d6bb5922a8d0e87d800f1a70e47d64a5bfca8b8efedeff6a53e0810bd6f
+    selection: null
+    format: pe
+    architecture: x86
+  name: fees32_upx.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_upx.exe
+provider:
+  id: rea-pe-overlay
+  name: REA PE overlay parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_overlay
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_upx.exe
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_upx.exe
+    sha256: 8c4d0d6bb5922a8d0e87d800f1a70e47d64a5bfca8b8efedeff6a53e0810bd6f
+    bytes: 23552
+  format: pe32
+  machine: 332
+  size_of_headers: 512
+  image_end: 23552
+  file_size: 23552
+  present: false
+  raw_pointer_rounding:
+    alignment: 512
+    direction: down
+  sections[3]{index,name,pointer_to_raw_data,rounded_pointer_to_raw_data,size_of_raw_data,characteristics,raw_pointer_rounded,extends_image}:
+    0,UPX0,512,512,0,3758096512,false,false
+    1,UPX1,512,512,21504,3758096448,false,true
+    2,.rsrc,22016,22016,1536,3221225536,false,true
+  section_coverage:
+    status: complete
+    declared: 3
+    reported: 3
+  security_directory:
+    status: absent
+  ranges: []
+  header_anomalies: []
+  limitations[4]: This inspection does not identify packers and does not claim that an overlay is a packed payload.,"This inspection does not verify Authenticode signatures, certificate chains, or digest coverage.","Bytes inside the mapped image, including section slack between virtual size and raw size, are not reported as an overlay. Appended data can hide there.",Matching nonzero SectionAlignment and FileAlignment below 512 bytes preserve raw pointers. Other images use 512-byte downward rounding.
+confidence: derived
+authority: shipped-artifact
+environment: null
+limitations[4]: This inspection does not identify packers and does not claim that an overlay is a packed payload.,"This inspection does not verify Authenticode signatures, certificate chains, or digest coverage.","Bytes inside the mapped image, including section slack between virtual size and raw size, are not reported as an overlay. Appended data can hide there.",Matching nonzero SectionAlignment and FileAlignment below 512 bytes preserve raw pointers. Other images use 512-byte downward rounding.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_upx.exe
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_upx.exe

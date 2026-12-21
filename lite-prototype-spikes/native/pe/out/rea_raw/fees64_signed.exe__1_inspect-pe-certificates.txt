@@ -1,0 +1,103 @@
+evidence_id: ev_8e4f5bec4429c8ed937bb2de576171e60b23981f935fa3f4a4322d6ec7e62e68
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: b40caa0d5920b27c439303f315c1c0a12bdf1267ff0d2381da497d14710b08a8
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: fees64_signed.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_signed.exe
+provider:
+  id: rea-pe-certificates
+  name: REA PE certificate parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_certificates
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_signed.exe
+  max_file_bytes: 67108864
+  max_entries: 8
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_signed.exe
+    sha256: b40caa0d5920b27c439303f315c1c0a12bdf1267ff0d2381da497d14710b08a8
+    bytes: 43480
+  format: pe32-plus
+  machine: 34404
+  image_base: 0x140000000
+  table[2:]{offset,bytes}:
+    location: 41984,1496
+    data_directory_location: 296,8
+  entries[1]:
+    - index: 0
+      location:
+        offset: 41984
+        bytes: 1496
+      length: 1496
+      revision: 512
+      certificate_type: 2
+      certificate_type_name: pkcs7
+      payload:
+        location:
+          offset: 41992
+          bytes: 1487
+        bytes: 1487
+        sha256: 181fc1fa2a1bb009c19a42f05ecdbec26f6b7f0f4c2f90cfae705ad6319c61a0
+      pkcs7:
+        content_type_oid: 1.2.840.113549.1.7.2
+        content_type_name: signedData
+        digest_algorithm_oids[1]: 2.16.840.1.101.3.4.2.1
+        certificates[1]:
+          - location:
+              offset: 42162
+              bytes: 797
+            der_sha256: ac2a6dab5eb525570084d52496064930c069a48833195a22c667b72598ee5868
+            serial_hex: 3111a32ca18e0f39944be72c9c80fa0797bcc93a
+            issuer:
+              text: commonName=Spike Test Signer
+              attributes[1]{oid,oid_name,value,rdn_index}:
+                2.5.4.3,commonName,Spike Test Signer,0
+            subject:
+              text: commonName=Spike Test Signer
+              attributes[1]{oid,oid_name,value,rdn_index}:
+                2.5.4.3,commonName,Spike Test Signer,0
+            not_before: 261221210925Z
+            not_after: 270120210925Z
+            signature_algorithm_oid: 1.2.840.113549.1.1.11
+            signature_algorithm_name: sha256WithRSAEncryption
+        signers[1]:
+          - digest_algorithm_oid: 2.16.840.1.101.3.4.2.1
+            digest_algorithm_name: sha256
+            signature_algorithm_oid: 1.2.840.113549.1.1.1
+            signature_algorithm_name: rsaEncryption
+            issuer:
+              text: commonName=Spike Test Signer
+              attributes[1]{oid,oid_name,value,rdn_index}:
+                2.5.4.3,commonName,Spike Test Signer,0
+            serial_hex: 3111a32ca18e0f39944be72c9c80fa0797bcc93a
+            subject_key_identifier_hex: null
+            authenticated_attributes: true
+            unsigned_attribute_oids: null
+  coverage:
+    status: complete
+    examined_entries: 1
+    certificates: 1
+  header_anomalies: []
+  limitations[2]: "This workflow does not verify signatures, certificate chains, timestamps, or Authenticode digest coverage of image bytes.",PKCS#7 fields are decoded structurally; cryptographic validity remains unobserved.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "This workflow does not verify signatures, certificate chains, timestamps, or Authenticode digest coverage of image bytes.",PKCS#7 fields are decoded structurally; cryptographic validity remains unobserved.
+relationship_coverage: null
+locations[2]:
+  - kind: artifact-path
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_signed.exe
+  - kind: file-offset-range
+    start: 41984
+    end: 43480
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_signed.exe

@@ -1,0 +1,61 @@
+{
+ "summary": "1 rule(s) matched: Elf_with_printf",
+ "id": "c3505e31ff5e497858896f6c2b2ad74312ea65eae2491d09a1456a5450f25ec6",
+ "tool": "yara",
+ "engine": {
+  "name": "yara",
+  "binary": "/usr/bin/yara",
+  "version": "4.5.0",
+  "license": "BSD-3-Clause",
+  "rules_sha256_16": "26cc9f8c1da0592d"
+ },
+ "input": {
+  "path": "/home/user/eval/native/loan_O0",
+  "sha256": "f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041",
+  "size": 16200
+ },
+ "command": [
+  "/usr/bin/yara",
+  "-s",
+  "-m",
+  "-g",
+  "/home/user/spikes-wr/rules/bank-spike.yar",
+  "/home/user/eval/native/loan_O0"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1,
+  "rules": "/home/user/spikes-wr/rules/bank-spike.yar"
+ },
+ "limitations": [
+  "a non-match proves only that THESE rules did not match"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/c3505e31ff5e497858896f6c2b2ad74312ea65eae2491d09a1456a5450f25ec6.json",
+ "items": [
+  {
+   "rule": "Elf_with_printf",
+   "meta": "",
+   "strings": [
+    "0x4dc:$p: printf",
+    "0x356f:$p: printf"
+   ]
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 1,
+  "total": 1
+ },
+ "next_cursor": null,
+ "bytes_returned": 1133
+}

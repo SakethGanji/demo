@@ -1,0 +1,160 @@
+{
+ "S7_packed_upx": {
+  "ok": true,
+  "note": "any packer/pack/UPX text in overlay+hardening output: True (UPX0/UPX1 section names are listed raw but not interpreted)",
+  "calls": 2,
+  "bytes": 8482,
+  "secs": 3.3,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 2758B 1.8s",
+   "rea inspect-binary-hardening -> 5724B 1.5s"
+  ]
+ },
+ "S7_packed_negative": {
+  "ok": false,
+  "note": "any packer/pack/UPX text in overlay+hardening output: True (UPX0/UPX1 section names are listed raw but not interpreted)",
+  "calls": 2,
+  "bytes": 8939,
+  "secs": 2.8,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 3167B 1.7s",
+   "rea inspect-binary-hardening -> 5772B 1.0s"
+  ]
+ },
+ "S9_delphi": {
+  "ok": false,
+  "note": "missing ['delphi']",
+  "calls": 1,
+  "bytes": 5424,
+  "secs": 161.5,
+  "manual": [],
+  "log": [
+   "rea analyze -> 5424B 161.5s"
+  ]
+ },
+ "C1_tiers_fees32_O0": {
+  "ok": false,
+  "note": "missing ['500000', '2000000', '125']",
+  "calls": 4,
+  "bytes": 19450,
+  "secs": 201.4,
+  "manual": [],
+  "log": [
+   "rea search-bytes a0860100 -> 5789B 68.6s",
+   "rea read-bytes 0x40a060 --length 48 -> 4403B 50.5s",
+   "rea search-instructions --scalar 100000 -> 5492B 42.1s",
+   "rea decompile 0x400000 -> 3766B 40.2s ERR"
+  ]
+ },
+ "C1_tiers_fees32_O2": {
+  "ok": false,
+  "note": "missing ['500000', '2000000']",
+  "calls": 4,
+  "bytes": 20675,
+  "secs": 141.9,
+  "manual": [],
+  "log": [
+   "rea search-bytes a0860100 -> 5625B 35.7s",
+   "rea read-bytes 0x40151b --length 48 -> 4430B 38.2s",
+   "rea search-instructions --scalar 100000 -> 5810B 28.5s",
+   "rea decompile 0x40155d -> 4810B 39.5s"
+  ]
+ },
+ "C1_tiers_fees64_O2": {
+  "ok": false,
+  "note": "missing ['500000', '2000000']",
+  "calls": 4,
+  "bytes": 22665,
+  "secs": 140.5,
+  "manual": [],
+  "log": [
+   "rea search-bytes a0860100 -> 6260B 40.7s",
+   "rea read-bytes 0x1400014d7 --length 48 -> 4418B 38.7s",
+   "rea search-instructions --scalar 100000 -> 6739B 28.2s",
+   "rea decompile 0x1400014d9 -> 5248B 32.8s"
+  ]
+ },
+ "C2_license_fees32_O0": {
+  "ok": true,
+  "note": "missing []; containing procedure named=True",
+  "calls": 1,
+  "bytes": 5818,
+  "secs": 34.1,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 0x5A17C0DE -> 5818B 34.1s"
+  ]
+ },
+ "C2_license_fees32_O2": {
+  "ok": true,
+  "note": "missing []; containing procedure named=True",
+  "calls": 1,
+  "bytes": 5846,
+  "secs": 27.0,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 0x5A17C0DE -> 5846B 27.0s"
+  ]
+ },
+ "C2_license_fees64_O2": {
+  "ok": true,
+  "note": "missing []; containing procedure named=True",
+  "calls": 1,
+  "bytes": 6478,
+  "secs": 29.4,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 0x5A17C0DE -> 6478B 29.4s"
+  ]
+ },
+ "C3_main_fees32_O0": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', 'bad amount'] after 4 calls",
+  "calls": 4,
+  "bytes": 19585,
+  "secs": 127.5,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2314B 30.8s ERR",
+   "rea decompile entry -> 4734B 29.3s",
+   "rea decompile mainCRTStartup -> 4743B 31.1s",
+   "rea decompile __tmainCRTStartup -> 7794B 36.3s"
+  ]
+ },
+ "C3_main_fees32_O2": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', 'bad amount'] after 7 calls",
+  "calls": 7,
+  "bytes": 38202,
+  "secs": 246.1,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2323B 38.0s ERR",
+   "rea decompile entry -> 4725B 35.8s",
+   "rea decompile FUN_00401150 -> 6921B 36.3s",
+   "rea decompile FUN_004019c0 -> 9102B 33.2s",
+   "rea decompile FUN_00401d20 -> 6274B 35.0s",
+   "rea decompile FUN_00407760 -> 4496B 34.0s",
+   "rea decompile FUN_004017f0 -> 4361B 33.6s"
+  ]
+ },
+ "C3_main_fees64_O2": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', 'bad amount'] after 7 calls",
+  "calls": 7,
+  "bytes": 43049,
+  "secs": 166.1,
+  "manual": [],
+  "log": [
+   "rea decompile main -> 2323B 32.3s ERR",
+   "rea decompile entry -> 5089B 22.8s",
+   "rea decompile FUN_140001190 -> 7952B 23.5s",
+   "rea decompile FUN_140001a30 -> 10372B 21.9s",
+   "rea decompile FUN_140001de0 -> 7258B 21.4s",
+   "rea decompile FUN_1400074c0 -> 5092B 21.4s",
+   "rea decompile FUN_140001000 -> 4963B 22.9s"
+  ]
+ }
+}

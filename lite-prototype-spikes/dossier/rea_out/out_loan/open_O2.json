@@ -1,0 +1,23 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"result\":{\"path\":\"/home/user/eval/native/loan_O2\",\"sha256\":\"dccab7f7a213b45cda2dff470d1c492fc55c5eb86c2a43076b05b6bf28d3b7d5\",\"kind\":\"executable\",\"format\":\"elf\",\"architecture\":\"x86_64\"}}"
+  }
+ ],
+ "structuredContent": {
+  "result": {
+   "path": "/home/user/eval/native/loan_O2",
+   "sha256": "dccab7f7a213b45cda2dff470d1c492fc55c5eb86c2a43076b05b6bf28d3b7d5",
+   "kind": "executable",
+   "format": "elf",
+   "architecture": "x86_64"
+  }
+ }
+}

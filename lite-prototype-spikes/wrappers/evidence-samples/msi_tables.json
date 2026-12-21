@@ -1,0 +1,176 @@
+{
+ "summary": "32 MSI tables",
+ "id": "c982553578c91b7d06cd033f45519257ddef61d444515a946cbfa76b7d3b9aa3",
+ "tool": "msi_tables",
+ "engine": {
+  "name": "msi_tables",
+  "binary": "/usr/bin/msiinfo",
+  "version": "0.103",
+  "license": "GPL-2.0+ (msitools)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/7z2409-x64.msi",
+  "sha256": "ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a918d8",
+  "size": 1987584
+ },
+ "command": [
+  "/usr/bin/msiinfo",
+  "tables",
+  "/home/user/spikes-wr/samples/7z2409-x64.msi"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 2048,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1
+ },
+ "limitations": [
+  "licence GPL-2.0+ (msitools): subprocess only"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/c982553578c91b7d06cd033f45519257ddef61d444515a946cbfa76b7d3b9aa3.json",
+ "items": [
+  {
+   "table": "_SummaryInformation",
+   "custom_action_table": false
+  },
+  {
+   "table": "_ForceCodepage",
+   "custom_action_table": false
+  },
+  {
+   "table": "Feature",
+   "custom_action_table": false
+  },
+  {
+   "table": "UIText",
+   "custom_action_table": false
+  },
+  {
+   "table": "Binary",
+   "custom_action_table": false
+  },
+  {
+   "table": "Upgrade",
+   "custom_action_table": false
+  },
+  {
+   "table": "Control",
+   "custom_action_table": false
+  },
+  {
+   "table": "Property",
+   "custom_action_table": false
+  },
+  {
+   "table": "CheckBox",
+   "custom_action_table": false
+  },
+  {
+   "table": "ListBox",
+   "custom_action_table": false
+  },
+  {
+   "table": "Dialog",
+   "custom_action_table": false
+  },
+  {
+   "table": "AdminExecuteSequence",
+   "custom_action_table": false
+  },
+  {
+   "table": "ControlCondition",
+   "custom_action_table": false
+  },
+  {
+   "table": "AppSearch",
+   "custom_action_table": false
+  },
+  {
+   "table": "Registry",
+   "custom_action_table": false
+  },
+  {
+   "table": "Media",
+   "custom_action_table": false
+  },
+  {
+   "table": "Component",
+   "custom_action_table": false
+  },
+  {
+   "table": "Directory",
+   "custom_action_table": false
+  },
+  {
+   "table": "FeatureComponents",
+   "custom_action_table": false
+  },
+  {
+   "table": "Shortcut",
+   "custom_action_table": false
+  },
+  {
+   "table": "MsiFileHash",
+   "custom_action_table": false
+  },
+  {
+   "table": "InstallExecuteSequence",
+   "custom_action_table": false
+  },
+  {
+   "table": "AdminUISequence",
+   "custom_action_table": false
+  },
+  {
+   "table": "TextStyle",
+   "custom_action_table": false
+  },
+  {
+   "table": "EventMapping",
+   "custom_action_table": false
+  },
+  {
+   "table": "InstallUISequence",
+   "custom_action_table": false
+  },
+  {
+   "table": "RegLocator",
+   "custom_action_table": false
+  },
+  {
+   "table": "ControlEvent",
+   "custom_action_table": false
+  },
+  {
+   "table": "File",
+   "custom_action_table": false
+  },
+  {
+   "table": "Signature",
+   "custom_action_table": false
+  },
+  {
+   "table": "AdvtExecuteSequence",
+   "custom_action_table": false
+  },
+  {
+   "table": "_Validation",
+   "custom_action_table": false
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 32,
+  "total": 32
+ },
+ "next_cursor": null,
+ "bytes_returned": 2589
+}

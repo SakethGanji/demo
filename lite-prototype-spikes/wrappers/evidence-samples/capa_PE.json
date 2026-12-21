@@ -1,0 +1,70 @@
+{
+ "summary": "pe/i386/windows: 2 capabilities matched (rules: 2 hit)",
+ "id": "002accec89089313105695d870556545eab515bfedff2b1292965aeca3a88b9a",
+ "tool": "capa",
+ "engine": {
+  "name": "capa",
+  "binary": "/home/user/spikes-wr/bin/capa",
+  "version": "10.0.0",
+  "license": "Apache-2.0",
+  "rules_sha256_16": "84f51e0811e0edf6"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/7z2409-x64.exe",
+  "sha256": "bdd1a33de78618d16ee4ce148b849932c05d0015491c34887846d431d29f308e",
+  "size": 1637343
+ },
+ "command": [
+  "/home/user/spikes-wr/bin/capa",
+  "-j",
+  "-q",
+  "-r",
+  "/home/user/spikes-wr/capa-rules-mini",
+  "/home/user/spikes-wr/samples/7z2409-x64.exe"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 300,
+   "mem_mb": 4096,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 20.93,
+  "rules": "/home/user/spikes-wr/capa-rules-mini"
+ },
+ "limitations": [
+  "rule set is a pinned subset; absence of a capability is NOT evidence of absence",
+  "licence Apache-2.0: rules repo (capa-rules) is separate; pin its commit"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/002accec89089313105695d870556545eab515bfedff2b1292965aeca3a88b9a.json",
+ "items": [
+  {
+   "capability": "contains PE file marker string",
+   "namespace": "anti-analysis",
+   "scope": "file",
+   "attack": [],
+   "mbc": [],
+   "matches": 1
+  },
+  {
+   "capability": "read file",
+   "namespace": "host-interaction/file-system/read",
+   "scope": "function",
+   "attack": [],
+   "mbc": [],
+   "matches": 2
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 2,
+  "total": 2
+ },
+ "next_cursor": null,
+ "bytes_returned": 1466
+}

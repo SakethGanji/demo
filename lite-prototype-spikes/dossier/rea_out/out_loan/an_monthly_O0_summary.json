@@ -1,0 +1,202 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"evidence_id\":\"ev_b9012e7b689d0f17f89949c268ab28d1bd9f722afddc97ee5541bf99874d948d\",\"evidence_format\":2,\"subject\":{\"identity\":{\"kind\":\"file\",\"sha256\":\"f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041\",\"selection\":null,\"format\":\"elf\",\"architecture\":\"x86_64\"},\"name\":\"loan_O0\",\"local_path\":\"/home/user/eval/native/loan_O0\"},\"provider\":{\"id\":\"rea-analysis-view\",\"name\":\"REA analysis view projection\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.analysis-view\",\"operation\":\"inspect_analysis_view\",\"parameters\":{\"parent_evidence_id\":\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"view\":{\"kind\":\"summary\"}},\"raw_result\":null,\"normalized_result\":{\"kind\":\"summary\",\"view\":{\"kind\":\"summary\"},\"parent_evidence_id\":\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"parent_digest\":\"ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"view_digest\":\"00ef42bf7fe105ddeb85f311ca4db3603e1390a4b2164d76a59ec8550d8687d8\",\"artifact\":{\"path\":\"/home/user/eval/native/loan_O0\",\"sha256\":\"f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041\"},\"coverage\":{\"status\":\"complete-within-view\",\"examined\":1,\"total\":1,\"next_offset\":null,\"exhausted\":true},\"limitations\":[\"5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.\",\"Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\",\"Def-use links do not cross function boundaries and may omit memory aliasing, call side effects, or unresolved indirect flow.\",\"High p-code is decompiler-derived, not original source or runtime behavior. is_dead preserves the Java AST flag; decoded block members can retain that flag, so block_membership separately reports actual syntax-tree membership.\",\"Known omitted-edge counts cover links omitted from retained operations; omitted operations may contain additional uncounted links.\",\"Memory read/write effects cover high-p-code LOAD and STORE operations only; direct memory address varnodes in other operations are not included. An empty effect list does not establish that no memory is accessed. Recorded instruction references may provide complementary evidence.\",\"Memory read/write effects include stack and temporary memory operations; they do not identify persistent state or business meaning.\",\"Operation, input, and def-use limits can truncate large functions; inspect the effective limits, limits_reached and omitted counts before drawing conclusions.\",\"Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Pseudocode is neither original source nor guaranteed to compile.\",\"References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"Register variables, compiler-generated blocks, and pointer arithmetic remain decompiler artifacts.\",\"Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Types and calling conventions are Ghidra decompiler observations, not source declarations.\",\"Unresolved computed or indirect flows without target addresses are not represented as reference edges.\"],\"unknowns\":[\"swift_string_literal_omissions not recorded\",\"swift_string_literals not recorded\"],\"parent_operation\":\"analyze_function\",\"procedure_address\":\"0x101283\",\"summary\":{\"procedure\":{\"name\":\"monthly_interest\",\"address\":\"0x101283\"},\"pseudocode\":{\"available\":true,\"code_units\":342},\"value_flow\":{\"available\":true,\"truncated\":false},\"facet_availability\":{\"pseudocode\":{\"available\":true},\"assembly\":{\"available\":true},\"comments\":{\"available\":true},\"callers\":{\"available\":true},\"callees\":{\"available\":true},\"references\":{\"available\":true},\"strings_names\":{\"available\":true},\"cfg\":{\"available\":true}},\"counts\":{\"assembly\":25,\"basic_blocks\":6,\"comments\":0,\"callers\":1,\"callees\":2,\"incoming_references\":3,\"outgoing_references\":14,\"unresolved_calls\":0,\"referenced_strings\":0,\"referenced_names\":5,\"swift_string_literals\":null,\"swift_string_literal_omissions\":null,\"prototype_conflicts\":null,\"value_flow_operations\":14,\"value_flow_def_use\":12,\"value_flow_effects\":4,\"value_flow_parameters\":2,\"value_flow_parameter_uses\":3},\"limitation_count\":5}},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.\",\"Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\",\"Def-use links do not cross function boundaries and may omit memory aliasing, call side effects, or unresolved indirect flow.\",\"High p-code is decompiler-derived, not original source or runtime behavior. is_dead preserves the Java AST flag; decoded block members can retain that flag, so block_membership separately reports actual syntax-tree membership.\",\"Known omitted-edge counts cover links omitted from retained operations; omitted operations may contain additional uncounted links.\",\"Memory read/write effects cover high-p-code LOAD and STORE operations only; direct memory address varnodes in other operations are not included. An empty effect list does not establish that no memory is accessed. Recorded instruction references may provide complementary evidence.\",\"Memory read/write effects include stack and temporary memory operations; they do not identify persistent state or business meaning.\",\"Operation, input, and def-use limits can truncate large functions; inspect the effective limits, limits_reached and omitted counts before drawing conclusions.\",\"Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Pseudocode is neither original source nor guaranteed to compile.\",\"References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"Register variables, compiler-generated blocks, and pointer arithmetic remain decompiler artifacts.\",\"Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Types and calling conventions are Ghidra decompiler observations, not source declarations.\",\"Unresolved computed or indirect flows without target addresses are not represented as reference edges.\"],\"relationship_coverage\":{\"status\":\"complete\",\"diagnostics\":[\"Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\",\"Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.\"],\"discovery\":{\"callers\":{\"status\":\"unknown\",\"reason\":\"Recorded incoming references do not establish additional computed callers elsewhere in the program.\"}}},\"locations\":[{\"kind\":\"artifact-path\",\"path\":\"/home/user/eval/native/loan_O0\"},{\"kind\":\"address\",\"address\":\"0x101283\"}],\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\"]}"
+  }
+ ],
+ "structuredContent": {
+  "evidence_id": "ev_b9012e7b689d0f17f89949c268ab28d1bd9f722afddc97ee5541bf99874d948d",
+  "evidence_format": 2,
+  "subject": {
+   "identity": {
+    "kind": "file",
+    "sha256": "f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041",
+    "selection": null,
+    "format": "elf",
+    "architecture": "x86_64"
+   },
+   "name": "loan_O0",
+   "local_path": "/home/user/eval/native/loan_O0"
+  },
+  "provider": {
+   "id": "rea-analysis-view",
+   "name": "REA analysis view projection",
+   "version": "1"
+  },
+  "analysis_profile": null,
+  "predicate_type": "rea.analysis-view",
+  "operation": "inspect_analysis_view",
+  "parameters": {
+   "parent_evidence_id": "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+   "view": {
+    "kind": "summary"
+   }
+  },
+  "raw_result": null,
+  "normalized_result": {
+   "kind": "summary",
+   "view": {
+    "kind": "summary"
+   },
+   "parent_evidence_id": "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+   "parent_digest": "ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+   "view_digest": "00ef42bf7fe105ddeb85f311ca4db3603e1390a4b2164d76a59ec8550d8687d8",
+   "artifact": {
+    "path": "/home/user/eval/native/loan_O0",
+    "sha256": "f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041"
+   },
+   "coverage": {
+    "status": "complete-within-view",
+    "examined": 1,
+    "total": 1,
+    "next_offset": null,
+    "exhausted": true
+   },
+   "limitations": [
+    "5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.",
+    "Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.",
+    "Def-use links do not cross function boundaries and may omit memory aliasing, call side effects, or unresolved indirect flow.",
+    "High p-code is decompiler-derived, not original source or runtime behavior. is_dead preserves the Java AST flag; decoded block members can retain that flag, so block_membership separately reports actual syntax-tree membership.",
+    "Known omitted-edge counts cover links omitted from retained operations; omitted operations may contain additional uncounted links.",
+    "Memory read/write effects cover high-p-code LOAD and STORE operations only; direct memory address varnodes in other operations are not included. An empty effect list does not establish that no memory is accessed. Recorded instruction references may provide complementary evidence.",
+    "Memory read/write effects include stack and temporary memory operations; they do not identify persistent state or business meaning.",
+    "Operation, input, and def-use limits can truncate large functions; inspect the effective limits, limits_reached and omitted counts before drawing conclusions.",
+    "Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+    "Pseudocode is neither original source nor guaranteed to compile.",
+    "References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+    "Register variables, compiler-generated blocks, and pointer arithmetic remain decompiler artifacts.",
+    "Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+    "Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+    "The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+    "The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+    "Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+    "Types and calling conventions are Ghidra decompiler observations, not source declarations.",
+    "Unresolved computed or indirect flows without target addresses are not represented as reference edges."
+   ],
+   "unknowns": [
+    "swift_string_literal_omissions not recorded",
+    "swift_string_literals not recorded"
+   ],
+   "parent_operation": "analyze_function",
+   "procedure_address": "0x101283",
+   "summary": {
+    "procedure": {
+     "name": "monthly_interest",
+     "address": "0x101283"
+    },
+    "pseudocode": {
+     "available": true,
+     "code_units": 342
+    },
+    "value_flow": {
+     "available": true,
+     "truncated": false
+    },
+    "facet_availability": {
+     "pseudocode": {
+      "available": true
+     },
+     "assembly": {
+      "available": true
+     },
+     "comments": {
+      "available": true
+     },
+     "callers": {
+      "available": true
+     },
+     "callees": {
+      "available": true
+     },
+     "references": {
+      "available": true
+     },
+     "strings_names": {
+      "available": true
+     },
+     "cfg": {
+      "available": true
+     }
+    },
+    "counts": {
+     "assembly": 25,
+     "basic_blocks": 6,
+     "comments": 0,
+     "callers": 1,
+     "callees": 2,
+     "incoming_references": 3,
+     "outgoing_references": 14,
+     "unresolved_calls": 0,
+     "referenced_strings": 0,
+     "referenced_names": 5,
+     "swift_string_literals": null,
+     "swift_string_literal_omissions": null,
+     "prototype_conflicts": null,
+     "value_flow_operations": 14,
+     "value_flow_def_use": 12,
+     "value_flow_effects": 4,
+     "value_flow_parameters": 2,
+     "value_flow_parameter_uses": 3
+    },
+    "limitation_count": 5
+   }
+  },
+  "confidence": "derived",
+  "authority": "shipped-artifact",
+  "environment": null,
+  "limitations": [
+   "5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.",
+   "Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.",
+   "Def-use links do not cross function boundaries and may omit memory aliasing, call side effects, or unresolved indirect flow.",
+   "High p-code is decompiler-derived, not original source or runtime behavior. is_dead preserves the Java AST flag; decoded block members can retain that flag, so block_membership separately reports actual syntax-tree membership.",
+   "Known omitted-edge counts cover links omitted from retained operations; omitted operations may contain additional uncounted links.",
+   "Memory read/write effects cover high-p-code LOAD and STORE operations only; direct memory address varnodes in other operations are not included. An empty effect list does not establish that no memory is accessed. Recorded instruction references may provide complementary evidence.",
+   "Memory read/write effects include stack and temporary memory operations; they do not identify persistent state or business meaning.",
+   "Operation, input, and def-use limits can truncate large functions; inspect the effective limits, limits_reached and omitted counts before drawing conclusions.",
+   "Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+   "Pseudocode is neither original source nor guaranteed to compile.",
+   "References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+   "Register variables, compiler-generated blocks, and pointer arithmetic remain decompiler artifacts.",
+   "Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+   "Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+   "The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+   "The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+   "Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+   "Types and calling conventions are Ghidra decompiler observations, not source declarations.",
+   "Unresolved computed or indirect flows without target addresses are not represented as reference edges."
+  ],
+  "relationship_coverage": {
+   "status": "complete",
+   "diagnostics": [
+    "Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.",
+    "Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to."
+   ],
+   "discovery": {
+    "callers": {
+     "status": "unknown",
+     "reason": "Recorded incoming references do not establish additional computed callers elsewhere in the program."
+    }
+   }
+  },
+  "locations": [
+   {
+    "kind": "artifact-path",
+    "path": "/home/user/eval/native/loan_O0"
+   },
+   {
+    "kind": "address",
+    "address": "0x101283"
+   }
+  ],
+  "evidence_links": [
+   "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9"
+  ]
+ }
+}

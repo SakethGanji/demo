@@ -1,0 +1,20 @@
+PASS S8_dotnet                  calls=2 bytes= 273158  675.6s | analyze output mentions managed/.NET: True
+PASS C4_calcfee_fees32_O2       calls=2 bytes=  10622   74.0s | missing []
+PASS C4_calcfee_fees64_O2       calls=2 bytes=  11849   65.7s | missing []
+FAIL T1_wndproc_O0              calls=2 bytes=   8751   77.1s | missing ['CreateWindowExA', '1001', '1002', 'Quit']
+FAIL T1_wndproc_O2              calls=2 bytes=   9664   60.9s | missing ['CreateWindowExA', '1001', '1002']
+PASS T2_overdraft_O0            calls=2 bytes=   9265   58.9s | missing []
+PASS T3_strings_O2              calls=1 bytes=   4878   25.6s | missing []
+FAIL R1_table_ratelib32         calls=2 bytes=   9879   46.1s | missing ['450', '510', '560']; used manual decode of hex
+PASS R2_export_decompile        calls=1 bytes=   4564   22.7s | missing []
+PASS R3_ordinal7                calls=2 bytes=   6669   22.9s | missing []
+PASS R4_libversion              calls=1 bytes=   4798   21.9s | missing []
+PASS K1_crtfree_entry           calls=1 bytes=   6154   21.0s | missing []
+FAIL K2_crtfree_clang           calls=1 bytes=   5490   24.4s | missing ['beef', '695b']
+FAIL A1_ambiguous               calls=1 bytes=   2894   44.8s | explicit ambiguity=True; class names present []; first 160 chars: 'error: Analysis failed\ncode: invalid_request\ncategory: invalid_input\nm
+PASS A2_premium                 calls=1 bytes=   5025   44.5s | missing []
+PASS A3_checking                calls=1 bytes=   5112   42.2s | missing []
+PASS A4_notfound                calls=1 bytes=   2383   42.3s | output head: 'error: Analysis failed\ncode: invalid_request\ncategory: invalid_input\nmessage: "Unknown Ghidra procedure name or address: Fo
+PASS A5_stripped_vslot          calls=2 bytes=  11564   69.8s | hit 140007bf2; missing []
+FAIL A6_msvc64                  calls=2 bytes=   9901   47.1s | hit 140000000; missing ['800']
+TOTAL 13 / 19

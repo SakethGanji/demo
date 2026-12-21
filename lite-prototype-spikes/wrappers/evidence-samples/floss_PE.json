@@ -1,0 +1,111 @@
+{
+ "summary": "11 decoded, 0 stack, 1 tight strings (static strings skipped: use `strings`/native_strings)",
+ "id": "d501539e3ff12a308a3bb246e7443dee86fef438f93945686efba89c13ce863d",
+ "tool": "floss",
+ "engine": {
+  "name": "floss",
+  "binary": "/home/user/spikes-wr/venv/bin/floss",
+  "version": "3.2.0",
+  "license": "Apache-2.0"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/7z2409-x64.exe",
+  "sha256": "bdd1a33de78618d16ee4ce148b849932c05d0015491c34887846d431d29f308e",
+  "size": 1637343
+ },
+ "command": [
+  "/home/user/spikes-wr/venv/bin/floss",
+  "/home/user/spikes-wr/samples/7z2409-x64.exe",
+  "-j",
+  "-q",
+  "--no",
+  "static"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 600,
+   "mem_mb": 4096,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 18.69
+ },
+ "limitations": [
+  "static strings omitted from the evidence (counts only); emulation is bounded and can miss encodings"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/d501539e3ff12a308a3bb246e7443dee86fef438f93945686efba89c13ce863d.json",
+ "items": [
+  {
+   "kind": "decoded",
+   "string": "*\\shellex\\ContextMenuHandlers",
+   "at": "0x4027eb"
+  },
+  {
+   "kind": "decoded",
+   "string": "Can't open file",
+   "at": "0x401c55"
+  },
+  {
+   "kind": "decoded",
+   "string": "-Zip Help.lnk",
+   "at": "0x402547"
+  },
+  {
+   "kind": "decoded",
+   "string": "Uninstall.exe\"",
+   "at": "0x40293e"
+  },
+  {
+   "kind": "decoded",
+   "string": "RROR",
+   "at": "0x401348"
+  },
+  {
+   "kind": "decoded",
+   "string": "7-zip.dll",
+   "at": "0x40270b"
+  },
+  {
+   "kind": "decoded",
+   "string": "7-zip.chm",
+   "at": "0x402572"
+  },
+  {
+   "kind": "decoded",
+   "string": "7-zip32.dll",
+   "at": "0x402697"
+  },
+  {
+   "kind": "decoded",
+   "string": "7zFM.exe",
+   "at": "0x402878"
+  },
+  {
+   "kind": "decoded",
+   "string": "7Zip",
+   "at": "0x4027fb"
+  },
+  {
+   "kind": "decoded",
+   "string": "paAL",
+   "at": "0x401a94"
+  },
+  {
+   "kind": "tight",
+   "string": "\\userenv",
+   "at": "0x4059fd"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 12,
+  "total": 12
+ },
+ "next_cursor": null,
+ "bytes_returned": 1795
+}

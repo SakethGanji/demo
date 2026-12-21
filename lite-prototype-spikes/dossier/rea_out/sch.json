@@ -1,0 +1,1 @@
+[{"schema":true,"tool":"trace_native_values"},{"schema":true,"tool":"compare_functions"},{"schema":true,"tool":"analyze_function"},{"schema":true,"tool":"match_native_functions"},{"schema":true,"tool":"list_procedures"},{"schema":true,"tool":"open_binary"}]

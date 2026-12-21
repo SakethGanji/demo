@@ -1,0 +1,51 @@
+{
+ "summary": "1 user tables",
+ "id": "45e80f762e3bc4f3b8c60921103aabfd3ef727d383795850fd08f713a04500c0",
+ "tool": "mdb_tables",
+ "engine": {
+  "name": "mdb_tables",
+  "binary": "/usr/bin/mdb-tables",
+  "version": "1.0.0",
+  "license": "GPL-2.0+ (utilities) / LGPL (libmdb)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/ledger.mdb",
+  "sha256": "87b79a90f0ae8dabcfe30fcc4238966af0a2944b5a96e64854496ba92ffb3e6e",
+  "size": 225280
+ },
+ "command": [
+  "/usr/bin/mdb-tables",
+  "-1",
+  "/home/user/spikes-wr/samples/ledger.mdb"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 60,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1
+ },
+ "limitations": [
+  "licence GPL-2.0+ (utilities) / LGPL (libmdb): GPL utilities: subprocess only, never linked"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/45e80f762e3bc4f3b8c60921103aabfd3ef727d383795850fd08f713a04500c0.json",
+ "items": [
+  {
+   "table": "Accounts"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 1,
+  "total": 1
+ },
+ "next_cursor": null,
+ "bytes_returned": 1004
+}

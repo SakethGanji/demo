@@ -2,3 +2,23 @@ node_modules/
 __pycache__/
 *.pyc
 .venv/
+
+# spike artifacts: third-party downloads, binaries, caches, venvs
+lite-prototype-spikes/fresh/real/
+lite-prototype-spikes/**/bin/
+lite-prototype-spikes/**/*.exe
+lite-prototype-spikes/**/*.dll
+lite-prototype-spikes/**/*.msi
+lite-prototype-spikes/**/*.tgz
+lite-prototype-spikes/**/*.nupkg
+lite-prototype-spikes/**/*.war
+lite-prototype-spikes/**/*.ear
+lite-prototype-spikes/**/*.jar
+lite-prototype-spikes/**/*.so
+lite-prototype-spikes/**/*.o
+lite-prototype-spikes/**/*.map
+.cache/
+# web-spike synthetic fixtures contain deliberately fake secret-shaped strings (push protection blocks them); kept local only
+lite-prototype-spikes/fresh/
+lite-prototype-spikes/fresh2/
+lite-prototype-spikes/eval/

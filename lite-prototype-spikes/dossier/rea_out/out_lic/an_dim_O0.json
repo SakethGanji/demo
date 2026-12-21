@@ -1,0 +1,2200 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"evidence_id\":\"ev_236028e69d7576c605fd03e1eb3992e35921fb025678b91f7044c2c009b9fae7\",\"evidence_format\":2,\"subject\":{\"identity\":{\"kind\":\"file\",\"sha256\":\"bedac1d390a4c654727410d1c84cec153a1356fb09c5a8dbfddc9d98ccad4edd\",\"selection\":null,\"format\":\"elf\",\"architecture\":\"x86_64\"},\"name\":\"feesched_O0\",\"local_path\":\"/home/user/eval/heldout/native/bin/feesched_O0\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.2\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.2\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"elf\",\"architecture\":\"x86_64\",\"available_architectures\":[\"x86_64\"],\"import_mode\":\"ephemeral-source-immutable\",\"producer\":{\"rea_version\":\"7.1.0\",\"sources_sha256\":\"448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2\"},\"annotation_policy\":\"atomic-function-entry-metadata\",\"loader_relocation_semantics\":\"volatile-unapplied-relocation-destinations\",\"no_return_repair\":\"returning-imports-decoded-return\",\"process_launch\":\"inspected-jvm-launch-support\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"99e6ec148b5d619753d70821017413c0c790d7be59ce31a27cdebae95f94eeed\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"analyze_function\",\"parameters\":{\"procedure\":\"days_in_month\"},\"raw_result\":null,\"normalized_result\":{\"procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true},\"signature\":\"undefined days_in_month()\",\"locals\":[{\"description\":\"undefined4 local_10 @ Stack[-0x10]:4\",\"provenance\":\"ghidra-function-database\"},{\"description\":\"undefined4 local_c @ Stack[-0xc]:4\",\"provenance\":\"ghidra-function-database\"}]},\"pseudocode\":\"\\nundefined4 days_in_month(undefined4 param_1,int param_2)\\n\\n{\\n  int iVar1;\\n  \\n  if ((param_2 == 2) && (iVar1 = is_leap(param_1), iVar1 != 0)) {\\n    return 0x1d;\\n  }\\n  return *(undefined4 *)(MDAYS + (long)(param_2 + -1) * 4);\\n}\\n\\n\",\"assembly\":[\"0x10125b: ENDBR64\",\"0x10125f: PUSH RBP\",\"0x101260: MOV RBP, RSP\",\"0x101263: SUB RSP, 0x8\",\"0x101267: MOV dword ptr [RBP + -0x4], EDI\",\"0x10126a: MOV dword ptr [RBP + -0x8], ESI\",\"0x10126d: CMP dword ptr [RBP + -0x8], 0x2\",\"0x101271: JNZ 0x00101281\",\"0x101273: MOV EAX, dword ptr [RBP + -0x4]\",\"0x101276: MOV EDI, EAX\",\"0x101278: CALL 0x001011e9\",\"0x10127d: TEST EAX, EAX\",\"0x10127f: JNZ 0x0010129d\",\"0x101281: MOV EAX, dword ptr [RBP + -0x8]\",\"0x101284: SUB EAX, 0x1\",\"0x101287: CDQE\",\"0x101289: LEA RDX, [RAX*0x4]\",\"0x101291: LEA RAX, [0x102040]\",\"0x101298: MOV EAX, dword ptr [RDX + RAX*0x1]\",\"0x10129b: JMP 0x001012a2\",\"0x10129d: MOV EAX, 0x1d\",\"0x1012a2: LEAVE\",\"0x1012a3: RET\"],\"comments\":[],\"callers\":[{\"address\":\"0x10142d\",\"name\":\"next_day\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10142d\",\"end\":\"0x1014aa\"}],\"total_bytes\":126,\"span_bytes\":126,\"non_contiguous\":false,\"contains_entry\":true}},{\"address\":\"0x101521\",\"name\":\"last_bday_of_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x101521\",\"end\":\"0x10158a\"}],\"total_bytes\":106,\"span_bytes\":106,\"non_contiguous\":false,\"contains_entry\":true}},{\"address\":\"0x101615\",\"name\":\"main\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x101615\",\"end\":\"0x101857\"}],\"total_bytes\":579,\"span_bytes\":579,\"non_contiguous\":false,\"contains_entry\":true}}],\"callees\":[{\"address\":\"0x1011e9\",\"name\":\"is_leap\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x1011e9\",\"end\":\"0x10125a\"}],\"total_bytes\":114,\"span_bytes\":114,\"non_contiguous\":false,\"contains_entry\":true}}],\"incoming_references\":[{\"source_address\":\"0x10145c\",\"target_address\":\"0x10125b\",\"source_procedure\":{\"address\":\"0x10142d\",\"name\":\"next_day\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10142d\",\"end\":\"0x1014aa\"}],\"total_bytes\":126,\"span_bytes\":126,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"UNCONDITIONAL_CALL\",\"flow\":true,\"call\":true,\"jump\":false,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x101549\",\"target_address\":\"0x10125b\",\"source_procedure\":{\"address\":\"0x101521\",\"name\":\"last_bday_of_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x101521\",\"end\":\"0x10158a\"}],\"total_bytes\":106,\"span_bytes\":106,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"UNCONDITIONAL_CALL\",\"flow\":true,\"call\":true,\"jump\":false,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x1016c9\",\"target_address\":\"0x10125b\",\"source_procedure\":{\"address\":\"0x101615\",\"name\":\"main\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x101615\",\"end\":\"0x101857\"}],\"total_bytes\":579,\"span_bytes\":579,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"UNCONDITIONAL_CALL\",\"flow\":true,\"call\":true,\"jump\":false,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x102184\",\"target_address\":\"0x10125b\",\"source_procedure\":null,\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"INDIRECTION\",\"flow\":true,\"call\":false,\"jump\":false,\"data\":false,\"read\":false,\"write\":false,\"indirect\":true,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x102288\",\"target_address\":\"0x10125b\",\"source_procedure\":null,\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"DATA\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}}],\"outgoing_references\":[{\"source_address\":\"0x101267\",\"target_address\":\"stack:0xfffffffffffffff4\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"WRITE\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":false,\"write\":true,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x10126a\",\"target_address\":\"stack:0xfffffffffffffff0\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"WRITE\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":false,\"write\":true,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x10126d\",\"target_address\":\"stack:0xfffffffffffffff0\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"READ\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":true,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x101271\",\"target_address\":\"0x101281\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"CONDITIONAL_JUMP\",\"flow\":true,\"call\":false,\"jump\":true,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":true,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x101273\",\"target_address\":\"stack:0xfffffffffffffff4\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"READ\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":true,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":1,\"external\":false}},{\"source_address\":\"0x101278\",\"target_address\":\"0x1011e9\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x1011e9\",\"name\":\"is_leap\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x1011e9\",\"end\":\"0x10125a\"}],\"total_bytes\":114,\"span_bytes\":114,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"UNCONDITIONAL_CALL\",\"flow\":true,\"call\":true,\"jump\":false,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x10127f\",\"target_address\":\"0x10129d\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"CONDITIONAL_JUMP\",\"flow\":true,\"call\":false,\"jump\":true,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":true,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x101281\",\"target_address\":\"stack:0xfffffffffffffff0\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"READ\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":true,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":1,\"external\":false}},{\"source_address\":\"0x101291\",\"target_address\":\"0x102040\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"DATA\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":1,\"external\":false}},{\"source_address\":\"0x101298\",\"target_address\":\"0x102040\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":null,\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"DATA\",\"flow\":false,\"call\":false,\"jump\":false,\"data\":true,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}},{\"source_address\":\"0x10129b\",\"target_address\":\"0x1012a2\",\"source_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"target_procedure\":{\"address\":\"0x10125b\",\"name\":\"days_in_month\",\"symbol\":{\"primary\":true,\"dynamic\":false,\"external\":false,\"type\":\"function\",\"source\":\"imported\"},\"classification\":{\"external\":false,\"thunk\":false,\"thunk_target\":null,\"provenance\":\"ghidra-function-manager\"},\"body\":{\"available\":true,\"provenance\":\"ghidra-function-body-address-set\",\"ranges\":[{\"start\":\"0x10125b\",\"end\":\"0x1012a3\"}],\"total_bytes\":73,\"span_bytes\":73,\"non_contiguous\":false,\"contains_entry\":true}},\"kind\":{\"available\":true,\"provenance\":\"ghidra-reference-manager\",\"type\":\"UNCONDITIONAL_JUMP\",\"flow\":true,\"call\":false,\"jump\":true,\"data\":false,\"read\":false,\"write\":false,\"indirect\":false,\"computed\":false,\"conditional\":false,\"terminal\":false,\"primary\":true,\"operand_index\":0,\"external\":false}}],\"unresolved_calls\":[],\"referenced_strings\":[],\"referenced_names\":[{\"address\":\"0x1011e9\",\"value\":\"is_leap\",\"source_address\":\"0x101278\"},{\"address\":\"0x101281\",\"value\":\"LAB_00101281\",\"source_address\":\"0x101271\"},{\"address\":\"0x10129d\",\"value\":\"LAB_0010129d\",\"source_address\":\"0x10127f\"},{\"address\":\"0x1012a2\",\"value\":\"LAB_001012a2\",\"source_address\":\"0x10129b\"},{\"address\":\"0x102040\",\"value\":\"MDAYS\",\"source_address\":\"0x101291\"},{\"address\":\"0x102040\",\"value\":\"MDAYS\",\"source_address\":\"0x101298\"}],\"basic_blocks\":[{\"start\":\"0x10125b\",\"end\":\"0x101273\",\"successors\":[\"0x101273\",\"0x101281\"]},{\"start\":\"0x101273\",\"end\":\"0x101281\",\"successors\":[\"0x101281\",\"0x10129d\"]},{\"start\":\"0x101281\",\"end\":\"0x10129d\",\"successors\":[\"0x1012a2\"]},{\"start\":\"0x10129d\",\"end\":\"0x1012a2\",\"successors\":[\"0x1012a2\"]},{\"start\":\"0x1012a2\",\"end\":\"0x1012a4\",\"successors\":[]}],\"native_api\":{\"available\":true,\"provenance\":\"ghidra-high-function\",\"signature_source\":\"default\",\"calling_convention\":\"__stdcall\",\"return_type\":{\"ordinal\":null,\"name\":null,\"data_type\":\"undefined4\",\"size_bytes\":4,\"storage\":\"EAX:4\",\"confidence\":\"low\",\"evidence\":[{\"kind\":\"signature-source\",\"source\":\"ghidra-function-manager\",\"detail\":\"Function signature source is default.\"},{\"kind\":\"decompiler-type\",\"source\":\"ghidra-high-function\",\"detail\":\"HighFunction recovered data type undefined4.\"}],\"decompiler_artifacts\":[\"recovered-signature\",\"register-or-stack-storage\"],\"role\":\"return\"},\"parameters\":[{\"ordinal\":0,\"name\":\"param_1\",\"data_type\":\"undefined4\",\"size_bytes\":4,\"storage\":\"EDI:4\",\"confidence\":\"low\",\"evidence\":[{\"kind\":\"signature-source\",\"source\":\"ghidra-function-manager\",\"detail\":\"Function signature source is default.\"},{\"kind\":\"decompiler-type\",\"source\":\"ghidra-high-function\",\"detail\":\"HighFunction recovered data type undefined4.\"}],\"decompiler_artifacts\":[\"recovered-signature\",\"register-or-stack-storage\",\"compiler-generated-variable\"],\"role\":\"parameter\"},{\"ordinal\":1,\"name\":\"param_2\",\"data_type\":\"int\",\"size_bytes\":4,\"storage\":\"ESI:4\",\"confidence\":\"low\",\"evidence\":[{\"kind\":\"signature-source\",\"source\":\"ghidra-function-manager\",\"detail\":\"Function signature source is default.\"},{\"kind\":\"decompiler-type\",\"source\":\"ghidra-high-function\",\"detail\":\"HighFunction recovered data type int.\"}],\"decompiler_artifacts\":[\"recovered-signature\",\"register-or-stack-storage\",\"compiler-generated-variable\"],\"role\":\"parameter\"}],\"parameter_list\":{\"basis\":\"recovered\",\"variadic\":false},\"jump_tables\":[],\"pseudocode\":{\"classification\":\"decompiler-generated-non-source\",\"compilable\":false},\"decompiler_artifacts\":[\"recovered-signature\",\"register-and-stack-variables\",\"compiler-generated-control-flow\",\"pointer-arithmetic\",\"pseudocode\"],\"limitations\":[\"Types and calling conventions are Ghidra decompiler observations, not source declarations.\",\"Register variables, compiler-generated blocks, and pointer arithmetic remain decompiler artifacts.\",\"Pseudocode is neither original source nor guaranteed to compile.\"]},\"native_value_flow\":{\"available\":true,\"provenance\":\"ghidra-high-pcode\",\"limits\":{\"max_operations\":3000,\"max_inputs_per_operation\":64,\"max_edges\":12000},\"limits_reached\":[],\"operations\":[{\"id\":\"0x10126d#26\",\"address\":\"0x10126d\",\"sequence\":26,\"opcode\":\"INT_EQUAL\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x30\",\"constant_hex\":null},{\"kind\":\"constant\",\"size_bytes\":4,\"location\":null,\"constant_hex\":\"2\"}],\"output\":{\"kind\":\"register\",\"size_bytes\":1,\"location\":\"register:0x206\",\"constant_hex\":null}},{\"id\":\"0x101271#32\",\"address\":\"0x101271\",\"sequence\":32,\"opcode\":\"CBRANCH\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"address\",\"size_bytes\":1,\"location\":\"0x101281\",\"constant_hex\":null},{\"kind\":\"register\",\"size_bytes\":1,\"location\":\"register:0x206\",\"constant_hex\":null}],\"output\":null},{\"id\":\"0x101278#41\",\"address\":\"0x101278\",\"sequence\":41,\"opcode\":\"CALL\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"address\",\"size_bytes\":8,\"location\":\"0x1011e9\",\"constant_hex\":null},{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x38\",\"constant_hex\":null}],\"output\":{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}},{\"id\":\"0x10127d#46\",\"address\":\"0x10127d\",\"sequence\":46,\"opcode\":\"INT_NOTEQUAL\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null},{\"kind\":\"constant\",\"size_bytes\":4,\"location\":null,\"constant_hex\":\"0\"}],\"output\":{\"kind\":\"register\",\"size_bytes\":1,\"location\":\"register:0x206\",\"constant_hex\":null}},{\"id\":\"0x10127f#52\",\"address\":\"0x10127f\",\"sequence\":52,\"opcode\":\"CBRANCH\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"address\",\"size_bytes\":1,\"location\":\"0x10129d\",\"constant_hex\":null},{\"kind\":\"register\",\"size_bytes\":1,\"location\":\"register:0x206\",\"constant_hex\":null}],\"output\":null},{\"id\":\"0x101284#59\",\"address\":\"0x101284\",\"sequence\":59,\"opcode\":\"INT_ADD\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x30\",\"constant_hex\":null},{\"kind\":\"constant\",\"size_bytes\":4,\"location\":null,\"constant_hex\":\"ffffffff\"}],\"output\":{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}},{\"id\":\"0x101287#67\",\"address\":\"0x101287\",\"sequence\":67,\"opcode\":\"INT_SEXT\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}],\"output\":{\"kind\":\"register\",\"size_bytes\":8,\"location\":\"register:0x0\",\"constant_hex\":null}},{\"id\":\"0x101289#68\",\"address\":\"0x101289\",\"sequence\":68,\"opcode\":\"INT_MULT\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"register\",\"size_bytes\":8,\"location\":\"register:0x0\",\"constant_hex\":null},{\"kind\":\"constant\",\"size_bytes\":8,\"location\":null,\"constant_hex\":\"4\"}],\"output\":{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x9900\",\"constant_hex\":null}},{\"id\":\"0x101298#72\",\"address\":\"0x101298\",\"sequence\":72,\"opcode\":\"PTRADD\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x10000031\",\"constant_hex\":null},{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x9900\",\"constant_hex\":null},{\"kind\":\"constant\",\"size_bytes\":8,\"location\":null,\"constant_hex\":\"1\"}],\"output\":{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x9400\",\"constant_hex\":null}},{\"id\":\"0x101298#73\",\"address\":\"0x101298\",\"sequence\":73,\"opcode\":\"LOAD\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"constant\",\"size_bytes\":4,\"location\":null,\"constant_hex\":\"1b1\"},{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x10000039\",\"constant_hex\":null}],\"output\":{\"kind\":\"unique\",\"size_bytes\":4,\"location\":\"unique:0x23c00\",\"constant_hex\":null}},{\"id\":\"0x101298#205\",\"address\":\"0x101298\",\"sequence\":205,\"opcode\":\"PTRSUB\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"constant\",\"size_bytes\":8,\"location\":null,\"constant_hex\":\"0\"},{\"kind\":\"constant\",\"size_bytes\":8,\"location\":null,\"constant_hex\":\"102040\"}],\"output\":{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x10000031\",\"constant_hex\":null}},{\"id\":\"0x101298#206\",\"address\":\"0x101298\",\"sequence\":206,\"opcode\":\"CAST\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x9400\",\"constant_hex\":null}],\"output\":{\"kind\":\"unique\",\"size_bytes\":8,\"location\":\"unique:0x10000039\",\"constant_hex\":null}},{\"id\":\"0x1012a2#201\",\"address\":\"0x1012a2\",\"sequence\":201,\"opcode\":\"COPY\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"unique\",\"size_bytes\":4,\"location\":\"unique:0x23c00\",\"constant_hex\":null}],\"output\":{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}},{\"id\":\"0x1012a2#203\",\"address\":\"0x1012a2\",\"sequence\":203,\"opcode\":\"COPY\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"constant\",\"size_bytes\":4,\"location\":null,\"constant_hex\":\"1d\"}],\"output\":{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}},{\"id\":\"0x1012a3#82\",\"address\":\"0x1012a3\",\"sequence\":82,\"opcode\":\"RETURN\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"constant\",\"size_bytes\":8,\"location\":null,\"constant_hex\":\"0\"},{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}],\"output\":null},{\"id\":\"0x1012a3#204\",\"address\":\"0x1012a3\",\"sequence\":204,\"opcode\":\"RETURN\",\"is_dead\":true,\"block_membership\":\"member\",\"inputs\":[{\"kind\":\"constant\",\"size_bytes\":8,\"location\":null,\"constant_hex\":\"0\"},{\"kind\":\"register\",\"size_bytes\":4,\"location\":\"register:0x0\",\"constant_hex\":null}],\"output\":null}],\"def_use\":[{\"definition\":\"0x10126d#26\",\"use\":\"0x101271#32\",\"input_index\":1},{\"definition\":\"0x101278#41\",\"use\":\"0x10127d#46\",\"input_index\":0},{\"definition\":\"0x10127d#46\",\"use\":\"0x10127f#52\",\"input_index\":1},{\"definition\":\"0x101284#59\",\"use\":\"0x101287#67\",\"input_index\":0},{\"definition\":\"0x101287#67\",\"use\":\"0x101289#68\",\"input_index\":0},{\"definition\":\"0x101298#205\",\"use\":\"0x101298#72\",\"input_index\":0},{\"definition\":\"0x101289#68\",\"use\":\"0x101298#72\",\"input_index\":1},{\"definition\":\"0x101298#206\",\"use\":\"0x101298#73\",\"input_index\":1},{\"definition\":\"0x101298#72\",\"use\":\"0x101298#206\",\"input_index\":0},{\"definition\":\"0x101298#73\",\"use\":\"0x1012a2#201\",\"input_index\":0},{\"definition\":\"0x1012a2#201\",\"use\":\"0x1012a3#82\",\"input_index\":1},{\"definition\":\"0x1012a2#203\",\"use\":\"0x1012a3#204\",\"input_index\":1}],\"effects\":[{\"operation\":\"0x101271#32\",\"kind\":\"conditional_branch\",\"operand_input\":null,\"value_input\":1},{\"operation\":\"0x101278#41\",\"kind\":\"direct_call\",\"operand_input\":0,\"value_input\":null},{\"operation\":\"0x10127f#52\",\"kind\":\"conditional_branch\",\"operand_input\":null,\"value_input\":1},{\"operation\":\"0x101298#73\",\"kind\":\"memory_read\",\"operand_input\":1,\"value_input\":null}],\"parameters\":[{\"ordinal\":0,\"name\":\"param_1\",\"data_type\":\"/undefined4\"},{\"ordinal\":1,\"name\":\"param_2\",\"data_type\":\"/int\"}],\"parameter_uses\":[{\"ordinal\":1,\"use\":\"0x10126d#26\",\"input_index\":0},{\"ordinal\":0,\"use\":\"0x101278#41\",\"input_index\":1},{\"ordinal\":1,\"use\":\"0x101284#59\",\"input_index\":0}],\"truncated\":false,\"omitted_operations_lower_bound\":0,\"known_omitted_inputs\":0,\"known_omitted_edges\":0,\"limitations\":[\"High p-code is decompiler-derived, not original source or runtime behavior. is_dead preserves the Java AST flag; decoded block members can retain that flag, so block_membership separately reports actual syntax-tree membership.\",\"Def-use links do not cross function boundaries and may omit memory aliasing, call side effects, or unresolved indirect flow.\",\"Memory read/write effects cover high-p-code LOAD and STORE operations only; direct memory address varnodes in other operations are not included. An empty effect list does not establish that no memory is accessed. Recorded instruction references may provide complementary evidence.\",\"Memory read/write effects include stack and temporary memory operations; they do not identify persistent state or business meaning.\",\"Operation, input, and def-use limits can truncate large functions; inspect the effective limits, limits_reached and omitted counts before drawing conclusions.\",\"Known omitted-edge counts cover links omitted from retained operations; omitted operations may contain additional uncounted links.\"]},\"facet_availability\":{\"pseudocode\":{\"available\":true},\"assembly\":{\"available\":true},\"comments\":{\"available\":true},\"callers\":{\"available\":true},\"callees\":{\"available\":true},\"references\":{\"available\":true},\"strings_names\":{\"available\":true},\"cfg\":{\"available\":true}},\"limitation_codes\":[\"unresolved_computed_or_indirect_flows\",\"provider_specific_representations\"],\"limitations\":[\"Unresolved computed or indirect flows without target addresses are not represented as reference edges.\",\"Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\"]},\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"5 session limitations also apply; they are stated once in linked Evidence ev_ce2ebbcb453da9f10582923c3830f515cb39dbaa3331cf11a82680da9003a2c6. Read them with get_evidence_bundle detail records.\"],\"relationship_coverage\":{\"status\":\"complete\",\"diagnostics\":[\"Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\",\"Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.\"],\"discovery\":{\"callers\":{\"status\":\"unknown\",\"reason\":\"Recorded incoming references do not establish additional computed callers elsewhere in the program.\"}}},\"locations\":[],\"evidence_links\":[\"ev_ce2ebbcb453da9f10582923c3830f515cb39dbaa3331cf11a82680da9003a2c6\"],\"provider_selection\":{\"selection_source\":\"auto-single-candidate\",\"candidates\":[{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.2\"},\"selected\":true,\"availability\":\"available\",\"target_support\":\"supported\",\"rejection_codes\":[]},{\"provider\":{\"id\":\"hopper\",\"name\":\"Hopper Disassembler\",\"version\":null},\"selected\":false,\"availability\":\"unavailable\",\"target_support\":\"supported\",\"rejection_codes\":[\"executable_missing\"]},{\"provider\":{\"id\":\"ida\",\"name\":\"IDA MCP adapter\",\"version\":\"1\"},\"selected\":false,\"availability\":\"unavailable\",\"target_support\":\"supported\",\"rejection_codes\":[\"not_configured\"]},{\"provider\":{\"id\":\"kuna\",\"name\":\"Kuna\",\"version\":null},\"selected\":false,\"availability\":\"unavailable\",\"target_support\":\"supported\",\"rejection_codes\":[\"not_configured\"]}]}}"
+  }
+ ],
+ "structuredContent": {
+  "evidence_id": "ev_236028e69d7576c605fd03e1eb3992e35921fb025678b91f7044c2c009b9fae7",
+  "evidence_format": 2,
+  "subject": {
+   "identity": {
+    "kind": "file",
+    "sha256": "bedac1d390a4c654727410d1c84cec153a1356fb09c5a8dbfddc9d98ccad4edd",
+    "selection": null,
+    "format": "elf",
+    "architecture": "x86_64"
+   },
+   "name": "feesched_O0",
+   "local_path": "/home/user/eval/heldout/native/bin/feesched_O0"
+  },
+  "provider": {
+   "id": "ghidra",
+   "name": "Ghidra",
+   "version": "12.2"
+  },
+  "analysis_profile": {
+   "provider": {
+    "id": "ghidra",
+    "name": "Ghidra",
+    "version": "12.2"
+   },
+   "parameters": {
+    "target_kind": "executable",
+    "target_format": "elf",
+    "architecture": "x86_64",
+    "available_architectures": [
+     "x86_64"
+    ],
+    "import_mode": "ephemeral-source-immutable",
+    "producer": {
+     "rea_version": "7.1.0",
+     "sources_sha256": "448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2"
+    },
+    "annotation_policy": "atomic-function-entry-metadata",
+    "loader_relocation_semantics": "volatile-unapplied-relocation-destinations",
+    "no_return_repair": "returning-imports-decoded-return",
+    "process_launch": "inspected-jvm-launch-support",
+    "decompiler_jump_loads": true,
+    "loader": "auto-from-header",
+    "language_id": "auto-from-header",
+    "compiler_spec_id": "auto-default",
+    "analyzer_preset": "ghidra-default",
+    "function_coordinate_context": {
+     "kind": "native-function-coordinate-context-v1",
+     "selected_image": null,
+     "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+    }
+   },
+   "digest": "99e6ec148b5d619753d70821017413c0c790d7be59ce31a27cdebae95f94eeed"
+  },
+  "predicate_type": "rea.analysis",
+  "operation": "analyze_function",
+  "parameters": {
+   "procedure": "days_in_month"
+  },
+  "raw_result": null,
+  "normalized_result": {
+   "procedure": {
+    "address": "0x10125b",
+    "name": "days_in_month",
+    "symbol": {
+     "primary": true,
+     "dynamic": false,
+     "external": false,
+     "type": "function",
+     "source": "imported"
+    },
+    "classification": {
+     "external": false,
+     "thunk": false,
+     "thunk_target": null,
+     "provenance": "ghidra-function-manager"
+    },
+    "body": {
+     "available": true,
+     "provenance": "ghidra-function-body-address-set",
+     "ranges": [
+      {
+       "start": "0x10125b",
+       "end": "0x1012a3"
+      }
+     ],
+     "total_bytes": 73,
+     "span_bytes": 73,
+     "non_contiguous": false,
+     "contains_entry": true
+    },
+    "signature": "undefined days_in_month()",
+    "locals": [
+     {
+      "description": "undefined4 local_10 @ Stack[-0x10]:4",
+      "provenance": "ghidra-function-database"
+     },
+     {
+      "description": "undefined4 local_c @ Stack[-0xc]:4",
+      "provenance": "ghidra-function-database"
+     }
+    ]
+   },
+   "pseudocode": "\nundefined4 days_in_month(undefined4 param_1,int param_2)\n\n{\n  int iVar1;\n  \n  if ((param_2 == 2) && (iVar1 = is_leap(param_1), iVar1 != 0)) {\n    return 0x1d;\n  }\n  return *(undefined4 *)(MDAYS + (long)(param_2 + -1) * 4);\n}\n\n",
+   "assembly": [
+    "0x10125b: ENDBR64",
+    "0x10125f: PUSH RBP",
+    "0x101260: MOV RBP, RSP",
+    "0x101263: SUB RSP, 0x8",
+    "0x101267: MOV dword ptr [RBP + -0x4], EDI",
+    "0x10126a: MOV dword ptr [RBP + -0x8], ESI",
+    "0x10126d: CMP dword ptr [RBP + -0x8], 0x2",
+    "0x101271: JNZ 0x00101281",
+    "0x101273: MOV EAX, dword ptr [RBP + -0x4]",
+    "0x101276: MOV EDI, EAX",
+    "0x101278: CALL 0x001011e9",
+    "0x10127d: TEST EAX, EAX",
+    "0x10127f: JNZ 0x0010129d",
+    "0x101281: MOV EAX, dword ptr [RBP + -0x8]",
+    "0x101284: SUB EAX, 0x1",
+    "0x101287: CDQE",
+    "0x101289: LEA RDX, [RAX*0x4]",
+    "0x101291: LEA RAX, [0x102040]",
+    "0x101298: MOV EAX, dword ptr [RDX + RAX*0x1]",
+    "0x10129b: JMP 0x001012a2",
+    "0x10129d: MOV EAX, 0x1d",
+    "0x1012a2: LEAVE",
+    "0x1012a3: RET"
+   ],
+   "comments": [],
+   "callers": [
+    {
+     "address": "0x10142d",
+     "name": "next_day",
+     "symbol": {
+      "primary": true,
+      "dynamic": false,
+      "external": false,
+      "type": "function",
+      "source": "imported"
+     },
+     "classification": {
+      "external": false,
+      "thunk": false,
+      "thunk_target": null,
+      "provenance": "ghidra-function-manager"
+     },
+     "body": {
+      "available": true,
+      "provenance": "ghidra-function-body-address-set",
+      "ranges": [
+       {
+        "start": "0x10142d",
+        "end": "0x1014aa"
+       }
+      ],
+      "total_bytes": 126,
+      "span_bytes": 126,
+      "non_contiguous": false,
+      "contains_entry": true
+     }
+    },
+    {
+     "address": "0x101521",
+     "name": "last_bday_of_month",
+     "symbol": {
+      "primary": true,
+      "dynamic": false,
+      "external": false,
+      "type": "function",
+      "source": "imported"
+     },
+     "classification": {
+      "external": false,
+      "thunk": false,
+      "thunk_target": null,
+      "provenance": "ghidra-function-manager"
+     },
+     "body": {
+      "available": true,
+      "provenance": "ghidra-function-body-address-set",
+      "ranges": [
+       {
+        "start": "0x101521",
+        "end": "0x10158a"
+       }
+      ],
+      "total_bytes": 106,
+      "span_bytes": 106,
+      "non_contiguous": false,
+      "contains_entry": true
+     }
+    },
+    {
+     "address": "0x101615",
+     "name": "main",
+     "symbol": {
+      "primary": true,
+      "dynamic": false,
+      "external": false,
+      "type": "function",
+      "source": "imported"
+     },
+     "classification": {
+      "external": false,
+      "thunk": false,
+      "thunk_target": null,
+      "provenance": "ghidra-function-manager"
+     },
+     "body": {
+      "available": true,
+      "provenance": "ghidra-function-body-address-set",
+      "ranges": [
+       {
+        "start": "0x101615",
+        "end": "0x101857"
+       }
+      ],
+      "total_bytes": 579,
+      "span_bytes": 579,
+      "non_contiguous": false,
+      "contains_entry": true
+     }
+    }
+   ],
+   "callees": [
+    {
+     "address": "0x1011e9",
+     "name": "is_leap",
+     "symbol": {
+      "primary": true,
+      "dynamic": false,
+      "external": false,
+      "type": "function",
+      "source": "imported"
+     },
+     "classification": {
+      "external": false,
+      "thunk": false,
+      "thunk_target": null,
+      "provenance": "ghidra-function-manager"
+     },
+     "body": {
+      "available": true,
+      "provenance": "ghidra-function-body-address-set",
+      "ranges": [
+       {
+        "start": "0x1011e9",
+        "end": "0x10125a"
+       }
+      ],
+      "total_bytes": 114,
+      "span_bytes": 114,
+      "non_contiguous": false,
+      "contains_entry": true
+     }
+    }
+   ],
+   "incoming_references": [
+    {
+     "source_address": "0x10145c",
+     "target_address": "0x10125b",
+     "source_procedure": {
+      "address": "0x10142d",
+      "name": "next_day",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10142d",
+         "end": "0x1014aa"
+        }
+       ],
+       "total_bytes": 126,
+       "span_bytes": 126,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "UNCONDITIONAL_CALL",
+      "flow": true,
+      "call": true,
+      "jump": false,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101549",
+     "target_address": "0x10125b",
+     "source_procedure": {
+      "address": "0x101521",
+      "name": "last_bday_of_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x101521",
+         "end": "0x10158a"
+        }
+       ],
+       "total_bytes": 106,
+       "span_bytes": 106,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "UNCONDITIONAL_CALL",
+      "flow": true,
+      "call": true,
+      "jump": false,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x1016c9",
+     "target_address": "0x10125b",
+     "source_procedure": {
+      "address": "0x101615",
+      "name": "main",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x101615",
+         "end": "0x101857"
+        }
+       ],
+       "total_bytes": 579,
+       "span_bytes": 579,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "UNCONDITIONAL_CALL",
+      "flow": true,
+      "call": true,
+      "jump": false,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x102184",
+     "target_address": "0x10125b",
+     "source_procedure": null,
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "INDIRECTION",
+      "flow": true,
+      "call": false,
+      "jump": false,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": true,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x102288",
+     "target_address": "0x10125b",
+     "source_procedure": null,
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "DATA",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    }
+   ],
+   "outgoing_references": [
+    {
+     "source_address": "0x101267",
+     "target_address": "stack:0xfffffffffffffff4",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "WRITE",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": false,
+      "write": true,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x10126a",
+     "target_address": "stack:0xfffffffffffffff0",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "WRITE",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": false,
+      "write": true,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x10126d",
+     "target_address": "stack:0xfffffffffffffff0",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "READ",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": true,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101271",
+     "target_address": "0x101281",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "CONDITIONAL_JUMP",
+      "flow": true,
+      "call": false,
+      "jump": true,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": true,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101273",
+     "target_address": "stack:0xfffffffffffffff4",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "READ",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": true,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 1,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101278",
+     "target_address": "0x1011e9",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x1011e9",
+      "name": "is_leap",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x1011e9",
+         "end": "0x10125a"
+        }
+       ],
+       "total_bytes": 114,
+       "span_bytes": 114,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "UNCONDITIONAL_CALL",
+      "flow": true,
+      "call": true,
+      "jump": false,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x10127f",
+     "target_address": "0x10129d",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "CONDITIONAL_JUMP",
+      "flow": true,
+      "call": false,
+      "jump": true,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": true,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101281",
+     "target_address": "stack:0xfffffffffffffff0",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "READ",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": true,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 1,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101291",
+     "target_address": "0x102040",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "DATA",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 1,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x101298",
+     "target_address": "0x102040",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": null,
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "DATA",
+      "flow": false,
+      "call": false,
+      "jump": false,
+      "data": true,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    },
+    {
+     "source_address": "0x10129b",
+     "target_address": "0x1012a2",
+     "source_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "target_procedure": {
+      "address": "0x10125b",
+      "name": "days_in_month",
+      "symbol": {
+       "primary": true,
+       "dynamic": false,
+       "external": false,
+       "type": "function",
+       "source": "imported"
+      },
+      "classification": {
+       "external": false,
+       "thunk": false,
+       "thunk_target": null,
+       "provenance": "ghidra-function-manager"
+      },
+      "body": {
+       "available": true,
+       "provenance": "ghidra-function-body-address-set",
+       "ranges": [
+        {
+         "start": "0x10125b",
+         "end": "0x1012a3"
+        }
+       ],
+       "total_bytes": 73,
+       "span_bytes": 73,
+       "non_contiguous": false,
+       "contains_entry": true
+      }
+     },
+     "kind": {
+      "available": true,
+      "provenance": "ghidra-reference-manager",
+      "type": "UNCONDITIONAL_JUMP",
+      "flow": true,
+      "call": false,
+      "jump": true,
+      "data": false,
+      "read": false,
+      "write": false,
+      "indirect": false,
+      "computed": false,
+      "conditional": false,
+      "terminal": false,
+      "primary": true,
+      "operand_index": 0,
+      "external": false
+     }
+    }
+   ],
+   "unresolved_calls": [],
+   "referenced_strings": [],
+   "referenced_names": [
+    {
+     "address": "0x1011e9",
+     "value": "is_leap",
+     "source_address": "0x101278"
+    },
+    {
+     "address": "0x101281",
+     "value": "LAB_00101281",
+     "source_address": "0x101271"
+    },
+    {
+     "address": "0x10129d",
+     "value": "LAB_0010129d",
+     "source_address": "0x10127f"
+    },
+    {
+     "address": "0x1012a2",
+     "value": "LAB_001012a2",
+     "source_address": "0x10129b"
+    },
+    {
+     "address": "0x102040",
+     "value": "MDAYS",
+     "source_address": "0x101291"
+    },
+    {
+     "address": "0x102040",
+     "value": "MDAYS",
+     "source_address": "0x101298"
+    }
+   ],
+   "basic_blocks": [
+    {
+     "start": "0x10125b",
+     "end": "0x101273",
+     "successors": [
+      "0x101273",
+      "0x101281"
+     ]
+    },
+    {
+     "start": "0x101273",
+     "end": "0x101281",
+     "successors": [
+      "0x101281",
+      "0x10129d"
+     ]
+    },
+    {
+     "start": "0x101281",
+     "end": "0x10129d",
+     "successors": [
+      "0x1012a2"
+     ]
+    },
+    {
+     "start": "0x10129d",
+     "end": "0x1012a2",
+     "successors": [
+      "0x1012a2"
+     ]
+    },
+    {
+     "start": "0x1012a2",
+     "end": "0x1012a4",
+     "successors": []
+    }
+   ],
+   "native_api": {
+    "available": true,
+    "provenance": "ghidra-high-function",
+    "signature_source": "default",
+    "calling_convention": "__stdcall",
+    "return_type": {
+     "ordinal": null,
+     "name": null,
+     "data_type": "undefined4",
+     "size_bytes": 4,
+     "storage": "EAX:4",
+     "confidence": "low",
+     "evidence": [
+      {
+       "kind": "signature-source",
+       "source": "ghidra-function-manager",
+       "detail": "Function signature source is default."
+      },
+      {
+       "kind": "decompiler-type",
+       "source": "ghidra-high-function",
+       "detail": "HighFunction recovered data type undefined4."
+      }
+     ],
+     "decompiler_artifacts": [
+      "recovered-signature",
+      "register-or-stack-storage"
+     ],
+     "role": "return"
+    },
+    "parameters": [
+     {
+      "ordinal": 0,
+      "name": "param_1",
+      "data_type": "undefined4",
+      "size_bytes": 4,
+      "storage": "EDI:4",
+      "confidence": "low",
+      "evidence": [
+       {
+        "kind": "signature-source",
+        "source": "ghidra-function-manager",
+        "detail": "Function signature source is default."
+       },
+       {
+        "kind": "decompiler-type",
+        "source": "ghidra-high-function",
+        "detail": "HighFunction recovered data type undefined4."
+       }
+      ],
+      "decompiler_artifacts": [
+       "recovered-signature",
+       "register-or-stack-storage",
+       "compiler-generated-variable"
+      ],
+      "role": "parameter"
+     },
+     {
+      "ordinal": 1,
+      "name": "param_2",
+      "data_type": "int",
+      "size_bytes": 4,
+      "storage": "ESI:4",
+      "confidence": "low",
+      "evidence": [
+       {
+        "kind": "signature-source",
+        "source": "ghidra-function-manager",
+        "detail": "Function signature source is default."
+       },
+       {
+        "kind": "decompiler-type",
+        "source": "ghidra-high-function",
+        "detail": "HighFunction recovered data type int."
+       }
+      ],
+      "decompiler_artifacts": [
+       "recovered-signature",
+       "register-or-stack-storage",
+       "compiler-generated-variable"
+      ],
+      "role": "parameter"
+     }
+    ],
+    "parameter_list": {
+     "basis": "recovered",
+     "variadic": false
+    },
+    "jump_tables": [],
+    "pseudocode": {
+     "classification": "decompiler-generated-non-source",
+     "compilable": false
+    },
+    "decompiler_artifacts": [
+     "recovered-signature",
+     "register-and-stack-variables",
+     "compiler-generated-control-flow",
+     "pointer-arithmetic",
+     "pseudocode"
+    ],
+    "limitations": [
+     "Types and calling conventions are Ghidra decompiler observations, not source declarations.",
+     "Register variables, compiler-generated blocks, and pointer arithmetic remain decompiler artifacts.",
+     "Pseudocode is neither original source nor guaranteed to compile."
+    ]
+   },
+   "native_value_flow": {
+    "available": true,
+    "provenance": "ghidra-high-pcode",
+    "limits": {
+     "max_operations": 3000,
+     "max_inputs_per_operation": 64,
+     "max_edges": 12000
+    },
+    "limits_reached": [],
+    "operations": [
+     {
+      "id": "0x10126d#26",
+      "address": "0x10126d",
+      "sequence": 26,
+      "opcode": "INT_EQUAL",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x30",
+        "constant_hex": null
+       },
+       {
+        "kind": "constant",
+        "size_bytes": 4,
+        "location": null,
+        "constant_hex": "2"
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 1,
+       "location": "register:0x206",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101271#32",
+      "address": "0x101271",
+      "sequence": 32,
+      "opcode": "CBRANCH",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "address",
+        "size_bytes": 1,
+        "location": "0x101281",
+        "constant_hex": null
+       },
+       {
+        "kind": "register",
+        "size_bytes": 1,
+        "location": "register:0x206",
+        "constant_hex": null
+       }
+      ],
+      "output": null
+     },
+     {
+      "id": "0x101278#41",
+      "address": "0x101278",
+      "sequence": 41,
+      "opcode": "CALL",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "address",
+        "size_bytes": 8,
+        "location": "0x1011e9",
+        "constant_hex": null
+       },
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x38",
+        "constant_hex": null
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 4,
+       "location": "register:0x0",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x10127d#46",
+      "address": "0x10127d",
+      "sequence": 46,
+      "opcode": "INT_NOTEQUAL",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x0",
+        "constant_hex": null
+       },
+       {
+        "kind": "constant",
+        "size_bytes": 4,
+        "location": null,
+        "constant_hex": "0"
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 1,
+       "location": "register:0x206",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x10127f#52",
+      "address": "0x10127f",
+      "sequence": 52,
+      "opcode": "CBRANCH",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "address",
+        "size_bytes": 1,
+        "location": "0x10129d",
+        "constant_hex": null
+       },
+       {
+        "kind": "register",
+        "size_bytes": 1,
+        "location": "register:0x206",
+        "constant_hex": null
+       }
+      ],
+      "output": null
+     },
+     {
+      "id": "0x101284#59",
+      "address": "0x101284",
+      "sequence": 59,
+      "opcode": "INT_ADD",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x30",
+        "constant_hex": null
+       },
+       {
+        "kind": "constant",
+        "size_bytes": 4,
+        "location": null,
+        "constant_hex": "ffffffff"
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 4,
+       "location": "register:0x0",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101287#67",
+      "address": "0x101287",
+      "sequence": 67,
+      "opcode": "INT_SEXT",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x0",
+        "constant_hex": null
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 8,
+       "location": "register:0x0",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101289#68",
+      "address": "0x101289",
+      "sequence": 68,
+      "opcode": "INT_MULT",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "register",
+        "size_bytes": 8,
+        "location": "register:0x0",
+        "constant_hex": null
+       },
+       {
+        "kind": "constant",
+        "size_bytes": 8,
+        "location": null,
+        "constant_hex": "4"
+       }
+      ],
+      "output": {
+       "kind": "unique",
+       "size_bytes": 8,
+       "location": "unique:0x9900",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101298#72",
+      "address": "0x101298",
+      "sequence": 72,
+      "opcode": "PTRADD",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "unique",
+        "size_bytes": 8,
+        "location": "unique:0x10000031",
+        "constant_hex": null
+       },
+       {
+        "kind": "unique",
+        "size_bytes": 8,
+        "location": "unique:0x9900",
+        "constant_hex": null
+       },
+       {
+        "kind": "constant",
+        "size_bytes": 8,
+        "location": null,
+        "constant_hex": "1"
+       }
+      ],
+      "output": {
+       "kind": "unique",
+       "size_bytes": 8,
+       "location": "unique:0x9400",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101298#73",
+      "address": "0x101298",
+      "sequence": 73,
+      "opcode": "LOAD",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "constant",
+        "size_bytes": 4,
+        "location": null,
+        "constant_hex": "1b1"
+       },
+       {
+        "kind": "unique",
+        "size_bytes": 8,
+        "location": "unique:0x10000039",
+        "constant_hex": null
+       }
+      ],
+      "output": {
+       "kind": "unique",
+       "size_bytes": 4,
+       "location": "unique:0x23c00",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101298#205",
+      "address": "0x101298",
+      "sequence": 205,
+      "opcode": "PTRSUB",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "constant",
+        "size_bytes": 8,
+        "location": null,
+        "constant_hex": "0"
+       },
+       {
+        "kind": "constant",
+        "size_bytes": 8,
+        "location": null,
+        "constant_hex": "102040"
+       }
+      ],
+      "output": {
+       "kind": "unique",
+       "size_bytes": 8,
+       "location": "unique:0x10000031",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x101298#206",
+      "address": "0x101298",
+      "sequence": 206,
+      "opcode": "CAST",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "unique",
+        "size_bytes": 8,
+        "location": "unique:0x9400",
+        "constant_hex": null
+       }
+      ],
+      "output": {
+       "kind": "unique",
+       "size_bytes": 8,
+       "location": "unique:0x10000039",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x1012a2#201",
+      "address": "0x1012a2",
+      "sequence": 201,
+      "opcode": "COPY",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "unique",
+        "size_bytes": 4,
+        "location": "unique:0x23c00",
+        "constant_hex": null
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 4,
+       "location": "register:0x0",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x1012a2#203",
+      "address": "0x1012a2",
+      "sequence": 203,
+      "opcode": "COPY",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "constant",
+        "size_bytes": 4,
+        "location": null,
+        "constant_hex": "1d"
+       }
+      ],
+      "output": {
+       "kind": "register",
+       "size_bytes": 4,
+       "location": "register:0x0",
+       "constant_hex": null
+      }
+     },
+     {
+      "id": "0x1012a3#82",
+      "address": "0x1012a3",
+      "sequence": 82,
+      "opcode": "RETURN",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "constant",
+        "size_bytes": 8,
+        "location": null,
+        "constant_hex": "0"
+       },
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x0",
+        "constant_hex": null
+       }
+      ],
+      "output": null
+     },
+     {
+      "id": "0x1012a3#204",
+      "address": "0x1012a3",
+      "sequence": 204,
+      "opcode": "RETURN",
+      "is_dead": true,
+      "block_membership": "member",
+      "inputs": [
+       {
+        "kind": "constant",
+        "size_bytes": 8,
+        "location": null,
+        "constant_hex": "0"
+       },
+       {
+        "kind": "register",
+        "size_bytes": 4,
+        "location": "register:0x0",
+        "constant_hex": null
+       }
+      ],
+      "output": null
+     }
+    ],
+    "def_use": [
+     {
+      "definition": "0x10126d#26",
+      "use": "0x101271#32",
+      "input_index": 1
+     },
+     {
+      "definition": "0x101278#41",
+      "use": "0x10127d#46",
+      "input_index": 0
+     },
+     {
+      "definition": "0x10127d#46",
+      "use": "0x10127f#52",
+      "input_index": 1
+     },
+     {
+      "definition": "0x101284#59",
+      "use": "0x101287#67",
+      "input_index": 0
+     },
+     {
+      "definition": "0x101287#67",
+      "use": "0x101289#68",
+      "input_index": 0
+     },
+     {
+      "definition": "0x101298#205",
+      "use": "0x101298#72",
+      "input_index": 0
+     },
+     {
+      "definition": "0x101289#68",
+      "use": "0x101298#72",
+      "input_index": 1
+     },
+     {
+      "definition": "0x101298#206",
+      "use": "0x101298#73",
+      "input_index": 1
+     },
+     {
+      "definition": "0x101298#72",
+      "use": "0x101298#206",
+      "input_index": 0
+     },
+     {
+      "definition": "0x101298#73",
+      "use": "0x1012a2#201",
+      "input_index": 0
+     },
+     {
+      "definition": "0x1012a2#201",
+      "use": "0x1012a3#82",
+      "input_index": 1
+     },
+     {
+      "definition": "0x1012a2#203",
+      "use": "0x1012a3#204",
+      "input_index": 1
+     }
+    ],
+    "effects": [
+     {
+      "operation": "0x101271#32",
+      "kind": "conditional_branch",
+      "operand_input": null,
+      "value_input": 1
+     },
+     {
+      "operation": "0x101278#41",
+      "kind": "direct_call",
+      "operand_input": 0,
+      "value_input": null
+     },
+     {
+      "operation": "0x10127f#52",
+      "kind": "conditional_branch",
+      "operand_input": null,
+      "value_input": 1
+     },
+     {
+      "operation": "0x101298#73",
+      "kind": "memory_read",
+      "operand_input": 1,
+      "value_input": null
+     }
+    ],
+    "parameters": [
+     {
+      "ordinal": 0,
+      "name": "param_1",
+      "data_type": "/undefined4"
+     },
+     {
+      "ordinal": 1,
+      "name": "param_2",
+      "data_type": "/int"
+     }
+    ],
+    "parameter_uses": [
+     {
+      "ordinal": 1,
+      "use": "0x10126d#26",
+      "input_index": 0
+     },
+     {
+      "ordinal": 0,
+      "use": "0x101278#41",
+      "input_index": 1
+     },
+     {
+      "ordinal": 1,
+      "use": "0x101284#59",
+      "input_index": 0
+     }
+    ],
+    "truncated": false,
+    "omitted_operations_lower_bound": 0,
+    "known_omitted_inputs": 0,
+    "known_omitted_edges": 0,
+    "limitations": [
+     "High p-code is decompiler-derived, not original source or runtime behavior. is_dead preserves the Java AST flag; decoded block members can retain that flag, so block_membership separately reports actual syntax-tree membership.",
+     "Def-use links do not cross function boundaries and may omit memory aliasing, call side effects, or unresolved indirect flow.",
+     "Memory read/write effects cover high-p-code LOAD and STORE operations only; direct memory address varnodes in other operations are not included. An empty effect list does not establish that no memory is accessed. Recorded instruction references may provide complementary evidence.",
+     "Memory read/write effects include stack and temporary memory operations; they do not identify persistent state or business meaning.",
+     "Operation, input, and def-use limits can truncate large functions; inspect the effective limits, limits_reached and omitted counts before drawing conclusions.",
+     "Known omitted-edge counts cover links omitted from retained operations; omitted operations may contain additional uncounted links."
+    ]
+   },
+   "facet_availability": {
+    "pseudocode": {
+     "available": true
+    },
+    "assembly": {
+     "available": true
+    },
+    "comments": {
+     "available": true
+    },
+    "callers": {
+     "available": true
+    },
+    "callees": {
+     "available": true
+    },
+    "references": {
+     "available": true
+    },
+    "strings_names": {
+     "available": true
+    },
+    "cfg": {
+     "available": true
+    }
+   },
+   "limitation_codes": [
+    "unresolved_computed_or_indirect_flows",
+    "provider_specific_representations"
+   ],
+   "limitations": [
+    "Unresolved computed or indirect flows without target addresses are not represented as reference edges.",
+    "Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+    "Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+    "Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+    "Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references."
+   ]
+  },
+  "confidence": "observed",
+  "authority": "shipped-artifact",
+  "environment": null,
+  "limitations": [
+   "References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+   "The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+   "Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+   "Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+   "The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+   "5 session limitations also apply; they are stated once in linked Evidence ev_ce2ebbcb453da9f10582923c3830f515cb39dbaa3331cf11a82680da9003a2c6. Read them with get_evidence_bundle detail records."
+  ],
+  "relationship_coverage": {
+   "status": "complete",
+   "diagnostics": [
+    "Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.",
+    "Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to."
+   ],
+   "discovery": {
+    "callers": {
+     "status": "unknown",
+     "reason": "Recorded incoming references do not establish additional computed callers elsewhere in the program."
+    }
+   }
+  },
+  "locations": [],
+  "evidence_links": [
+   "ev_ce2ebbcb453da9f10582923c3830f515cb39dbaa3331cf11a82680da9003a2c6"
+  ],
+  "provider_selection": {
+   "selection_source": "auto-single-candidate",
+   "candidates": [
+    {
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.2"
+     },
+     "selected": true,
+     "availability": "available",
+     "target_support": "supported",
+     "rejection_codes": []
+    },
+    {
+     "provider": {
+      "id": "hopper",
+      "name": "Hopper Disassembler",
+      "version": null
+     },
+     "selected": false,
+     "availability": "unavailable",
+     "target_support": "supported",
+     "rejection_codes": [
+      "executable_missing"
+     ]
+    },
+    {
+     "provider": {
+      "id": "ida",
+      "name": "IDA MCP adapter",
+      "version": "1"
+     },
+     "selected": false,
+     "availability": "unavailable",
+     "target_support": "supported",
+     "rejection_codes": [
+      "not_configured"
+     ]
+    },
+    {
+     "provider": {
+      "id": "kuna",
+      "name": "Kuna",
+      "version": null
+     },
+     "selected": false,
+     "availability": "unavailable",
+     "target_support": "supported",
+     "rejection_codes": [
+      "not_configured"
+     ]
+    }
+   ]
+  }
+ }
+}

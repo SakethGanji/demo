@@ -1,0 +1,4 @@
+PASS C1_tiers_fees32_O0         calls=2 bytes=  10192   59.7s | missing []; used manual decode of hex
+PASS C1_tiers_fees32_O2         calls=4 bytes=  20675  126.4s | missing []; used manual decode of hex
+PASS C1_tiers_fees64_O2         calls=4 bytes=  22665  115.5s | missing []; used manual decode of hex
+TOTAL 3 / 3

@@ -1,0 +1,33 @@
+{"level":30,"time":1797890285480,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":448.37,"status":"ok","msg":"MCP tool execution completed"}
+open_lic tool=open_binary ms=5433 bytes=539 isError=false ev=-
+{"level":30,"time":1797890325631,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":40136.17,"status":"ok","msg":"MCP tool execution completed"}
+an_mix_O0 tool=analyze_function ms=40179 bytes=78223 isError=false ev=ev_f7cd2cb8a76566d5cc560c655383171c6ef8a58f6f16204f0f3fffbb16605e48
+{"level":30,"time":1797890325990,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":315.11,"status":"ok","msg":"MCP tool execution completed"}
+an_check_O0 tool=analyze_function ms=468 bytes=101741 isError=false ev=ev_4a08920b47484d9959d45f56eedcb23331e13eb805260959b5024e590ced4237
+{"level":30,"time":1797890326333,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":193.97,"status":"ok","msg":"MCP tool execution completed"}
+trace_mix tool=trace_native_values ms=214 bytes=46767 isError=false ev=ev_dd600bc1b7e08d2cd618a454c48f28dacbee67955b38ad145e038fe534004c12
+{"level":30,"time":1797890326691,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":341.07,"status":"ok","msg":"MCP tool execution completed"}
+trace_check tool=trace_native_values ms=371 bytes=112407 isError=false ev=ev_6421a4e7a024b755708789974c6beb1e202e49fa9622a901b1e603fe4a72beef
+{"level":30,"time":1797890327399,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":677.72,"status":"ok","msg":"MCP tool execution completed"}
+open_fee tool=open_binary ms=681 bytes=565 isError=false ev=-
+{"level":30,"time":1797890362152,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":34751.47,"status":"ok","msg":"MCP tool execution completed"}
+an_txn_O0 tool=analyze_function ms=34777 bytes=69101 isError=false ev=ev_d7c36723e1bb3ba67aa01ae54990ecb756f6d451abae69d3739553b4f94d4ad8
+{"level":30,"time":1797890362244,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":62.87,"status":"ok","msg":"MCP tool execution completed"}
+an_dim_O0 tool=analyze_function ms=88 bytes=78049 isError=false ev=ev_236028e69d7576c605fd03e1eb3992e35921fb025678b91f7044c2c009b9fae7
+{"level":30,"time":1797890362329,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":58.82,"status":"ok","msg":"MCP tool execution completed"}
+trace_txn tool=trace_native_values ms=68 bytes=33167 isError=false ev=ev_a963e9ba1a67655f6f310850a8a136438e2b0090f8395a215b4853a9258d7103
+{"level":30,"time":1797890363162,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":822.81,"status":"ok","msg":"MCP tool execution completed"}
+open_fee2 tool=open_binary ms=833 bytes=565 isError=false ev=-
+{"level":30,"time":1797890395254,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":32087.38,"status":"ok","msg":"MCP tool execution completed"}
+an_dim_O2 tool=analyze_function ms=32096 bytes=82735 isError=false ev=ev_2913b113ec0e784c96285e78058c81758a2e3c876d10f9d6e9311e76a854d7b9
+{"level":30,"time":1797890395284,"application":"rea","mode":"mcp","layer":"server","tool":"compare_functions","durationMs":20.25,"status":"ok","msg":"MCP tool execution completed"}
+cmp_dim_O0_O2 tool=compare_functions ms=32 bytes=40531 isError=false ev=ev_6785f0096645b264a1d42ea1e420da9f45ccdaf68ff7eb25201536df1b98348c
+{"level":30,"time":1797890396242,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":947.12,"status":"ok","msg":"MCP tool execution completed"}
+open_lic2 tool=open_binary ms=950 bytes=557 isError=false ev=-
+{"level":30,"time":1797890429615,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":33369.96,"status":"ok","msg":"MCP tool execution completed"}
+an_check_O2s tool=analyze_function ms=33386 bytes=103110 isError=false ev=ev_a1db5e49ffb2a5fc7578838c70bf80715bedf4ca949f74692738506f94d4cb30
+{"level":40,"time":1797890429636,"application":"rea","mode":"mcp","layer":"ghidra-bridge","method":"analyze_function","status":"error","msg":"Ghidra bridge request completed"}
+an_main_O2s tool=analyze_function ms=24 bytes=5048 isError=true ev=-
+{"level":40,"time":1797890429643,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":12.35,"status":"error","msg":"MCP tool execution completed"}
+{"level":30,"time":1797890430611,"application":"rea","mode":"mcp","layer":"server","tool":"close_binary","durationMs":956.35,"status":"ok","msg":"MCP tool execution completed"}
+close tool=close_binary ms=963 bytes=169 isError=false ev=-

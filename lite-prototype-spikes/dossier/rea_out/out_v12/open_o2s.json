@@ -1,0 +1,23 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"result\":{\"path\":\"/home/user/eval/heldout/native/bin/feesched_O2_stripped\",\"sha256\":\"71119d8870f3777ed7add8b4e5d27629fdf8c919534a96853a39aa875ce34d00\",\"kind\":\"executable\",\"format\":\"elf\",\"architecture\":\"x86_64\"}}"
+  }
+ ],
+ "structuredContent": {
+  "result": {
+   "path": "/home/user/eval/heldout/native/bin/feesched_O2_stripped",
+   "sha256": "71119d8870f3777ed7add8b4e5d27629fdf8c919534a96853a39aa875ce34d00",
+   "kind": "executable",
+   "format": "elf",
+   "architecture": "x86_64"
+  }
+ }
+}

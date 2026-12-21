@@ -1,0 +1,67 @@
+{
+ "summary": "2 rule(s) matched: Nsis_installer_marker, Pe_dos_stub",
+ "id": "ecafb3b996e7c72b197b8863fe841147874016906641c7f41532f37ca257ef45",
+ "tool": "yara",
+ "engine": {
+  "name": "yara",
+  "binary": "/usr/bin/yara",
+  "version": "4.5.0",
+  "license": "BSD-3-Clause",
+  "rules_sha256_16": "26cc9f8c1da0592d"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/npp.8.7.1.Installer.x64.exe",
+  "sha256": "aa130d151859eccc8b4cc535ae756682069d626087e8c56a35b630df4b5f0024",
+  "size": 6616496
+ },
+ "command": [
+  "/usr/bin/yara",
+  "-s",
+  "-m",
+  "-g",
+  "/home/user/spikes-wr/rules/bank-spike.yar",
+  "/home/user/spikes-wr/samples/npp.8.7.1.Installer.x64.exe"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.11,
+  "rules": "/home/user/spikes-wr/rules/bank-spike.yar"
+ },
+ "limitations": [
+  "a non-match proves only that THESE rules did not match"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/ecafb3b996e7c72b197b8863fe841147874016906641c7f41532f37ca257ef45.json",
+ "items": [
+  {
+   "rule": "Nsis_installer_marker",
+   "meta": "",
+   "strings": [
+    "0x2e808:$a: NullsoftInst"
+   ]
+  },
+  {
+   "rule": "Pe_dos_stub",
+   "meta": "",
+   "strings": [
+    "0x4e:$a: This program cannot be run in DOS mode"
+   ]
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 2,
+  "total": 2
+ },
+ "next_cursor": null,
+ "bytes_returned": 1296
+}

@@ -1,0 +1,106 @@
+evidence_id: ev_01bfab68458762551220bd1e5feea63979ec5de5bfa3394fe65de891949bad40
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: e3d0957e943116575e3a85622129240a11cb54f3d354b632d4c39b4650efbca0
+    selection: null
+    format: pe
+    architecture: x86
+  name: ratelib32.dll
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+provider:
+  id: ghidra
+  name: Ghidra
+  version: "12.2"
+analysis_profile:
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  parameters:
+    target_kind: executable
+    target_format: pe
+    executable_role: shared-library
+    managed: false
+    native_aot_metadata:
+      source_bytes: 134217728
+      base_work_units: 67108864
+      work_units_per_source_byte: 8
+      working_memory_bytes: 67108864
+      report_bytes: 4194304
+    architecture: x86
+    available_architectures[1]: x86
+    import_mode: ephemeral-source-immutable
+    producer:
+      rea_version: 7.1.0
+      sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+    annotation_policy: atomic-function-entry-metadata
+    loader_relocation_semantics: volatile-unapplied-relocation-destinations
+    no_return_repair: returning-imports-decoded-return
+    process_launch: inspected-jvm-launch-support
+    decompiler_jump_loads: true
+    loader: auto-from-header
+    language_id: auto-from-header
+    compiler_spec_id: auto-default
+    analyzer_preset: ghidra-default
+    function_coordinate_context:
+      kind: native-function-coordinate-context-v1
+      selected_image: null
+      mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+  digest: d0a060ab51bee5e66fff1c73a670909ff478e4821020f36d64c9f8b51bbf7b78
+predicate_type: rea.analysis
+operation: read_bytes
+parameters:
+  address: 0x71004054
+  length: 20
+raw_result: null
+normalized_result:
+  address: 0x71004054
+  requested_bytes: 20
+  returned_bytes: 20
+  bytes_hex: c2010000db010000fe0100003002000071020000
+  complete: true
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[5]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Bytes reflect Ghidra's initialized memory, including loader fixups. Reads stop at an unmapped or uninitialized byte and report completeness explicitly."
+relationship_coverage: null
+locations: []
+evidence_links: []
+provider_selection:
+  selection_source: auto-single-candidate
+  candidates[4]:
+    - provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      selected: true
+      availability: available
+      target_support: supported
+      rejection_codes: []
+    - provider:
+        id: hopper
+        name: Hopper Disassembler
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: executable_missing
+    - provider:
+        id: ida
+        name: IDA MCP adapter
+        version: "1"
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+    - provider:
+        id: kuna
+        name: Kuna
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: unsupported
+      rejection_codes[2]: not_configured,architecture_unsupported
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll

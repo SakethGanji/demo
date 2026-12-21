@@ -1,0 +1,60 @@
+{
+ "summary": "1 dependency providers; 0 unresolved package(s) (put their jars on --class-path to resolve)",
+ "id": "ce67d48463285759866d2181e625a73d7cf59ff54a3907a6de455bc1922a4913",
+ "tool": "jdeps",
+ "engine": {
+  "name": "jdeps",
+  "binary": "/usr/bin/jdeps",
+  "version": "21.0.13.1",
+  "license": "GPL-2.0 with Classpath Exception (OpenJDK)"
+ },
+ "input": {
+  "path": "/home/user/eval/heldout/managed/j1/j1-v2.jar",
+  "sha256": "7637c2208511b13b6301dcf84c886e2f69f70420153e0b466f8ca7e090aa7c4d",
+  "size": 3120
+ },
+ "command": [
+  "/usr/bin/jdeps",
+  "-verbose:class",
+  "--multi-release",
+  "base",
+  "/home/user/eval/heldout/managed/j1/j1-v2.jar"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 2048,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.7
+ },
+ "limitations": [
+  "static references only: reflection / ServiceLoader / Class.forName targets are invisible",
+  "licence GPL-2.0 with Classpath Exception (OpenJDK): JDK tool, subprocess only"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/ce67d48463285759866d2181e625a73d7cf59ff54a3907a6de455bc1922a4913.json",
+ "items": [
+  {
+   "provided_by": "java.base",
+   "edges": 14,
+   "examples": [
+    "com.acme.loan.LoanScorer -> java.io.PrintStream",
+    "com.acme.loan.LoanScorer -> java.lang.Integer",
+    "com.acme.loan.LoanScorer -> java.lang.Math"
+   ]
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 1,
+  "total": 1
+ },
+ "next_cursor": null,
+ "bytes_returned": 1370
+}

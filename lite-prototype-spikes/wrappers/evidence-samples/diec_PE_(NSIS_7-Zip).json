@@ -1,0 +1,97 @@
+{
+ "summary": "7 detections: Heuristic:[HEUR] SFX overlay pattern: '7z'BCAF271C; Linker:Microsoft Linker 6.00.8047; Compiler:Microsoft Visual C/C++ 13.10.2190; Tool:Visual Studio 6.0; (Heur)Packer:Compressed or packed data; Sfx:7-Zip",
+ "id": "ce5f6aa27bba2241eb4ded032d73281082427359563077550fd03b8627c5e829",
+ "tool": "diec",
+ "engine": {
+  "name": "diec",
+  "binary": "/usr/bin/diec",
+  "version": "3.10",
+  "license": "MIT"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/7z2409-x64.exe",
+  "sha256": "bdd1a33de78618d16ee4ce148b849932c05d0015491c34887846d431d29f308e",
+  "size": 1637343
+ },
+ "command": [
+  "/usr/bin/diec",
+  "-j",
+  "-u",
+  "/home/user/spikes-wr/samples/7z2409-x64.exe"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.3
+ },
+ "limitations": [
+  "signature-based: unknown packers/compilers are simply not reported",
+  "PACKED/PROTECTED: Compressed or packed data"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/ce5f6aa27bba2241eb4ded032d73281082427359563077550fd03b8627c5e829.json",
+ "items": [
+  {
+   "filetype": "heuristic",
+   "type": "Heuristic",
+   "name": "[HEUR] SFX overlay pattern: '7z'BCAF271C"
+  },
+  {
+   "filetype": "PE32",
+   "type": "Linker",
+   "name": "Microsoft Linker",
+   "version": "6.00.8047",
+   "info": ""
+  },
+  {
+   "filetype": "PE32",
+   "type": "Compiler",
+   "name": "Microsoft Visual C/C++",
+   "version": "13.10.2190",
+   "info": "C"
+  },
+  {
+   "filetype": "PE32",
+   "type": "Tool",
+   "name": "Visual Studio",
+   "version": "6.0",
+   "info": ""
+  },
+  {
+   "filetype": "PE32",
+   "type": "(Heur)Packer",
+   "name": "Compressed or packed data",
+   "version": "",
+   "info": ""
+  },
+  {
+   "filetype": "PE32",
+   "type": "Sfx",
+   "name": "7-Zip",
+   "version": "",
+   "info": ""
+  },
+  {
+   "filetype": "PE32",
+   "type": "Archive",
+   "name": "7-Zip",
+   "version": "0.4",
+   "info": ""
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 7,
+  "total": 7
+ },
+ "next_cursor": null,
+ "bytes_returned": 1791
+}

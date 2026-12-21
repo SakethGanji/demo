@@ -1,0 +1,7 @@
+FAIL S7_packed_upx              calls=2 bytes=   8482    1.4s | REA states packer identified=False; raw section names UPX0/UPX1 listed=True; REA text: 'This inspection does not identify packers'
+PASS S7_packed_negative         calls=2 bytes=   8939    1.4s | REA states packer identified=False; raw section names UPX0/UPX1 listed=False; REA text: 'This inspection does not identify packers'
+PASS T1_wndproc_O0              calls=2 bytes=  11956   51.7s | missing []
+PASS T1_wndproc_O2              calls=2 bytes=  13637   57.3s | missing []
+PASS R1_table_ratelib32         calls=2 bytes=   9879   52.3s | missing []; used manual decode of hex
+PASS A6_msvc64                  calls=3 bytes=  17884   76.9s | hit 0x1400010c2; missing []
+TOTAL 5 / 6

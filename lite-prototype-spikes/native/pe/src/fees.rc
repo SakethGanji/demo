@@ -1,0 +1,32 @@
+#include <winver.h>
+1 VERSIONINFO
+FILEVERSION 3,2,1,0
+PRODUCTVERSION 3,2,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Acme Bank Ltd\0"
+      VALUE "FileDescription", "Fee Scheduler\0"
+      VALUE "FileVersion", "3.2.1.0\0"
+      VALUE "InternalName", "FEES\0"
+      VALUE "LegalCopyright", "Copyright (c) Acme Bank 1998\0"
+      VALUE "OriginalFilename", "fees.exe\0"
+      VALUE "ProductName", "Acme Fee Scheduler\0"
+      VALUE "ProductVersion", "3.2.0.0\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 0x04B0
+  END
+END
+100 RCDATA { "FEECFG-V3;TIERS=4;LATE=30" }
+STRINGTABLE
+BEGIN
+  101, "Fee schedule loaded"
+  102, "License check failed"
+END

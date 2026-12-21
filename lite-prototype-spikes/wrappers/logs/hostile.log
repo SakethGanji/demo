@@ -1,0 +1,30 @@
+zipslip.zip                     partial=True    0.2s | 7z: REFUSED to run: 3 unsafe member(s), e.g. '../evil_dotdot.txt': parent-directory traversal
+               limitation: 3 unsafe member(s), e.g. '../evil_dotdot.txt': parent-directory traversal
+ziplink.zip                     partial=True    0.1s | 7z: REFUSED to run: 2 unsafe member(s), e.g. 'lnk': link (target unknown)
+               limitation: 2 unsafe member(s), e.g. 'lnk': link (target unknown)
+zipbomb.zip                     partial=True    0.1s | 7z: REFUSED to run: declared total 3072 MB > 512 MB; largest member 3072 MB > 128 MB; expansion ratio 1028:1 > 200:1
+               limitation: declared total 3072 MB > 512 MB
+               limitation: largest member 3072 MB > 128 MB
+zipmany.zip                     partial=True    1.6s | 7z: REFUSED to run: 60000 entries > max 5000
+               limitation: 60000 entries > max 5000
+zipdeep.zip                     partial=True    0.1s | 7z: REFUSED to run: 1 unsafe member(s), e.g. 'd/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/': deep path
+               limitation: 1 unsafe member(s), e.g. 'd/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/': deep path
+ziplie.zip                      partial=True    0.2s | 1 files, 10 bytes extracted to /home/user/spikes-wr/litehome/7z-n_nu1a99/root (derived from input sha256; 0 nested archive(s) NOT expanded)
+               limitation: 7z exited 2 (output kept as partial): ERROR: CRC Failed : liar.bin
+               limitation: extractor exit 2: ERROR: CRC Failed : liar.bin
+7zbomb.7z                       partial=True    0.1s | 7z: REFUSED to run: declared total 3072 MB > 512 MB; largest member 3072 MB > 128 MB; expansion ratio 6854:1 > 200:1
+               limitation: declared total 3072 MB > 512 MB
+               limitation: largest member 3072 MB > 128 MB
+evil.tar                        partial=True    0.2s | bsdtar: REFUSED to run: 4 unsafe member(s), e.g. '../evil_tar_dotdot.txt': parent-directory traversal
+               limitation: 4 unsafe member(s), e.g. '../evil_tar_dotdot.txt': parent-directory traversal
+cabslip.cab                     partial=False   0.3s | 1 files, 8 bytes extracted to /home/user/spikes-wr/litehome/cabextract-1geenanw/root (derived from input sha256; 0 nested archive(s) NOT expanded)
+--- nesting: follow first nested archive each level (zipnest.zip, 4 copies per level, 6 levels)
+zipnest.zip                     partial=False   0.5s | 4 files, 84482232 bytes extracted to /home/user/spikes-wr/litehome/7z-1s7qqxr3/root (derived from input sha256; 4 nested archive(s) NOT expanded)
+  depth 1: partial=False 4 files, 21120184 bytes extracted to /home/user/spikes-wr/litehome/7z-zkuhx_5n/root (derived from input sha256; 4 nested
+  depth 2: partial=False 4 files, 5279672 bytes extracted to /home/user/spikes-wr/litehome/7z-5bxh0yxj/root (derived from input sha256; 4 nested 
+  depth 3: partial=False 4 files, 1319544 bytes extracted to /home/user/spikes-wr/litehome/7z-masttth9/root (derived from input sha256; 4 nested 
+  depth 4: partial=True 7z: REFUSED to run: nesting depth 4 > 3
+--- canaries after run: none written
+--- limit enforcement with a LYING extractor (writes 2 GiB regardless of any header)
+  disk watcher: killed='disk_limit' written=127 MB after 0.1s (cap 50 MB)
+  RLIMIT_FSIZE: rc=153 written=16 MB (cap 16 MB)

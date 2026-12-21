@@ -1,0 +1,4 @@
+[{"name":"open_O0","tool":"open_binary","args":{"path":"/home/user/eval/native/loan_O0"}},
+ {"name":"trace_monthly_O0","tool":"trace_native_values","args":{"procedure":"monthly_interest"}},
+ {"name":"trace_lookup_O0","tool":"trace_native_values","args":{"procedure":"lookup_rate_bp"}},
+ {"name":"close","tool":"close_binary","args":{}}]

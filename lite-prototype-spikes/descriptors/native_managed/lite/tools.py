@@ -1,0 +1,101 @@
+"""Tool registry + dispatch. Native tools run in the persistent daemon; managed tools run in-process (they cache on disk)."""
+from __future__ import annotations
+import ast, inspect, pathlib
+from . import managed
+from .common import ToolError, make_evidence, page as _page
+from .identify import identify_file
+from .descriptors import java_descriptors
+from .dotnet_meta import net_assembly, net_config
+
+
+def identify(path):
+    """Format, runtime, compiler/packer/obfuscator hints for any file (ELF/PE/.NET/JAR/WAR/class). Parses bytes only."""
+    info, hints, lim = identify_file(path)
+    return make_evidence("identify", engine={"name": "lite-identify", "version": "1"}, input_path=path, command=["parse headers"],
+                         params={}, summary=f"{info['format']} / {info.get('runtime', '?')} {info.get('machine', '')} "
+                         f"{'stripped' if info.get('stripped') else ''}".strip(), data={**info, "hints": hints},
+                         limitations=lim + ["hints are heuristics from headers/strings, not proof of compiler or packer"],
+                         unknown=[] if info["format"] != "unknown" else ["format"])
+
+
+def page(cursor, budget=8192):
+    """Fetch the next page of a previous result using its next_cursor (the full output is on disk at raw_output)."""
+    return _page(cursor, int(budget))
+
+
+NATIVE_NAMES = ["native_info", "native_functions", "native_decompile", "native_xrefs", "native_strings", "native_find_constant",
+                "native_callgraph", "native_read_bytes"]
+
+
+def _lazy_native(n):
+    def f(**kw):
+        from . import native   # imports pyghidra: only inside the daemon
+        return getattr(native, n)(**kw)
+    return f
+
+
+NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
+LOCAL = {"identify": identify, "page": page, **{n: getattr(managed, n) for n in
+         ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
+          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "net_assembly": net_assembly, "net_config": net_config}
+DOC = {
+    "java_descriptors": "Java: deployment descriptors from EAR/WAR/JAR incl. nested modules: web.xml (servlets+URL maps, filters, security constraints, resource refs), ejb-jar.xml (bean types, tx), application.xml (modules, context roots), vendor bindings, persistence.xml, Spring/Hibernate/log4j/Struts. kind= and member= filter.",
+    "net_assembly": ".NET: assembly name/version/public key token/target framework, referenced assemblies with versions, P/Invoke modules, resources, obfuscation indicators (metadata tables only).",
+    "net_config": ".NET: app.config/web.config (or the .config next to a .dll/.exe): appSettings, connectionStrings (masked), WCF endpoints/bindings/behaviors/contracts, system.web, binding redirects.",
+    "native_info": "Language/compiler, function counts (flags stripped binaries), memory blocks, recovered/orphan code. Triggers import+analysis once per file SHA-256.",
+    "native_functions": "List functions (filter by name substring, min_size; sort=address|size). Hides thunks/externals unless include_library.",
+    "native_decompile": "Decompile a function to pseudo-C. target = name or 0xADDRESS (any address inside the function).",
+    "native_xrefs": "References to (direction=to) or from (direction=from) a name/address; kind=all|calls|data. Flags partial caller lists.",
+    "native_strings": "Scan memory for ASCII/UTF-16 strings (optional regex pattern) with referencing functions.",
+    "native_find_constant": "Find instructions (and data) containing a scalar constant, e.g. 0x6799eb4f; returns instruction text and containing function.",
+    "native_callgraph": "Bounded call graph (direction=callees|callers, depth<=5, max_nodes).",
+    "native_read_bytes": "Read bytes at a name/address (<=4096). Optional fmt (struct, e.g. '<qqiI') and count decode a table into typed rows.",
+    "net_members": ".NET: list types and members (signatures, line ranges) from decompiled C#. Filters: type, name, kind=method|field|property|enum.",
+    "net_decompile": ".NET: decompile a type (or one member of it) to C# via ilspycmd (cached per file SHA-256).",
+    "net_strings": ".NET: user strings (#US heap). sql_only=true extracts SQL and connection strings (passwords masked) and the members containing them.",
+    "net_diff": ".NET: member-level diff of two assemblies (decompile both); per changed member a unified diff plus WHAT changed (constants, strings, conditions, identifiers).",
+    "java_classes": "Java: list classes in a JAR/WAR/EAR/.class with size and class-file version.",
+    "java_members": "Java: list classes and members (signatures) from Vineflower/CFR output. WAR/EAR WEB-INF/classes supported.",
+    "java_decompile": "Java: decompile a class (or one member) via Vineflower (engine=cfr alternative).",
+    "java_strings": "Java: constant-pool string constants (numbers=true adds numerics); sql_only=true extracts SQL/JDBC strings with the members holding them.",
+    "java_diff": "Java: member-level diff of two JAR/WAR files with WHAT changed (constants, strings, conditions).",
+}
+REQUIRED = {"path", "cursor", "a", "b", "type", "cls", "target", "value"}
+
+
+def _native_sig(n):
+    """Signature of a native tool read from source, so listing tools never imports Ghidra."""
+    src = (pathlib.Path(__file__).parent / "native.py").read_text()
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.FunctionDef) and node.name == n:
+            a = node.args
+            names = [x.arg for x in a.args]
+            defs = [None] * (len(names) - len(a.defaults)) + [ast.literal_eval(d) for d in a.defaults]
+            return list(zip(names, defs))
+    raise KeyError(n)
+
+
+def spec():
+    """[(name, doc, [(param, default)], required)] for the CLI and MCP server."""
+    out = []
+    for n in [*NATIVE_NAMES, *LOCAL]:
+        ps = _native_sig(n) if n in NATIVE_NAMES else [(p.name, None if p.default is inspect._empty else p.default)
+                                                       for p in inspect.signature(LOCAL[n]).parameters.values()]
+        out.append((n, DOC.get(n) or inspect.getdoc(LOCAL[n]) or "", ps, [p for p, d in ps if d is None and p in REQUIRED]))
+    return out
+
+
+def dispatch(name, params):
+    try:
+        if name in NATIVE_NAMES:
+            from .daemon import call
+            return call(name, params)
+        if name not in LOCAL:
+            raise ToolError("unknown_tool", f"unknown tool {name!r}")
+        return LOCAL[name](**params)
+    except TypeError as e:
+        return ToolError("bad_params", str(e)).to_dict()
+    except ToolError as e:
+        return e.to_dict()
+    except Exception as e:  # noqa - malformed input must produce a clear error, never a traceback or hang
+        return {"error": {"code": "internal_error", "message": f"{type(e).__name__}: {e}", "hint": "input may be malformed"}}

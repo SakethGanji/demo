@@ -1,0 +1,23 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"result\":{\"path\":\"/home/user/eval/native/license_O2_stripped\",\"sha256\":\"19f09939b6ba99d8556219c9dcc4209baf7fb8c4b032c7ae56b5476a5b9f8d27\",\"kind\":\"executable\",\"format\":\"elf\",\"architecture\":\"x86_64\"}}"
+  }
+ ],
+ "structuredContent": {
+  "result": {
+   "path": "/home/user/eval/native/license_O2_stripped",
+   "sha256": "19f09939b6ba99d8556219c9dcc4209baf7fb8c4b032c7ae56b5476a5b9f8d27",
+   "kind": "executable",
+   "format": "elf",
+   "architecture": "x86_64"
+  }
+ }
+}

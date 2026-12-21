@@ -1,0 +1,2175 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"evidence_id\":\"ev_97ebb69752d413d821486d302944d57eeea5ae13c6b9bdd389f6e1193689de84\",\"evidence_format\":2,\"subject\":{\"identity\":{\"kind\":\"unknown\",\"reason\":\"derived-from-linked-evidence\"},\"name\":null,\"local_path\":null},\"provider\":{\"id\":\"rea-function-comparison\",\"name\":\"REA function comparison\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.native-function-matching\",\"operation\":\"match_native_functions\",\"parameters\":{\"left_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"right_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"left_observation_ids\":[],\"right_observation_ids\":[],\"algorithm\":\"exact-symbol-body-bytes-and-structural-candidates-v2\"},\"raw_result\":null,\"normalized_result\":{\"left\":{\"evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"sha256\":\"97ee4c62b73578bcbcd456aabbc68d163bbb072395d1f291b9efe45f04b1a000\",\"functions\":47},\"right\":{\"evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"sha256\":\"71119d8870f3777ed7add8b4e5d27629fdf8c919534a96853a39aa875ce34d00\",\"functions\":34},\"scope\":\"provider-observed-inputs\",\"source_coverage\":{\"status\":\"partial\",\"left_inventory_completeness\":\"unknown\",\"right_inventory_completeness\":\"unknown\",\"left_byte_fingerprints\":0,\"right_byte_fingerprints\":0,\"left_structural_candidates\":0,\"right_structural_candidates\":0},\"summary\":{\"matched\":13,\"only_left\":34,\"only_right\":21,\"unresolved\":0},\"byte_sources_count\":0,\"matches\":[{\"match_id\":\"match_7656fb7c2bef61c2dacd030e72333be8630d9370a6c3a52b12eb2d86c51f8604\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/0\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":0,\"address\":\"EXTERNAL:0x1\",\"name\":\"<EXTERNAL>::__libc_start_main\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/0\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":0,\"address\":\"EXTERNAL:0x1\",\"name\":\"<EXTERNAL>::__libc_start_main\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_36be0b2cc70211fcd7a9262ac7d5c584aa297992446eadea53fde2c4899df8c0\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/1\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":1,\"address\":\"EXTERNAL:0x2\",\"name\":\"<EXTERNAL>::__stack_chk_fail\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/1\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":1,\"address\":\"EXTERNAL:0x2\",\"name\":\"<EXTERNAL>::__stack_chk_fail\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_b8c992836ff66a18c9062a36d730f54ee057794fdccf989f21ab79b81d5402bc\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/3\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":3,\"address\":\"EXTERNAL:0x4\",\"name\":\"<EXTERNAL>::__isoc99_sscanf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/3\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":3,\"address\":\"EXTERNAL:0x4\",\"name\":\"<EXTERNAL>::__isoc99_sscanf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_0ddfd2a4bd2fefb92381c0c33145fc7b9d47e65b078910a434a2e80f7e9aeef8\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/6\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":6,\"address\":\"EXTERNAL:0x7\",\"name\":\"<EXTERNAL>::fwrite\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/5\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":5,\"address\":\"EXTERNAL:0x6\",\"name\":\"<EXTERNAL>::fwrite\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_9092b181e36cfd063d72457dcddd353e935a6c16d8454cca7bf1252f0751572d\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/7\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":7,\"address\":\"EXTERNAL:0x8\",\"name\":\"<EXTERNAL>::__cxa_finalize\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/6\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":6,\"address\":\"EXTERNAL:0x7\",\"name\":\"<EXTERNAL>::__cxa_finalize\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_fdc91daff73789aadbe37f982177bf6ba5b6e0d65a0abacc7683922d9ba09d27\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/8\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":8,\"address\":\"EXTERNAL:0x9\",\"name\":\"<EXTERNAL>::_ITM_deregisterTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/7\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":7,\"address\":\"EXTERNAL:0x8\",\"name\":\"<EXTERNAL>::_ITM_deregisterTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_d0ffea1a21a47568e0318a770cbac4a79b634f0adcabb3f31aab745f86c4657f\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/9\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":9,\"address\":\"EXTERNAL:0xa\",\"name\":\"<EXTERNAL>::_ITM_registerTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/8\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":8,\"address\":\"EXTERNAL:0x9\",\"name\":\"<EXTERNAL>::_ITM_registerTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_9ec638345b7cd03b6f53fe0153a13e0ea75f2903aa02022e638a08ef4d06ab3f\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/10\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":10,\"address\":\"EXTERNAL:0xb\",\"name\":\"<EXTERNAL>::__gmon_start__\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/9\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":9,\"address\":\"EXTERNAL:0xa\",\"name\":\"<EXTERNAL>::__gmon_start__\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_06dc6bf10760314822ca4d1d5f1127af2fac6e61430f1f8cc5267f83b34fd990\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/11\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":11,\"address\":\"0x101000\",\"name\":\"_DT_INIT\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/10\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":10,\"address\":\"0x101000\",\"name\":\"_DT_INIT\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_e2e6b8d87e7495cda1860659a2d514012a6af95400929e3f0d6bcac826712c22\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/19\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":19,\"address\":\"0x101100\",\"name\":\"entry\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/17\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":17,\"address\":\"0x1015d0\",\"name\":\"entry\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_93549fd0eecec54aff784feff577f8dcbb088679f0a8b61690937edc7de8a857\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/22\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":22,\"address\":\"0x1011a0\",\"name\":\"_FINI_0\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/20\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":20,\"address\":\"0x101670\",\"name\":\"_FINI_0\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_9d317d259529cdd2ece98293bf6e398ba95a6c8a120f2c32bb98b471a64b5f77\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/23\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":23,\"address\":\"0x1011e0\",\"name\":\"_INIT_0\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/21\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":21,\"address\":\"0x1016b0\",\"name\":\"_INIT_0\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_453f000ecc199f181c8618efe520e60ffb9dac71f648f117992749c11576bfc5\",\"state\":\"matched\",\"basis\":\"exact-symbol\",\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/35\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":35,\"address\":\"0x101858\",\"name\":\"_DT_FINI\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/23\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":23,\"address\":\"0x101720\",\"name\":\"_DT_FINI\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.\",\"compare_functions_input\":null},{\"match_id\":\"match_84dd466ecc335d523ef8e06dd0824523eadd205eaa0c21aea26eeac6293d860a\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/2\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":2,\"address\":\"EXTERNAL:0x3\",\"name\":\"<EXTERNAL>::printf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_e1b1fe24619cd3ba64270f6b836101094c09d58569e61755b98b06523546cc61\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/4\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":4,\"address\":\"EXTERNAL:0x5\",\"name\":\"<EXTERNAL>::atol\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_2a72eb52faf33aa72ae5265b56365adc607cb95780e35e5a3fb7c12879f897fa\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/5\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":5,\"address\":\"EXTERNAL:0x6\",\"name\":\"<EXTERNAL>::atoi\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_2761df08f150e3193ea0ba517e69f5dc077e21fe27a30233de9f3cbbe2cfb07d\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/12\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":12,\"address\":\"0x101090\",\"name\":\"<EXTERNAL>::__cxa_finalize\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_d767228fba090e28927d45dd8bcf49a509f52cea8b78861570aa79b77e2cdcda\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/13\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":13,\"address\":\"0x1010a0\",\"name\":\"<EXTERNAL>::__stack_chk_fail\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_1b1d7ed5c4130676166361a9154f8e77b61e7eb887df208136b28a9d5b285663\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/14\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":14,\"address\":\"0x1010b0\",\"name\":\"<EXTERNAL>::printf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_864803d361f64d1b59ba75e967cfa7c34cf633a77e635d4c99bee724ff8711af\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/15\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":15,\"address\":\"0x1010c0\",\"name\":\"<EXTERNAL>::__isoc99_sscanf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_996c93ff306f9ef28f5ded4025d798c4b2686352192fee9add564314a0966afd\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/16\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":16,\"address\":\"0x1010d0\",\"name\":\"<EXTERNAL>::atol\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_09213399741f0fbb70b90ccf8b2c73609729061fff2ed82ba4f6615c3ec91916\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/17\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":17,\"address\":\"0x1010e0\",\"name\":\"<EXTERNAL>::atoi\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_a5a8df896e1ded83a55abee213b1b7ed9893817183e28225de0ad8e776ad9407\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/18\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":18,\"address\":\"0x1010f0\",\"name\":\"<EXTERNAL>::fwrite\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_15c5e3424395c4a3087700557000e67b17a7dcc0c208f403d6d4d494a698f96c\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/20\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":20,\"address\":\"0x101130\",\"name\":\"FUN_00101130\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_6e6cb3369abf459e5fe4faa4af846546e21c8a1203b833afd8b5887bab076fb4\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/21\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":21,\"address\":\"0x101160\",\"name\":\"FUN_00101160\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_a0c529026d0f67fa57897b750e55990efa077b2db3cf671b397fcd4a76810acd\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/24\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":24,\"address\":\"0x1011e9\",\"name\":\"FUN_001011e9\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_59afc3ce68bf4187c5f00591076cb5b7bd4e6cde55732adfe322783166a09935\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/25\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":25,\"address\":\"0x10125b\",\"name\":\"FUN_0010125b\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_f5c73b93191d70c1b0360d8b9f8ab414d0460dd741a8becbef25a7c55bd6f8c1\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/26\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":26,\"address\":\"0x1012a4\",\"name\":\"FUN_001012a4\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_f4d10033feec7b2f6c6024fbcf605256faa9ccb1e3ebb8cd0f6dfe8b0d8c6872\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/27\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":27,\"address\":\"0x101361\",\"name\":\"FUN_00101361\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_27f1815bbb67689806d64270cc4e610fb5b8088207b396182dceafeb28909ef6\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/28\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":28,\"address\":\"0x1013d2\",\"name\":\"FUN_001013d2\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_33630256cd9e9ed2065696a548321bbda99c48c9c0ef7a9d2725eee81222d0d1\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/29\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":29,\"address\":\"0x10142d\",\"name\":\"FUN_0010142d\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_a8c8a06c9970cb0b69e3257aec25cf5ec901eedba2b87a744415f3af949c6ecb\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/30\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":30,\"address\":\"0x1014ab\",\"name\":\"FUN_001014ab\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_bcf8b77050563b53b4d06abf907766d2b8d720748dcb6698728eb814708c546f\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/31\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":31,\"address\":\"0x101521\",\"name\":\"FUN_00101521\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_d2665642e3fadcc1bfc40f89d885bbb5a709212527fcb13cb2cacc547185cfe7\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/32\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":32,\"address\":\"0x10158b\",\"name\":\"FUN_0010158b\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_a1086bfc5290e1436b6d60d77d1c9a6597facc3dfac163e4dc6e58c03093166d\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/33\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":33,\"address\":\"0x1015c0\",\"name\":\"FUN_001015c0\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_44e3ce8f0fca9b616b58fe8fccdbfa4bf90d72543585127cc718a5a975d614f5\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/34\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":34,\"address\":\"0x101615\",\"name\":\"FUN_00101615\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_206da6108b50aae296f572d448c5742834814053c432c04d24abebae0120c2b4\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/36\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":36,\"address\":\"0x105000\",\"name\":\"<EXTERNAL>::__libc_start_main\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_577f2e023429524f65c842dc476d83ec7f61c9727fe5cee1cdee10391ccbcd4f\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/37\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":37,\"address\":\"0x105008\",\"name\":\"<EXTERNAL>::_ITM_deregisterTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_dfaa3dae4860490e3b47774a549f107add0c2efc6d285147fe98867399af81f2\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/38\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":38,\"address\":\"0x105010\",\"name\":\"<EXTERNAL>::__stack_chk_fail\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_da375a73dd10757b42b3597a7188fd6b21278034c1542fda23a9d79ccbb5a178\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/39\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":39,\"address\":\"0x105018\",\"name\":\"<EXTERNAL>::printf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_b28e7afeeb033a35e455b55f33f7ef6cbbb6ca4bd5281a7eeea6a3db65a713a8\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/40\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":40,\"address\":\"0x105020\",\"name\":\"<EXTERNAL>::__gmon_start__\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_9fe169a5f21d9c318e1f26cee099d85dc0baaba654df27ad71b439fc58fa1cc4\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/41\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":41,\"address\":\"0x105028\",\"name\":\"<EXTERNAL>::__isoc99_sscanf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_6d94f8aae6dbef25ece3bfdf3641fe16a5cb2ac14308b4cf8682bbf9a169d38f\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/42\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":42,\"address\":\"0x105030\",\"name\":\"<EXTERNAL>::atol\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_ca0fdfd6af6d689fea9be55c947548f5efce575e5c95f08a216a20d3ec1eed66\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/43\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":43,\"address\":\"0x105038\",\"name\":\"<EXTERNAL>::atoi\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_3bacf74aae46b7d9fa808059fcede45323037e2ab4d91a2462d54322e00c8e68\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/44\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":44,\"address\":\"0x105040\",\"name\":\"<EXTERNAL>::fwrite\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_510e9f5c9390ab677fd55697c6793b17da867686ffe5becfe742c612d0e04f2d\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/45\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":45,\"address\":\"0x105048\",\"name\":\"<EXTERNAL>::_ITM_registerTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_a1aee1b9b92bfd30e061998f1ab9c8318e71d38ae9a4587d861a7daf7e6bddb4\",\"state\":\"only_left\",\"basis\":null,\"left\":[{\"function_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/46\",\"inventory_evidence_id\":\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\",\"source_index\":46,\"address\":\"0x105050\",\"name\":\"<EXTERNAL>::__cxa_finalize\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"right\":[],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_7bbffde582c4aa2f6b70436751336bfc7bd2abc2228ef4f76977e7f0927d9c62\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/2\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":2,\"address\":\"EXTERNAL:0x3\",\"name\":\"<EXTERNAL>::strtol\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_1b23eec37eb8381124977facfec5e18c7be1312ea947fefb3ba0d57aad5cf642\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/4\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":4,\"address\":\"EXTERNAL:0x5\",\"name\":\"<EXTERNAL>::__printf_chk\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_e92f266d0f3c330da11a56e4f78838bef8bd8555d4fffda284278e46ca495f97\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/11\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":11,\"address\":\"0x101080\",\"name\":\"<EXTERNAL>::__cxa_finalize\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_5f13ca240c6e83c95fc60bf7c50f06c70183b0846ad26fa54ade22fb5869549a\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/12\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":12,\"address\":\"0x101090\",\"name\":\"<EXTERNAL>::__stack_chk_fail\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_5508d090931c8ec7338da61a9631716379c623b2b427325ed31f7fd51f69bd96\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/13\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":13,\"address\":\"0x1010a0\",\"name\":\"<EXTERNAL>::strtol\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_3c00586d35e013e2b73ed50489c49855e5aece5b8c7b6e57879db06ff1858db7\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/14\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":14,\"address\":\"0x1010b0\",\"name\":\"<EXTERNAL>::__isoc99_sscanf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_0f6d6927e2fee2933e5f6f905061a0c3fb75a408bb8597a7fde2bab5cad52281\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/15\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":15,\"address\":\"0x1010c0\",\"name\":\"<EXTERNAL>::__printf_chk\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_24305ef5c1a88c69c219198fd20ec6081aa6805c1135c56841e733153cfcfa6c\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/16\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":16,\"address\":\"0x1010d0\",\"name\":\"<EXTERNAL>::fwrite\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_7ca0c5c30b55b88edebab1e23de36bcaa97e66302b356552fb72558d8a14fe74\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/18\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":18,\"address\":\"0x101600\",\"name\":\"FUN_00101600\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_1f0876582813f0805733420fa3b67116befff2794b4a2cc932428e83d22f1899\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/19\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":19,\"address\":\"0x101630\",\"name\":\"FUN_00101630\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_e70e873554f627a95761fda3986ea45fbb1bb6d14e2d56662f024f1d09d1732c\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/22\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":22,\"address\":\"0x1016c0\",\"name\":\"FUN_001016c0\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_7294a44fcb6c3b96b51666f1bf5b9aae5d2b4ab3a03ad4061464de063c383f56\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/24\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":24,\"address\":\"0x105000\",\"name\":\"<EXTERNAL>::__libc_start_main\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_1dbfffd1369ea2b7e9c3f0bfb7e63d12dd063a518e30c1b18e4ae06a9f819bc8\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/25\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":25,\"address\":\"0x105008\",\"name\":\"<EXTERNAL>::_ITM_deregisterTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_bc0cbca00205740a41d588d53173019d0c857de4eb4603036e4ceda2d33dccd0\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/26\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":26,\"address\":\"0x105010\",\"name\":\"<EXTERNAL>::__stack_chk_fail\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_ee6318b5374f06745ab9f49d1f593973507bf4536aba39943724277b5ba8269a\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/27\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":27,\"address\":\"0x105018\",\"name\":\"<EXTERNAL>::__gmon_start__\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_06329bb314ba29ddc7c9a049ae9ec729a4988039083bad41b2efc5d461269931\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/28\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":28,\"address\":\"0x105020\",\"name\":\"<EXTERNAL>::strtol\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_c7a9e461bb95b43ac16c5e5c82de5ad06f5c8df48e11826452f028003cda7a92\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/29\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":29,\"address\":\"0x105028\",\"name\":\"<EXTERNAL>::__isoc99_sscanf\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_57363def0d1d32bd9404086a43e89492a00d24756dded9c8927d3a333b67ad5c\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/30\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":30,\"address\":\"0x105030\",\"name\":\"<EXTERNAL>::__printf_chk\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_2a6b511f7ab88bc8e7a2c940eb2a1142f153cbff99810dc2c42cf16a98c51340\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/31\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":31,\"address\":\"0x105038\",\"name\":\"<EXTERNAL>::fwrite\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_68428033e8ef25eebf0cb5d3611137f1b9947c648ba277e41036d7caf7d62fd9\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/32\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":32,\"address\":\"0x105040\",\"name\":\"<EXTERNAL>::_ITM_registerTMCloneTable\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null},{\"match_id\":\"match_88ada70f8c9a65d6caf18616cbdf7c3d8951e7d615c9ebfcadaf45b85b4e8408\",\"state\":\"only_right\",\"basis\":null,\"left\":[],\"right\":[{\"function_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/33\",\"inventory_evidence_id\":\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"source_index\":33,\"address\":\"0x105048\",\"name\":\"<EXTERNAL>::__cxa_finalize\",\"body_sha256\":null,\"structural_candidate_sha256\":null,\"body_bytes\":null,\"dossier_evidence_id\":null,\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\"],\"limitations\":[\"No complete unambiguous bytes for the observed function body.\"]}],\"reason\":\"No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.\",\"compare_functions_input\":null}],\"limitations\":[\"Left: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Left: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.\",\"Left: 5 session limitations also apply; they are stated once in linked Evidence ev_513616388e6b70f1dc28e2585662c6f791d6163d5614e0488721fcf3430f25ca. Read them with get_evidence_bundle detail records.\",\"Right: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Right: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.\",\"Right: 5 session limitations also apply; they are stated once in linked Evidence ev_71cfa4ba63c842e8c4ba17d3a26aad7b3c5591f5af787e73b1e5ea211c2036ae. Read them with get_evidence_bundle detail records.\",\"Coverage is restricted to the supplied provider-observed inventories; missing/truncated inventory facts never prove absence from either binary.\",\"Only unique exact symbols and bytes are paired. Compatible observed CFG/call/string fingerprints propose unresolved candidates, never identity or equivalence. Missing structural coverage stays unknown.\",\"Name or byte correspondence is not behavioral equivalence; use analyze_function for selected pairs, then compare_functions. Existing dossier pairs include directly usable retained-reference inputs.\"],\"byte_sources\":[]},\"confidence\":\"derived\",\"authority\":\"analyst-inference\",\"environment\":null,\"limitations\":[\"Left: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Left: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.\",\"Left: 5 session limitations also apply; they are stated once in linked Evidence ev_513616388e6b70f1dc28e2585662c6f791d6163d5614e0488721fcf3430f25ca. Read them with get_evidence_bundle detail records.\",\"Right: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Right: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.\",\"Right: 5 session limitations also apply; they are stated once in linked Evidence ev_71cfa4ba63c842e8c4ba17d3a26aad7b3c5591f5af787e73b1e5ea211c2036ae. Read them with get_evidence_bundle detail records.\",\"Coverage is restricted to the supplied provider-observed inventories; missing/truncated inventory facts never prove absence from either binary.\",\"Only unique exact symbols and bytes are paired. Compatible observed CFG/call/string fingerprints propose unresolved candidates, never identity or equivalence. Missing structural coverage stays unknown.\",\"Name or byte correspondence is not behavioral equivalence; use analyze_function for selected pairs, then compare_functions. Existing dossier pairs include directly usable retained-reference inputs.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[\"ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697\",\"ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9\"]}"
+  }
+ ],
+ "structuredContent": {
+  "evidence_id": "ev_97ebb69752d413d821486d302944d57eeea5ae13c6b9bdd389f6e1193689de84",
+  "evidence_format": 2,
+  "subject": {
+   "identity": {
+    "kind": "unknown",
+    "reason": "derived-from-linked-evidence"
+   },
+   "name": null,
+   "local_path": null
+  },
+  "provider": {
+   "id": "rea-function-comparison",
+   "name": "REA function comparison",
+   "version": "1"
+  },
+  "analysis_profile": null,
+  "predicate_type": "rea.native-function-matching",
+  "operation": "match_native_functions",
+  "parameters": {
+   "left_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+   "right_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+   "left_observation_ids": [],
+   "right_observation_ids": [],
+   "algorithm": "exact-symbol-body-bytes-and-structural-candidates-v2"
+  },
+  "raw_result": null,
+  "normalized_result": {
+   "left": {
+    "evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+    "sha256": "97ee4c62b73578bcbcd456aabbc68d163bbb072395d1f291b9efe45f04b1a000",
+    "functions": 47
+   },
+   "right": {
+    "evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+    "sha256": "71119d8870f3777ed7add8b4e5d27629fdf8c919534a96853a39aa875ce34d00",
+    "functions": 34
+   },
+   "scope": "provider-observed-inputs",
+   "source_coverage": {
+    "status": "partial",
+    "left_inventory_completeness": "unknown",
+    "right_inventory_completeness": "unknown",
+    "left_byte_fingerprints": 0,
+    "right_byte_fingerprints": 0,
+    "left_structural_candidates": 0,
+    "right_structural_candidates": 0
+   },
+   "summary": {
+    "matched": 13,
+    "only_left": 34,
+    "only_right": 21,
+    "unresolved": 0
+   },
+   "byte_sources_count": 0,
+   "matches": [
+    {
+     "match_id": "match_7656fb7c2bef61c2dacd030e72333be8630d9370a6c3a52b12eb2d86c51f8604",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/0",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 0,
+       "address": "EXTERNAL:0x1",
+       "name": "<EXTERNAL>::__libc_start_main",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/0",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 0,
+       "address": "EXTERNAL:0x1",
+       "name": "<EXTERNAL>::__libc_start_main",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_36be0b2cc70211fcd7a9262ac7d5c584aa297992446eadea53fde2c4899df8c0",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/1",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 1,
+       "address": "EXTERNAL:0x2",
+       "name": "<EXTERNAL>::__stack_chk_fail",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/1",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 1,
+       "address": "EXTERNAL:0x2",
+       "name": "<EXTERNAL>::__stack_chk_fail",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_b8c992836ff66a18c9062a36d730f54ee057794fdccf989f21ab79b81d5402bc",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/3",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 3,
+       "address": "EXTERNAL:0x4",
+       "name": "<EXTERNAL>::__isoc99_sscanf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/3",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 3,
+       "address": "EXTERNAL:0x4",
+       "name": "<EXTERNAL>::__isoc99_sscanf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_0ddfd2a4bd2fefb92381c0c33145fc7b9d47e65b078910a434a2e80f7e9aeef8",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/6",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 6,
+       "address": "EXTERNAL:0x7",
+       "name": "<EXTERNAL>::fwrite",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/5",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 5,
+       "address": "EXTERNAL:0x6",
+       "name": "<EXTERNAL>::fwrite",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_9092b181e36cfd063d72457dcddd353e935a6c16d8454cca7bf1252f0751572d",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/7",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 7,
+       "address": "EXTERNAL:0x8",
+       "name": "<EXTERNAL>::__cxa_finalize",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/6",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 6,
+       "address": "EXTERNAL:0x7",
+       "name": "<EXTERNAL>::__cxa_finalize",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_fdc91daff73789aadbe37f982177bf6ba5b6e0d65a0abacc7683922d9ba09d27",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/8",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 8,
+       "address": "EXTERNAL:0x9",
+       "name": "<EXTERNAL>::_ITM_deregisterTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/7",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 7,
+       "address": "EXTERNAL:0x8",
+       "name": "<EXTERNAL>::_ITM_deregisterTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_d0ffea1a21a47568e0318a770cbac4a79b634f0adcabb3f31aab745f86c4657f",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/9",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 9,
+       "address": "EXTERNAL:0xa",
+       "name": "<EXTERNAL>::_ITM_registerTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/8",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 8,
+       "address": "EXTERNAL:0x9",
+       "name": "<EXTERNAL>::_ITM_registerTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_9ec638345b7cd03b6f53fe0153a13e0ea75f2903aa02022e638a08ef4d06ab3f",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/10",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 10,
+       "address": "EXTERNAL:0xb",
+       "name": "<EXTERNAL>::__gmon_start__",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/9",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 9,
+       "address": "EXTERNAL:0xa",
+       "name": "<EXTERNAL>::__gmon_start__",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_06dc6bf10760314822ca4d1d5f1127af2fac6e61430f1f8cc5267f83b34fd990",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/11",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 11,
+       "address": "0x101000",
+       "name": "_DT_INIT",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/10",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 10,
+       "address": "0x101000",
+       "name": "_DT_INIT",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_e2e6b8d87e7495cda1860659a2d514012a6af95400929e3f0d6bcac826712c22",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/19",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 19,
+       "address": "0x101100",
+       "name": "entry",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/17",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 17,
+       "address": "0x1015d0",
+       "name": "entry",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_93549fd0eecec54aff784feff577f8dcbb088679f0a8b61690937edc7de8a857",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/22",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 22,
+       "address": "0x1011a0",
+       "name": "_FINI_0",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/20",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 20,
+       "address": "0x101670",
+       "name": "_FINI_0",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_9d317d259529cdd2ece98293bf6e398ba95a6c8a120f2c32bb98b471a64b5f77",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/23",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 23,
+       "address": "0x1011e0",
+       "name": "_INIT_0",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/21",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 21,
+       "address": "0x1016b0",
+       "name": "_INIT_0",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_453f000ecc199f181c8618efe520e60ffb9dac71f648f117992749c11576bfc5",
+     "state": "matched",
+     "basis": "exact-symbol",
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/35",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 35,
+       "address": "0x101858",
+       "name": "_DT_FINI",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/23",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 23,
+       "address": "0x101720",
+       "name": "_DT_FINI",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "Unique exact reported symbol; this does not establish unchanged code or semantic equivalence.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_84dd466ecc335d523ef8e06dd0824523eadd205eaa0c21aea26eeac6293d860a",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/2",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 2,
+       "address": "EXTERNAL:0x3",
+       "name": "<EXTERNAL>::printf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_e1b1fe24619cd3ba64270f6b836101094c09d58569e61755b98b06523546cc61",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/4",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 4,
+       "address": "EXTERNAL:0x5",
+       "name": "<EXTERNAL>::atol",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_2a72eb52faf33aa72ae5265b56365adc607cb95780e35e5a3fb7c12879f897fa",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/5",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 5,
+       "address": "EXTERNAL:0x6",
+       "name": "<EXTERNAL>::atoi",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_2761df08f150e3193ea0ba517e69f5dc077e21fe27a30233de9f3cbbe2cfb07d",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/12",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 12,
+       "address": "0x101090",
+       "name": "<EXTERNAL>::__cxa_finalize",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_d767228fba090e28927d45dd8bcf49a509f52cea8b78861570aa79b77e2cdcda",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/13",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 13,
+       "address": "0x1010a0",
+       "name": "<EXTERNAL>::__stack_chk_fail",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_1b1d7ed5c4130676166361a9154f8e77b61e7eb887df208136b28a9d5b285663",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/14",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 14,
+       "address": "0x1010b0",
+       "name": "<EXTERNAL>::printf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_864803d361f64d1b59ba75e967cfa7c34cf633a77e635d4c99bee724ff8711af",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/15",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 15,
+       "address": "0x1010c0",
+       "name": "<EXTERNAL>::__isoc99_sscanf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_996c93ff306f9ef28f5ded4025d798c4b2686352192fee9add564314a0966afd",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/16",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 16,
+       "address": "0x1010d0",
+       "name": "<EXTERNAL>::atol",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_09213399741f0fbb70b90ccf8b2c73609729061fff2ed82ba4f6615c3ec91916",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/17",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 17,
+       "address": "0x1010e0",
+       "name": "<EXTERNAL>::atoi",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_a5a8df896e1ded83a55abee213b1b7ed9893817183e28225de0ad8e776ad9407",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/18",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 18,
+       "address": "0x1010f0",
+       "name": "<EXTERNAL>::fwrite",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_15c5e3424395c4a3087700557000e67b17a7dcc0c208f403d6d4d494a698f96c",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/20",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 20,
+       "address": "0x101130",
+       "name": "FUN_00101130",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_6e6cb3369abf459e5fe4faa4af846546e21c8a1203b833afd8b5887bab076fb4",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/21",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 21,
+       "address": "0x101160",
+       "name": "FUN_00101160",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_a0c529026d0f67fa57897b750e55990efa077b2db3cf671b397fcd4a76810acd",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/24",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 24,
+       "address": "0x1011e9",
+       "name": "FUN_001011e9",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_59afc3ce68bf4187c5f00591076cb5b7bd4e6cde55732adfe322783166a09935",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/25",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 25,
+       "address": "0x10125b",
+       "name": "FUN_0010125b",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_f5c73b93191d70c1b0360d8b9f8ab414d0460dd741a8becbef25a7c55bd6f8c1",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/26",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 26,
+       "address": "0x1012a4",
+       "name": "FUN_001012a4",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_f4d10033feec7b2f6c6024fbcf605256faa9ccb1e3ebb8cd0f6dfe8b0d8c6872",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/27",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 27,
+       "address": "0x101361",
+       "name": "FUN_00101361",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_27f1815bbb67689806d64270cc4e610fb5b8088207b396182dceafeb28909ef6",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/28",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 28,
+       "address": "0x1013d2",
+       "name": "FUN_001013d2",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_33630256cd9e9ed2065696a548321bbda99c48c9c0ef7a9d2725eee81222d0d1",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/29",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 29,
+       "address": "0x10142d",
+       "name": "FUN_0010142d",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_a8c8a06c9970cb0b69e3257aec25cf5ec901eedba2b87a744415f3af949c6ecb",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/30",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 30,
+       "address": "0x1014ab",
+       "name": "FUN_001014ab",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_bcf8b77050563b53b4d06abf907766d2b8d720748dcb6698728eb814708c546f",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/31",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 31,
+       "address": "0x101521",
+       "name": "FUN_00101521",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_d2665642e3fadcc1bfc40f89d885bbb5a709212527fcb13cb2cacc547185cfe7",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/32",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 32,
+       "address": "0x10158b",
+       "name": "FUN_0010158b",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_a1086bfc5290e1436b6d60d77d1c9a6597facc3dfac163e4dc6e58c03093166d",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/33",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 33,
+       "address": "0x1015c0",
+       "name": "FUN_001015c0",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_44e3ce8f0fca9b616b58fe8fccdbfa4bf90d72543585127cc718a5a975d614f5",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/34",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 34,
+       "address": "0x101615",
+       "name": "FUN_00101615",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_206da6108b50aae296f572d448c5742834814053c432c04d24abebae0120c2b4",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/36",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 36,
+       "address": "0x105000",
+       "name": "<EXTERNAL>::__libc_start_main",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_577f2e023429524f65c842dc476d83ec7f61c9727fe5cee1cdee10391ccbcd4f",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/37",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 37,
+       "address": "0x105008",
+       "name": "<EXTERNAL>::_ITM_deregisterTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_dfaa3dae4860490e3b47774a549f107add0c2efc6d285147fe98867399af81f2",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/38",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 38,
+       "address": "0x105010",
+       "name": "<EXTERNAL>::__stack_chk_fail",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_da375a73dd10757b42b3597a7188fd6b21278034c1542fda23a9d79ccbb5a178",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/39",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 39,
+       "address": "0x105018",
+       "name": "<EXTERNAL>::printf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_b28e7afeeb033a35e455b55f33f7ef6cbbb6ca4bd5281a7eeea6a3db65a713a8",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/40",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 40,
+       "address": "0x105020",
+       "name": "<EXTERNAL>::__gmon_start__",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_9fe169a5f21d9c318e1f26cee099d85dc0baaba654df27ad71b439fc58fa1cc4",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/41",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 41,
+       "address": "0x105028",
+       "name": "<EXTERNAL>::__isoc99_sscanf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_6d94f8aae6dbef25ece3bfdf3641fe16a5cb2ac14308b4cf8682bbf9a169d38f",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/42",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 42,
+       "address": "0x105030",
+       "name": "<EXTERNAL>::atol",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_ca0fdfd6af6d689fea9be55c947548f5efce575e5c95f08a216a20d3ec1eed66",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/43",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 43,
+       "address": "0x105038",
+       "name": "<EXTERNAL>::atoi",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_3bacf74aae46b7d9fa808059fcede45323037e2ab4d91a2462d54322e00c8e68",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/44",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 44,
+       "address": "0x105040",
+       "name": "<EXTERNAL>::fwrite",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_510e9f5c9390ab677fd55697c6793b17da867686ffe5becfe742c612d0e04f2d",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/45",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 45,
+       "address": "0x105048",
+       "name": "<EXTERNAL>::_ITM_registerTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_a1aee1b9b92bfd30e061998f1ab9c8318e71d38ae9a4587d861a7daf7e6bddb4",
+     "state": "only_left",
+     "basis": null,
+     "left": [
+      {
+       "function_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9/46",
+       "inventory_evidence_id": "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9",
+       "source_index": 46,
+       "address": "0x105050",
+       "name": "<EXTERNAL>::__cxa_finalize",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "right": [],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_7bbffde582c4aa2f6b70436751336bfc7bd2abc2228ef4f76977e7f0927d9c62",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/2",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 2,
+       "address": "EXTERNAL:0x3",
+       "name": "<EXTERNAL>::strtol",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_1b23eec37eb8381124977facfec5e18c7be1312ea947fefb3ba0d57aad5cf642",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/4",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 4,
+       "address": "EXTERNAL:0x5",
+       "name": "<EXTERNAL>::__printf_chk",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_e92f266d0f3c330da11a56e4f78838bef8bd8555d4fffda284278e46ca495f97",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/11",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 11,
+       "address": "0x101080",
+       "name": "<EXTERNAL>::__cxa_finalize",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_5f13ca240c6e83c95fc60bf7c50f06c70183b0846ad26fa54ade22fb5869549a",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/12",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 12,
+       "address": "0x101090",
+       "name": "<EXTERNAL>::__stack_chk_fail",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_5508d090931c8ec7338da61a9631716379c623b2b427325ed31f7fd51f69bd96",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/13",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 13,
+       "address": "0x1010a0",
+       "name": "<EXTERNAL>::strtol",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_3c00586d35e013e2b73ed50489c49855e5aece5b8c7b6e57879db06ff1858db7",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/14",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 14,
+       "address": "0x1010b0",
+       "name": "<EXTERNAL>::__isoc99_sscanf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_0f6d6927e2fee2933e5f6f905061a0c3fb75a408bb8597a7fde2bab5cad52281",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/15",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 15,
+       "address": "0x1010c0",
+       "name": "<EXTERNAL>::__printf_chk",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_24305ef5c1a88c69c219198fd20ec6081aa6805c1135c56841e733153cfcfa6c",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/16",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 16,
+       "address": "0x1010d0",
+       "name": "<EXTERNAL>::fwrite",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_7ca0c5c30b55b88edebab1e23de36bcaa97e66302b356552fb72558d8a14fe74",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/18",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 18,
+       "address": "0x101600",
+       "name": "FUN_00101600",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_1f0876582813f0805733420fa3b67116befff2794b4a2cc932428e83d22f1899",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/19",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 19,
+       "address": "0x101630",
+       "name": "FUN_00101630",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_e70e873554f627a95761fda3986ea45fbb1bb6d14e2d56662f024f1d09d1732c",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/22",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 22,
+       "address": "0x1016c0",
+       "name": "FUN_001016c0",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_7294a44fcb6c3b96b51666f1bf5b9aae5d2b4ab3a03ad4061464de063c383f56",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/24",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 24,
+       "address": "0x105000",
+       "name": "<EXTERNAL>::__libc_start_main",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_1dbfffd1369ea2b7e9c3f0bfb7e63d12dd063a518e30c1b18e4ae06a9f819bc8",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/25",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 25,
+       "address": "0x105008",
+       "name": "<EXTERNAL>::_ITM_deregisterTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_bc0cbca00205740a41d588d53173019d0c857de4eb4603036e4ceda2d33dccd0",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/26",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 26,
+       "address": "0x105010",
+       "name": "<EXTERNAL>::__stack_chk_fail",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_ee6318b5374f06745ab9f49d1f593973507bf4536aba39943724277b5ba8269a",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/27",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 27,
+       "address": "0x105018",
+       "name": "<EXTERNAL>::__gmon_start__",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_06329bb314ba29ddc7c9a049ae9ec729a4988039083bad41b2efc5d461269931",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/28",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 28,
+       "address": "0x105020",
+       "name": "<EXTERNAL>::strtol",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_c7a9e461bb95b43ac16c5e5c82de5ad06f5c8df48e11826452f028003cda7a92",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/29",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 29,
+       "address": "0x105028",
+       "name": "<EXTERNAL>::__isoc99_sscanf",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_57363def0d1d32bd9404086a43e89492a00d24756dded9c8927d3a333b67ad5c",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/30",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 30,
+       "address": "0x105030",
+       "name": "<EXTERNAL>::__printf_chk",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_2a6b511f7ab88bc8e7a2c940eb2a1142f153cbff99810dc2c42cf16a98c51340",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/31",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 31,
+       "address": "0x105038",
+       "name": "<EXTERNAL>::fwrite",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_68428033e8ef25eebf0cb5d3611137f1b9947c648ba277e41036d7caf7d62fd9",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/32",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 32,
+       "address": "0x105040",
+       "name": "<EXTERNAL>::_ITM_registerTMCloneTable",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    },
+    {
+     "match_id": "match_88ada70f8c9a65d6caf18616cbdf7c3d8951e7d615c9ebfcadaf45b85b4e8408",
+     "state": "only_right",
+     "basis": null,
+     "left": [],
+     "right": [
+      {
+       "function_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697/33",
+       "inventory_evidence_id": "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+       "source_index": 33,
+       "address": "0x105048",
+       "name": "<EXTERNAL>::__cxa_finalize",
+       "body_sha256": null,
+       "structural_candidate_sha256": null,
+       "body_bytes": null,
+       "dossier_evidence_id": null,
+       "evidence_links": [
+        "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697"
+       ],
+       "limitations": [
+        "No complete unambiguous bytes for the observed function body."
+       ]
+      }
+     ],
+     "reason": "No exact correspondence in the supplied observed inventories. This is not proof of source addition/removal: renaming, inlining, stripping, byte changes or omitted functions can explain it.",
+     "compare_functions_input": null
+    }
+   ],
+   "limitations": [
+    "Left: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+    "Left: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.",
+    "Left: 5 session limitations also apply; they are stated once in linked Evidence ev_513616388e6b70f1dc28e2585662c6f791d6163d5614e0488721fcf3430f25ca. Read them with get_evidence_bundle detail records.",
+    "Right: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+    "Right: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.",
+    "Right: 5 session limitations also apply; they are stated once in linked Evidence ev_71cfa4ba63c842e8c4ba17d3a26aad7b3c5591f5af787e73b1e5ea211c2036ae. Read them with get_evidence_bundle detail records.",
+    "Coverage is restricted to the supplied provider-observed inventories; missing/truncated inventory facts never prove absence from either binary.",
+    "Only unique exact symbols and bytes are paired. Compatible observed CFG/call/string fingerprints propose unresolved candidates, never identity or equivalence. Missing structural coverage stays unknown.",
+    "Name or byte correspondence is not behavioral equivalence; use analyze_function for selected pairs, then compare_functions. Existing dossier pairs include directly usable retained-reference inputs."
+   ],
+   "byte_sources": []
+  },
+  "confidence": "derived",
+  "authority": "analyst-inference",
+  "environment": null,
+  "limitations": [
+   "Left: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+   "Left: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.",
+   "Left: 5 session limitations also apply; they are stated once in linked Evidence ev_513616388e6b70f1dc28e2585662c6f791d6163d5614e0488721fcf3430f25ca. Read them with get_evidence_bundle detail records.",
+   "Right: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+   "Right: The inventory lists Ghidra functions. Code Ghidra disassembled without creating a function, such as main in a stripped ELF, is absent: list_names reports it as a label, and procedure_pseudo_code decompiles it by address.",
+   "Right: 5 session limitations also apply; they are stated once in linked Evidence ev_71cfa4ba63c842e8c4ba17d3a26aad7b3c5591f5af787e73b1e5ea211c2036ae. Read them with get_evidence_bundle detail records.",
+   "Coverage is restricted to the supplied provider-observed inventories; missing/truncated inventory facts never prove absence from either binary.",
+   "Only unique exact symbols and bytes are paired. Compatible observed CFG/call/string fingerprints propose unresolved candidates, never identity or equivalence. Missing structural coverage stays unknown.",
+   "Name or byte correspondence is not behavioral equivalence; use analyze_function for selected pairs, then compare_functions. Existing dossier pairs include directly usable retained-reference inputs."
+  ],
+  "relationship_coverage": null,
+  "locations": [],
+  "evidence_links": [
+   "ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697",
+   "ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9"
+  ]
+ }
+}

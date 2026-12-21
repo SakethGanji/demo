@@ -1,0 +1,25 @@
+
+bin/fees32_O2_stripped.exe:     file format pei-i386
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         00007074  00401000  00401000  00000400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE, DATA
+  1 .data         00000050  00409000  00409000  00007600  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  2 .rdata        00000a58  0040a000  0040a000  00007800  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  3 .eh_fram      0000139c  0040b000  0040b000  00008400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  4 .bss          00000a74  0040d000  0040d000  00000000  2**2
+                  ALLOC
+  5 .idata        00000684  0040e000  0040e000  00009800  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  6 .CRT          00000030  0040f000  0040f000  0000a000  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  7 .tls          00000008  00410000  00410000  0000a200  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  8 .rsrc         00000448  00411000  00411000  0000a400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  9 .reloc        0000042c  00412000  00412000  0000aa00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA

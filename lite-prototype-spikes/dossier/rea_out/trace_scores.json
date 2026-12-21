@@ -1,0 +1,238 @@
+{
+ "Q1": {
+  "lite": [
+   [
+    "INT_ADD 0x12c in monthly_interest",
+    true
+   ],
+   [
+    "call round_half_even_div arg0",
+    true
+   ],
+   [
+    "INT_SDIV in round_half_even_div",
+    true
+   ],
+   [
+    "return of monthly_interest",
+    true
+   ],
+   [
+    "printf arg in main",
+    true
+   ]
+  ],
+  "rea": {
+   "seeds": 1,
+   "checks": [
+    [
+     "INT_ADD 0x12c in monthly_interest",
+     true
+    ],
+    [
+     "call round_half_even_div arg0",
+     true
+    ],
+    [
+     "INT_SDIV in round_half_even_div",
+     true
+    ],
+    [
+     "return of monthly_interest",
+     true
+    ],
+    [
+     "printf arg in main",
+     false
+    ]
+   ],
+   "nodes_total": 70,
+   "edges_total": 80,
+   "reached": 26
+  }
+ },
+ "Q2": {
+  "lite": [
+   [
+    "call lookup_rate_bp arg0",
+    true
+   ],
+   [
+    "bounds branch in lookup_rate_bp",
+    true
+   ],
+   [
+    "call round_half_even_div arg0",
+    true
+   ],
+   [
+    "return of monthly_interest",
+    true
+   ]
+  ],
+  "rea": {
+   "seeds": 1,
+   "checks": [
+    [
+     "call lookup_rate_bp arg0",
+     true
+    ],
+    [
+     "bounds branch in lookup_rate_bp",
+     true
+    ],
+    [
+     "call round_half_even_div arg0",
+     true
+    ],
+    [
+     "return of monthly_interest",
+     true
+    ]
+   ],
+   "nodes_total": 70,
+   "edges_total": 80,
+   "reached": 36
+  }
+ },
+ "Q3": {
+  "lite": [
+   [
+    "table LOAD in lookup_rate_bp",
+    true
+   ],
+   [
+    "compare branch in lookup_rate_bp",
+    true
+   ],
+   [
+    "return of lookup_rate_bp",
+    true
+   ],
+   [
+    "rate reaches monthly_interest",
+    true
+   ],
+   [
+    "rate into round_half_even_div arg0",
+    true
+   ]
+  ],
+  "rea": {
+   "seeds": 3,
+   "checks": [
+    [
+     "table LOAD in lookup_rate_bp",
+     true
+    ],
+    [
+     "compare branch in lookup_rate_bp",
+     true
+    ],
+    [
+     "return of lookup_rate_bp",
+     true
+    ],
+    [
+     "rate reaches monthly_interest",
+     true
+    ],
+    [
+     "rate into round_half_even_div arg0",
+     true
+    ]
+   ],
+   "nodes_total": 70,
+   "edges_total": 80,
+   "reached": 49
+  }
+ },
+ "Q4": {
+  "lite": [
+   [
+    "INT_MULT 0x1000193 in mix",
+    true
+   ],
+   [
+    "return of mix",
+    true
+   ],
+   [
+    "compare with 0x6799eb4f in check_license",
+    true
+   ]
+  ],
+  "rea": {
+   "seeds": 1,
+   "checks": [
+    [
+     "INT_MULT 0x1000193 in mix",
+     true
+    ],
+    [
+     "return of mix",
+     true
+    ],
+    [
+     "compare with 0x6799eb4f in check_license",
+     true
+    ]
+   ],
+   "nodes_total": 61,
+   "edges_total": 66,
+   "reached": 23
+  }
+ },
+ "Q5": {
+  "lite": [
+   [
+    "INT_MULT in txn_fee",
+    true
+   ],
+   [
+    "cap compare 0x627 in txn_fee",
+    true
+   ],
+   [
+    "return of txn_fee",
+    true
+   ],
+   [
+    "total ceiling compare 0xfa0 in main",
+    true
+   ],
+   [
+    "printf arg in main",
+    true
+   ]
+  ],
+  "rea": {
+   "seeds": 1,
+   "checks": [
+    [
+     "INT_MULT in txn_fee",
+     true
+    ],
+    [
+     "cap compare 0x627 in txn_fee",
+     true
+    ],
+    [
+     "return of txn_fee",
+     true
+    ],
+    [
+     "total ceiling compare 0xfa0 in main",
+     false
+    ],
+    [
+     "printf arg in main",
+     false
+    ]
+   ],
+   "nodes_total": 13,
+   "edges_total": 11,
+   "reached": 5
+  }
+ }
+}

@@ -1,0 +1,83 @@
+evidence_id: ev_af377c201be3944f334679e208da072b0f1f54be0aaee0870ee6f42e3e3e44a3
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: b345db360c5c306bc9984e688c3af4da644f9e8a6ab67bb87336ff770937b494
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: crtfree64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree64_O2_stripped.exe
+provider:
+  id: rea-pe-imports
+  name: REA PE import parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_imports
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree64_O2_stripped.exe
+  max_file_bytes: 67108864
+  max_dlls: 256
+  max_functions: 8192
+  max_text_bytes: 16777216
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree64_O2_stripped.exe
+    sha256: b345db360c5c306bc9984e688c3af4da644f9e8a6ab67bb87336ff770937b494
+    bytes: 3584
+  format: pe32-plus
+  machine: 34404
+  bits: 64
+  architecture: amd64
+  image_base: 0x140000000
+  import_directory:
+    rva: 20480
+    size: 176
+    locations[1]{offset,bytes}:
+      3072,40
+  delay_import_directory: null
+  imports[1]:
+    - index: 0
+      name: KERNEL32.dll
+      name_rva: 20640
+      original_first_thunk_rva: 20520
+      first_thunk_rva: 20552
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 3072
+        bytes: 20
+      functions[3]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        364,ExitProcess,null,20520,20552,0x140005048,"5068"
+        744,GetStdHandle,null,20528,20560,0x140005050,"5076"
+        1564,WriteFile,null,20536,20568,0x140005058,"5086"
+  delay_imports: []
+  imphash:
+    algorithm: pefile
+    md5: 733671eb2f1ac029df421a54678f7279
+    reason: null
+  coverage:
+    status: complete
+    reason: null
+    examined_dlls: 1
+    imports: 3
+    delay_imports: 0
+  issues: []
+  header_anomalies: []
+  limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+relationship_coverage: null
+locations[2]:
+  - kind: artifact-path
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree64_O2_stripped.exe
+  - kind: file-offset-range
+    start: 3072
+    end: 3112
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree64_O2_stripped.exe

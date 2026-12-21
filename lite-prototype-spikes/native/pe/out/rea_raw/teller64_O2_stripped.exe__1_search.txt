@@ -1,0 +1,104 @@
+evidence_id: ev_7fd7345f527446abcb89dcdf53183a313322d3a927776547361c75d8a922dca2
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 57af87f0f27004d747e82f20f851eddbaab334e2e8fb6cfa8c3e0c321ac02c67
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: teller64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+provider:
+  id: ghidra
+  name: Ghidra
+  version: "12.2"
+analysis_profile:
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  parameters:
+    target_kind: executable
+    target_format: pe
+    executable_role: application
+    managed: false
+    native_aot_metadata:
+      source_bytes: 134217728
+      base_work_units: 67108864
+      work_units_per_source_byte: 8
+      working_memory_bytes: 67108864
+      report_bytes: 4194304
+    architecture: x86_64
+    available_architectures[1]: x86_64
+    import_mode: ephemeral-source-immutable
+    producer:
+      rea_version: 7.1.0
+      sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+    annotation_policy: atomic-function-entry-metadata
+    loader_relocation_semantics: volatile-unapplied-relocation-destinations
+    no_return_repair: returning-imports-decoded-return
+    process_launch: inspected-jvm-launch-support
+    decompiler_jump_loads: true
+    loader: auto-from-header
+    language_id: auto-from-header
+    compiler_spec_id: auto-default
+    analyzer_preset: ghidra-default
+    function_coordinate_context:
+      kind: native-function-coordinate-context-v1
+      selected_image: null
+      mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+  digest: 6b104d827c59277037d863f9a8035658d328db47eef456a8070acee04bfe5df6
+predicate_type: rea.analysis
+operation: search_strings
+parameters:
+  pattern: declined|Acme Teller|TellerWnd
+  mode: regex
+raw_result: null
+normalized_result[3]{address,value,string{encoding,termination,byte_length}}:
+  0x140003000,Acme Teller Console,US-ASCII,present_or_not_required,20
+  0x140004028,"declined: over overdraft limit",US-ASCII,present_or_not_required,31
+  0x140004047,TellerWnd,US-ASCII,present_or_not_required,10
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[6]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Only Ghidra-defined string Data is observed; packed or undefined string bytes may be absent. Completeness applies to that inventory, and an empty search does not establish that text is absent from the artifact. If an address is known, use read_bytes and xrefs to inspect bytes and references.",Regex mode uses Java Pattern semantics. Matcher or compiler stack exhaustion returns a resource constraint without closing the session; literal mode avoids regex recursion and returns complete matching values.
+relationship_coverage: null
+locations: []
+evidence_links: []
+provider_selection:
+  selection_source: auto-single-candidate
+  candidates[4]:
+    - provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      selected: true
+      availability: available
+      target_support: supported
+      rejection_codes: []
+    - provider:
+        id: hopper
+        name: Hopper Disassembler
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: executable_missing
+    - provider:
+        id: ida
+        name: IDA MCP adapter
+        version: "1"
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+    - provider:
+        id: kuna
+        name: Kuna
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe

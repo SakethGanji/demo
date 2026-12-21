@@ -1,0 +1,56 @@
+{
+ "summary": "1 decoded, 0 stack, 0 tight strings (static strings skipped: use `strings`/native_strings)",
+ "id": "29730c6af61405a0f3c93eb340e0e85f36b486bcf0a1d76d564b54e9c6ebf2e0",
+ "tool": "floss",
+ "engine": {
+  "name": "floss",
+  "binary": "/home/user/spikes-wr/venv/bin/floss",
+  "version": "3.2.0",
+  "license": "Apache-2.0"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/npp.8.7.1.Installer.x64.exe",
+  "sha256": "aa130d151859eccc8b4cc535ae756682069d626087e8c56a35b630df4b5f0024",
+  "size": 6616496
+ },
+ "command": [
+  "/home/user/spikes-wr/venv/bin/floss",
+  "/home/user/spikes-wr/samples/npp.8.7.1.Installer.x64.exe",
+  "-j",
+  "-q",
+  "--no",
+  "static"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 600,
+   "mem_mb": 4096,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 38.92
+ },
+ "limitations": [
+  "static strings omitted from the evidence (counts only); emulation is bounded and can miss encodings"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/29730c6af61405a0f3c93eb340e0e85f36b486bcf0a1d76d564b54e9c6ebf2e0.json",
+ "items": [
+  {
+   "kind": "decoded",
+   "string": "PiA7",
+   "at": "0x403723"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 1,
+  "total": 1
+ },
+ "next_cursor": null,
+ "bytes_returned": 1175
+}

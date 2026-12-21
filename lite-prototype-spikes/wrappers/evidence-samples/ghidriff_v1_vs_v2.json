@@ -1,0 +1,82 @@
+{
+ "summary": "2 modified, 0 added, 0 deleted functions (3.6s)",
+ "id": "18d3dde5d5e4e498de5872c5d8de4573df3435a6837edadda424b5223ee17ba2",
+ "tool": "ghidriff",
+ "engine": {
+  "name": "ghidriff",
+  "binary": "/home/user/spikes-wr/venv/bin/ghidriff",
+  "version": "1.1.0",
+  "license": "GPL-3.0 (PyPI metadata; doc 11 said Apache-2.0)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/gd/p_v1",
+  "sha256": "3ab643b2771a93c4ef46dc745048da8cd0c013f7b754bc297d3f573fdf05de2b",
+  "size": 16032
+ },
+ "command": [
+  "/home/user/spikes-wr/venv/bin/ghidriff",
+  "-o",
+  "/home/user/spikes-wr/litehome/ghidriff-gy7twq8s/root/o",
+  "-p",
+  "/home/user/spikes-wr/litehome/ghidriff-gy7twq8s/root/proj",
+  "--no-symbols",
+  "/home/user/spikes-wr/gd/p_v1",
+  "/home/user/spikes-wr/gd/p_v2"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 900,
+   "mem_mb": 8192,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 27.49,
+  "b": "/home/user/spikes-wr/gd/p_v2",
+  "b_sha256": "6e59333fea49566ab80f4a58ea5f6631b0da020c3f7bcb84d7ccf4d909cf5269"
+ },
+ "limitations": [
+  "decompiler-text diff: compiler/optimiser changes show up as modifications",
+  "licence GPL-3.0 (PyPI metadata; doc 11 said Apache-2.0): GPLv3: subprocess only, never import; drives Ghidra (Apache-2.0)"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/18d3dde5d5e4e498de5872c5d8de4573df3435a6837edadda424b5223ee17ba2.json",
+ "items": [
+  {
+   "change": "modified",
+   "name": "fee",
+   "old_name": "fee",
+   "diff_kind": [
+    "code",
+    "refcount",
+    "length",
+    "calling"
+   ],
+   "similarity": 0.7,
+   "diff": "--- fee\n+++ fee\n@@ -1,13 +1,13 @@\n \n int fee(int param_1)\n \n {\n   int iVar1;\n   \n-  iVar1 = 5;\n-  if (499 < param_1 * 3) {\n-    iVar1 = (param_1 * 3) / 100;\n+  iVar1 = 7;\n+  if (0xae < param_1) {\n+    iVar1 = param_1 / 0x19;\n   }\n   return iVar1;\n }\n \n"
+  },
+  {
+   "change": "modified",
+   "name": "main",
+   "old_name": "main",
+   "diff_kind": [
+    "code",
+    "length",
+    "address",
+    "called"
+   ],
+   "similarity": 0.71,
+   "diff": "--- main\n+++ main\n@@ -1,17 +1,20 @@\n \n undefined8 main(int param_1,long param_2)\n \n {\n   undefined4 uVar1;\n   ulong uVar2;\n   \n-  uVar2 = 100;\n+  uVar1 = 7;\n   if (1 < param_1) {\n     uVar2 = strtol(*(char **)(param_2 + 8),(char **)0x0,10);\n-    uVar2 = uVar2 & 0xffffffff;\n+    uVar1 = (undefined4)\n+            ((long)((ulong)(uint)((int)uVar2 >> 0x1f) << 0x20 | uVar2 & 0xffffffff) / 0x19);\n+    if ((int)uVar2 < 0xaf) {\n+      uVar1 = 7;\n+    }\n   }\n-  uVar1 = fee(uVar2);\n   __printf_chk(2,\"fee=%d\\n\",uVar1);\n   return 0;\n }\n \n"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 2,
+  "total": 2
+ },
+ "next_cursor": null,
+ "bytes_returned": 2523
+}

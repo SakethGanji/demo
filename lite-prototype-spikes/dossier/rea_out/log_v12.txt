@@ -1,0 +1,40 @@
+{"level":30,"time":1797891476165,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":455.25,"status":"ok","msg":"MCP tool execution completed"}
+open_v1 tool=open_binary ms=4305 bytes=607 isError=false ev=-
+{"level":30,"time":1797891501876,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":25698.38,"status":"ok","msg":"MCP tool execution completed"}
+an_monthly_v1 tool=analyze_function ms=25722 bytes=77567 isError=false ev=ev_6a6e9b75fced2218c47d29583efce89e478d51b75544c9fd2e33384ee8ffbb14
+{"level":30,"time":1797891501996,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":96.74,"status":"ok","msg":"MCP tool execution completed"}
+an_lookup_v1 tool=analyze_function ms=143 bytes=105913 isError=false ev=ev_c409b3dd72a91e63a6be5b7c933851fce46cf1a0136d2c36a48f1c41af5066c1
+{"level":30,"time":1797891502261,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":210.1,"status":"ok","msg":"MCP tool execution completed"}
+an_main_v1 tool=analyze_function ms=240 bytes=102175 isError=false ev=ev_49c9adf52ae88ccf25c4ebd0fff9dd83c4c4c3bce0e8d12897259d6b5fa8f37f
+{"level":30,"time":1797891502345,"application":"rea","mode":"mcp","layer":"server","tool":"list_procedures","durationMs":49.69,"status":"ok","msg":"MCP tool execution completed"}
+list_v1 tool=list_procedures ms=73 bytes=21327 isError=false ev=ev_9be28e9492581b22c392a7c269cac14a7767e0e6b3c9d9b139cf5c4f7dc38f7a
+{"level":30,"time":1797891502877,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":519.42,"status":"ok","msg":"MCP tool execution completed"}
+open_v2 tool=open_binary ms=524 bytes=607 isError=false ev=-
+{"level":30,"time":1797891528551,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":25670.27,"status":"ok","msg":"MCP tool execution completed"}
+an_monthly_v2 tool=analyze_function ms=25688 bytes=92762 isError=false ev=ev_3f855f4f08b16971a1cffc12641c989a411ccdd45ba4d67a5796469aee18b22c
+{"level":30,"time":1797891528650,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":79.88,"status":"ok","msg":"MCP tool execution completed"}
+an_lookup_v2 tool=analyze_function ms=107 bytes=105911 isError=false ev=ev_2ca9ad7d30f263d29700bda104ff368588dce8cbd3f38c2ab9e9f27519df3e70
+{"level":30,"time":1797891528746,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":70.25,"status":"ok","msg":"MCP tool execution completed"}
+an_main_v2 tool=analyze_function ms=88 bytes=102233 isError=false ev=ev_4cce44803defb9c85465ac4b4864b3b814904aaacd04390ed208e693c3463918
+{"level":30,"time":1797891528773,"application":"rea","mode":"mcp","layer":"server","tool":"list_procedures","durationMs":7.41,"status":"ok","msg":"MCP tool execution completed"}
+list_v2 tool=list_procedures ms=15 bytes=21787 isError=false ev=ev_3409e846c6f1ed7e8cce3620faab10be02f51ca0dc75947c291b858d285ae018
+{"level":30,"time":1797891528793,"application":"rea","mode":"mcp","layer":"server","tool":"compare_functions","durationMs":12.97,"status":"ok","msg":"MCP tool execution completed"}
+cmp_monthly_v1_v2 tool=compare_functions ms=24 bytes=39555 isError=false ev=ev_8da3a1f1d128016aa30dea61ff02d24a32efa58930595ec628c721282d1dc3b0
+{"level":30,"time":1797891528813,"application":"rea","mode":"mcp","layer":"server","tool":"compare_functions","durationMs":8.42,"status":"ok","msg":"MCP tool execution completed"}
+cmp_lookup_v1_v2 tool=compare_functions ms=14 bytes=32821 isError=false ev=ev_e2fc9d565790635c9099cb434b3dc5934755f7c14c9f61ff60ef27fb2fdb3474
+{"level":30,"time":1797891528846,"application":"rea","mode":"mcp","layer":"server","tool":"compare_functions","durationMs":27.63,"status":"ok","msg":"MCP tool execution completed"}
+cmp_main_v1_v2 tool=compare_functions ms=41 bytes=37349 isError=false ev=ev_92bf6dcd6a9b8451a9188500d52deabac9e90fad0ead7be3e30156415d362a64
+{"level":30,"time":1797891528979,"application":"rea","mode":"mcp","layer":"server","tool":"match_native_functions","durationMs":112.54,"status":"ok","msg":"MCP tool execution completed"}
+match_v1_v2 tool=match_native_functions ms=204 bytes=108769 isError=false ev=ev_1f1ced279c28c6c47843133ae4302e6221487f0786eebd3010df20aef14a176f
+{"level":30,"time":1797891529650,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":587.53,"status":"ok","msg":"MCP tool execution completed"}
+open_o2s tool=open_binary ms=592 bytes=583 isError=false ev=-
+{"level":30,"time":1797891551257,"application":"rea","mode":"mcp","layer":"server","tool":"list_procedures","durationMs":21601.78,"status":"ok","msg":"MCP tool execution completed"}
+list_fee_o2s tool=list_procedures ms=21607 bytes=22907 isError=false ev=ev_8ab504973cc277be2d65603e830decd88a12d16d38595f16a0be75ebc3c84697
+open_o0s tool=open_binary ms=543 bytes=583 isError=false ev=-
+{"level":30,"time":1797891551802,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":540.01,"status":"ok","msg":"MCP tool execution completed"}
+{"level":30,"time":1797891577102,"application":"rea","mode":"mcp","layer":"server","tool":"list_procedures","durationMs":25297.84,"status":"ok","msg":"MCP tool execution completed"}
+list_fee_o0s tool=list_procedures ms=25303 bytes=28719 isError=false ev=ev_9724d7b7a459414ee5580b34609b0f13b18c8bc084b074711cf9ca1cd42293e9
+{"level":30,"time":1797891577162,"application":"rea","mode":"mcp","layer":"server","tool":"match_native_functions","durationMs":25.31,"status":"ok","msg":"MCP tool execution completed"}
+match_fee_o0s_o2s tool=match_native_functions ms=93 bytes=147481 isError=false ev=ev_97ebb69752d413d821486d302944d57eeea5ae13c6b9bdd389f6e1193689de84
+{"level":30,"time":1797891577716,"application":"rea","mode":"mcp","layer":"server","tool":"close_binary","durationMs":514.22,"status":"ok","msg":"MCP tool execution completed"}
+close tool=close_binary ms=518 bytes=169 isError=false ev=-

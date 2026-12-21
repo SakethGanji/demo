@@ -1,0 +1,65 @@
+error: Analysis failed
+code: invalid_request
+category: invalid_input
+message: "Unknown Ghidra procedure name or address: main"
+retryable: false
+retry_class: change_first
+remediation:
+  action: Choose an observed name or address from the current Ghidra inventory; rea search --kind procedures or rea list-procedures reports them. An inventory miss leaves the function's presence in the artifact unknown.
+details:
+  operation: procedure_pseudo_code
+  issues[1]:
+    - path[1]: procedure
+      reason: invalid_value
+      message: "Unknown Ghidra procedure name or address: main"
+      observed:
+        procedure: main
+  related_operations[2]: list_procedures,search_procedures
+  diagnostics:
+    diagnostic_scope: request
+    target_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O0.exe
+    target_sha256: 4be2d7064723db590582a564f945c0f68b6fc42b45dad8e95ff670a6c11bb5d5
+    transport: unix-socket
+    provider_version: "12.2"
+    profile_digest: 3173b772e0fc6553ca2641524b620743b77d571538e8d2a02b53ae5c21e15cdb
+    run_id: 5a6d6abf-9d1a-48b4-8164-9a70bc10f561
+    runtime_root: /tmp/rea-ghidra-UFuN9T
+    endpoint_path: /tmp/rea-ghidra-UFuN9T/bridge.sock
+    project_root: /tmp/rea-ghidra-UFuN9T/project
+    ghidra_log_path: /tmp/rea-ghidra-UFuN9T/ghidra.log
+    script_log_path: /tmp/rea-ghidra-UFuN9T/script.log
+    process_id: 1959
+    configured_jvm_max_heap: 2G
+    configured_jvm_max_heap_source: default
+    exit_code: null
+    exit_signal: null
+    stop_requested: false
+    diagnostic_truncated: false
+    output_incomplete: false
+    failure_output:
+      stdout:
+        text: ""
+        bytes: 0
+        retained_bytes: 0
+      stderr:
+        text: ""
+        bytes: 0
+        retained_bytes: 0
+      complete: true
+      launcher_failures:
+        failures: []
+        truncated: false
+      observed_oome: []
+    failure_cause:
+      name: GhidraRemoteError
+      message: "Unknown Ghidra procedure name or address: main"
+      code: procedure_not_found
+    failure_kind: remote
+    failure_message: "Unknown Ghidra procedure name or address: main"
+    remote_code: procedure_not_found
+    remote_message: "Unknown Ghidra procedure name or address: main"
+  related_cli_commands:
+    list_procedures: rea list-procedures
+    search_procedures: rea search --kind procedures
+
+STDERR:

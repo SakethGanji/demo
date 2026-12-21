@@ -1,0 +1,26 @@
+{"level":30,"time":1797890168712,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":626.82,"status":"ok","msg":"MCP tool execution completed"}
+open_O0 tool=open_binary ms=3940 bytes=533 isError=false ev=-
+{"level":30,"time":1797890206156,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":37428.75,"status":"ok","msg":"MCP tool execution completed"}
+an_lookup_O0 tool=analyze_function ms=37476 bytes=105833 isError=false ev=ev_45f7197b406fc4b2899a98f9473489153e4a1e8f6223d3d4d48abd51789341c2
+{"level":30,"time":1797890206335,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":123.95,"status":"ok","msg":"MCP tool execution completed"}
+an_monthly_O0 tool=analyze_function ms=161 bytes=77487 isError=false ev=ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9
+{"level":30,"time":1797890206449,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":81.96,"status":"ok","msg":"MCP tool execution completed"}
+an_monthly_O0_summary tool=analyze_function ms=116 bytes=18935 isError=false ev=ev_b9012e7b689d0f17f89949c268ab28d1bd9f722afddc97ee5541bf99874d948d
+{"level":30,"time":1797890206809,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":322.74,"status":"ok","msg":"MCP tool execution completed"}
+an_main_O0 tool=analyze_function ms=478 bytes=102095 isError=false ev=ev_81e65563e59897fd50e8c0b19ba064ce74778be5f0f5d1e14c95a6b8d1ef00b3
+{"level":30,"time":1797890207724,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":764.54,"status":"ok","msg":"MCP tool execution completed"}
+open_O2 tool=open_binary ms=768 bytes=533 isError=false ev=-
+{"level":30,"time":1797890243616,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":35880.2,"status":"ok","msg":"MCP tool execution completed"}
+an_monthly_O2 tool=analyze_function ms=35939 bytes=107429 isError=false ev=ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb
+{"level":30,"time":1797890243732,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":65.35,"status":"ok","msg":"MCP tool execution completed"}
+an_lookup_O2 tool=analyze_function ms=85 bytes=56181 isError=false ev=ev_84fd641d9249900af870acbe6d108f4f7f79e42ddee1bd3c78855459c1ea9dc4
+{"level":30,"time":1797890243802,"application":"rea","mode":"mcp","layer":"server","tool":"compare_functions","durationMs":43.74,"status":"ok","msg":"MCP tool execution completed"}
+cmp_monthly_O0_O2 tool=compare_functions ms=73 bytes=40567 isError=false ev=ev_f377b886a2c09ccb2d287487c62781db95373b805930aaf1dadd28fcd177ba35
+{"level":30,"time":1797890243852,"application":"rea","mode":"mcp","layer":"server","tool":"compare_functions","durationMs":25.68,"status":"ok","msg":"MCP tool execution completed"}
+cmp_lookup_O0_O2 tool=compare_functions ms=37 bytes=40551 isError=false ev=ev_699f1ed5a97abdf0d7f308cf2faaf36f1437475eb00c33dd19a57c4a0e6cd002
+{"level":30,"time":1797890244020,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":158.28,"status":"ok","msg":"MCP tool execution completed"}
+trace_monthly tool=trace_native_values ms=175 bytes=88717 isError=false ev=ev_29c47188dc69e88d7300633a6bc9f11a2abf0c4b99d0d6ea1e46fbb49c4e744a
+{"level":30,"time":1797890244088,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":52.37,"status":"ok","msg":"MCP tool execution completed"}
+trace_lookup tool=trace_native_values ms=63 bytes=46769 isError=false ev=ev_b24d79f32bd76c689c154ed5537db6ad8fc6da0dca686a62b5a79814c54db291
+{"level":30,"time":1797890244732,"application":"rea","mode":"mcp","layer":"server","tool":"close_binary","durationMs":630.19,"status":"ok","msg":"MCP tool execution completed"}
+close tool=close_binary ms=644 bytes=169 isError=false ev=-

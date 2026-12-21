@@ -1,0 +1,100 @@
+evidence_id: ev_0c93a3d347a84f122046a994e7ede83550cee6b7a88bb907d320c2acaff5a610
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: aec0cd633224e00ca90422e4a319f667fd661fb13af7e80702e1cf21cae37a9f
+    selection: null
+    format: pe
+    architecture: x86
+  name: fees32_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+provider:
+  id: ghidra
+  name: Ghidra
+  version: "12.2"
+analysis_profile:
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  parameters:
+    target_kind: executable
+    target_format: pe
+    executable_role: application
+    managed: false
+    native_aot_metadata:
+      source_bytes: 134217728
+      base_work_units: 67108864
+      work_units_per_source_byte: 8
+      working_memory_bytes: 67108864
+      report_bytes: 4194304
+    architecture: x86
+    available_architectures[1]: x86
+    import_mode: ephemeral-source-immutable
+    producer:
+      rea_version: 7.1.0
+      sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+    annotation_policy: atomic-function-entry-metadata
+    loader_relocation_semantics: volatile-unapplied-relocation-destinations
+    no_return_repair: returning-imports-decoded-return
+    process_launch: inspected-jvm-launch-support
+    decompiler_jump_loads: true
+    loader: auto-from-header
+    language_id: auto-from-header
+    compiler_spec_id: auto-default
+    analyzer_preset: ghidra-default
+    function_coordinate_context:
+      kind: native-function-coordinate-context-v1
+      selected_image: null
+      mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+  digest: 3173b772e0fc6553ca2641524b620743b77d571538e8d2a02b53ae5c21e15cdb
+predicate_type: rea.analysis
+operation: procedure_pseudo_code
+parameters:
+  procedure: FUN_00401150
+raw_result: null
+normalized_result: "\nint FUN_00401150(void)\n\n{\n  int iVar1;\n  int iVar2;\n  undefined4 *puVar3;\n  size_t sVar4;\n  void *_Dst;\n  undefined4 *puVar5;\n  bool bVar6;\n  undefined4 *puVar7;\n  undefined4 *puVar8;\n  undefined4 *puVar9;\n  int unaff_FS_OFFSET;\n  \n  iVar1 = *(int *)(*(int *)(unaff_FS_OFFSET + 0x18) + 4);\n  while( true ) {\n    iVar2 = 0;\n    LOCK();\n    if (DAT_0040d040 == 0) {\n      DAT_0040d040 = iVar1;\n    }\n    else {\n      iVar2 = DAT_0040d040;\n    }\n    UNLOCK();\n    if (iVar2 == 0) break;\n    if (iVar1 == iVar2) {\n      bVar6 = true;\njoined_r0x004011ac:\n      if (DAT_0040d044 == 1) {\n        _amsg_exit(0x1f);\n      }\n      else if (DAT_0040d044 == 0) {\n        DAT_0040d044 = 1;\n        initterm(&DAT_0040f00c,&DAT_0040f014);\n      }\n      else {\n        DAT_0040d008 = 1;\n      }\n      if (DAT_0040d044 == 1) {\n        initterm(&DAT_0040f000,&DAT_0040f008);\n        DAT_0040d044 = 2;\n      }\n      if (!bVar6) {\n        LOCK();\n        UNLOCK();\n        DAT_0040d040 = 0;\n      }\n      tls_callback_0(0,2);\n      FUN_004019c0();\n      DAT_0040d07c = SetUnhandledExceptionFilter(FUN_00401d20);\n      FUN_00407760(&LAB_00401000);\n      FUN_004017f0();\n      iVar1 = DAT_0040d01c;\n      puVar3 = malloc(DAT_0040d01c * 4 + 4);\n      if (iVar1 < 1) {\n        puVar5 = puVar3;\n      }\n      else {\n        puVar5 = DAT_0040d018 + iVar1;\n        puVar7 = DAT_0040d018;\n        puVar9 = puVar3;\n        do {\n          puVar8 = puVar7 + 1;\n          sVar4 = strlen((char *)*puVar7);\n          _Dst = malloc(sVar4 + 1);\n          *puVar9 = _Dst;\n          memcpy(_Dst,(void *)*puVar7,sVar4 + 1);\n          puVar7 = puVar8;\n          puVar9 = puVar9 + 1;\n        } while (puVar5 != puVar8);\n        puVar5 = puVar3 + iVar1;\n      }\n      *puVar5 = 0;\n      DAT_0040d018 = puVar3;\n      FUN_00401650();\n      *(undefined4 *)__initenv_exref = DAT_0040d014;\n      DAT_0040d010 = FUN_00407f00(DAT_0040d01c,(int)DAT_0040d018);\n      if (DAT_0040d00c == 0) {\n                    /* WARNING: Subroutine does not return */\n        exit(DAT_0040d010);\n      }\n      if (DAT_0040d008 == 0) {\n        _cexit();\n        return DAT_0040d010;\n      }\n      return DAT_0040d010;\n    }\n    Sleep(1000);\n  }\n  bVar6 = false;\n  goto joined_r0x004011ac;\n}\n\n"
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[7]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",External functions and functions without an analyzable body return null; other decompiler failures remain explicit.,"Ghidra Listing reports a terminal call at 0x4013c2 to 0x407d70 MSVCRT.DLL::exit (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return."
+relationship_coverage: null
+locations: []
+evidence_links: []
+provider_selection:
+  selection_source: auto-single-candidate
+  candidates[4]:
+    - provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      selected: true
+      availability: available
+      target_support: supported
+      rejection_codes: []
+    - provider:
+        id: hopper
+        name: Hopper Disassembler
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: executable_missing
+    - provider:
+        id: ida
+        name: IDA MCP adapter
+        version: "1"
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+    - provider:
+        id: kuna
+        name: Kuna
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: unsupported
+      rejection_codes[2]: not_configured,architecture_unsupported
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe

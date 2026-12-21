@@ -1,0 +1,100 @@
+evidence_id: ev_d2f1be4515407258756a624f4beb536a47a111fc0333f3316f0096becf03eb99
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 6aba7285eb60cf4b596885088c6c0e7e06d3ac0f1a121c08c26b6746911a2d52
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: fees64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe
+provider:
+  id: ghidra
+  name: Ghidra
+  version: "12.2"
+analysis_profile:
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  parameters:
+    target_kind: executable
+    target_format: pe
+    executable_role: application
+    managed: false
+    native_aot_metadata:
+      source_bytes: 134217728
+      base_work_units: 67108864
+      work_units_per_source_byte: 8
+      working_memory_bytes: 67108864
+      report_bytes: 4194304
+    architecture: x86_64
+    available_architectures[1]: x86_64
+    import_mode: ephemeral-source-immutable
+    producer:
+      rea_version: 7.1.0
+      sources_sha256: 448fc2d15c48bbdb1a7a89f9e5eef2c404684f33b33b2d46cf491bbe9bc297a2
+    annotation_policy: atomic-function-entry-metadata
+    loader_relocation_semantics: volatile-unapplied-relocation-destinations
+    no_return_repair: returning-imports-decoded-return
+    process_launch: inspected-jvm-launch-support
+    decompiler_jump_loads: true
+    loader: auto-from-header
+    language_id: auto-from-header
+    compiler_spec_id: auto-default
+    analyzer_preset: ghidra-default
+    function_coordinate_context:
+      kind: native-function-coordinate-context-v1
+      selected_image: null
+      mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+  digest: 6b104d827c59277037d863f9a8035658d328db47eef456a8070acee04bfe5df6
+predicate_type: rea.analysis
+operation: procedure_pseudo_code
+parameters:
+  procedure: FUN_140001190
+raw_result: null
+normalized_result: "\nulonglong FUN_140001190(undefined *param_1,undefined *param_2,ulonglong param_3,ulonglong param_4)\n\n{\n  int iVar1;\n  undefined8 *puVar2;\n  bool bVar3;\n  int iVar4;\n  longlong lVar5;\n  undefined8 *puVar6;\n  size_t sVar7;\n  void *_Dst;\n  ulonglong uVar8;\n  undefined8 uVar9;\n  undefined8 uVar10;\n  longlong lVar11;\n  size_t _Size;\n  undefined8 *puVar12;\n  longlong unaff_GS_OFFSET;\n  \n  lVar11 = *(longlong *)(*(longlong *)(unaff_GS_OFFSET + 0x30) + 8);\n  while( true ) {\n    lVar5 = 0;\n    LOCK();\n    if (DAT_14000c040 == 0) {\n      DAT_14000c040 = lVar11;\n    }\n    else {\n      lVar5 = DAT_14000c040;\n    }\n    UNLOCK();\n    if (lVar5 == 0) break;\n    if (lVar11 == lVar5) {\n      bVar3 = true;\njoined_r0x0001400011ec:\n      if (DAT_14000c048 == 1) {\n        _amsg_exit(0x1f);\n      }\n      else if (DAT_14000c048 == 0) {\n        DAT_14000c048 = 1;\n        _initterm();\n      }\n      else {\n        DAT_14000c008 = 1;\n      }\n      if (DAT_14000c048 == 1) {\n        _initterm();\n        DAT_14000c048 = 2;\n      }\n      if (!bVar3) {\n        LOCK();\n        DAT_14000c040 = 0;\n        UNLOCK();\n      }\n      uVar8 = 0;\n      uVar10 = 2;\n      uVar9 = 0;\n      tls_callback_0(0,2);\n      FUN_140001a30(uVar9,uVar10,uVar8,param_4);\n      DAT_14000c0d0 = SetUnhandledExceptionFilter(FUN_140001de0);\n      FUN_1400074c0(FUN_140001000);\n      FUN_140001840();\n      iVar4 = DAT_14000c028;\n      iVar1 = DAT_14000c028 + 1;\n      _Size = (longlong)iVar1 * 8;\n      puVar6 = malloc(_Size);\n      puVar12 = DAT_14000c020;\n      if (iVar4 < 1) {\n        puVar12 = puVar6;\n      }\n      else {\n        lVar11 = 0;\n        do {\n          sVar7 = strlen(*(char **)((longlong)puVar12 + lVar11));\n          _Dst = malloc(sVar7 + 1);\n          *(void **)((longlong)puVar6 + lVar11) = _Dst;\n          puVar2 = (undefined8 *)((longlong)puVar12 + lVar11);\n          lVar11 = lVar11 + 8;\n          memcpy(_Dst,(void *)*puVar2,sVar7 + 1);\n        } while (_Size - 8 != lVar11);\n        puVar12 = puVar6 + (longlong)iVar1 + -1;\n      }\n      *puVar12 = 0;\n      DAT_14000c020 = puVar6;\n      FUN_140001640();\n      iVar1 = DAT_14000c028;\n      uVar9 = DAT_14000c018;\n      *(undefined8 *)__initenv_exref = DAT_14000c018;\n      uVar8 = FUN_140007be0(iVar1,(ulonglong)DAT_14000c020,uVar9,param_4);\n      DAT_14000c010 = (uint)uVar8;\n      if (DAT_14000c00c == 0) {\n                    /* WARNING: Subroutine does not return */\n        exit(DAT_14000c010);\n      }\n      if (DAT_14000c008 == 0) {\n        _cexit();\n        return (ulonglong)DAT_14000c010;\n      }\n      return uVar8;\n    }\n    Sleep(1000);\n  }\n  bVar3 = false;\n  goto joined_r0x0001400011ec;\n}\n\n"
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[8]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.","Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",External functions and functions without an analyzable body return null; other decompiler failures remain explicit.,"Ghidra Listing reports a terminal call at 0x1400013da to 0x140007ad0 MSVCRT.DLL::exit (external=false, thunk=true, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return.","Known provider defect ghidra-9996 (jump-table-flow-references-omitted): Ghidra 12.2 can omit jump-table flow references and emit incorrect decompiler output for clang -O0 x86-64 switches whose case labels start above zero. Upstream issue https://github.com/NationalSecurityAgency/ghidra/issues/9996 is closed by c93917a622211349998f641de54cfdbe0e0e5bee, milestone 12.2.1, which is not yet released. This limitation is recorded for parsed 12.2 releases whose patch is below 12.2.1, including a zero patch and a suffix, and clears on 12.2.1. REA's verified switch lane compiles with -O2 and does not cover this shape."
+relationship_coverage: null
+locations: []
+evidence_links: []
+provider_selection:
+  selection_source: auto-single-candidate
+  candidates[4]:
+    - provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      selected: true
+      availability: available
+      target_support: supported
+      rejection_codes: []
+    - provider:
+        id: hopper
+        name: Hopper Disassembler
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: executable_missing
+    - provider:
+        id: ida
+        name: IDA MCP adapter
+        version: "1"
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+    - provider:
+        id: kuna
+        name: Kuna
+        version: null
+      selected: false
+      availability: unavailable
+      target_support: supported
+      rejection_codes[1]: not_configured
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe

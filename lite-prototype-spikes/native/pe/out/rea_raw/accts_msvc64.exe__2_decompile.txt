@@ -1,0 +1,64 @@
+error: Analysis failed
+code: invalid_request
+category: invalid_input
+message: "0x140000000 is a mapped analysis address that holds no disassembled code and no procedure. Read as a file offset instead: File offset 0x140000000 has no loaded source mapping for the admitted target file; Ghidra image base: 0x140000000. Inspect mappings with rea inspect-native-load-image <path> --provider ghidra --json or MCP inspect_native_load_image."
+retryable: false
+retry_class: change_first
+remediation:
+  action: "Use rea inspect-native-load-image to inspect the admitted file's loaded mappings, then select an offset with an observed mapping. A missing mapping does not prove the file contains no relevant data."
+details:
+  operation: procedure_pseudo_code
+  issues[1]:
+    - path[1]: procedure
+      reason: invalid_value
+      message: "0x140000000 is a mapped analysis address that holds no disassembled code and no procedure. Read as a file offset instead: File offset 0x140000000 has no loaded source mapping for the admitted target file; Ghidra image base: 0x140000000. Inspect mappings with rea inspect-native-load-image <path> --provider ghidra --json or MCP inspect_native_load_image."
+      observed:
+        procedure: 0x140000000
+  related_operations[1]: inspect_native_load_image
+  diagnostics:
+    diagnostic_scope: request
+    target_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/accts_msvc64.exe
+    target_sha256: 385696c37b5c7430f34f10cc2ff41aed04bc3655e16ee4fd39050faa1b31d2e4
+    transport: unix-socket
+    provider_version: "12.2"
+    profile_digest: 6b104d827c59277037d863f9a8035658d328db47eef456a8070acee04bfe5df6
+    run_id: eca1cded-1fbb-4167-bc6f-0b875595a1f0
+    runtime_root: /tmp/rea-ghidra-ovZS2J
+    endpoint_path: /tmp/rea-ghidra-ovZS2J/bridge.sock
+    project_root: /tmp/rea-ghidra-ovZS2J/project
+    ghidra_log_path: /tmp/rea-ghidra-ovZS2J/ghidra.log
+    script_log_path: /tmp/rea-ghidra-ovZS2J/script.log
+    process_id: 27616
+    configured_jvm_max_heap: 2G
+    configured_jvm_max_heap_source: default
+    exit_code: null
+    exit_signal: null
+    stop_requested: false
+    diagnostic_truncated: false
+    output_incomplete: false
+    failure_output:
+      stdout:
+        text: ""
+        bytes: 0
+        retained_bytes: 0
+      stderr:
+        text: ""
+        bytes: 0
+        retained_bytes: 0
+      complete: true
+      launcher_failures:
+        failures: []
+        truncated: false
+      observed_oome: []
+    failure_cause:
+      name: GhidraRemoteError
+      message: "0x140000000 is a mapped analysis address that holds no disassembled code and no procedure. Read as a file offset instead: File offset 0x140000000 has no loaded source mapping for the admitted target file; Ghidra image base: 0x140000000. Inspect mappings with rea inspect-native-load-image <path> --provider ghidra --json or MCP inspect_native_load_image."
+      code: file_offset_unmapped
+    failure_kind: remote
+    failure_message: "0x140000000 is a mapped analysis address that holds no disassembled code and no procedure. Read as a file offset instead: File offset 0x140000000 has no loaded source mapping for the admitted target file; Ghidra image base: 0x140000000. Inspect mappings with rea inspect-native-load-image <path> --provider ghidra --json or MCP inspect_native_load_image."
+    remote_code: file_offset_unmapped
+    remote_message: "0x140000000 is a mapped analysis address that holds no disassembled code and no procedure. Read as a file offset instead: File offset 0x140000000 has no loaded source mapping for the admitted target file; Ghidra image base: 0x140000000. Inspect mappings with rea inspect-native-load-image <path> --provider ghidra --json or MCP inspect_native_load_image."
+  related_cli_commands:
+    inspect_native_load_image: rea inspect-native-load-image
+
+STDERR:

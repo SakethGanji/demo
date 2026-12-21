@@ -1,0 +1,324 @@
+evidence_id: ev_2a141f98cb490578ffb2def3616cbd4bd704af6928abde43aa4a7b9506e9da2c
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 29856cf82d9a993afd7da8f99fb89f24d65ce3271c5b042cf387257c8fd7660f
+    selection: null
+    format: pe
+    architecture: x86
+  name: ISCC.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+provider:
+  id: rea-pe-imports
+  name: REA PE import parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_imports
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+  max_file_bytes: 67108864
+  max_dlls: 256
+  max_functions: 8192
+  max_text_bytes: 16777216
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+    sha256: 29856cf82d9a993afd7da8f99fb89f24d65ce3271c5b042cf387257c8fd7660f
+    bytes: 874968
+  format: pe32
+  machine: 332
+  bits: 32
+  architecture: "386"
+  image_base: 0x400000
+  import_directory:
+    rva: 819200
+    size: 3580
+    locations[1]{offset,bytes}:
+      781824,160
+  delay_import_directory:
+    rva: 823296
+    size: 420
+    locations[1]{offset,bytes}:
+      785408,128
+  imports[7]:
+    - index: 0
+      name: kernel32.dll
+      name_rva: 820424
+      original_first_thunk_rva: 819360
+      first_thunk_rva: 819892
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781824
+        bytes: 20
+      functions[94]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,EnterCriticalSection,null,819360,819892,0x4c82b4,c84d6
+        0,ReleaseMutex,null,819364,819896,0x4c82b8,c84ee
+        0,SetFilePointer,null,819368,819900,0x4c82bc,c84fe
+        0,GetACP,null,819372,819904,0x4c82c0,c8510
+        0,CloseHandle,null,819376,819908,0x4c82c4,c851a
+        0,LocalFree,null,819380,819912,0x4c82c8,c8528
+        0,SuspendThread,null,819384,819916,0x4c82cc,c8534
+        0,VirtualProtect,null,819388,819920,0x4c82d0,c8544
+        0,GetTickCount,null,819392,819924,0x4c82d4,c8556
+        0,GetFullPathNameW,null,819396,819928,0x4c82d8,c8566
+        0,VirtualFree,null,819400,819932,0x4c82dc,c857a
+        0,GetFileSize,null,819404,819936,0x4c82e0,c8588
+        0,HeapAlloc,null,819408,819940,0x4c82e4,c8596
+        0,GetStartupInfoW,null,819412,819944,0x4c82e8,c85a2
+        0,ExitProcess,null,819416,819948,0x4c82ec,c85b4
+        0,GetFileAttributesW,null,819420,819952,0x4c82f0,c85c2
+        0,SetCurrentDirectoryW,null,819424,819956,0x4c82f4,c85d8
+        0,GetCurrentDirectoryW,null,819428,819960,0x4c82f8,c85f0
+        0,InitializeCriticalSection,null,819432,819964,0x4c82fc,c8608
+        0,GetCPInfoExW,null,819436,819968,0x4c8300,c8624
+        0,GetThreadPriority,null,819440,819972,0x4c8304,c8634
+        0,GetCurrentProcess,null,819444,819976,0x4c8308,c8648
+        0,SetThreadPriority,null,819448,819980,0x4c830c,c865c
+        0,VirtualAlloc,null,819452,819984,0x4c8310,c8670
+        0,SetConsoleCursorPosition,null,819456,819988,0x4c8314,c8680
+        0,RtlUnwind,null,819460,819992,0x4c8318,c869c
+        0,GetCPInfo,null,819464,819996,0x4c831c,c86a8
+        0,GetCommandLineW,null,819468,820000,0x4c8320,c86b4
+        0,GetSystemInfo,null,819472,820004,0x4c8324,c86c6
+        0,ResumeThread,null,819476,820008,0x4c8328,c86d6
+        0,GetProcAddress,null,819480,820012,0x4c832c,c86e6
+        0,LeaveCriticalSection,null,819484,820016,0x4c8330,c86f8
+        0,GetStdHandle,null,819488,820020,0x4c8334,c8710
+        0,GetVersionExW,null,819492,820024,0x4c8338,c8720
+        0,VerifyVersionInfoW,null,819496,820028,0x4c833c,c8730
+        0,GetModuleHandleW,null,819500,820032,0x4c8340,c8746
+        0,FreeLibrary,null,819504,820036,0x4c8344,c875a
+        0,HeapCreate,null,819508,820040,0x4c8348,c8768
+        0,HeapDestroy,null,819512,820044,0x4c834c,c8776
+        0,ReadFile,null,819516,820048,0x4c8350,c8784
+        0,GetDiskFreeSpaceW,null,819520,820052,0x4c8354,c8790
+        0,VerSetConditionMask,null,819524,820056,0x4c8358,c87a4
+        0,GetUserDefaultUILanguage,null,819528,820060,0x4c835c,c87ba
+        0,FindFirstFileW,null,819532,820064,0x4c8360,c87d6
+        0,SetLastError,null,819536,820068,0x4c8364,c87e8
+        0,GetModuleFileNameW,null,819540,820072,0x4c8368,c87f8
+        0,GetLastError,null,819544,820076,0x4c836c,c880e
+        0,lstrlenW,null,819548,820080,0x4c8370,c881e
+        0,SetEndOfFile,null,819552,820084,0x4c8374,c882a
+        0,CompareStringW,null,819556,820088,0x4c8378,c883a
+        0,CreateThread,null,819560,820092,0x4c837c,c884c
+        0,HeapFree,null,819564,820096,0x4c8380,c885c
+        0,WideCharToMultiByte,null,819568,820100,0x4c8384,c8868
+        0,MultiByteToWideChar,null,819572,820104,0x4c8388,c887e
+        0,FindClose,null,819576,820108,0x4c838c,c8894
+        0,CreateMutexW,null,819580,820112,0x4c8390,c88a0
+        0,LoadLibraryW,null,819584,820116,0x4c8394,c88b0
+        0,LoadLibraryA,null,819588,820120,0x4c8398,c88c0
+        0,ResetEvent,null,819592,820124,0x4c839c,c88d0
+        0,SetEvent,null,819596,820128,0x4c83a0,c88de
+        0,CreateFileW,null,819600,820132,0x4c83a4,c88ea
+        0,GetLocaleInfoW,null,819604,820136,0x4c83a8,c88f8
+        0,GetSystemDirectoryW,null,819608,820140,0x4c83ac,c890a
+        0,GetVersion,null,819612,820144,0x4c83b0,c8920
+        0,RaiseException,null,819616,820148,0x4c83b4,c892e
+        0,FormatMessageW,null,819620,820152,0x4c83b8,c8940
+        0,SwitchToThread,null,819624,820156,0x4c83bc,c8952
+        0,GetExitCodeThread,null,819628,820160,0x4c83c0,c8964
+        0,GetLocalTime,null,819632,820164,0x4c83c4,c8978
+        0,WaitForSingleObject,null,819636,820168,0x4c83c8,c8988
+        0,GetCurrentThread,null,819640,820172,0x4c83cc,c899e
+        0,WriteFile,null,819644,820176,0x4c83d0,c89b2
+        0,ExitThread,null,819648,820180,0x4c83d4,c89be
+        0,DeleteCriticalSection,null,819652,820184,0x4c83d8,c89cc
+        0,GetDateFormatW,null,819656,820188,0x4c83dc,c89e4
+        0,TlsGetValue,null,819660,820192,0x4c83e0,c89f6
+        0,SetErrorMode,null,819664,820196,0x4c83e4,c8a04
+        0,IsValidLocale,null,819668,820200,0x4c83e8,c8a14
+        0,TlsSetValue,null,819672,820204,0x4c83ec,c8a24
+        0,LoadLibraryExW,null,819676,820208,0x4c83f0,c8a32
+        0,GetSystemDefaultUILanguage,null,819680,820212,0x4c83f4,c8a44
+        0,EnumCalendarInfoW,null,819684,820216,0x4c83f8,c8a62
+        0,GetConsoleScreenBufferInfo,null,819688,820220,0x4c83fc,c8a76
+        0,SetConsoleTextAttribute,null,819692,820224,0x4c8400,c8a94
+        0,LocalAlloc,null,819696,820228,0x4c8404,c8aae
+        0,GetCurrentThreadId,null,819700,820232,0x4c8408,c8abc
+        0,UnhandledExceptionFilter,null,819704,820236,0x4c840c,c8ad2
+        0,SetConsoleCtrlHandler,null,819708,820240,0x4c8410,c8aee
+        0,VirtualQuery,null,819712,820244,0x4c8414,c8b06
+        0,CreateEventW,null,819716,820248,0x4c8418,c8b16
+        0,VirtualQueryEx,null,819720,820252,0x4c841c,c8b26
+        0,GetThreadLocale,null,819724,820256,0x4c8420,c8b38
+        0,Sleep,null,819728,820260,0x4c8424,c8b4a
+        0,SetThreadLocale,null,819732,820264,0x4c8428,c8b52
+    - index: 1
+      name: version.dll
+      name_rva: 822116
+      original_first_thunk_rva: 819740
+      first_thunk_rva: 820272
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781844
+        bytes: 20
+      functions[3]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,GetFileVersionInfoSizeW,null,819740,820272,0x4c8430,c8b70
+        0,VerQueryValueW,null,819744,820276,0x4c8434,c8b8a
+        0,GetFileVersionInfoW,null,819748,820280,0x4c8438,c8b9c
+    - index: 2
+      name: user32.dll
+      name_rva: 822194
+      original_first_thunk_rva: 819756
+      first_thunk_rva: 820288
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781864
+        bytes: 20
+      functions[9]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,CharUpperBuffW,null,819756,820288,0x4c8440,c8bbe
+        0,CharNextW,null,819760,820292,0x4c8444,c8bd0
+        0,MsgWaitForMultipleObjects,null,819764,820296,0x4c8448,c8bdc
+        0,CharLowerBuffW,null,819768,820300,0x4c844c,c8bf8
+        0,LoadStringW,null,819772,820304,0x4c8450,c8c0a
+        0,CharUpperW,null,819776,820308,0x4c8454,c8c18
+        0,PeekMessageW,null,819780,820312,0x4c8458,c8c26
+        0,GetSystemMetrics,null,819784,820316,0x4c845c,c8c36
+        0,MessageBoxW,null,819788,820320,0x4c8460,c8c4a
+    - index: 3
+      name: oleaut32.dll
+      name_rva: 822360
+      original_first_thunk_rva: 819796
+      first_thunk_rva: 820328
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781884
+        bytes: 20
+      functions[11]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,SysAllocStringLen,null,819796,820328,0x4c8468,c8c66
+        0,SafeArrayPtrOfIndex,null,819800,820332,0x4c846c,c8c7a
+        0,VariantCopy,null,819804,820336,0x4c8470,c8c90
+        0,SafeArrayGetLBound,null,819808,820340,0x4c8474,c8c9e
+        0,SafeArrayGetUBound,null,819812,820344,0x4c8478,c8cb4
+        0,VariantInit,null,819816,820348,0x4c847c,c8cca
+        0,VariantClear,null,819820,820352,0x4c8480,c8cd8
+        0,SysFreeString,null,819824,820356,0x4c8484,c8ce8
+        0,SysReAllocStringLen,null,819828,820360,0x4c8488,c8cf8
+        0,VariantChangeType,null,819832,820364,0x4c848c,c8d0e
+        0,SafeArrayCreate,null,819836,820368,0x4c8490,c8d22
+    - index: 4
+      name: ISCmplr.dll
+      name_rva: 822580
+      original_first_thunk_rva: 819844
+      first_thunk_rva: 820376
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781904
+        bytes: 20
+      functions[2]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,ISDllGetVersion,null,819844,820376,0x4c8498,c8d40
+        0,ISDllCompileScriptW,null,819848,820380,0x4c849c,c8d52
+    - index: 5
+      name: netapi32.dll
+      name_rva: 822632
+      original_first_thunk_rva: 819856
+      first_thunk_rva: 820388
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781924
+        bytes: 20
+      functions[2]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,NetWkstaGetInfo,null,819856,820388,0x4c84a4,c8d76
+        0,NetApiBufferFree,null,819860,820392,0x4c84a8,c8d88
+    - index: 6
+      name: advapi32.dll
+      name_rva: 822684
+      original_first_thunk_rva: 819868
+      first_thunk_rva: 820400
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 781944
+        bytes: 20
+      functions[5]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,RegFlushKey,null,819868,820400,0x4c84b0,c8daa
+        0,RegQueryValueExW,null,819872,820404,0x4c84b4,c8db8
+        0,RegCloseKey,null,819876,820408,0x4c84b8,c8dcc
+        0,RegCreateKeyExW,null,819880,820412,0x4c84bc,c8dda
+        0,RegOpenKeyExW,null,819884,820416,0x4c84c0,c8dec
+  delay_imports[3]:
+    - index: 0
+      name: kernel32.dll
+      name_rva: 823560
+      attributes: 1
+      import_address_table_rva: 823440
+      import_name_table_rva: 823476
+      bound_import_rva: 823512
+      unload_information_table_rva: 823536
+      module_handle_rva: 823424
+      time_date_stamp: 0
+      location:
+        offset: 785408
+        bytes: 32
+      functions[1]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,GetLogicalProcessorInformation,null,823476,823440,0x4c9090,c9116
+    - index: 1
+      name: user32.dll
+      name_rva: 823608
+      attributes: 1
+      import_address_table_rva: 823444
+      import_name_table_rva: 823484
+      bound_import_rva: 823516
+      unload_information_table_rva: 823540
+      module_handle_rva: 823428
+      time_date_stamp: 0
+      location:
+        offset: 785440
+        bytes: 32
+      functions[1]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,MessageBoxA,null,823484,823444,0x4c9094,c9144
+    - index: 2
+      name: kernel32.dll
+      name_rva: 823634
+      attributes: 1
+      import_address_table_rva: 823448
+      import_name_table_rva: 823492
+      bound_import_rva: 823520
+      unload_information_table_rva: 823544
+      module_handle_rva: 823432
+      time_date_stamp: 0
+      location:
+        offset: 785472
+        bytes: 32
+      functions[1]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        0,GetNativeSystemInfo,null,823492,823448,0x4c9098,c9160
+  imphash:
+    algorithm: pefile
+    md5: 6365e51f21fd9e9da74abe24a796a16d
+    reason: null
+  coverage:
+    status: complete
+    reason: null
+    examined_dlls: 10
+    imports: 126
+    delay_imports: 3
+  issues: []
+  header_anomalies: []
+  limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+relationship_coverage: null
+locations[3]:
+  - kind: artifact-path
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe
+  - kind: file-offset-range
+    start: 781824
+    end: 781984
+  - kind: file-offset-range
+    start: 785408
+    end: 785536
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ISCC.exe

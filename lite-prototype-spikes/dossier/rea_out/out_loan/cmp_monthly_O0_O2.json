@@ -1,0 +1,401 @@
+{
+ "_meta": {
+  "provenance": {
+   "untrusted_content": true,
+   "source": "analysis_target"
+  }
+ },
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"evidence_id\":\"ev_f377b886a2c09ccb2d287487c62781db95373b805930aaf1dadd28fcd177ba35\",\"evidence_format\":2,\"subject\":{\"identity\":{\"kind\":\"unknown\",\"reason\":\"derived-from-linked-evidence\"},\"name\":null,\"local_path\":null},\"provider\":{\"id\":\"rea-function-comparison\",\"name\":\"REA function comparison\",\"version\":\"1\"},\"analysis_profile\":{\"provider\":{\"id\":\"rea-function-comparison\",\"name\":\"REA function comparison\",\"version\":\"1\"},\"parameters\":{\"workflow_revision\":3},\"digest\":\"233a8e90b29ba11b662432b93540caf3c17c1b8d7c51fc05d3c4c1a9c8d056ba\"},\"predicate_type\":\"rea.function-comparison\",\"operation\":\"compare_functions\",\"parameters\":{\"left_evidence_id\":\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"right_evidence_id\":\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"},\"raw_result\":null,\"normalized_result\":{\"status\":\"changed\",\"function_match\":{\"status\":\"matched\",\"method\":\"symbol\",\"left_name\":\"monthly_interest\",\"right_name\":\"monthly_interest\"},\"left_subject_sha256\":\"f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041\",\"right_subject_sha256\":\"dccab7f7a213b45cda2dff470d1c492fc55c5eb86c2a43076b05b6bf28d3b7d5\",\"summary\":{\"unchanged\":1,\"changed\":7,\"unknown\":0},\"dimensions\":[{\"dimension\":\"identity\",\"left_count\":null,\"right_count\":null,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"changed\",\"left_digest\":\"eb3a5a7f086f74744e3f3f0f98bf891d7f49d6ff42e79eea200933b4eba757d9\",\"right_digest\":\"63cb4202d57cbbd152b0f0477570019103c9e9b2027c264b67a5d64dee600ca5\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"pseudocode\",\"left_count\":342,\"right_count\":764,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change.\"],\"status\":\"changed\",\"left_digest\":\"f679736a8f641ea758938542d5e9551c9e0ebae014d1326e0c3bda9540a1fcbd\",\"right_digest\":\"a12cd929a10c0ca026fc304d8d22fef6d5d6d95f365f2a29c9b6e1631928ef52\",\"text_delta\":{\"added_lines\":31,\"removed_lines\":11,\"hunks\":12},\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"assembly\",\"left_count\":737,\"right_count\":1131,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change.\",\"Assembly is opaque provider text; relocation normalization is unavailable.\"],\"status\":\"changed\",\"left_digest\":\"b258195bfadeabf432ed0cc1660aee21ac282348d8cdd3f06b45e223378a4e12\",\"right_digest\":\"afb380897b1561d21f47091f5ce5042115754054675dbcb03b70af54affa4f3c\",\"text_delta\":{\"added_lines\":46,\"removed_lines\":25,\"hunks\":2},\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"comments\",\"left_count\":0,\"right_count\":0,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"unchanged\",\"left_digest\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"right_digest\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"calls\",\"left_count\":3,\"right_count\":1,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Known relationship facts cannot be paired without contradicting an endpoint or reference kind.\",\"Left: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.\",\"Left: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\",\"Right: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.\",\"Right: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\",\"Left: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.\",\"Left: Static direct-call discovery is not established for callees.\",\"Right: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.\",\"Right: Static direct-call discovery is not established for callees.\"],\"discovery_status\":\"unknown\",\"status\":\"changed\",\"left_digest\":\"f73a36dc463bfe2768b55774eb30275ee326b588664900f21b77a21b40f729f4\",\"right_digest\":\"13dcd84a76f79fe7f5a7b21f486a16d073ecb9f82c3d562a4c3cbd0fdbc81f53\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"references\",\"left_count\":17,\"right_count\":13,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Known relationship facts cannot be paired without contradicting an endpoint or reference kind.\",\"Unnamed relationship endpoints, generated symbols and unknown symbol origins have no stable identity outside a common executable coordinate context.\"],\"status\":\"changed\",\"left_digest\":\"79e393872318953475dfcd81c2ac1ea53001f5fc924d652fcd5b7be233ff2585\",\"right_digest\":\"d7740d0dc5b7ece37aaa856fc63df46a0c38ffab2f5a2c668a0b45ddbad8f7b7\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"strings_names\",\"left_count\":5,\"right_count\":10,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"changed\",\"left_digest\":\"6c0c259cc9b04e2edbc92b37373e95262ecbe7e5a5648ecc65e52c8bbc676350\",\"right_digest\":\"ab29f4e66a5456bb4178191a1261ba53e4d8b29e93c8c85d7b41aac4dfaac58e\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"cfg\",\"left_count\":6,\"right_count\":14,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"changed\",\"left_digest\":\"3873a91a93fddb2d266c77d8b41c3918243a2632c27b35118a39762612689235\",\"right_digest\":\"7b479bda2c123181ead869d2d6930727ac4c3c7ac1143b74219ec51166cffd8b\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"}],\"changes\":[{\"dimension\":\"identity\",\"left_count\":null,\"right_count\":null,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"changed\",\"left_digest\":\"eb3a5a7f086f74744e3f3f0f98bf891d7f49d6ff42e79eea200933b4eba757d9\",\"right_digest\":\"63cb4202d57cbbd152b0f0477570019103c9e9b2027c264b67a5d64dee600ca5\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"pseudocode\",\"left_count\":342,\"right_count\":764,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change.\"],\"status\":\"changed\",\"left_digest\":\"f679736a8f641ea758938542d5e9551c9e0ebae014d1326e0c3bda9540a1fcbd\",\"right_digest\":\"a12cd929a10c0ca026fc304d8d22fef6d5d6d95f365f2a29c9b6e1631928ef52\",\"text_delta\":{\"added_lines\":31,\"removed_lines\":11,\"hunks\":12},\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"assembly\",\"left_count\":737,\"right_count\":1131,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change.\",\"Assembly is opaque provider text; relocation normalization is unavailable.\"],\"status\":\"changed\",\"left_digest\":\"b258195bfadeabf432ed0cc1660aee21ac282348d8cdd3f06b45e223378a4e12\",\"right_digest\":\"afb380897b1561d21f47091f5ce5042115754054675dbcb03b70af54affa4f3c\",\"text_delta\":{\"added_lines\":46,\"removed_lines\":25,\"hunks\":2},\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"calls\",\"left_count\":3,\"right_count\":1,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Known relationship facts cannot be paired without contradicting an endpoint or reference kind.\",\"Left: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.\",\"Left: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\",\"Right: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.\",\"Right: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\",\"Left: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.\",\"Left: Static direct-call discovery is not established for callees.\",\"Right: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.\",\"Right: Static direct-call discovery is not established for callees.\"],\"discovery_status\":\"unknown\",\"status\":\"changed\",\"left_digest\":\"f73a36dc463bfe2768b55774eb30275ee326b588664900f21b77a21b40f729f4\",\"right_digest\":\"13dcd84a76f79fe7f5a7b21f486a16d073ecb9f82c3d562a4c3cbd0fdbc81f53\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"references\",\"left_count\":17,\"right_count\":13,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[\"Known relationship facts cannot be paired without contradicting an endpoint or reference kind.\",\"Unnamed relationship endpoints, generated symbols and unknown symbol origins have no stable identity outside a common executable coordinate context.\"],\"status\":\"changed\",\"left_digest\":\"79e393872318953475dfcd81c2ac1ea53001f5fc924d652fcd5b7be233ff2585\",\"right_digest\":\"d7740d0dc5b7ece37aaa856fc63df46a0c38ffab2f5a2c668a0b45ddbad8f7b7\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"strings_names\",\"left_count\":5,\"right_count\":10,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"changed\",\"left_digest\":\"6c0c259cc9b04e2edbc92b37373e95262ecbe7e5a5648ecc65e52c8bbc676350\",\"right_digest\":\"ab29f4e66a5456bb4178191a1261ba53e4d8b29e93c8c85d7b41aac4dfaac58e\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"},{\"dimension\":\"cfg\",\"left_count\":6,\"right_count\":14,\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"],\"limitations\":[],\"status\":\"changed\",\"left_digest\":\"3873a91a93fddb2d266c77d8b41c3918243a2632c27b35118a39762612689235\",\"right_digest\":\"7b479bda2c123181ead869d2d6930727ac4c3c7ac1143b74219ec51166cffd8b\",\"text_delta\":null,\"conclusion_kind\":\"derived_relationship\"}],\"limitations\":[\"Left: 5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.\",\"Left: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\",\"Left: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Left: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"Left: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Left: Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"Left: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"Left: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Left: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Left: Unresolved computed or indirect flows without target addresses are not represented as reference edges.\",\"Right: 5 session limitations also apply; they are stated once in linked Evidence ev_2760e81939764c6e8fd5e2e5d154cafdc2ab4d157643cd578892c746014b0c53. Read them with get_evidence_bundle detail records.\",\"Right: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\",\"Right: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Right: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"Right: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Right: Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"Right: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"Right: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Right: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Right: Unresolved computed or indirect flows without target addresses are not represented as reference edges.\"]},\"confidence\":\"derived\",\"authority\":\"analyst-inference\",\"environment\":null,\"limitations\":[\"Left: 5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.\",\"Left: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\",\"Left: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Left: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"Left: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Left: Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"Left: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"Left: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Left: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Left: Unresolved computed or indirect flows without target addresses are not represented as reference edges.\",\"Right: 5 session limitations also apply; they are stated once in linked Evidence ev_2760e81939764c6e8fd5e2e5d154cafdc2ab4d157643cd578892c746014b0c53. Read them with get_evidence_bundle detail records.\",\"Right: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.\",\"Right: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.\",\"Right: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.\",\"Right: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.\",\"Right: Synthetic Ghidra entry-point references without actionable memory sources are omitted.\",\"Right: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.\",\"Right: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.\",\"Right: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.\",\"Right: Unresolved computed or indirect flows without target addresses are not represented as reference edges.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[\"ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9\",\"ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb\"]}"
+  }
+ ],
+ "structuredContent": {
+  "evidence_id": "ev_f377b886a2c09ccb2d287487c62781db95373b805930aaf1dadd28fcd177ba35",
+  "evidence_format": 2,
+  "subject": {
+   "identity": {
+    "kind": "unknown",
+    "reason": "derived-from-linked-evidence"
+   },
+   "name": null,
+   "local_path": null
+  },
+  "provider": {
+   "id": "rea-function-comparison",
+   "name": "REA function comparison",
+   "version": "1"
+  },
+  "analysis_profile": {
+   "provider": {
+    "id": "rea-function-comparison",
+    "name": "REA function comparison",
+    "version": "1"
+   },
+   "parameters": {
+    "workflow_revision": 3
+   },
+   "digest": "233a8e90b29ba11b662432b93540caf3c17c1b8d7c51fc05d3c4c1a9c8d056ba"
+  },
+  "predicate_type": "rea.function-comparison",
+  "operation": "compare_functions",
+  "parameters": {
+   "left_evidence_id": "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+   "right_evidence_id": "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+  },
+  "raw_result": null,
+  "normalized_result": {
+   "status": "changed",
+   "function_match": {
+    "status": "matched",
+    "method": "symbol",
+    "left_name": "monthly_interest",
+    "right_name": "monthly_interest"
+   },
+   "left_subject_sha256": "f047b93686685d8b186be55dcff68eb5f14052976b01e38b5502c6a2a4998041",
+   "right_subject_sha256": "dccab7f7a213b45cda2dff470d1c492fc55c5eb86c2a43076b05b6bf28d3b7d5",
+   "summary": {
+    "unchanged": 1,
+    "changed": 7,
+    "unknown": 0
+   },
+   "dimensions": [
+    {
+     "dimension": "identity",
+     "left_count": null,
+     "right_count": null,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "changed",
+     "left_digest": "eb3a5a7f086f74744e3f3f0f98bf891d7f49d6ff42e79eea200933b4eba757d9",
+     "right_digest": "63cb4202d57cbbd152b0f0477570019103c9e9b2027c264b67a5d64dee600ca5",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "pseudocode",
+     "left_count": 342,
+     "right_count": 764,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change."
+     ],
+     "status": "changed",
+     "left_digest": "f679736a8f641ea758938542d5e9551c9e0ebae014d1326e0c3bda9540a1fcbd",
+     "right_digest": "a12cd929a10c0ca026fc304d8d22fef6d5d6d95f365f2a29c9b6e1631928ef52",
+     "text_delta": {
+      "added_lines": 31,
+      "removed_lines": 11,
+      "hunks": 12
+     },
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "assembly",
+     "left_count": 737,
+     "right_count": 1131,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change.",
+      "Assembly is opaque provider text; relocation normalization is unavailable."
+     ],
+     "status": "changed",
+     "left_digest": "b258195bfadeabf432ed0cc1660aee21ac282348d8cdd3f06b45e223378a4e12",
+     "right_digest": "afb380897b1561d21f47091f5ce5042115754054675dbcb03b70af54affa4f3c",
+     "text_delta": {
+      "added_lines": 46,
+      "removed_lines": 25,
+      "hunks": 2
+     },
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "comments",
+     "left_count": 0,
+     "right_count": 0,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "unchanged",
+     "left_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+     "right_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "calls",
+     "left_count": 3,
+     "right_count": 1,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Known relationship facts cannot be paired without contradicting an endpoint or reference kind.",
+      "Left: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.",
+      "Left: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.",
+      "Right: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.",
+      "Right: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.",
+      "Left: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.",
+      "Left: Static direct-call discovery is not established for callees.",
+      "Right: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.",
+      "Right: Static direct-call discovery is not established for callees."
+     ],
+     "discovery_status": "unknown",
+     "status": "changed",
+     "left_digest": "f73a36dc463bfe2768b55774eb30275ee326b588664900f21b77a21b40f729f4",
+     "right_digest": "13dcd84a76f79fe7f5a7b21f486a16d073ecb9f82c3d562a4c3cbd0fdbc81f53",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "references",
+     "left_count": 17,
+     "right_count": 13,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Known relationship facts cannot be paired without contradicting an endpoint or reference kind.",
+      "Unnamed relationship endpoints, generated symbols and unknown symbol origins have no stable identity outside a common executable coordinate context."
+     ],
+     "status": "changed",
+     "left_digest": "79e393872318953475dfcd81c2ac1ea53001f5fc924d652fcd5b7be233ff2585",
+     "right_digest": "d7740d0dc5b7ece37aaa856fc63df46a0c38ffab2f5a2c668a0b45ddbad8f7b7",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "strings_names",
+     "left_count": 5,
+     "right_count": 10,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "changed",
+     "left_digest": "6c0c259cc9b04e2edbc92b37373e95262ecbe7e5a5648ecc65e52c8bbc676350",
+     "right_digest": "ab29f4e66a5456bb4178191a1261ba53e4d8b29e93c8c85d7b41aac4dfaac58e",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "cfg",
+     "left_count": 6,
+     "right_count": 14,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "changed",
+     "left_digest": "3873a91a93fddb2d266c77d8b41c3918243a2632c27b35118a39762612689235",
+     "right_digest": "7b479bda2c123181ead869d2d6930727ac4c3c7ac1143b74219ec51166cffd8b",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    }
+   ],
+   "changes": [
+    {
+     "dimension": "identity",
+     "left_count": null,
+     "right_count": null,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "changed",
+     "left_digest": "eb3a5a7f086f74744e3f3f0f98bf891d7f49d6ff42e79eea200933b4eba757d9",
+     "right_digest": "63cb4202d57cbbd152b0f0477570019103c9e9b2027c264b67a5d64dee600ca5",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "pseudocode",
+     "left_count": 342,
+     "right_count": 764,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change."
+     ],
+     "status": "changed",
+     "left_digest": "f679736a8f641ea758938542d5e9551c9e0ebae014d1326e0c3bda9540a1fcbd",
+     "right_digest": "a12cd929a10c0ca026fc304d8d22fef6d5d6d95f365f2a29c9b6e1631928ef52",
+     "text_delta": {
+      "added_lines": 31,
+      "removed_lines": 11,
+      "hunks": 12
+     },
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "assembly",
+     "left_count": 737,
+     "right_count": 1131,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change.",
+      "Assembly is opaque provider text; relocation normalization is unavailable."
+     ],
+     "status": "changed",
+     "left_digest": "b258195bfadeabf432ed0cc1660aee21ac282348d8cdd3f06b45e223378a4e12",
+     "right_digest": "afb380897b1561d21f47091f5ce5042115754054675dbcb03b70af54affa4f3c",
+     "text_delta": {
+      "added_lines": 46,
+      "removed_lines": 25,
+      "hunks": 2
+     },
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "calls",
+     "left_count": 3,
+     "right_count": 1,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Known relationship facts cannot be paired without contradicting an endpoint or reference kind.",
+      "Left: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.",
+      "Left: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.",
+      "Right: Callers include procedures that reach the function through a Ghidra thunk such as an ELF PLT entry, without listing the thunk itself; a thunk's callees include the function it transfers to.",
+      "Right: Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.",
+      "Left: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.",
+      "Left: Static direct-call discovery is not established for callees.",
+      "Right: Static direct-call discovery for callers is unknown: Recorded incoming references do not establish additional computed callers elsewhere in the program.",
+      "Right: Static direct-call discovery is not established for callees."
+     ],
+     "discovery_status": "unknown",
+     "status": "changed",
+     "left_digest": "f73a36dc463bfe2768b55774eb30275ee326b588664900f21b77a21b40f729f4",
+     "right_digest": "13dcd84a76f79fe7f5a7b21f486a16d073ecb9f82c3d562a4c3cbd0fdbc81f53",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "references",
+     "left_count": 17,
+     "right_count": 13,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [
+      "Known relationship facts cannot be paired without contradicting an endpoint or reference kind.",
+      "Unnamed relationship endpoints, generated symbols and unknown symbol origins have no stable identity outside a common executable coordinate context."
+     ],
+     "status": "changed",
+     "left_digest": "79e393872318953475dfcd81c2ac1ea53001f5fc924d652fcd5b7be233ff2585",
+     "right_digest": "d7740d0dc5b7ece37aaa856fc63df46a0c38ffab2f5a2c668a0b45ddbad8f7b7",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "strings_names",
+     "left_count": 5,
+     "right_count": 10,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "changed",
+     "left_digest": "6c0c259cc9b04e2edbc92b37373e95262ecbe7e5a5648ecc65e52c8bbc676350",
+     "right_digest": "ab29f4e66a5456bb4178191a1261ba53e4d8b29e93c8c85d7b41aac4dfaac58e",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    },
+    {
+     "dimension": "cfg",
+     "left_count": 6,
+     "right_count": 14,
+     "evidence_links": [
+      "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+      "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+     ],
+     "limitations": [],
+     "status": "changed",
+     "left_digest": "3873a91a93fddb2d266c77d8b41c3918243a2632c27b35118a39762612689235",
+     "right_digest": "7b479bda2c123181ead869d2d6930727ac4c3c7ac1143b74219ec51166cffd8b",
+     "text_delta": null,
+     "conclusion_kind": "derived_relationship"
+    }
+   ],
+   "limitations": [
+    "Left: 5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.",
+    "Left: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.",
+    "Left: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+    "Left: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+    "Left: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+    "Left: Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+    "Left: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+    "Left: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+    "Left: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+    "Left: Unresolved computed or indirect flows without target addresses are not represented as reference edges.",
+    "Right: 5 session limitations also apply; they are stated once in linked Evidence ev_2760e81939764c6e8fd5e2e5d154cafdc2ab4d157643cd578892c746014b0c53. Read them with get_evidence_bundle detail records.",
+    "Right: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.",
+    "Right: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+    "Right: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+    "Right: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+    "Right: Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+    "Right: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+    "Right: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+    "Right: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+    "Right: Unresolved computed or indirect flows without target addresses are not represented as reference edges."
+   ]
+  },
+  "confidence": "derived",
+  "authority": "analyst-inference",
+  "environment": null,
+  "limitations": [
+   "Left: 5 session limitations also apply; they are stated once in linked Evidence ev_23cabd002d9648a2c7809c72a91049377d289388229975200e08720cb20c7526. Read them with get_evidence_bundle detail records.",
+   "Left: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.",
+   "Left: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+   "Left: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+   "Left: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+   "Left: Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+   "Left: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+   "Left: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+   "Left: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+   "Left: Unresolved computed or indirect flows without target addresses are not represented as reference edges.",
+   "Right: 5 session limitations also apply; they are stated once in linked Evidence ev_2760e81939764c6e8fd5e2e5d154cafdc2ab4d157643cd578892c746014b0c53. Read them with get_evidence_bundle detail records.",
+   "Right: Callers include procedures that reach this function through a Ghidra thunk such as an ELF PLT entry; the thunk's own transfer appears in incoming references.",
+   "Right: Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+   "Right: References cover the complete Ghidra function-body AddressSet and exact entry. Dossier incoming edges omit sources owned by that function; procedure_references also retains those internal edges.",
+   "Right: Resolved reference metadata identifies computed, indirect, external, call, jump, and data edges; unresolved targetless flows remain unknown, and function classifications distinguish thunks and externals.",
+   "Right: Synthetic Ghidra entry-point references without actionable memory sources are omitted.",
+   "Right: The Java bridge serializes one function request per Program. Decompilation runs until completion or caller cancellation unless REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS sets a per-function limit. That limit stops the requested decompile without requesting session closure; caller cancellation requests session closure.",
+   "Right: The dossier combines Ghidra FunctionManager, Listing, ReferenceManager, BasicBlockModel, and decompiler observations; provider-specific pseudocode and assembly are not cross-provider text invariants.",
+   "Right: Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
+   "Right: Unresolved computed or indirect flows without target addresses are not represented as reference edges."
+  ],
+  "relationship_coverage": null,
+  "locations": [],
+  "evidence_links": [
+   "ev_ca4e64ebf4f1b9883e69d09a6c94407eec5844409597b017149ada1f142cbba9",
+   "ev_a1bd93b43e90b031f8569d763a4e87d3d4a9baa1e229b4dc3e1c9c7920a8c9fb"
+  ]
+ }
+}

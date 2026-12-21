@@ -1,0 +1,64 @@
+evidence_id: ev_52979414a32d2b1d3b96d605ecef537454c6216562aff6fdbe9cc12ba3f3b4ea
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 57af87f0f27004d747e82f20f851eddbaab334e2e8fb6cfa8c3e0c321ac02c67
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: teller64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+provider:
+  id: rea-pe-overlay
+  name: REA PE overlay parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_overlay
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+    sha256: 57af87f0f27004d747e82f20f851eddbaab334e2e8fb6cfa8c3e0c321ac02c67
+    bytes: 16896
+  format: pe32-plus
+  machine: 34404
+  size_of_headers: 1024
+  image_end: 16896
+  file_size: 16896
+  present: false
+  raw_pointer_rounding:
+    alignment: 512
+    direction: down
+  sections[10]{index,name,pointer_to_raw_data,rounded_pointer_to_raw_data,size_of_raw_data,characteristics,raw_pointer_rounded,extends_image}:
+    0,.text,1024,1024,7168,1610612832,false,true
+    1,.data,8192,8192,512,3221225536,false,true
+    2,.rdata,8704,8704,2560,1073741888,false,true
+    3,.pdata,11264,11264,1024,1073741888,false,true
+    4,.xdata,12288,12288,1024,1073741888,false,true
+    5,.bss,0,0,0,3221225600,false,false
+    6,.idata,13312,13312,2048,3221225536,false,true
+    7,.CRT,15360,15360,512,3221225536,false,true
+    8,.tls,15872,15872,512,3221225536,false,true
+    9,.reloc,16384,16384,512,1107296320,false,true
+  section_coverage:
+    status: complete
+    declared: 10
+    reported: 10
+  security_directory:
+    status: absent
+  ranges: []
+  header_anomalies: []
+  limitations[4]: This inspection does not identify packers and does not claim that an overlay is a packed payload.,"This inspection does not verify Authenticode signatures, certificate chains, or digest coverage.","Bytes inside the mapped image, including section slack between virtual size and raw size, are not reported as an overlay. Appended data can hide there.",Matching nonzero SectionAlignment and FileAlignment below 512 bytes preserve raw pointers. Other images use 512-byte downward rounding.
+confidence: derived
+authority: shipped-artifact
+environment: null
+limitations[4]: This inspection does not identify packers and does not claim that an overlay is a packed payload.,"This inspection does not verify Authenticode signatures, certificate chains, or digest coverage.","Bytes inside the mapped image, including section slack between virtual size and raw size, are not reported as an overlay. Appended data can hide there.",Matching nonzero SectionAlignment and FileAlignment below 512 bytes preserve raw pointers. Other images use 512-byte downward rounding.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/teller64_O2_stripped.exe

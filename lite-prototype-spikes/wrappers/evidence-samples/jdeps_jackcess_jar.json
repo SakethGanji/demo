@@ -1,0 +1,102 @@
+{
+ "summary": "5 dependency providers; 5 unresolved package(s) (put their jars on --class-path to resolve)",
+ "id": "68cbfda6ccbcd9c3f0a8562d4967a20c6d820df0873889f37da559b2cc022fa8",
+ "tool": "jdeps",
+ "engine": {
+  "name": "jdeps",
+  "binary": "/usr/bin/jdeps",
+  "version": "21.0.13.1",
+  "license": "GPL-2.0 with Classpath Exception (OpenJDK)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/dl/jc/jackcess-4.0.8.jar",
+  "sha256": "bb84e5c7367dedf3a5cea7ad2d37e6874bb688f9003edb92749ef032be25671e",
+  "size": 1320091
+ },
+ "command": [
+  "/usr/bin/jdeps",
+  "-verbose:class",
+  "--multi-release",
+  "base",
+  "/home/user/spikes-wr/dl/jc/jackcess-4.0.8.jar"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 2048,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 1.92
+ },
+ "limitations": [
+  "static references only: reflection / ServiceLoader / Class.forName targets are invisible",
+  "licence GPL-2.0 with Classpath Exception (OpenJDK): JDK tool, subprocess only"
+ ],
+ "partial": false,
+ "unknown": [
+  "org.apache.commons.lang3",
+  "org.apache.commons.lang3.builder",
+  "org.apache.commons.lang3.text",
+  "org.apache.commons.logging",
+  "org.apache.poi.poifs.filesystem"
+ ],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/68cbfda6ccbcd9c3f0a8562d4967a20c6d820df0873889f37da559b2cc022fa8.json",
+ "items": [
+  {
+   "provided_by": "java.base",
+   "edges": 3075,
+   "examples": [
+    "com.healthmarketscience.jackcess.BatchUpdateException -> java.lang.Object",
+    "com.healthmarketscience.jackcess.BatchUpdateException -> java.lang.String",
+    "com.healthmarketscience.jackcess.BatchUpdateException -> java.lang.StringBuilder"
+   ]
+  },
+  {
+   "provided_by": "jackcess-4.0.8.jar",
+   "edges": 1412,
+   "examples": [
+    "com.healthmarketscience.jackcess.Column -> com.healthmarketscience.jackcess.complex.ComplexColumnInfo",
+    "com.healthmarketscience.jackcess.Column -> com.healthmarketscience.jackcess.complex.ComplexValue",
+    "com.healthmarketscience.jackcess.Column -> com.healthmarketscience.jackcess.util.ColumnValidator"
+   ]
+  },
+  {
+   "provided_by": "not found",
+   "edges": 79,
+   "examples": [
+    "com.healthmarketscience.jackcess.impl.ColumnImpl -> org.apache.commons.lang3.builder.ToStringBuilder",
+    "com.healthmarketscience.jackcess.impl.ColumnImpl -> org.apache.commons.logging.Log",
+    "com.healthmarketscience.jackcess.impl.ColumnImpl -> org.apache.commons.logging.LogFactory"
+   ]
+  },
+  {
+   "provided_by": "java.sql",
+   "edges": 18,
+   "examples": [
+    "com.healthmarketscience.jackcess.DataType -> java.sql.Types",
+    "com.healthmarketscience.jackcess.impl.OleUtil$OleBlobImpl -> java.sql.Blob",
+    "com.healthmarketscience.jackcess.impl.OleUtil$OleBlobImpl -> java.sql.SQLException"
+   ]
+  },
+  {
+   "provided_by": "java.scripting",
+   "edges": 5,
+   "examples": [
+    "com.healthmarketscience.jackcess.expr.EvalConfig -> javax.script.Bindings",
+    "com.healthmarketscience.jackcess.expr.EvalContext -> javax.script.Bindings",
+    "com.healthmarketscience.jackcess.impl.BaseEvalContext -> javax.script.Bindings"
+   ]
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 5,
+  "total": 5
+ },
+ "next_cursor": null,
+ "bytes_returned": 2888
+}

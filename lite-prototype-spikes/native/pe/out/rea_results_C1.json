@@ -1,0 +1,48 @@
+{
+ "C1_tiers_fees32_O0": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 2,
+  "bytes": 10192,
+  "secs": 59.7,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes a0860100 -> 5789B 29.7s",
+   "rea read-bytes 0x40a060 --length 48 -> 4403B 30.0s"
+  ]
+ },
+ "C1_tiers_fees32_O2": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 4,
+  "bytes": 20675,
+  "secs": 126.4,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes a0860100 -> 5625B 31.5s",
+   "rea read-bytes 0x40151b --length 48 -> 4430B 31.2s",
+   "rea search-instructions --scalar 100000 -> 5810B 31.0s",
+   "rea decompile 0x40155d -> 4810B 32.7s"
+  ]
+ },
+ "C1_tiers_fees64_O2": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 4,
+  "bytes": 22665,
+  "secs": 115.5,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes a0860100 -> 6260B 34.2s",
+   "rea read-bytes 0x1400014d7 --length 48 -> 4418B 32.6s",
+   "rea search-instructions --scalar 100000 -> 6739B 22.2s",
+   "rea decompile 0x1400014d9 -> 5248B 26.6s"
+  ]
+ }
+}

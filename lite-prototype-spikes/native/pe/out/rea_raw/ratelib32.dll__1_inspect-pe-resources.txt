@@ -1,0 +1,122 @@
+evidence_id: ev_ede4863910dadd0ac56688b19e66ceb9ab3bcaf593b19b27a79490549053e17e
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: e3d0957e943116575e3a85622129240a11cb54f3d354b632d4c39b4650efbca0
+    selection: null
+    format: pe
+    architecture: x86
+  name: ratelib32.dll
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+provider:
+  id: rea-pe-resources
+  name: REA PE resource parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_resources
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+  max_file_bytes: 67108864
+  max_metadata_bytes: 8388608
+  max_entries: 16384
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+    sha256: e3d0957e943116575e3a85622129240a11cb54f3d354b632d4c39b4650efbca0
+    bytes: 14336
+  format: pe32
+  machine: 332
+  image_base: 0x71000000
+  directory:
+    rva: 45056
+    location:
+      offset: 12800
+      bytes: 616
+    data_directory_location:
+      offset: 264
+      bytes: 8
+  directories[3]:
+    - path: []
+      entry_locations: []
+      location:
+        offset: 12800
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,16
+      entry_locations[1]{offset,bytes}:
+        12816,8
+      location:
+        offset: 12824
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,16
+        id,1
+      entry_locations[2]{offset,bytes}:
+        12816,8
+        12840,8
+      location:
+        offset: 12848
+        bytes: 24
+      characteristics: 0
+      timestamp: 0
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+  resources[1]:
+    - index: 0
+      type:
+        kind: id
+        id: 16
+      name:
+        kind: id
+        id: 1
+      language:
+        kind: id
+        id: 1033
+      entry_locations[3]{offset,bytes}:
+        12816,8
+        12840,8
+        12864,8
+      data_entry_location:
+        offset: 12872
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 45144
+        location:
+          offset: 12888
+          bytes: 528
+        sha256: 0a9cae55a39ac00b1fb63e930e501dcf676e1b87121a3f3181381e4119b6d771
+  icon_groups: []
+  coverage:
+    status: complete
+    examined_entries: 3
+    resources: 1
+  header_anomalies: []
+  limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/ratelib32.dll

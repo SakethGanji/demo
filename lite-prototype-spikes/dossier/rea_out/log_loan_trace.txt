@@ -1,0 +1,8 @@
+{"level":30,"time":1797890532234,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":432.95,"status":"ok","msg":"MCP tool execution completed"}
+open_O0 tool=open_binary ms=5040 bytes=533 isError=false ev=-
+{"level":30,"time":1797890565161,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":32914.94,"status":"ok","msg":"MCP tool execution completed"}
+trace_monthly_O0 tool=trace_native_values ms=33026 bytes=128285 isError=false ev=ev_046e9427d9c62d0e3d74f88d55a7b93307689c423fd4f41e172940e915b70da6
+{"level":30,"time":1797890565376,"application":"rea","mode":"mcp","layer":"server","tool":"trace_native_values","durationMs":65.32,"status":"ok","msg":"MCP tool execution completed"}
+trace_lookup_O0 tool=trace_native_values ms=117 bytes=68693 isError=false ev=ev_f38cbc2704649c2ff736dc7353334b70c61204d52d112306efe90438cc6cb7ae
+{"level":30,"time":1797890566035,"application":"rea","mode":"mcp","layer":"server","tool":"close_binary","durationMs":647.86,"status":"ok","msg":"MCP tool execution completed"}
+close tool=close_binary ms=656 bytes=169 isError=false ev=-

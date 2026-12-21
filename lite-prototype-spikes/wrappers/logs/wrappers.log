@@ -1,0 +1,39 @@
+[ok    0.2s] diec ELF: diec 3.10 | 2 detections: Compiler:GCC (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; Library:GLIBC 2.34 | partial=False bytes=1167 paged=False
+[ok    0.1s] diec ELF stripped O2: diec 3.10 | 2 detections: Compiler:GCC (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; Library:GLIBC 2.34 | partial=False bytes=1185 paged=False
+[ok    0.3s] diec PE (NSIS 7-Zip): diec 3.10 | 7 detections: Heuristic:[HEUR] SFX overlay pattern: '7z'BCAF271C; Linker:Microsoft Linker 6.00.8047; Compiler:Microsoft Visual C/C++ 13.10.2190; Tool:Visual Studio 6.0; (Heur)Packer:Compressed or pack | partial=False bytes=1791 paged=False
+[ok    0.8s] diec PE (Notepad++ NSIS): diec 3.10 | 3 detections: Linker:Microsoft Linker 6.0; Compiler:Microsoft Visual C/C++ 13.10.4035; Installer:Nullsoft Scriptable Install System 3.09 | partial=False bytes=1378 paged=False
+[ok    5.5s] capa ELF: capa 10.0.0 | elf/amd64/linux: 1 capabilities matched (rules: 1 hit) | partial=False bytes=1328 paged=False
+[ok   20.9s] capa PE: capa 10.0.0 | pe/i386/windows: 2 capabilities matched (rules: 2 hit) | partial=False bytes=1466 paged=False
+[ok   19.6s] floss PE: floss 3.2.0 | 11 decoded, 0 stack, 1 tight strings (static strings skipped: use `strings`/native_strings) | partial=False bytes=1795 paged=False
+[ok   38.9s] floss PE Notepad++ installer: floss 3.2.0 | 1 decoded, 0 stack, 0 tight strings (static strings skipped: use `strings`/native_strings) | partial=False bytes=1175 paged=False
+[ok   27.5s] ghidriff v1 vs v2: ghidriff 1.1.0 | 2 modified, 0 added, 0 deleted functions (3.9s) | partial=False bytes=2411 paged=False
+[ok    0.2s] yara ELF: yara 4.5.0 | 1 rule(s) matched: Elf_with_printf | partial=False bytes=1133 paged=False
+[ok    0.1s] yara PE: yara 4.5.0 | 2 rule(s) matched: Nsis_installer_marker, Pe_dos_stub | partial=False bytes=1296 paged=False
+[ok    0.5s] olevba xlsm: olevba 0.60.2 | OpenXML: 5 VBA module(s), 1 flagged keyword(s) | partial=False bytes=1653 paged=False
+[ok    0.2s] olevba vbaProject.bin: olevba 0.60.2 | OLE: 5 VBA module(s), 1 flagged keyword(s) | partial=False bytes=1658 paged=False
+[ok    0.2s] oledir .doc: oledir 0.60.2 | 8 OLE directory entries | partial=False bytes=1507 paged=False
+[ok    0.1s] oledir MSI (OLE): oledir 0.60.2 | 40 OLE directory entries | partial=False bytes=4380 paged=False
+[ok    0.2s] mdb_tables: mdb_tables 1.0.0 | 1 user tables | partial=False bytes=1004 paged=False
+[ok    0.2s] mdb_schema: mdb_schema 1.0.0 | schema: 1 tables | partial=False bytes=1111 paged=False
+[ok    0.2s] mdb_export: mdb_export 1.0.0 | Accounts: 2 rows, 2 returned; columns ['Id', 'Holder', 'Balance'] | partial=False bytes=1244 paged=False
+[ok    2.1s] jdeps jackcess jar: jdeps 21.0.13.1 | 5 dependency providers; 5 unresolved package(s) (put their jars on --class-path to resolve) | partial=False bytes=2888 paged=False
+[ok    1.6s] jdeps +classpath: jdeps 21.0.13.1 | 7 dependency providers; 1 unresolved package(s) (put their jars on --class-path to resolve) | partial=False bytes=3768 paged=False
+[ok    0.7s] jdeps eval j1 jar: jdeps 21.0.13.1 | 1 dependency providers; 0 unresolved package(s) (put their jars on --class-path to resolve) | partial=False bytes=1370 paged=False
+[ok    0.2s] msi_tables: msi_tables 0.103 | 32 MSI tables | partial=False bytes=2589 paged=False
+[ok    0.1s] msi Property: msi_table 0.103 | Property: 36 rows (Property, Value) | partial=False bytes=3333 paged=False
+[ok    0.1s] msi CustomAction (wixl-built MSI): msi_table 0.103 | CustomAction: 1 rows (Action, Type, Source, Target, ExtendedType) | partial=False bytes=1104 paged=False
+[ok    0.1s] msi CustomAction (7-Zip has none): msi_table 0.103 | table 'CustomAction' missing or empty | partial=False bytes=1003 paged=False
+--- safe_extract on every installer/archive format
+[ok   0.4s] MSI (real, 7-Zip): backend=msiextract 0.103 partial=False | 106 files, 5850102 bytes extracted to /home/user/spikes-wr/litehome/msiextract-778dl5a9/root (derived from inp | bytes=7989 pages=106items
+[ok   0.2s] MSI (wixl-built, custom action): backend=msiextract 0.103 partial=False | 1 files, 15 bytes extracted to /home/user/spikes-wr/litehome/msiextract-l92kpvc1/root (derived from input sha2 | bytes=1410 pages=1items
+[ok   0.3s] CAB (gcab-built): backend=cabextract 1.11 partial=False | 2 files, 100012 bytes extracted to /home/user/spikes-wr/litehome/cabextract-1cohykql/root (derived from input  | bytes=1346 pages=2items
+[ok   0.3s] RPM (CentOS Stream 9 which): backend=bsdtar 3.7.2 partial=False | 10 files, 81875 bytes extracted to /home/user/spikes-wr/litehome/bsdtar-8w05xu50/root (derived from input sha2 | bytes=2670 pages=10items
+[ok   0.3s] 7z: backend=7z 23.01 partial=False | 2 files, 100012 bytes extracted to /home/user/spikes-wr/litehome/7z-8wrww_by/root (derived from input sha256;  | bytes=1411 pages=2items
+[ok   0.2s] zip: backend=7z 23.01 partial=False | 2 files, 100012 bytes extracted to /home/user/spikes-wr/litehome/7z-e504s7lk/root (derived from input sha256;  | bytes=1413 pages=2items
+[ok   0.7s] NSIS (Notepad++ 8.7.1): backend=7z 23.01 partial=False | 247 files, 24973880 bytes extracted to /home/user/spikes-wr/litehome/7z-52zjur75/root (derived from input sha2 | bytes=7900 pages=247items
+[ok   0.3s] 7-Zip SFX exe: backend=7z 23.01 partial=False | 107 files, 5864950 bytes extracted to /home/user/spikes-wr/litehome/7z-ycm7mq4e/root (derived from input sha25 | bytes=7947 pages=107items
+[ok   0.2s] OLE xls (LibreOffice): backend=7z 23.01 partial=False | 5 files, 2100 bytes extracted to /home/user/spikes-wr/litehome/7z-osv63sdb/root (derived from input sha256; 0  | bytes=1757 pages=5items
+[ok   0.2s] OLE doc (LibreOffice): backend=7z 23.01 partial=False | 6 files, 5886 bytes extracted to /home/user/spikes-wr/litehome/7z-qpjyjk57/root (derived from input sha256; 0  | bytes=1868 pages=6items
+[ok   0.2s] OLE vbaProject.bin: backend=7z 23.01 partial=False | 13 files, 10959 bytes extracted to /home/user/spikes-wr/litehome/7z-azl40nyt/root (derived from input sha256;  | bytes=2649 pages=13items
+[ok   0.2s] OOXML xlsm (zip): backend=7z 23.01 partial=False | 11 files, 29088 bytes extracted to /home/user/spikes-wr/litehome/7z-6063ow3d/root (derived from input sha256;  | bytes=2518 pages=11items
+[ok   0.3s] jar (jackcess): backend=7z 23.01 partial=False | 722 files, 4743137 bytes extracted to /home/user/spikes-wr/litehome/7z-2zoe75fk/root (derived from input sha25 | bytes=7961 pages=722items

@@ -1,0 +1,325 @@
+{
+ "summary": "40 OLE directory entries",
+ "id": "12595fa287a0600aa3620c32e813ae1eafb029e2fd705f6fea2305ce631ca952",
+ "tool": "oledir",
+ "engine": {
+  "name": "oledir",
+  "binary": "/home/user/spikes-wr/venv/bin/oledir",
+  "version": "0.60.2",
+  "license": "BSD-2-Clause"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/7z2409-x64.msi",
+  "sha256": "ec6af1ea0367d16dde6639a89a080a524cebc4d4bedfe00ed0cac4b865a918d8",
+  "size": 1987584
+ },
+ "command": [
+  "/home/user/spikes-wr/venv/bin/oledir",
+  "/home/user/spikes-wr/samples/7z2409-x64.msi"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 60,
+   "mem_mb": 512,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1
+ },
+ "limitations": [],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/12595fa287a0600aa3620c32e813ae1eafb029e2fd705f6fea2305ce631ca952.json",
+ "items": [
+  {
+   "id": "0",
+   "status": "Used",
+   "type": "Root",
+   "name": "Root Entry",
+   "size": "20480"
+  },
+  {
+   "id": "1",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u430f\u422f",
+   "size": "2120"
+  },
+  {
+   "id": "2",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u3c9e\u421d\u45fb",
+   "size": "200"
+  },
+  {
+   "id": "3",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u4216\u4327\u4824",
+   "size": "14"
+  },
+  {
+   "id": "4",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u430b\u4131\u4735",
+   "size": "16"
+  },
+  {
+   "id": "5",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u430d\u43e4\u42b2",
+   "size": "484"
+  },
+  {
+   "id": "6",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u3b3f\u43f2\u4438\u45b1",
+   "size": "1296"
+  },
+  {
+   "id": "7",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u3f7f\u4164\u422f\u4836",
+   "size": "60"
+  },
+  {
+   "id": "8",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u420f\u45e4\u4578\u4828",
+   "size": "48"
+  },
+  {
+   "id": "9",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u421b\u432a\u45f6\u4735",
+   "size": "192"
+  },
+  {
+   "id": "10",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u42cc\u41a8\u3aee\u46f2",
+   "size": "4"
+  },
+  {
+   "id": "11",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u42dc\u4572\u41b7\u45f8",
+   "size": "64"
+  },
+  {
+   "id": "12",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u448c\u45f1\u44b5\u482f",
+   "size": "5356"
+  },
+  {
+   "id": "13",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u44de\u456a\u41e4\u4828",
+   "size": "16"
+  },
+  {
+   "id": "14",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u4559\u44f2\u4568\u4737",
+   "size": "144"
+  },
+  {
+   "id": "15",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4573\u41f2\u41b8\u47b7\u4126\u4825",
+   "size": "190802"
+  },
+  {
+   "id": "16",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u421b\u3d6a\u41b2\u45e4\u4572",
+   "size": "40"
+  },
+  {
+   "id": "17",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u421d\u45fb\u45dc\u43fc\u4828",
+   "size": "36"
+  },
+  {
+   "id": "18",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u430d\u4235\u45e6\u4572\u483c",
+   "size": "36"
+  },
+  {
+   "id": "19",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u448c\u44f0\u4472\u4468\u4837",
+   "size": "240"
+  },
+  {
+   "id": "20",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u44ca\u3f33\u4128\u41b5\u482b",
+   "size": "16"
+  },
+  {
+   "id": "21",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u3f3f\u4577\u446c\u3b6a\u45e4\u4824",
+   "size": "29879"
+  },
+  {
+   "id": "22",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u3f3f\u4577\u446c\u3e6a\u44b2\u482f",
+   "size": "3816"
+  },
+  {
+   "id": "23",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u3fff\u43e4\u41ec\u45e4\u44ac\u4831",
+   "size": "3936"
+  },
+  {
+   "id": "24",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u448c\u45f1\u44b5\u3baf\u4239\u45f1",
+   "size": "1080"
+  },
+  {
+   "id": "25",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u4596\u3bec\u43ec\u3c68\u45a4\u482b",
+   "size": "1960"
+  },
+  {
+   "id": "26",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u464e\u4468\u3db7\u44e4\u4333\u42b1",
+   "size": "104"
+  },
+  {
+   "id": "27",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u41ca\u4330\u3fb1\u3f12\u4528\u4238\u41b1\u4828",
+   "size": "42"
+  },
+  {
+   "id": "28",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u448c\u45f1\u44b5\u3b2f\u4472\u4327\u4337\u4472",
+   "size": "136"
+  },
+  {
+   "id": "29",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u430b\u4131\u4735\u403e\u46ec\u3c9e\u3aff\u44f0\u3dff\u46a8",
+   "size": "318"
+  },
+  {
+   "id": "30",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u430b\u4131\u4735\u403e\u46ec\u3c9e\u3aff\u44f0\u3fbf\u4833",
+   "size": "318"
+  },
+  {
+   "id": "31",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u420f\u45e4\u4578\u3b28\u4432\u44b3\u4231\u45f1\u4836",
+   "size": "80"
+  },
+  {
+   "id": "32",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u4452\u45f6\u43e4\u3faf\u3f12\u4528\u4238\u41b1\u4828",
+   "size": "102"
+  },
+  {
+   "id": "33",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u430b\u4131\u4735\u403e\u46ec\u3c9e\u3cbf\u44a6\u3cbf\u4271\u4832",
+   "size": "1078"
+  },
+  {
+   "id": "34",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u41ca\u4330\u3bb1\u423b\u4626\u4237\u421c\u4634\u4468\u4226",
+   "size": "48"
+  },
+  {
+   "id": "35",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u41ca\u45f9\u46ce\u41a8\u45f8\u3f28\u4528\u4238\u41b1\u4828",
+   "size": "48"
+  },
+  {
+   "id": "36",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u430b\u4131\u4735\u403e\u46ec\u3c9e\u3cbf\u44a6\u3bbf\u41bb\u412f\u4830",
+   "size": "766"
+  },
+  {
+   "id": "37",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\u4840\u4452\u45f6\u43e4\u3baf\u423b\u4626\u4237\u421c\u4634\u4468\u4226",
+   "size": "138"
+  },
+  {
+   "id": "38",
+   "status": "Used",
+   "type": "Stream",
+   "name": "\\x05SummaryInformation",
+   "size": "496"
+  },
+  {
+   "id": "39",
+   "status": "unused",
+   "type": "Empty",
+   "name": "",
+   "size": "0"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 40,
+  "total": 40
+ },
+ "next_cursor": null,
+ "bytes_returned": 4380
+}

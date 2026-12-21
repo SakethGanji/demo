@@ -1,0 +1,46 @@
+{
+ "summary": "schema: 1 tables",
+ "id": "30673c3246d0f1d36545d9065db0c30ed8be9b68a322ae28c29b15607911944b",
+ "tool": "mdb_schema",
+ "engine": {
+  "name": "mdb_schema",
+  "binary": "/usr/bin/mdb-schema",
+  "version": "1.0.0",
+  "license": "GPL-2.0+ (utilities) / LGPL (libmdb)"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/ledger.mdb",
+  "sha256": "87b79a90f0ae8dabcfe30fcc4238966af0a2944b5a96e64854496ba92ffb3e6e",
+  "size": 225280
+ },
+ "command": [
+  "/usr/bin/mdb-schema",
+  "/home/user/spikes-wr/samples/ledger.mdb"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 60,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1
+ },
+ "limitations": [
+  "licence GPL-2.0+ (utilities) / LGPL (libmdb): GPL utilities: subprocess only, never linked"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/30673c3246d0f1d36545d9065db0c30ed8be9b68a322ae28c29b15607911944b.json",
+ "text": "CREATE TABLE [Accounts]\n (\n\t[Id]\t\t\tLong Integer, \n\t[Holder]\t\t\tText (255), \n\t[Balance]\t\t\tCurrency\n);",
+ "page": {
+  "offset": 0,
+  "returned_bytes": 99,
+  "total_bytes": 99
+ },
+ "next_cursor": null,
+ "bytes_returned": 1111
+}

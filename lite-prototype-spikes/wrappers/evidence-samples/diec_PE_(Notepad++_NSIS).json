@@ -1,0 +1,70 @@
+{
+ "summary": "3 detections: Linker:Microsoft Linker 6.0; Compiler:Microsoft Visual C/C++ 13.10.4035; Installer:Nullsoft Scriptable Install System 3.09",
+ "id": "6843ff0f1f779b796d38fab0bca0447140e6f23503280dd6d4763d9d1a2e5b07",
+ "tool": "diec",
+ "engine": {
+  "name": "diec",
+  "binary": "/usr/bin/diec",
+  "version": "3.10",
+  "license": "MIT"
+ },
+ "input": {
+  "path": "/home/user/spikes-wr/samples/npp.8.7.1.Installer.x64.exe",
+  "sha256": "aa130d151859eccc8b4cc535ae756682069d626087e8c56a35b630df4b5f0024",
+  "size": 6616496
+ },
+ "command": [
+  "/usr/bin/diec",
+  "-j",
+  "-u",
+  "/home/user/spikes-wr/samples/npp.8.7.1.Installer.x64.exe"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.81
+ },
+ "limitations": [
+  "signature-based: unknown packers/compilers are simply not reported"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/6843ff0f1f779b796d38fab0bca0447140e6f23503280dd6d4763d9d1a2e5b07.json",
+ "items": [
+  {
+   "filetype": "PE32",
+   "type": "Linker",
+   "name": "Microsoft Linker",
+   "version": "6.0",
+   "info": ""
+  },
+  {
+   "filetype": "PE32",
+   "type": "Compiler",
+   "name": "Microsoft Visual C/C++",
+   "version": "13.10.4035",
+   "info": "C"
+  },
+  {
+   "filetype": "PE32",
+   "type": "Installer",
+   "name": "Nullsoft Scriptable Install System",
+   "version": "3.09",
+   "info": "lzma,solid"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 3,
+  "total": 3
+ },
+ "next_cursor": null,
+ "bytes_returned": 1378
+}

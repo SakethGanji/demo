@@ -1,0 +1,48 @@
+evidence_id: ev_4240d205b56e9623a446555e7eb0eab43973c47c8bdded2ba1498138b01b4d45
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 6aba7285eb60cf4b596885088c6c0e7e06d3ac0f1a121c08c26b6746911a2d52
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: fees64_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe
+provider:
+  id: rea-pe-certificates
+  name: REA PE certificate parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_certificates
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe
+  max_file_bytes: 67108864
+  max_entries: 8
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe
+    sha256: 6aba7285eb60cf4b596885088c6c0e7e06d3ac0f1a121c08c26b6746911a2d52
+    bytes: 41984
+  format: pe32-plus
+  machine: 34404
+  image_base: 0x140000000
+  table: null
+  entries: []
+  coverage:
+    status: complete
+    examined_entries: 0
+    certificates: 0
+  header_anomalies: []
+  limitations[2]: IMAGE_DIRECTORY_ENTRY_SECURITY is absent. That is not proof the image is unsigned in every catalog or overlay sense.,"This workflow does not verify signatures, certificate chains, timestamps, or Authenticode digest coverage of image bytes."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: IMAGE_DIRECTORY_ENTRY_SECURITY is absent. That is not proof the image is unsigned in every catalog or overlay sense.,"This workflow does not verify signatures, certificate chains, timestamps, or Authenticode digest coverage of image bytes."
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees64_O2_stripped.exe

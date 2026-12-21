@@ -1,0 +1,56 @@
+evidence_id: ev_b1b76bd4abda68d04836f6f5e7aa01b9c7accc4545f1cccf41b975b7755554d1
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: af7a34849bcc696e22c6a9fd16f874f2a3cacb2b50c4d2a81cfaecdd1ad76222
+    selection: null
+    format: pe
+    architecture: x86_64
+  name: crtfree_clang_msvc64.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+provider:
+  id: rea-pe-overlay
+  name: REA PE overlay parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_overlay
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+    sha256: af7a34849bcc696e22c6a9fd16f874f2a3cacb2b50c4d2a81cfaecdd1ad76222
+    bytes: 2048
+  format: pe32-plus
+  machine: 34404
+  size_of_headers: 1024
+  image_end: 2048
+  file_size: 2048
+  present: false
+  raw_pointer_rounding:
+    alignment: 512
+    direction: down
+  sections[2]{index,name,pointer_to_raw_data,rounded_pointer_to_raw_data,size_of_raw_data,characteristics,raw_pointer_rounded,extends_image}:
+    0,.text,1024,1024,512,1610612768,false,true
+    1,.rdata,1536,1536,512,1073741888,false,true
+  section_coverage:
+    status: complete
+    declared: 2
+    reported: 2
+  security_directory:
+    status: absent
+  ranges: []
+  header_anomalies: []
+  limitations[4]: This inspection does not identify packers and does not claim that an overlay is a packed payload.,"This inspection does not verify Authenticode signatures, certificate chains, or digest coverage.","Bytes inside the mapped image, including section slack between virtual size and raw size, are not reported as an overlay. Appended data can hide there.",Matching nonzero SectionAlignment and FileAlignment below 512 bytes preserve raw pointers. Other images use 512-byte downward rounding.
+confidence: derived
+authority: shipped-artifact
+environment: null
+limitations[4]: This inspection does not identify packers and does not claim that an overlay is a packed payload.,"This inspection does not verify Authenticode signatures, certificate chains, or digest coverage.","Bytes inside the mapped image, including section slack between virtual size and raw size, are not reported as an overlay. Appended data can hide there.",Matching nonzero SectionAlignment and FileAlignment below 512 bytes preserve raw pointers. Other images use 512-byte downward rounding.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/crtfree_clang_msvc64.exe

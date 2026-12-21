@@ -1,0 +1,157 @@
+{
+ "S1_sections_fees32": {
+  "ok": false,
+  "note": "missing sections ['.text', '.data', '.rdata', '.eh_fram', '.bss', '.idata', '.CRT', '.tls', '.rsrc', '.reloc']",
+  "calls": 1,
+  "bytes": 84,
+  "secs": 0.0,
+  "log": [
+   "pe_info(section=sections) -> 84B 0.0s ERROR unknown_tool"
+  ]
+ },
+ "S2_imports_fees32": {
+  "ok": false,
+  "note": "missing ['RegOpenKeyExA', 'RegQueryValueExA', 'RegCloseKey', 'GetSystemTime', 'msvcrt.dll', 'advapi32'] forbidden-present []",
+  "calls": 1,
+  "bytes": 84,
+  "secs": 0.0,
+  "log": [
+   "pe_info(section=imports) -> 84B 0.0s ERROR unknown_tool"
+  ]
+ },
+ "S3_exports_ratelib32": {
+  "ok": false,
+  "note": "names missing ['GetRateBps', 'CalcInterest', 'LibVersion', 'ratelib']; ordinal-7 unnamed entry ABSENT",
+  "calls": 1,
+  "bytes": 84,
+  "secs": 0.0,
+  "log": [
+   "pe_info(section=exports) -> 84B 0.0s ERROR unknown_tool"
+  ]
+ },
+ "S6_authenticode_signed": {
+  "ok": false,
+  "note": "authenticode.present=None None",
+  "calls": 1,
+  "bytes": 84,
+  "secs": 0.0,
+  "log": [
+   "pe_info(section=sections) -> 84B 0.0s ERROR unknown_tool"
+  ]
+ },
+ "S7_packed_upx": {
+  "ok": false,
+  "note": "packed=None",
+  "calls": 1,
+  "bytes": 84,
+  "secs": 0.0,
+  "log": [
+   "pe_info(section=sections) -> 84B 0.0s ERROR unknown_tool"
+  ]
+ },
+ "S8_dotnet": {
+  "ok": true,
+  "note": "identify .NET=True; native_info routed to net_*: True (not_native)",
+  "calls": 2,
+  "bytes": 1594,
+  "secs": 6.1,
+  "log": [
+   "identify() -> 1362B 0.0s",
+   "native_info() -> 232B 6.1s ERROR not_native"
+  ]
+ },
+ "C3_main_fees32_O0": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', '64', '65', 'bad amount']",
+  "calls": 1,
+  "bytes": 152,
+  "secs": 32.7,
+  "log": [
+   "native_decompile(target=main) -> 152B 32.7s ERROR symbol_not_found"
+  ]
+ },
+ "C3_main_fees32_O2": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', '64', '65', 'bad amount']",
+  "calls": 1,
+  "bytes": 152,
+  "secs": 25.2,
+  "log": [
+   "native_decompile(target=main) -> 152B 25.2s ERROR symbol_not_found"
+  ]
+ },
+ "C3_main_fees64_O2": {
+  "ok": false,
+  "note": "missing ['Usage: fees <amount> <days>', '64', '65', 'bad amount']",
+  "calls": 1,
+  "bytes": 152,
+  "secs": 26.3,
+  "log": [
+   "native_decompile(target=main) -> 152B 26.3s ERROR symbol_not_found"
+  ]
+ },
+ "T1_wndproc_O0": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 3928,
+  "secs": 22.6,
+  "log": [
+   "native_strings(pattern=Calculate) -> 1361B 22.4s",
+   "native_decompile(target=0x004015c4) -> 2567B 0.2s"
+  ]
+ },
+ "R3_ordinal7": {
+  "ok": false,
+  "note": "HARNESS/TOOL EXCEPTION KeyError: 'exports'",
+  "calls": 1,
+  "bytes": 84,
+  "secs": 0.0,
+  "log": [
+   "pe_info(section=exports) -> 84B 0.0s ERROR unknown_tool"
+  ]
+ },
+ "A1_ambiguous": {
+  "ok": false,
+  "note": "code=None candidates named []",
+  "calls": 1,
+  "bytes": 1441,
+  "secs": 35.4,
+  "log": [
+   "native_decompile(target=monthlyFee) -> 1441B 35.4s"
+  ]
+ },
+ "A2_premium": {
+  "ok": false,
+  "note": "missing ['1100', '100000', '25']",
+  "calls": 1,
+  "bytes": 167,
+  "secs": 0.0,
+  "log": [
+   "native_decompile(target=Premium::monthlyFee) -> 167B 0.0s ERROR symbol_not_found"
+  ]
+ },
+ "A5_stripped_vslot": {
+  "ok": true,
+  "note": "constant hit at 140007bf2 function=FUN_140007bf0; missing []",
+  "calls": 2,
+  "bytes": 3426,
+  "secs": 30.9,
+  "log": [
+   "native_find_constant(value=149999) -> 1659B 30.9s",
+   "native_decompile(target=0x140007bf2) -> 1767B 0.0s"
+  ]
+ },
+ "A6_msvc64": {
+  "ok": true,
+  "note": "constant hit at 1400010c2 function=FUN_1400010c0; missing []",
+  "calls": 3,
+  "bytes": 5013,
+  "secs": 17.7,
+  "log": [
+   "native_find_constant(value=149999) -> 1529B 17.7s",
+   "native_find_constant(value=150000) -> 1688B 0.0s",
+   "native_decompile(target=0x1400010c2) -> 1796B 0.0s"
+  ]
+ }
+}

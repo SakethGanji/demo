@@ -1,0 +1,160 @@
+evidence_id: ev_840dbe594bbc894216114071b66bcdaf39fc9d34533c32f2defd65521afa6f17
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: aec0cd633224e00ca90422e4a319f667fd661fb13af7e80702e1cf21cae37a9f
+    selection: null
+    format: pe
+    architecture: x86
+  name: fees32_O2_stripped.exe
+  local_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+provider:
+  id: rea-pe-imports
+  name: REA PE import parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_imports
+parameters:
+  path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+  max_file_bytes: 67108864
+  max_dlls: 256
+  max_functions: 8192
+  max_text_bytes: 16777216
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+    sha256: aec0cd633224e00ca90422e4a319f667fd661fb13af7e80702e1cf21cae37a9f
+    bytes: 45056
+  format: pe32
+  machine: 332
+  bits: 32
+  architecture: "386"
+  image_base: 0x400000
+  import_directory:
+    rva: 57344
+    size: 1668
+    locations[1]{offset,bytes}:
+      38912,80
+  delay_import_directory: null
+  imports[3]:
+    - index: 0
+      name: ADVAPI32.dll
+      name_rva: 58748
+      original_first_thunk_rva: 57424
+      first_thunk_rva: 57668
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 38912
+        bytes: 20
+      functions[3]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        1569,RegCloseKey,null,57424,57668,0x40e144,e238
+        1617,RegOpenKeyExA,null,57428,57672,0x40e148,e246
+        1630,RegQueryValueExA,null,57432,57676,0x40e14c,e256
+    - index: 1
+      name: KERNEL32.dll
+      name_rva: 58840
+      original_first_thunk_rva: 57440
+      first_thunk_rva: 57684
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 38932
+        bytes: 20
+      functions[19]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        275,DeleteCriticalSection,null,57440,57684,0x40e154,e26a
+        308,EnterCriticalSection,null,57444,57688,0x40e158,e282
+        431,FreeLibrary,null,57448,57692,0x40e15c,e29a
+        615,GetLastError,null,57452,57696,0x40e160,e2a8
+        635,GetModuleHandleA,null,57456,57700,0x40e164,e2b8
+        638,GetModuleHandleW,null,57460,57704,0x40e168,e2cc
+        692,GetProcAddress,null,57464,57708,0x40e16c,e2e0
+        751,GetSystemTime,null,57468,57712,0x40e170,e2f2
+        875,InitializeCriticalSection,null,57472,57716,0x40e174,e302
+        907,IsDBCSLeadByteEx,null,57476,57720,0x40e178,e31e
+        971,LeaveCriticalSection,null,57480,57724,0x40e17c,e332
+        975,LoadLibraryA,null,57484,57728,0x40e180,e34a
+        1022,MultiByteToWideChar,null,57488,57732,0x40e184,e35a
+        1366,SetUnhandledExceptionFilter,null,57492,57736,0x40e188,e370
+        1382,Sleep,null,57496,57740,0x40e18c,e38e
+        1417,TlsGetValue,null,57500,57744,0x40e190,e396
+        1465,VirtualProtect,null,57504,57748,0x40e194,e3a4
+        1468,VirtualQuery,null,57508,57752,0x40e198,e3b6
+        1518,WideCharToMultiByte,null,57512,57756,0x40e19c,e3c6
+    - index: 2
+      name: msvcrt.dll
+      name_rva: 59000
+      original_first_thunk_rva: 57520
+      first_thunk_rva: 57764
+      time_date_stamp: 0
+      forwarder_chain: 0
+      location:
+        offset: 38952
+        bytes: 20
+      functions[36]{hint,name,ordinal,ilt_rva,iat_rva,iat_va,thunk_hex}:
+        58,__getmainargs,null,57520,57764,0x40e1a4,e3dc
+        59,__initenv,null,57524,57768,0x40e1a8,e3ec
+        69,__mb_cur_max,null,57528,57772,0x40e1ac,e3f8
+        78,__p__commode,null,57532,57776,0x40e1b0,e408
+        83,__p__fmode,null,57536,57780,0x40e1b4,e418
+        104,__set_app_type,null,57540,57784,0x40e1b8,e426
+        107,__setusermatherr,null,57544,57788,0x40e1bc,e438
+        142,_amsg_exit,null,57548,57792,0x40e1c0,e44c
+        158,_cexit,null,57552,57796,0x40e1c4,e45a
+        209,_errno,null,57556,57800,0x40e1c8,e464
+        306,_initterm,null,57560,57804,0x40e1cc,e46e
+        310,_iob,null,57564,57808,0x40e1d0,e47a
+        409,_lock,null,57568,57812,0x40e1d4,e482
+        572,_onexit,null,57572,57816,0x40e1d8,e48a
+        741,_unlock,null,57576,57820,0x40e1dc,e494
+        925,abort,null,57580,57824,0x40e1e0,e49e
+        934,atoi,null,57584,57828,0x40e1e4,e4a6
+        935,atol,null,57588,57832,0x40e1e8,e4ae
+        938,calloc,null,57592,57836,0x40e1ec,e4b6
+        948,exit,null,57596,57840,0x40e1f0,e4c0
+        965,fprintf,null,57600,57844,0x40e1f4,e4c8
+        967,fputc,null,57604,57848,0x40e1f8,e4d2
+        972,free,null,57608,57852,0x40e1fc,e4da
+        985,fwrite,null,57612,57856,0x40e200,e4e2
+        1026,localeconv,null,57616,57860,0x40e204,e4ec
+        1031,malloc,null,57620,57864,0x40e208,e4fa
+        1039,memcpy,null,57624,57868,0x40e20c,e504
+        1041,memset,null,57628,57872,0x40e210,e50e
+        1066,setlocale,null,57632,57876,0x40e214,e518
+        1068,signal,null,57636,57880,0x40e218,e524
+        1080,strchr,null,57640,57884,0x40e21c,e52e
+        1086,strerror,null,57644,57888,0x40e220,e538
+        1088,strlen,null,57648,57892,0x40e224,e544
+        1091,strncmp,null,57652,57896,0x40e228,e54e
+        1125,vfprintf,null,57656,57900,0x40e22c,e558
+        1151,wcslen,null,57660,57904,0x40e230,e564
+  delay_imports: []
+  imphash:
+    algorithm: pefile
+    md5: 29aee97605255bd8656b6edbfe5a4563
+    reason: null
+  coverage:
+    status: complete
+    reason: null
+    examined_dlls: 3
+    imports: 58
+    delay_imports: 0
+  issues: []
+  header_anomalies: []
+  limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.","Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+relationship_coverage: null
+locations[2]:
+  - kind: artifact-path
+    path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe
+  - kind: file-offset-range
+    start: 38912
+    end: 38992
+evidence_links: []
+caller_input_path: /home/user/demo/lite-prototype-spikes/native/pe/bin/fees32_O2_stripped.exe

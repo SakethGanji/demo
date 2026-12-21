@@ -1,0 +1,342 @@
+"""Managed-code tools: .NET via ilspycmd, Java via Vineflower/CFR. All decompilation is cached by input SHA-256."""
+from __future__ import annotations
+import hashlib, json, re, struct, zipfile
+from pathlib import Path
+from .common import (CFG, ToolError, cache_dir, make_evidence, require_ok, reset_dir, run_supervised, sha256_file)
+from .identify import dotnet_streams, identify_file, read_file
+from .outline import diff_outlines, outline
+
+SQL_RE = re.compile(r"\b(select\s.+\sfrom|insert\s+into|update\s+\S+\s+set|delete\s+from|merge\s+into|create\s+table|"
+                    r"alter\s+table|drop\s+table|exec(ute)?\s+\w+|call\s+\w+\(|truncate\s+table)\b", re.I | re.S)
+CONN_RE = re.compile(r"(jdbc:[\w:]+[:/@]\S+|(?:\b(?:server|data source|host|initial catalog|database|provider|uid|user id|pwd|password|"
+                     r"integrated security|dsn)\s*=[^;]*;?\s*){2,})", re.I)
+SECRET_RE = re.compile(r"((?:password|pwd)\s*=)[^;]+", re.I)
+_ver_cache: dict = {}
+
+
+def _version(name: str) -> str:
+    if name in _ver_cache:
+        return _ver_cache[name]
+    v = "unknown"
+    try:
+        if name == "ilspycmd":
+            r = run_supervised([CFG["ilspycmd"], "--version"], timeout=30)
+            v = r.stdout.splitlines()[0].replace("ilspycmd:", "").strip() if r.stdout else v
+        else:
+            v = re.search(r"([\d.]+)\.jar$", CFG[name]).group(1)
+    except Exception:
+        pass
+    _ver_cache[name] = v
+    return v
+
+
+def _need(path, runtime: str):
+    info, _, lim = identify_file(path)
+    ok = (runtime == "dotnet" and info.get("runtime") == ".NET") or (runtime == "java" and info.get("runtime") == "JVM")
+    if not ok:
+        raise ToolError("wrong_input_type", f"{path} is {info.get('format')} / runtime {info.get('runtime')}, expected "
+                        f"{'a .NET assembly' if runtime == 'dotnet' else 'a JAR/WAR/EAR/.class'}", "; ".join(lim) or "run `identify` first")
+    return info
+
+
+def _ev(tool, path, engine, cmd, params, **kw):
+    return make_evidence(tool, engine=engine, input_path=path, command=cmd, params=params, **kw)
+
+
+# ======================================================================= .NET
+def _ilspy(path, timeout=300):
+    d = cache_dir("ilspy", sha256_file(path))
+    meta = d / "meta.json"
+    if not meta.exists():
+        _need(path, "dotnet")
+        out = reset_dir(d / "src")
+        r = run_supervised([CFG["ilspycmd"], "-p", "-o", out, path], timeout=timeout, mem_mb=3000, watch=out)
+        require_ok(r, "ilspycmd", timeout)
+        if not list(out.rglob("*.cs")):
+            raise ToolError("decompile_empty", "ilspycmd produced no C# files (malformed assembly?)", r.stderr[-300:])
+        meta.write_text(json.dumps({"command": " ".join(r.command)}))
+    srcs = {str(f.relative_to(d / "src")): f.read_text("utf-8", "replace") for f in sorted((d / "src").rglob("*.cs"))
+            if f.name != "AssemblyInfo.cs"}
+    return srcs, json.loads(meta.read_text())["command"]
+
+
+def _members(srcs, type_q=None, name_q=None):
+    out = []
+    for f, t in srcs.items():
+        for m in outline(t):
+            if type_q and type_q not in m["type"]:
+                continue
+            if name_q and name_q.lower() not in m["name"].lower():
+                continue
+            out.append({**m, "file": f})
+    return out
+
+
+def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, limit=5000):
+    ms = _members(srcs, type_q, name_q)
+    if kind:
+        ms = [m for m in ms if m["kind"] == kind]
+    types = {}
+    for m in ms:
+        types[m["type"]] = types.get(m["type"], 0) + 1
+    items = [{"type": m["type"], "kind": m["kind"], "name": m["name"], "signature": m["header"],
+              "lines": f"{m['start']}-{m['end']}"} for m in ms][:limit]
+    summ = f"{len(types)} types, {len(ms)} members" + (f" (filter type={type_q!r} name={name_q!r})" if type_q or name_q else "")
+    return _ev(tool, path, engine, [cmd], {"type": type_q, "name": name_q, "kind": kind},
+               summary=summ + "; types: " + ", ".join(f"{t}({n})" for t, n in list(types.items())[:12]), items=items,
+               limitations=["member list comes from decompiled source via a heuristic outline scanner, not metadata tables",
+                            "compiler-generated members (lambdas, closures, state machines) appear as the decompiler renders them"])
+
+
+def net_members(path, type=None, name=None, kind=None):
+    srcs, cmd = _ilspy(path)
+    return _list_members("net_members", path, srcs, cmd, {"name": "ilspycmd", "version": _version("ilspycmd")}, type, name, kind)
+
+
+def _select(srcs, type_q, member_q):
+    ms = _members(srcs, type_q, None)
+    ms = [m for m in ms if m["type"] == type_q or m["type"].endswith("." + type_q)] or ms
+    if not ms:
+        raise ToolError("not_found", f"no type matching {type_q!r}", "use net_members / java_members to list types")
+    if member_q:
+        ms = [m for m in ms if m["name"] == member_q or m["key"].endswith("::" + member_q)]
+        if not ms:
+            raise ToolError("not_found", f"no member {member_q!r} in {type_q!r}", "use net_members / java_members to list names")
+    return ms
+
+
+def _source_text(srcs, ms, member):
+    if member:
+        return "\n\n".join(f"// {m['key']}\n{m['text']}" for m in ms)
+    return "\n".join(srcs[f] for f in sorted({m["file"] for m in ms}))
+
+
+def net_decompile(path, type, member=None):
+    srcs, cmd = _ilspy(path)
+    ms = _select(srcs, type, member)
+    text = _source_text(srcs, ms, member)
+    return _ev("net_decompile", path, {"name": "ilspycmd", "version": _version("ilspycmd")}, [cmd],
+               {"type": type, "member": member}, summary=f"C# for {type}{'.' + member if member else ''}: {len(text)} chars",
+               text=text, limitations=["C# is decompiler inference; local names and compiler-generated constructs may differ from source"])
+
+
+def user_strings(path):
+    data = read_file(path)
+    ds = dotnet_streams(data)
+    if not ds or "#US" not in ds[1]:
+        raise ToolError("no_user_strings", "assembly has no #US heap (not a .NET assembly?)")
+    off, size = ds[1]["#US"]
+    heap, i, out = data[off:off + size], 1, []
+    while i < len(heap):
+        b = heap[i]
+        if b < 0x80:
+            ln, hl = b, 1
+        elif b < 0xC0:
+            ln, hl = ((b & 0x3F) << 8) | heap[i + 1], 2
+        else:
+            ln, hl = struct.unpack(">I", heap[i:i + 4])[0] & 0x1FFFFFFF, 4
+        if ln:
+            out.append({"token": f"0x70{i:06x}", "value": heap[i + hl:i + hl + ln - 1].decode("utf-16-le", "replace")})
+        i += hl + ln
+    return out
+
+
+def classify_strings(strs, srcs):
+    """SQL / connection-string extraction. Credentials are masked in the output."""
+    outl = {f: outline(t) for f, t in srcs.items()}
+    items = []
+    for s in strs:
+        v = s["value"]
+        kind = "sql" if SQL_RE.search(v) else "connection_string" if CONN_RE.search(v) else None
+        if not kind:
+            continue
+        esc = v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+        found = [m["key"] for ms in outl.values() for m in ms if esc in m["text"]][:6]
+        masked = SECRET_RE.sub(r"\1***", v)
+        items.append({"kind": kind, "value": masked, "contains_credential": masked != v, "found_in": found,
+                      **{k: x for k, x in s.items() if k not in ("value",)}})
+    return items
+
+
+def net_strings(path, pattern=None, sql_only=False):
+    strs = user_strings(path)
+    srcs, cmd = _ilspy(path)
+    lim = ["only ldstr user strings (#US heap); resource strings, identifiers and runtime-built strings are not included"]
+    if sql_only:
+        items, tool = classify_strings(strs, srcs), "net_sql"
+        lim += ["'found_in' is a textual match against decompiled members", "passwords in connection strings are masked (***)"]
+    else:
+        items, tool = [{"token": s["token"], "value": s["value"]} for s in strs], "net_strings"
+        if pattern:
+            items = [i for i in items if re.search(pattern, i["value"], re.I)]
+    return _ev(tool, path, {"name": "lite-us-heap-parser+ilspycmd", "version": _version("ilspycmd")}, [cmd],
+               {"pattern": pattern, "sql_only": sql_only}, summary=f"{len(items)} {'SQL/connection strings' if sql_only else 'user strings'} "
+               f"of {len(strs)} in #US heap", items=items, limitations=lim)
+
+
+def net_diff(a, b):
+    sa, ca = _ilspy(a)
+    sb, cb = _ilspy(b)
+    return _diff_result("net_diff", a, b, sa, sb, {"name": "ilspycmd", "version": _version("ilspycmd")}, [ca, cb], [])
+
+
+def _diff_result(tool, a, b, sa, sb, engine, cmds, notes):
+    d = diff_outlines({f: outline(t) for f, t in sa.items()}, {f: outline(t) for f, t in sb.items()})
+    ch = d["changes"]
+    what = [f"{c['member'].split('::')[-1]}: {w['kind']} {w['old']} -> {w['new']}" for c in ch for w in c.get("what", [])
+            if w["kind"] in ("constant", "string", "condition", "identifier")]
+    cnt = lambda s: sum(c["status"] == s for c in ch)
+    ident = sha256_file(a) == sha256_file(b)
+    summ = ("inputs are byte-identical" if ident else
+            f"{len(ch)} members differ ({cnt('changed')} changed, {cnt('added')} added, {cnt('removed')} removed, "
+            f"{d['unchanged_members']} unchanged); " + "; ".join(what[:12]))
+    return make_evidence(tool, engine=engine, input_path=a, command=cmds,
+                         params={"other": {"path": str(b), "sha256": sha256_file(b)}}, summary=summ, items=ch,
+                         limitations=notes + ["diff is between decompiled sources; decompiler-invented local names are canonicalised",
+                                              "members are matched by (type, name, parameter text); a renamed member shows as removed+added",
+                                              "resources and attributes outside member bodies are not compared"])
+
+
+# ======================================================================= Java
+def _zip_safe(path):
+    z = zipfile.ZipFile(path)
+    tot = sum(i.file_size for i in z.infolist())
+    if tot > (1 << 30) or len(z.infolist()) > 100000:
+        raise ToolError("archive_too_large", f"archive expands to {tot >> 20} MB / {len(z.infolist())} entries; refusing",
+                        "possible zip bomb")
+    return z
+
+
+def _java_input(path):
+    """A path Vineflower can read: the jar/class itself, or a directory extracted from a WAR/EAR (WEB-INF/classes)."""
+    info = _need(path, "java")
+    if info["format"] not in ("WAR", "EAR"):
+        return str(path)
+    d = cache_dir("javaextract", sha256_file(path))
+    if not (d / ".ok").exists():
+        out = reset_dir(d / "classes")
+        z = _zip_safe(path)
+        for n in z.namelist():
+            if (n.startswith("WEB-INF/classes/") or info["format"] == "EAR") and n.endswith(".class"):
+                tgt = (out / n.removeprefix("WEB-INF/classes/")).resolve()
+                if out.resolve() in tgt.parents:  # reject path traversal
+                    tgt.parent.mkdir(parents=True, exist_ok=True)
+                    tgt.write_bytes(z.read(n))
+        (d / ".ok").write_text("1")
+    return str(d / "classes")
+
+
+def _vf(path, engine="vineflower", timeout=300):
+    if engine not in ("vineflower", "cfr"):
+        raise ToolError("bad_param", "engine must be vineflower or cfr")
+    src = _java_input(path)
+    d = cache_dir("java", f"{sha256_file(path)}-{engine}")
+    if not (d / "meta.json").exists():
+        out = reset_dir(d / "src")
+        cmd = ([CFG["java"], "-Xmx2g", "-jar", CFG["cfr"], src, "--outputdir", out, "--silent", "true"] if engine == "cfr"
+               else [CFG["java"], "-Xmx2g", "-jar", CFG["vineflower"], src, out])
+        r = run_supervised(cmd, timeout=timeout, mem_mb=3500, watch=out)
+        require_ok(r, engine, timeout)
+        if not list(out.rglob("*.java")):
+            raise ToolError("decompile_empty", f"{engine} produced no .java files (malformed or unsupported class files?)",
+                            (r.stderr or r.stdout)[-300:])
+        (d / "meta.json").write_text(json.dumps({"command": " ".join(r.command)}))
+    srcs = {str(f.relative_to(d / "src")): f.read_text("utf-8", "replace") for f in sorted((d / "src").rglob("*.java"))}
+    return srcs, json.loads((d / "meta.json").read_text())["command"], {"name": engine, "version": _version(engine)}
+
+
+def _class_entries(path):
+    info = _need(path, "java")
+    if info["format"] == "Java class":
+        return [(Path(path).name, read_file(path))]
+    z = _zip_safe(path)
+    return [(n.removeprefix("WEB-INF/classes/"), z.read(n)) for n in z.namelist() if n.endswith(".class")]
+
+
+def java_classes(path, filter=None):
+    info = _need(path, "java")
+    items = [{"name": n, "size": len(b), "java_major": struct.unpack(">H", b[6:8])[0] if len(b) > 8 else None,
+              "sha256": hashlib.sha256(b).hexdigest()[:16]} for n, b in _class_entries(path) if not filter or filter in n]
+    lim = []
+    if info.get("nested_archives"):
+        lim.append(f"{len(info['nested_archives'])} nested archives (e.g. WEB-INF/lib jars) are NOT expanded; analyse them as separate inputs")
+    return _ev("java_classes", path, {"name": "lite-zip-reader", "version": "1"}, ["zipfile.read"], {"filter": filter},
+              summary=f"{len(items)} classes; {info.get('java_release', '?')}; format {info['format']}", items=items, limitations=lim)
+
+
+def java_members(path, cls=None, name=None, kind=None, engine="vineflower"):
+    srcs, cmd, eng = _vf(path, engine)
+    return _list_members("java_members", path, srcs, cmd, eng, cls and cls.replace("/", "."), name, kind)
+
+
+def java_decompile(path, cls, member=None, engine="vineflower"):
+    srcs, cmd, eng = _vf(path, engine)
+    q = cls.replace("/", ".").removesuffix(".class").split("$")[0]
+    ms = _select(srcs, q, member)
+    text = _source_text(srcs, ms, member)
+    return _ev("java_decompile", path, eng, [cmd], {"class": cls, "member": member, "engine": engine},
+               summary=f"Java source for {cls}: {len(text)} chars", text=text,
+               limitations=["source is decompiler output; generics, lambdas and inner classes may be rewritten"])
+
+
+def _const_pool(b: bytes):
+    n = struct.unpack(">H", b[8:10])[0]
+    i, k, pool = 10, 1, {}
+    while k < n:
+        t = b[i]
+        if t == 1:
+            ln = struct.unpack(">H", b[i + 1:i + 3])[0]
+            pool[k] = ("u", b[i + 3:i + 3 + ln].decode("utf-8", "replace")); i += 3 + ln
+        elif t in (3, 4):
+            pool[k] = ("i" if t == 3 else "f", struct.unpack(">i" if t == 3 else ">f", b[i + 1:i + 5])[0]); i += 5
+        elif t in (5, 6):
+            pool[k] = ("l" if t == 5 else "d", struct.unpack(">q" if t == 5 else ">d", b[i + 1:i + 9])[0]); i += 9; k += 1
+        elif t in (7, 8, 16, 19, 20):
+            pool[k] = ("s" if t == 8 else "c", struct.unpack(">H", b[i + 1:i + 3])[0]); i += 3
+        elif t in (9, 10, 11, 12, 17, 18):
+            i += 5
+        elif t == 15:
+            i += 4
+        else:
+            raise ValueError(f"bad constant tag {t}")
+        k += 1
+    return pool
+
+
+def java_strings(path, cls=None, sql_only=False, numbers=False):
+    entries = [(n, b) for n, b in _class_entries(path) if not cls or cls.replace(".", "/") in n]
+    strs, bad = [], 0
+    for n, b in entries:
+        try:
+            pool = _const_pool(b)
+        except (ValueError, struct.error, IndexError):
+            bad += 1
+            continue
+        for v in pool.values():
+            if v[0] == "s" and pool.get(v[1], ("",))[0] == "u":
+                strs.append({"class": n, "value": pool[v[1]][1]})
+            elif numbers and v[0] in "ilfd":
+                strs.append({"class": n, "value": repr(v[1]), "numeric": True})
+    lim = ["only constant-pool constants; strings built at runtime or loaded from resources are not visible"]
+    if bad:
+        lim.append(f"{bad} class files had an unparsable constant pool")
+    if sql_only:
+        srcs, cmd, eng = _vf(path)
+        items = classify_strings(strs, srcs)
+        lim += ["'found_in' is a textual match against decompiled members", "passwords in connection strings are masked (***)"]
+        cmds = [cmd]
+    else:
+        items, eng, cmds = strs, {"name": "lite-classfile-parser", "version": "1"}, ["constant-pool parse"]
+    return _ev("java_sql" if sql_only else "java_strings", path, eng, cmds, {"class": cls, "sql_only": sql_only, "numbers": numbers},
+               summary=f"{len(items)} {'SQL/connection strings' if sql_only else 'string constants'} from {len(entries)} classes",
+               items=items, limitations=lim)
+
+
+def java_diff(a, b, engine="vineflower"):
+    sa, ca, eng = _vf(a, engine)
+    sb, cb, _ = _vf(b, engine)
+    ha, hb = ({n: hashlib.sha256(x).hexdigest() for n, x in _class_entries(p)} for p in (a, b))
+    notes = [f"classes only in A: {sorted(set(ha) - set(hb))}" if set(ha) - set(hb) else "",
+             f"classes only in B: {sorted(set(hb) - set(ha))}" if set(hb) - set(ha) else ""]
+    r = _diff_result("java_diff", a, b, sa, sb, eng, [ca, cb], [n for n in notes if n])
+    return r

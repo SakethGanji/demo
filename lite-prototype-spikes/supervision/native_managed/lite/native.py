@@ -1,0 +1,434 @@
+"""Native analysis on PyGhidra. Runs inside the daemon (persistent JVM) or the supervised import child.
+Analysis is done once per input SHA-256 and cached as a Ghidra project; later calls are in-memory (ms)."""
+from __future__ import annotations
+import json, os, re, struct, sys, time
+from pathlib import Path
+from .common import CFG, HOME, ToolError, cache_dir, make_evidence, require_ok, run_supervised, sha256_file
+from .identify import identify_file
+
+def _ghidra_version():
+    try:
+        p = dict(l.split("=", 1) for l in (Path(CFG["ghidra_dir"]) / "Ghidra/application.properties").read_text().splitlines() if "=" in l)
+        return f"{p['application.version']} built {p.get('application.build.date.short', '?')} rev {p.get('application.revision.ghidra-src', '?')[:8]}"
+    except OSError:
+        return "unknown"
+
+
+GHIDRA_ENGINE = {"name": "ghidra+pyghidra", "version": _ghidra_version(), "pyghidra": "3.2.0"}
+NOISE_BLOCKS = re.compile(r"eh_frame|gcc_except|\.dynamic|\.rela|\.dynsym|\.init_array|\.fini_array|\.got", re.I)
+_J: dict = {}   # lazily imported Java classes
+
+
+def start_jvm(xmx="3g"):
+    from pyghidra.launcher import HeadlessPyGhidraLauncher
+    import jpype
+    if not jpype.isJVMStarted():
+        l = HeadlessPyGhidraLauncher(install_dir=CFG["ghidra_dir"])
+        l.add_vmargs(f"-Xmx{xmx}")
+        l.start()
+    from ghidra.app.decompiler import DecompInterface
+    from ghidra.util.task import ConsoleTaskMonitor
+    from ghidra.program.model.address import AddressSet
+    _J.update(DecompInterface=DecompInterface, Monitor=ConsoleTaskMonitor, AddressSet=AddressSet, jpype=jpype)
+
+
+# ------------------------------------------------------------------ import (child process) + recovery
+def import_main(binary: str, projdir: str):
+    """Entry for the supervised child: import + auto-analyze + recover obviously missing functions."""
+    import pyghidra
+    start_jvm()
+    t0 = time.time()
+    with pyghidra.open_program(binary, project_location=projdir, project_name="p", program_name="bin", analyze=True) as api:
+        prog = api.getCurrentProgram()
+        recovered = recover_functions(api, prog)
+        meta = {"language": str(prog.getLanguageID()), "compiler": str(prog.getCompilerSpec().getCompilerSpecID()),
+                "analysis_seconds": round(time.time() - t0, 1), "recovered": recovered}
+    Path(projdir, "meta.json").write_text(json.dumps(meta))
+
+
+def recover_functions(api, prog):
+    """Ghidra sometimes leaves reachable code without a function (e.g. `main` of stripped PIE -O2, which REA reported as a
+    silent hole). 1) infer main from the `lea rdi,[main]` passed to __libc_start_main; 2) turn disassembled runs that lie outside
+    every function into functions. Everything recovered is recorded and reported, never silent."""
+    fm, listing, rec = prog.getFunctionManager(), prog.getListing(), []
+    tx = prog.startTransaction("lite-recover")
+    try:
+        entry = [s for s in prog.getSymbolTable().getExternalEntryPointIterator()]
+        ef = fm.getFunctionContaining(entry[0]) if entry else None
+        if ef is not None and not any(f.getName() == "main" for f in fm.getFunctions(True)):
+            for ins in listing.getInstructions(ef.getBody(), True):
+                if ins.getMnemonicString() == "LEA" and str(ins.getRegister(0)) == "RDI":
+                    for ref in ins.getReferencesFrom():
+                        t = ref.getToAddress()
+                        if fm.getFunctionAt(t) is None and listing.getInstructionAt(t) is not None:
+                            f = api.createFunction(t, "main")
+                            if f:
+                                rec.append({"address": str(t), "name": "main", "how": "arg0 of __libc_start_main"})
+        body = _J["AddressSet"]()
+        for f in fm.getFunctions(True):
+            body.add(f.getBody())
+        for blk in prog.getMemory().getBlocks():
+            if blk.isExecute() and blk.isInitialized() and not blk.getName().startswith(".plt"):
+                orphan = _J["AddressSet"](blk.getStart(), blk.getEnd()).subtract(body)
+                run_start, n, prev = None, 0, None
+                for ins in listing.getInstructions(orphan, True):
+                    a = ins.getAddress()
+                    if prev is None or not prev.getMaxAddress().next() == a:
+                        if run_start is not None and n >= 3:
+                            _mk(api, fm, run_start, rec)
+                        run_start, n = a, 0
+                    if ins.getMnemonicString() not in ("NOP", "INT3", "ENDBR64", "ENDBR32"):
+                        n += 1
+                    prev = ins
+                if run_start is not None and n >= 3:
+                    _mk(api, fm, run_start, rec)
+    finally:
+        prog.endTransaction(tx, True)
+    return rec
+
+
+def _mk(api, fm, addr, rec):
+    if fm.getFunctionAt(addr) is None:
+        try:
+            if api.createFunction(addr, None):
+                rec.append({"address": str(addr), "name": None, "how": "disassembled code outside any function"})
+        except Exception:
+            pass
+
+
+# ------------------------------------------------------------------ sessions (daemon)
+class Session:
+    def __init__(self, path):
+        import pyghidra
+        self.path, self.sha = str(path), sha256_file(path)
+        d = cache_dir("ghidra", self.sha)
+        if not (d / "meta.json").exists():
+            self._import(path, d)
+        self.meta = json.loads((d / "meta.json").read_text())
+        for lk in d.rglob("p.lock*"):   # stale lock from a killed daemon (the daemon lock guarantees we are the only user)
+            lk.unlink(missing_ok=True)
+        self.ctx = pyghidra.open_program(path, project_location=str(d), project_name="p", program_name="bin", analyze=False)
+        self.api = self.ctx.__enter__()
+        self.prog = self.api.getCurrentProgram()
+        self.fm, self.listing, self.refs = self.prog.getFunctionManager(), self.prog.getListing(), self.prog.getReferenceManager()
+        self.dec = _J["DecompInterface"]()
+        self.dec.openProgram(self.prog)
+        self.ident_lim = identify_file(path)[2]
+        self.recovered = {r["address"] for r in self.meta["recovered"]}
+        self.orphans = self._orphans()
+
+    def _import(self, path, d):
+        info, _, lim = identify_file(path)
+        if info.get("runtime") != "native" or info.get("format") not in ("ELF", "PE", "Mach-O", "Mach-O universal"):
+            raise ToolError("not_native", f"{path} identified as {info.get('format')}/{info.get('runtime')}; native analysis needs ELF/PE/Mach-O",
+                            "use net_* / java_* tools for managed code")
+        for x in d.iterdir():   # a half-finished import from a killed child
+            if x.is_dir():
+                import shutil; shutil.rmtree(x)
+        cmd = [CFG["pyg_python"], "-m", "lite.native_import", str(path), str(d)]
+        env = {"JAVA_HOME": CFG["ghidra_java"], "GHIDRA_INSTALL_DIR": CFG["ghidra_dir"], "PYTHONPATH": str(Path(__file__).parent.parent)}
+        r = run_supervised(cmd, timeout=900, mem_mb=6000, env=env)
+        require_ok(r, "ghidra_import", 900)
+        if not (d / "meta.json").exists():
+            raise ToolError("import_failed", "Ghidra could not import the file (corrupt, truncated or unsupported)", (r.stderr or r.stdout)[-400:])
+        m = json.loads((d / "meta.json").read_text())
+        m["import_cmd"] = " ".join(r.command)
+        (d / "meta.json").write_text(json.dumps(m))
+
+    def _orphans(self):
+        """Disassembled code that no function owns: callers/call graphs may be incomplete around it."""
+        body = _J["AddressSet"]()
+        for f in self.fm.getFunctions(True):
+            body.add(f.getBody())
+        out = []
+        for blk in self.prog.getMemory().getBlocks():
+            if blk.isExecute() and blk.isInitialized() and not blk.getName().startswith(".plt"):
+                for ins in self.listing.getInstructions(_J["AddressSet"](blk.getStart(), blk.getEnd()).subtract(body), True):
+                    if ins.getMnemonicString() not in ("NOP", "INT3", "ENDBR64", "ENDBR32", "XCHG"):
+                        out.append(str(ins.getAddress()))
+                        if len(out) >= 50:
+                            return out
+        return out
+
+    def close(self):
+        try:
+            self.dec.dispose()
+            self.ctx.__exit__(None, None, None)
+        except Exception:
+            pass
+
+    # ---- helpers
+    def addr(self, s):
+        return self.prog.getAddressFactory().getAddress(s if isinstance(s, str) else hex(s))
+
+    def resolve(self, target):
+        """name | 0xADDR | int -> (Address, Function|None)"""
+        if isinstance(target, int) or str(target).lower().startswith("0x"):
+            a = self.addr(target if isinstance(target, int) else str(target))
+            if a is None:
+                raise ToolError("bad_address", f"cannot parse address {target!r}")
+            return a, self.fm.getFunctionContaining(a)
+        syms = list(self.prog.getSymbolTable().getSymbols(str(target)))
+        if not syms and re.fullmatch(r"[0-9a-f]{5,}", str(target)):
+            return self.resolve("0x" + str(target))
+        if not syms:
+            raise ToolError("symbol_not_found", f"no symbol named {target!r}", "use native_functions / native_strings to find names or addresses")
+        syms.sort(key=lambda s: (s.isExternal(), s.getSymbolType().toString() != "Function"))
+        a = syms[0].getAddress()
+        return a, self.fm.getFunctionContaining(a)
+
+    def fn_name_at(self, a):
+        f = self.fm.getFunctionContaining(a)
+        return (f.getName(), str(f.getEntryPoint())) if f else (None, None)
+
+    def blocks_bytes(self, only_init=True):
+        mem = self.prog.getMemory()
+        jp = _J["jpype"]
+        for blk in mem.getBlocks():
+            if blk.isInitialized() and blk.getSize() < (256 << 20) and not blk.getName().startswith(("EXTERNAL",)):
+                buf = jp.JArray(jp.JByte)(int(blk.getSize()))
+                blk.getBytes(blk.getStart(), buf)
+                yield blk, bytes(buf)
+
+    def common_limits(self):
+        lim = [f"input problem: {x}" for x in self.ident_lim]
+        if self.orphans:
+            lim.append(f"{len(self.orphans)}+ disassembled instructions lie outside any function (first {self.orphans[:3]}): "
+                       "caller / callee / call-graph results may be PARTIAL around them")
+        if self.recovered:
+            lim.append(f"{len(self.recovered)} functions were recovered by Lite heuristics (not by Ghidra analysis): {sorted(self.recovered)[:6]}")
+        return lim
+
+
+_sessions: dict = {}
+
+
+def get_session(path) -> Session:
+    sha = sha256_file(path)
+    if sha not in _sessions:
+        while len(_sessions) >= 3:
+            _sessions.pop(next(iter(_sessions))).close()
+        _sessions[sha] = Session(path)
+    return _sessions[sha]
+
+
+def _ev(s: Session, tool, op, params, **kw):
+    cmds = [s.meta.get("import_cmd", "ghidra import (cached)"), f"ghidra-session: {op}"]
+    lim = kw.pop("limitations", [])
+    return make_evidence(tool, engine={**GHIDRA_ENGINE, "language": s.meta["language"], "compiler": s.meta["compiler"]},
+                         input_path=s.path, command=cmds, params=params, limitations=lim + s.common_limits(),
+                         partial=kw.pop("partial", False) or bool(s.orphans), **kw)
+
+
+def _int(v):
+    return int(v, 0) if isinstance(v, str) else int(v)
+
+
+# ------------------------------------------------------------------ tools
+def native_info(path):
+    s = get_session(path)
+    fs = list(s.fm.getFunctions(True))
+    ext = [f for f in fs if f.isExternal() or f.isThunk()]
+    fun = [f for f in fs if re.match(r"(FUN|UndefinedFunction)_", f.getName())]
+    prog = s.prog
+    data = {"language": s.meta["language"], "compiler": s.meta["compiler"], "image_base": str(prog.getImageBase()),
+            "functions": len(fs), "thunk_or_external": len(ext), "auto_named_FUN_": len(fun),
+            "blocks": [{"name": b.getName(), "start": str(b.getStart()), "size": int(b.getSize()),
+                        "perm": ("r" if b.isRead() else "-") + ("w" if b.isWrite() else "-") + ("x" if b.isExecute() else "-")}
+                       for b in prog.getMemory().getBlocks()],
+            "analysis_seconds": s.meta["analysis_seconds"], "recovered_functions": s.meta["recovered"],
+            "orphan_code_instructions": len(s.orphans)}
+    lim = []
+    if len(fun) > 0.8 * max(1, len(fs) - len(ext)):
+        lim.append("binary appears stripped: most function names are synthetic FUN_<addr>")
+    return _ev(s, "native_info", "Program metadata", {}, summary=f"{data['language']}, {len(fs)} functions ({len(fun)} auto-named)", data=data, limitations=lim)
+
+
+def native_functions(path, filter=None, min_size=0, include_library=False, sort="address"):
+    s = get_session(path)
+    items, skipped = [], 0
+    for f in s.fm.getFunctions(True):
+        if (f.isExternal() or f.isThunk()) and not include_library:
+            skipped += 1
+            continue
+        nm, size = f.getName(), int(f.getBody().getNumAddresses())
+        if (filter and filter.lower() not in nm.lower()) or size < min_size:
+            continue
+        items.append({"name": nm, "address": str(f.getEntryPoint()), "size": size, "named": not re.match(r"(FUN|UndefinedFunction)_", nm),
+                      "recovered": str(f.getEntryPoint()) in s.recovered or None})
+    if sort == "size":
+        items.sort(key=lambda x: -x["size"])
+    items = [{k: v for k, v in i.items() if v is not None} for i in items]
+    return _ev(s, "native_functions", "FunctionManager.getFunctions", {"filter": filter, "min_size": min_size, "include_library": include_library, "sort": sort},
+               summary=f"{len(items)} functions ({skipped} thunk/external hidden); {sum(i['named'] for i in items)} user-named", items=items)
+
+
+def native_decompile(path, target, timeout=30):
+    s = get_session(path)
+    a, f = s.resolve(target)
+    if f is None:
+        raise ToolError("not_in_function", f"{a} is not inside a function", "use native_functions to list entries; nearby code may be data")
+    r = s.dec.decompileFunction(f, int(timeout), _J["Monitor"]())
+    if not r.decompileCompleted():
+        raise ToolError("decompile_failed", f"decompiler did not complete for {f.getName()}: {r.getErrorMessage()}")
+    c = r.getDecompiledFunction().getC()
+    lim = ["pseudo-C is decompiler inference; types and variable names are synthetic", "stack/register recovery can be wrong in optimised or obfuscated code"]
+    if "halt_baddata" in c or "WARNING: Bad instruction" in c:
+        lim.append("decompiler hit undecodable bytes in this function: output is incomplete")
+    return _ev(s, "native_decompile", f"DecompInterface.decompileFunction({f.getName()}@{f.getEntryPoint()}, timeout={timeout})",
+               {"target": target, "timeout": timeout}, summary=f"{f.getName()} @ {f.getEntryPoint()}, {len(c.splitlines())} lines of pseudo-C",
+               text=c, limitations=lim)
+
+
+def native_xrefs(path, target, direction="to", kind="all", limit=500):
+    s = get_session(path)
+    a, f = s.resolve(target)
+    items, noise = [], 0
+    if direction == "to":
+        a = f.getEntryPoint() if f is not None and f.getBody().contains(a) and str(target)[:2] != "0x" else a
+        for r in s.refs.getReferencesTo(a):
+            t = r.getReferenceType()
+            blk = s.prog.getMemory().getBlock(r.getFromAddress())
+            if r.isExternalReference() or (blk and NOISE_BLOCKS.search(blk.getName())):
+                noise += 1
+                continue
+            fn, fa = s.fn_name_at(r.getFromAddress())
+            items.append({"from": str(r.getFromAddress()), "type": t.getName(), "call": bool(t.isCall()), "function": fn, "function_addr": fa})
+    else:
+        if f is None:
+            raise ToolError("not_in_function", f"{a} is not inside a function; direction=from needs a function")
+        seen = set()
+        for ad in f.getBody().getAddresses(True):
+            for r in s.refs.getReferencesFrom(ad):
+                t = r.getReferenceType()
+                if t.isFlow() and not t.isCall() and not t.isIndirect():
+                    continue  # intra-function jumps are not interesting
+                key = (str(r.getToAddress()), t.getName())
+                if key in seen or f.getBody().contains(r.getToAddress()):
+                    continue
+                seen.add(key)
+                tf = s.fm.getFunctionContaining(r.getToAddress())
+                sym = s.prog.getSymbolTable().getPrimarySymbol(r.getToAddress())
+                items.append({"from": str(r.getFromAddress()), "to": str(r.getToAddress()), "type": t.getName(), "call": bool(t.isCall()),
+                              "to_name": tf.getName() if tf else (sym.getName() if sym else None)})
+    if kind == "calls":
+        items = [i for i in items if i["call"]]
+    elif kind == "data":
+        items = [i for i in items if not i["call"]]
+    lim = [f"{noise} references from unwind/dynamic-linking tables or externals were hidden"] if noise else []
+    part = direction == "to" and any(i["function"] is None for i in items)
+    if part:
+        lim.append("some referencing instructions are not inside any function: the caller list is PARTIAL (function boundaries unresolved)")
+    return _ev(s, "native_xrefs", f"ReferenceManager.getReferences{'To' if direction == 'to' else 'From'}({a})",
+               {"target": target, "direction": direction, "kind": kind}, summary=f"{len(items)} references {direction} {target} ({a})",
+               items=items[:limit], limitations=lim, partial=part)
+
+
+def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000):
+    s = get_session(path)
+    rx = re.compile(rf"[\x20-\x7e\t]{{{min_len},}}".encode())
+    rx16 = re.compile(rb"(?:[\x20-\x7e]\x00){%d,}" % min_len)
+    items, lim = [], ["strings found by scanning initialized memory for printable runs, independent of Ghidra's data typing; may include non-strings"]
+    for blk, b in s.blocks_bytes():
+        if blk.isExecute() and blk.getName().startswith(".text"):
+            continue
+        for rxx, enc in ((rx, "ascii"), (rx16, "utf16le")) if include_utf16 else ((rx, "ascii"),):
+            for m in rxx.finditer(b):
+                v = m.group().decode("utf-16-le" if enc == "utf16le" else "ascii")
+                if pattern and not re.search(pattern, v, re.I):
+                    continue
+                ad = blk.getStart().add(m.start())
+                refs = [r for r in s.refs.getReferencesTo(ad)]
+                items.append({"address": str(ad), "value": v[:300], "encoding": enc, "block": blk.getName(),
+                              "refs": [{"from": str(r.getFromAddress()), "function": s.fn_name_at(r.getFromAddress())[0]} for r in refs][:6]})
+    if len(items) > limit:
+        lim.append(f"{len(items) - limit} more matches beyond limit={limit}")
+    return _ev(s, "native_strings", "memory scan", {"pattern": pattern, "min_len": min_len}, summary=f"{len(items)} strings"
+               + (f" matching /{pattern}/" if pattern else ""), items=items[:limit], limitations=lim)
+
+
+def native_find_constant(path, value, max_seconds=30):
+    s = get_session(path)
+    v = _int(value)
+    items, t0, partial = [], time.time(), False
+    seen_ins = set()
+    for i, ins in enumerate(s.listing.getInstructions(True)):
+        if i % 2000 == 0 and time.time() - t0 > max_seconds:
+            partial = True
+            break
+        for k in range(ins.getNumOperands()):
+            for o in ins.getOpObjects(k):
+                if hasattr(o, "getUnsignedValue") and hasattr(o, "bitLength"):
+                    bl = o.bitLength() or 64
+                    if o.getUnsignedValue() == (v & ((1 << bl) - 1)) or o.getValue() == v:
+                        fn, fa = s.fn_name_at(ins.getAddress())
+                        seen_ins.add(str(ins.getAddress()))
+                        items.append({"address": str(ins.getAddress()), "kind": "instruction", "text": str(ins), "function": fn, "function_addr": fa})
+                        break
+    for n in ([n for n in (4, 8) if 0 <= v < (1 << (8 * n))] if v > 0xFF else []):
+        pat = re.escape(v.to_bytes(n, "little"))
+        for blk, b in s.blocks_bytes():
+            for m in re.finditer(pat, b):
+                ad = blk.getStart().add(m.start())
+                if s.listing.getInstructionContaining(ad) is None:
+                    items.append({"address": str(ad), "kind": f"data{n * 8}le", "block": blk.getName(), "function": None,
+                                  "refs": [str(r.getFromAddress()) for r in s.refs.getReferencesTo(ad)][:5]})
+    lim = ["instruction scan covers disassembled code only; constants built arithmetically or split across instructions are not found"]
+    if partial:
+        lim.append(f"instruction scan stopped after {max_seconds}s")
+    return _ev(s, "native_find_constant", f"Instruction.getOpObjects scan for {hex(v)}", {"value": hex(v), "max_seconds": max_seconds},
+               summary=f"{len(items)} hits for {hex(v)}: " + ", ".join(f"{i['address']} in {i['function']}" for i in items[:5]),
+               items=items, limitations=lim, partial=partial)
+
+
+def native_callgraph(path, target, direction="callees", depth=2, max_nodes=100, include_library=False):
+    s = get_session(path)
+    _, f = s.resolve(target)
+    if f is None:
+        raise ToolError("not_in_function", f"{target} is not a function")
+    depth, nodes, edges, frontier, trunc = min(int(depth), 5), {f.getName(): str(f.getEntryPoint())}, [], [(f, 0)], False
+    mon = _J["Monitor"]()
+    while frontier:
+        cur, d = frontier.pop(0)
+        if d >= depth:
+            continue
+        nxt = cur.getCalledFunctions(mon) if direction == "callees" else cur.getCallingFunctions(mon)
+        for g in sorted(nxt, key=lambda x: str(x.getEntryPoint())):
+            if (g.isExternal() or g.isThunk()) and not include_library:
+                continue
+            edges.append([cur.getName(), g.getName()] if direction == "callees" else [g.getName(), cur.getName()])
+            if g.getName() not in nodes:
+                if len(nodes) >= max_nodes:
+                    trunc = True
+                    continue
+                nodes[g.getName()] = str(g.getEntryPoint())
+                frontier.append((g, d + 1))
+    lim = ["library/thunk functions hidden (include_library=true to show)"] if not include_library else []
+    if trunc:
+        lim.append(f"graph truncated at max_nodes={max_nodes}")
+    return _ev(s, "native_callgraph", f"Function.get{'Called' if direction == 'callees' else 'Calling'}Functions BFS depth {depth}",
+               {"target": target, "direction": direction, "depth": depth, "max_nodes": max_nodes}, summary=f"{len(nodes)} nodes, {len(edges)} edges "
+               f"({direction} of {f.getName()}, depth {depth})", data={"nodes": nodes, "edges": edges}, limitations=lim, partial=trunc)
+
+
+def native_read_bytes(path, target, length=64, fmt=None, count=None):
+    s = get_session(path)
+    a, _ = s.resolve(target)
+    length = min(int(length), 4096)
+    if fmt and count:
+        length = min(struct.calcsize(fmt) * int(count), 4096)
+    jp = _J["jpype"]
+    buf = jp.JArray(jp.JByte)(length)
+    try:
+        n = s.prog.getMemory().getBytes(a, buf)
+    except Exception as e:
+        raise ToolError("unreadable_memory", f"cannot read {length} bytes at {a}: {e}")
+    raw = bytes(buf)[:n]
+    data = {"address": str(a), "length": len(raw), "hex": raw.hex(), "ascii": "".join(chr(c) if 32 <= c < 127 else "." for c in raw)}
+    items = None
+    if fmt:
+        sz = struct.calcsize(fmt)
+        items = [dict(row=i, values=list(struct.unpack_from(fmt, raw, i * sz))) for i in range(len(raw) // sz)]
+    return _ev(s, "native_read_bytes", f"Memory.getBytes({a}, {length})", {"target": target, "length": length, "fmt": fmt, "count": count},
+               summary=f"{len(raw)} bytes at {a}" + (f" decoded as struct {fmt!r}: {len(items)} rows" if items else ""),
+               **({"items": items} if items else {"data": data}), limitations=["raw bytes are as stored in the file image; relocations/runtime patching not applied"])

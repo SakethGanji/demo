@@ -1,0 +1,63 @@
+{
+ "summary": "2 detections: Compiler:GCC (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; Library:GLIBC 2.34",
+ "id": "7697f01e71c22f478c4ce99adb365ea4611fb19ea413c5d7f0dad3a7dabb9e17",
+ "tool": "diec",
+ "engine": {
+  "name": "diec",
+  "binary": "/usr/bin/diec",
+  "version": "3.10",
+  "license": "MIT"
+ },
+ "input": {
+  "path": "/home/user/eval/native/loan_O2_stripped",
+  "sha256": "4b8119bd2c4bbfa5525a96073e95b48f429dbcca2abbcb3f99f5e005efa025a3",
+  "size": 14472
+ },
+ "command": [
+  "/usr/bin/diec",
+  "-j",
+  "-u",
+  "/home/user/eval/native/loan_O2_stripped"
+ ],
+ "params": {
+  "limits": {
+   "timeout_s": 120,
+   "mem_mb": 1024,
+   "max_out_bytes": 33554432,
+   "fsize_mb": null,
+   "disk_mb": null,
+   "network": "none"
+  },
+  "exit": 0,
+  "elapsed_s": 0.1
+ },
+ "limitations": [
+  "signature-based: unknown packers/compilers are simply not reported"
+ ],
+ "partial": false,
+ "unknown": [],
+ "raw_output": "/home/user/spikes-wr/litehome/evidence/7697f01e71c22f478c4ce99adb365ea4611fb19ea413c5d7f0dad3a7dabb9e17.json",
+ "items": [
+  {
+   "filetype": "ELF64",
+   "type": "Compiler",
+   "name": "GCC",
+   "version": "(Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+   "info": ""
+  },
+  {
+   "filetype": "ELF64",
+   "type": "Library",
+   "name": "GLIBC",
+   "version": "2.34",
+   "info": "DYN AMD64-64"
+  }
+ ],
+ "page": {
+  "offset": 0,
+  "returned": 2,
+  "total": 2
+ },
+ "next_cursor": null,
+ "bytes_returned": 1185
+}

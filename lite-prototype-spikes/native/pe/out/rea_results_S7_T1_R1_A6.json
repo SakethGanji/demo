@@ -1,0 +1,77 @@
+{
+ "S7_packed_upx": {
+  "ok": false,
+  "note": "REA states packer identified=False; raw section names UPX0/UPX1 listed=True; REA text: 'This inspection does not identify packers'",
+  "calls": 2,
+  "bytes": 8482,
+  "secs": 1.4,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 2758B 0.7s",
+   "rea inspect-binary-hardening -> 5724B 0.7s"
+  ]
+ },
+ "S7_packed_negative": {
+  "ok": true,
+  "note": "REA states packer identified=False; raw section names UPX0/UPX1 listed=False; REA text: 'This inspection does not identify packers'",
+  "calls": 2,
+  "bytes": 8939,
+  "secs": 1.4,
+  "manual": [],
+  "log": [
+   "rea inspect-pe-overlay -> 3167B 0.8s",
+   "rea inspect-binary-hardening -> 5772B 0.7s"
+  ]
+ },
+ "T1_wndproc_O0": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 11956,
+  "secs": 51.7,
+  "manual": [],
+  "log": [
+   "rea trace Calculate -> 6427B 25.1s",
+   "rea decompile 0x401548 -> 5529B 26.6s"
+  ]
+ },
+ "T1_wndproc_O2": {
+  "ok": true,
+  "note": "missing []",
+  "calls": 2,
+  "bytes": 13637,
+  "secs": 57.3,
+  "manual": [],
+  "log": [
+   "rea trace Calculate -> 7331B 28.7s",
+   "rea decompile 0x140001480 -> 6306B 28.6s"
+  ]
+ },
+ "R1_table_ratelib32": {
+  "ok": true,
+  "note": "missing []; used manual decode of hex",
+  "calls": 2,
+  "bytes": 9879,
+  "secs": 52.3,
+  "manual": [
+   "struct decode of REA hex by harness"
+  ],
+  "log": [
+   "rea search-bytes db010000 -> 5525B 26.6s",
+   "rea read-bytes 0x71004054 --length 20 -> 4354B 25.8s"
+  ]
+ },
+ "A6_msvc64": {
+  "ok": true,
+  "note": "hit 0x1400010c2; missing []",
+  "calls": 3,
+  "bytes": 17884,
+  "secs": 76.9,
+  "manual": [],
+  "log": [
+   "rea search-instructions --scalar 149999 -> 6084B 25.1s",
+   "rea search-instructions --scalar 150000 -> 6330B 25.9s",
+   "rea decompile 0x1400010c2 -> 5470B 25.9s"
+  ]
+ }
+}

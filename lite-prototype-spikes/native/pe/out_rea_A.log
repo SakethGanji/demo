@@ -1,0 +1,13 @@
+PASS S7_packed_upx              calls=2 bytes=   8482    3.3s | any packer/pack/UPX text in overlay+hardening output: True (UPX0/UPX1 section names are listed raw but not interpreted)
+FAIL S7_packed_negative         calls=2 bytes=   8939    2.8s | any packer/pack/UPX text in overlay+hardening output: True (UPX0/UPX1 section names are listed raw but not interpreted)
+FAIL S9_delphi                  calls=1 bytes=   5424  161.5s | missing ['delphi']
+FAIL C1_tiers_fees32_O0         calls=4 bytes=  19450  201.4s | missing ['500000', '2000000', '125']
+FAIL C1_tiers_fees32_O2         calls=4 bytes=  20675  141.9s | missing ['500000', '2000000']
+FAIL C1_tiers_fees64_O2         calls=4 bytes=  22665  140.5s | missing ['500000', '2000000']
+PASS C2_license_fees32_O0       calls=1 bytes=   5818   34.1s | missing []; containing procedure named=True
+PASS C2_license_fees32_O2       calls=1 bytes=   5846   27.0s | missing []; containing procedure named=True
+PASS C2_license_fees64_O2       calls=1 bytes=   6478   29.4s | missing []; containing procedure named=True
+FAIL C3_main_fees32_O0          calls=4 bytes=  19585  127.5s | missing ['Usage: fees <amount> <days>', 'bad amount'] after 4 calls
+FAIL C3_main_fees32_O2          calls=7 bytes=  38202  246.1s | missing ['Usage: fees <amount> <days>', 'bad amount'] after 7 calls
+FAIL C3_main_fees64_O2          calls=7 bytes=  43049  166.1s | missing ['Usage: fees <amount> <days>', 'bad amount'] after 7 calls
+TOTAL 4 / 12

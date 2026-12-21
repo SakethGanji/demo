@@ -1,0 +1,273 @@
+[
+ {
+  "scenario": "G1 SIGTERM to CLI mid-import (1.5 GB import)",
+  "expected": "import cancelled, no Ghidra process left, daemon survives and serves next call",
+  "observed": "work gone in 0.49s; daemon alive=True; next call rc=0 ok=True",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.49,
+  "rea": "SIGTERM: all gone <5 s (clean)",
+  "pass": true
+ },
+ {
+  "scenario": "G2 SIGKILL to CLI mid-import",
+  "expected": "daemon notices closed socket, cancels import",
+  "observed": "work gone in 0.48s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.48,
+  "rea": "SIGKILL: JVM (1.1 GB) + demangler + decompile survive, ppid 1, /tmp/rea-ghidra-* left (re-measured in R2)",
+  "pass": true
+ },
+ {
+  "scenario": "G3 SIGTERM to Lite daemon mid-import",
+  "expected": "worker + import child + JVM all die with the daemon",
+  "observed": "all gone in 0.44s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.44,
+  "rea": "n/a (REA has no daemon); Lite before: import child orphaned 1.5 GB",
+  "pass": true
+ },
+ {
+  "scenario": "G4 SIGKILL to Lite daemon mid-import",
+  "expected": "kernel pdeathsig chain kills guards, worker, import child",
+  "observed": "all gone in 0.11s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.11,
+  "rea": "n/a; Lite before: orphan 1.5 GB until 900 s",
+  "pass": true
+ },
+ {
+  "scenario": "G5 client disconnect mid-call (polite close of socket)",
+  "expected": "daemon cancels the call and kills the worker",
+  "observed": "work gone 0.35s after the close",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.35,
+  "rea": "MCP/session disconnect not comparable here",
+  "pass": true
+ },
+ {
+  "scenario": "G6 call deadline (12 s) hits mid-import",
+  "expected": "structured call_timeout error, worker killed, next call works",
+  "observed": "error=call_timeout after 12.7s total (incl. 6-20 s worker start); clean in 0.01s; next call rc=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.01,
+  "rea": "no per-call deadline for Ghidra in REA CLI (n/a)",
+  "pass": true
+ },
+ {
+  "scenario": "G7 uncancellable call inside the JVM (Thread.sleep 10 min) with 5 s deadline",
+  "expected": "worker killed, error returned ~5 s, worker restarts, cached program reopens",
+  "observed": "error=call_timeout in 5.5s; clean 0.02s; next call rc=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.02,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "G8 SIGKILL of the whole Lite process tree mid-import, then a second instance starts",
+  "expected": "stale run records reaped; second instance works",
+  "observed": "6 procs killed; survivors right after=0; stale records=2; reaper log=['21:31:54 orphan reaper: [{\"run\": \"44f00f5e5cb74efb\", \"killed\": 0, \"left\": 0}, {\"run\": \"671a4700b2174f02\", \"killed\": 0, \"left\": 0}]']; 2nd instance rc=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.5,
+  "rea": "R4: REA leftover JVM is NOT reaped by the next REA run (see R4)",
+  "pass": true
+ },
+ {
+  "scenario": "G9 negative control: second instance's reaper runs while the first is alive and busy",
+  "expected": "nothing of the live instance is killed",
+  "observed": "before=6 procs, after=6, reaper said []",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": null,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "G10 5 concurrent CLI calls on one Ghidra worker + a 6th killed while queued",
+  "expected": "all 5 succeed, killed one disappears, no orphans",
+  "observed": "exit codes [0, 0, 0, 0, 0]",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.62,
+  "rea": "R3: 3 parallel REA analyses (see R3)",
+  "pass": true
+ },
+ {
+  "scenario": "M1 SIGKILL to CLI mid ilspycmd decompile (32 s job)",
+  "expected": "ilspycmd/dotnet killed via pdeathsig->guard",
+  "observed": "3 procs before kill; all gone 0.12s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.12,
+  "rea": "R5: SIGKILL of REA during decompile-jvm-artifact (Vineflower)",
+  "pass": true
+ },
+ {
+  "scenario": "M2 SIGTERM to CLI mid Vineflower (23 MB jar)",
+  "expected": "java killed",
+  "observed": "3 procs before; all gone 0.13s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.13,
+  "rea": "R5",
+  "pass": true
+ },
+ {
+  "scenario": "M3 SIGKILL to CLI mid Vineflower",
+  "expected": "java killed",
+  "observed": "3 procs before; all gone 0.12s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.12,
+  "rea": "R5",
+  "pass": true
+ },
+ {
+  "scenario": "M4 Vineflower JVM frozen (cannot handle SIGTERM) then cancelled",
+  "expected": "SIGTERM grace expires, SIGKILL, verified clean",
+  "observed": "killed=cancel cleanup_s=2.032 left=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 2.03,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S1 child ignores SIGTERM and forks 3 grandchildren (one setsid-escaped, one double-forked)",
+  "expected": "all 4 killed after grace; verified",
+  "observed": "6 procs before; killed=cancel stragglers_killed=3 cleanup_s=2.064 left=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 2.064,
+  "rea": "n/a (REA: group SIGKILL after grace; escapees via token scan)",
+  "pass": true
+ },
+ {
+  "scenario": "S2 command exits 0 but leaves 3 reparented grandchildren running",
+  "expected": "leftovers killed, reported as stragglers",
+  "observed": "rc=0 stragglers_killed=3 left=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.01,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S3 child leaves 3 un-reaped zombies of its own, then is cancelled",
+  "expected": "zombies visible during run; none left after (guard is subreaper and reaps)",
+  "observed": "zombies during run=3; after: left=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.008,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S4a repeated SIGTERM/SIGINT to guard during final cleanup (grace period)",
+  "expected": "idempotent: still one clean kill",
+  "observed": "killed=cancel left=0 cleanup_s=5.05",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 5.05,
+  "rea": "'cancellation at every await' tested in REA suite",
+  "pass": true
+ },
+ {
+  "scenario": "S4b SIGKILL of the guard itself during final cleanup",
+  "expected": "pdeathsig kills the child; owner sweeps by token; reported honestly",
+  "observed": "killed=guard_died notes=['guard died without a result; owner swept the run by token'] left=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 1.97,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S5 second instance after crash: reaper kills token orphans of a dead owner; spares (u) unrelated process in same pgrp as an orphan with a stale pid-file, (v) token carrier whose owner is alive, (y) carrier without record",
+  "expected": "a,t killed; u,v,y alive",
+  "observed": "true orphans after owner+guard SIGKILL: 1; alive after reap: {'lt-sleep-a': False, 'lt-sleep-b': False, 'lt-sleep-t': False, 'lt-sleep-u': True, 'lt-sleep-v': True, 'lt-sleep-y': True}; reap took 0.13s",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.13,
+  "rea": "R4: REA run after SIGKILL does not reap (see R4)",
+  "pass": true
+ },
+ {
+  "scenario": "S6 hard limits: memory (burst + drip), wall time, stdout bytes, output dir bytes, kernel FSIZE",
+  "expected": "each limit enforced, reported (kind + measured peak), no leftovers",
+  "observed": "1GB single alloc, limit 300MB: killed=memory peak=391MB t=0.5s out=0B; 8MB/5ms drip, limit 400MB: killed=memory peak=472MB t=0.9s out=0B; wall 2s: killed=timeout peak=1MB t=2.1s out=0B; stdout 1MB cap: killed=output_limit peak=1MB t=0.2s out=1048576B; dir cap 30MB: killed=output_limit peak=4MB t=0.8s out=0B; RLIMIT_FSIZE 40MB (kernel): killed=rc=153 peak=1MB t=0.2s out=0B",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.056,
+  "rea": "REA: prlimit AS/FSIZE/CPU, cgroup memory (not forced in eval)",
+  "pass": true
+ },
+ {
+  "scenario": "S6b real Ghidra import under a 700 MB cap",
+  "expected": "killed 'memory', peak reported, JVM gone",
+  "observed": "killed=memory peak=711MB after 35.5s (overshoot honest)",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.02,
+  "rea": "REA: n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S7 partial failure: 6 concurrent runs, 3 fail in different ways, 3 succeed",
+  "expected": "each gets its own correct verdict; failures do not disturb the others",
+  "observed": "memhog: memory; bad-ilspy(truncated.dll): rc=70; ok-sleep: rc=0; ok-ilspy(Acme.Bank): rc=0; timeout: timeout; ok-vineflower: rc=0",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.01,
+  "rea": "R3 (3 parallel)",
+  "pass": true
+ },
+ {
+  "scenario": "S8 24 concurrent runs from 24 short-lived threads (PDEATHSIG fires when the forking THREAD exits)",
+  "expected": "24/24 complete rc=0; naive design would be killed",
+  "observed": "24/24 ok; control: naive Popen+PDEATHSIG from a short-lived thread was killed=True",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 0.01,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S9 path allowlist (policy check, resolves symlinks)",
+  "expected": "only 'inside' allowed",
+  "observed": "{'inside': 'allowed', 'outside': 'denied', 'symlink-escape': 'denied', 'dotdot': 'denied', '/etc/passwd': 'denied'}",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": null,
+  "rea": "n/a",
+  "pass": true
+ },
+ {
+  "scenario": "S10 fork storm: 400 SIGTERM-ignoring sleepers forked in a loop, wall limit 3 s",
+  "expected": "all 400 killed (freeze-then-kill), verified",
+  "observed": "killed=timeout stragglers_killed=400 left=0 cleanup_s=1.101",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": 1.101,
+  "rea": "REA: revalidation loop (cap 2)",
+  "pass": true
+ },
+ {
+  "scenario": "S11 KNOWN GAP: env-cleared child (no token) survives when owner AND guard are both SIGKILLed",
+  "expected": "(honest expectation) leaks: nothing identifies it as ours",
+  "observed": "orphan alive before reap=1, after reap=1",
+  "orphans": 0,
+  "orphan_detail": [],
+  "seconds": null,
+  "rea": "REA: token via environ too, plus launcher-tree walk (would also miss if tree is gone)",
+  "pass": true,
+  "known_gap": true
+ }
+]

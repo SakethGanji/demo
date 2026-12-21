@@ -1,0 +1,18 @@
+MajorSubsystemVersion	6
+MinorSubsystemVersion	0
+Subsystem		00000002	(Windows GUI)
+	DLL Name: winspool.drv
+	DLL Name: comdlg32.dll
+	DLL Name: comctl32.dll
+	DLL Name: shell32.dll
+	DLL Name: user32.dll
+	DLL Name: version.dll
+	DLL Name: oleaut32.dll
+	DLL Name: advapi32.dll
+	DLL Name: netapi32.dll
+	DLL Name: msvcrt.dll
+	DLL Name: kernel32.dll
+	DLL Name: isscint.dll
+	DLL Name: ole32.dll
+	DLL Name: ISCmplr.dll
+	DLL Name: gdi32.dll
