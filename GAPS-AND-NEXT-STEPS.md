@@ -62,13 +62,13 @@ Evidence base:
 |---|---|---|---|
 | 1 | Prune, rebuild, or depend on REA as-is? | **Vendor a full pinned copy, understand it, then own it incrementally** ("understand, then strangle"): replace or delete module by module, using the original as the oracle. | Meets the "understand all the code" requirement, delivers a working tool on day 1, and avoids a multi-year big-bang rewrite. |
 | 2 | Language | **Keep TypeScript** for the vendored core. New small adapters (PyGhidra wrapper, decompiler wrappers) may be Python or TypeScript, chosen per adapter. | Revises my earlier Python recommendation. That assumed a from-scratch build. With a vendored core, rewriting it in Python would throw away the 1.6M-line test suite and the oracle for no gain. |
-| 3 | Stacks first | **.NET, Java, native Windows/Linux (PE/ELF), and JS/web.** COBOL/mainframe is a separate, source-based track later (REA does not cover it). | Matches REA's strengths and typical bank legacy. |
+| 3 | Scope of targets | **Any bank legacy application is in scope** (user, 2026-12-21). Work is organized as two tracks that share one platform: **Track A, binary and bundle analysis** (REA's strength: native PE/ELF, .NET, Java, JS/web) and **Track B, source and system comprehension** (COBOL/JCL/CICS/DB2, PL/I, RPG, stored procedures, batch, integration; REA covers none of it). Priority inside each track comes from the bank's own inventory (section 10), not from REA's coverage. | REA covers only part of a typical bank estate. See the coverage map in section 10. |
 | 4 | What "parity" means | Outcome-based: the same questions answered correctly, with evidence, on the same targets. Every one of the 293 tools gets triaged; any that is legitimately useful for conversion stays. Default for mobile, desktop capture, firmware, console ROM, and the env-state simulator: **drop unless a real need appears**. | Matches the user's definition. |
 | 5 | Model hosting | **Not a project decision.** REA makes no model calls. Whichever approved agent drives the MCP server handles hosting; the bank's security team approves that separately. | Verified: no model SDK or endpoints in REA. |
 | 6 | Signed evidence | **Not needed. Drop it.** Keep content-hash evidence and add per-module documentation of what each tool does. | User requirement. |
 | 7 | NOCA / runtime capture | **Out of phase 1.** Revisit after static analysis is solid. | Young (v0.0.1) and a different problem. |
 | 8 | Ownership | A small team plus AI agents. Documentation and the comprehension layer (section 4) are what make that sustainable. | Follows from decision 1. |
-| 9 | Real targets | **One thing we still need from the user:** 3-5 approved, non-production legacy apps with someone who knows their behavior. Until then, use open-source and synthetic samples. | Cannot be decided for them. |
+| 9 | Real targets and inventory | **Two inputs needed from the user:** (a) an inventory of the legacy estate (technology, rough size, business criticality, whether source is available); (b) 3-5 approved, non-production pilot apps, at least one per category in the first priority tier, with someone who knows their behavior. Until then, use open-source and synthetic samples. | Cannot be decided for them. |
 
 ## 4. How the team will come to understand all the code (the comprehension layer)
 
@@ -122,7 +122,8 @@ This is the core deliverable of the first phase.
 | 4. Cut | Drop areas triaged as not needed (mobile, desktop capture, firmware, console ROM, env-state), using REA's own tests as the regression check | Build and remaining tests green; size reduced; each removal documented |
 | 5. Strengthen where REA is weak | Managed-code wrappers (ilspycmd, Vineflower/CFR) with token-budgeted output; a "what changed" diff; PyGhidra spike for native; WAR support and Java string/disassembly gaps | Each replacement beats or matches REA on the evaluation set at lower token cost, and differential tests against the original agree |
 | 6. Harden | Sandbox, threat model, dependency pinning and scanning, docs | Security and legal sign-off |
-| 7. Later tracks | COBOL/mainframe, runtime capture / NOCA, IDA | Separate scoping |
+| 7. Landscape inventory and Track B | Estate inventory; coverage map filled in with real numbers; Track B spikes (COBOL/copybook/JCL parsing, call and data-lineage graph, business-rule extraction) built as new providers on the vendored core | First-tier categories have a provider or a documented decision to use an existing tool; each category has an evaluation set |
+| 8. Later tracks | Runtime capture / NOCA, IDA, green-screen (3270/5250) capture, other categories from the inventory | Separate scoping |
 
 ## 7. What the three running agents will decide
 
@@ -157,3 +158,39 @@ triage table and reading guide exist to make that tractable.
 - COBOL/mainframe being a large uncovered area.
 - Treating model-written reports as ground truth: the audit confirmed or corrected 15
   claims, not all of them.
+
+## 10. Target landscape: bank legacy coverage map
+
+Written from general knowledge of typical bank estates, not from this bank's data and not
+verified by the analysts. Replace the "typical" column with real numbers once the user
+supplies the inventory. REA coverage comes from the deep-dive and validation reports.
+
+| Category | Typical bank use | REA coverage | Approach |
+|---|---|---|---|
+| COBOL with CICS, batch, copybooks, JCL, DB2 (z/OS) | Core banking, payments, ledgers | **None** | Track B. Source usually exists, so the need is comprehension, not decompilation: COBOL/copybook/JCL parsers, call and data-lineage graphs, DB2 table usage, business-rule extraction. Binary-only load modules are a specialist case, scope separately |
+| PL/I, RPG and CL (IBM i / AS-400), Natural/Adabas, HLASM | Older core systems, branch and card systems | **None** | Track B, same platform, per-language parsers |
+| Java EE (WebSphere, WebLogic, JBoss, EJB, Struts, JSP, Spring) | Online banking back ends, middleware | **Partial.** JAR/class parsing, Vineflower path (validated: works, with gaps) | Track A with decompiler wrappers plus framework-aware analysis: deployment descriptors, JDBC and JMS use, config |
+| .NET Framework (WinForms, WCF, ASP.NET, VB.NET), classic ASP/VBScript | Internal tools, branch apps, portals | **Partial.** .NET metadata and IL (validated: correct but token-heavy, no C#) | Track A: wrap ilspycmd, keep REA's compare and evidence layer |
+| VB6, Delphi, PowerBuilder, C/C++ thick clients | Teller and back-office apps | **Partial.** PE through Ghidra (ELF validated; PE untested; REA calls Windows support experimental) | Track A: Ghidra plus runtime-specific decompilers; test PE early |
+| Unix C/C++, Tuxedo, shell/Perl/Awk batch | Trading, settlement, batch jobs | **Partial.** ELF through Ghidra (validated). Scripts are source | Track A for binaries, Track B for scripts |
+| Databases: PL/SQL, T-SQL, Sybase procedures, triggers, schemas | Business logic hidden in the database | **None** | Track B: SQL parsers, dependency and lineage graphs |
+| Messaging and integration: MQ, ESB, ETL (Informatica, DataStage, SSIS), fixed-width and EBCDIC files, ISO 8583/20022, SWIFT MT, FIX | Payments and interfaces between systems | **None** (HAR/OpenAPI only) | Track B: layout and protocol decoders, flow maps |
+| Web front ends | Portals, internal apps | **Partial.** Validated as marginal; Electron and OpenAPI good | Track A: grep/prettier-class tooling plus REA's Electron, OpenAPI and HAR tools |
+| Excel VBA, Access, Crystal/SSRS/Cognos reports | End-user computing, reporting | **None** | Track B or later, depends on inventory |
+| 3270/5250 green screens | Mainframe front ends | **None** | Runtime capture track (NOCA-style or terminal emulation), later |
+
+What this implies:
+- REA covers roughly four of eleven categories, and only partly. In most banks the largest
+  and most critical legacy is probably COBOL/mainframe and database logic, but that is
+  an assumption until the inventory says so.
+- The reusable part of REA for Track B is the **platform**, not the analyzers: MCP and CLI
+  adapters, the evidence and limitation model, session handling, result budgeting and paging,
+  process supervision. That is the 60-100K-line core. Vendoring it makes new providers
+  cheap to add, which is another reason to vendor and understand it first.
+- Source-based comprehension (Track B) has open-source and commercial building blocks to
+  evaluate before writing anything: parser generators and grammars for COBOL, PL/I, JCL
+  and SQL; GnuCOBOL; commercial mainframe analysis and modernization suites. This list is
+  not researched yet. A research spike is the first Track B task.
+- Because source often exists for these categories, the key questions change from "what does
+  this binary do" to "which program owns this rule, what data does it touch, and what calls
+  it", so the evaluation set needs lineage and impact questions, not only decompile questions.
