@@ -1,3 +1,5 @@
+> **Update 2026-12-21:** the six feasibility spikes (`validation/20`–`25`) changed the recommendation to **Lite-first**; see `PLAN-LITE.md`. The "run both side by side" verdict below is superseded pending Gate 0 in that plan.
+
 # Verdict: does doing it our way keep REA's power?
 
 Date: 2026-12-21. Rules applied: `validation/DECISION-CRITERIA.md` (written before the

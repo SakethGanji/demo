@@ -1,0 +1,97 @@
+# PLAN-LITE: closing the gaps in a small owned tool
+
+Date: 2026-12-21. Branch `claude/affectionate-lamport-y82krh`.
+Evidence: `validation/20`–`25` (six feasibility spikes), `validation/05`–`17` (head-to-head evaluations), `VERDICT.md`.
+
+## 1. The answer
+
+**Is it truly feasible to close the gaps? Yes for most of them, and measured. No for a few, which are listed in §4. Nothing is proven at production grade yet.**
+
+Each of the six gaps that the head-to-head evaluation found in the small tool ("Lite") was attacked by a spike with pre-registered success criteria. All six came back **FEASIBLE WITH CAVEATS**. None failed outright, and none passed cleanly. Four spikes met their line caps (one, dossier, barely at about 793 of 800), descriptors missed its cap by 13%, and web had no cap. The spikes show that each gap can be closed in a small amount of code. They do not show that the closed gaps hold up on a bank's real applications.
+
+**Recommendation (changed from `VERDICT.md`): Lite-first.**
+- Grow the small owned tool into the product. Total size is about 6,300 lines, against about 905,000 production lines in REA.
+- Keep REA pinned and external, as a reference and cross-check, and as an optional engine for areas Lite does not cover.
+- Vendor REA's platform only if the Phase 0 gate fails (§6).
+
+Why this changed: the evaluation showed REA's 293 tools produce 5–6× more output for the same answers. The spikes showed that the capabilities REA has and Lite lacked (process cleanup, descriptors, dossier, matching, diff, tracing) cost 200–800 lines each. They also showed Lite can beat REA on four points: PE metadata (47/48 vs 38/48 questions), cross-build matching, value-level diff and SIGKILL cleanup. The "we'd lose its power" risk is smaller than I judged earlier. The unproven risk is that the spikes are easier than real work (§3).
+
+## 2. Gap register (measured)
+
+| # | Gap found in evaluation | Spike | Result | Lines added | Cap |
+|---|---|---|---|---|---|
+| G1 | Orphaned processes, no limits, no safe cancellation | 20 | 27 scenarios, 0 orphans, cleanup ≤5.05 s; REA leaks a 1.1 GB JVM on SIGKILL. Memory limit is sampled, overshoots 30–55% | 642 | 800 |
+| G2 | No reader for web.xml, ejb-jar, application.xml, .NET config, versions/references; EAR mislabeled | 21 | 13 real WAR/EARs, 10 NuGet assemblies, 42 hostile XML cases, 13/13 dnfile cross-check | 793 | 700 (**missed by 13%**) |
+| G3 | Web/JS endpoint recovery weak (both tools) | 23 | Round 2: 74% endpoint recall, **below the 85% bar**. Real bundles: swagger-ui 0/2, gentelella 0/5. `partial` flag now truthful | 375 dense / 851 reformatted | — |
+| G4 | No installer/archive extraction; no capa, FLOSS, diff or YARA tools | 24 | Framework 204 lines, safe extraction 174, wrappers 16–35 each. MSI, NSIS, RPM, 7z, OLE, CAB extract. capa, FLOSS, ghidriff, YARA, jdeps, diec ran on real samples | ~380 + ~25 per wrapper | 250 |
+| G5 | Decompile fails off function starts; C++ names; cache path; PE; stripped `main` | 22 | Criteria 1–8 met. PE 47/48 vs REA 38/48. Stripped `main` found on 5/5 ELFs (was 1/5). Ambiguous names now error and list candidates | 487 | 600 |
+| G6 | No function dossier, cross-build matching, native diff or value tracing | 25 | Dossier correct 24/24 at 2.6–8.1 KB (REA 68–133 KB). Match 13/13 vs ghidriff 1/13. Diff 12/12 with values. Trace 22/22 | ~793 | 800 |
+
+Estimated total: Lite base (~2,300) + G1–G6 (~3,500–4,000) ≈ **6,000–6,500 lines**, plus about 25 lines for each additional wrapped tool.
+
+## 3. Why these numbers are not yet proof
+
+State this plainly to anyone who reads the table above.
+
+1. **The authors graded themselves.** In G1, G5 and G6 the same agent wrote the code, the test programs and the ground truth. The G5 agent found and fixed errors in its own ground truth (report 22, section 4). In G3 the same agent made the samples and the fixes, and real bundles did far worse than the samples (see G3).
+2. **Samples are small and synthetic.** Most programs are a few hundred lines we compiled ourselves. G6 matching at -O2 compares only a handful of functions because the rest were inlined. A 1,066-function static binary matched at 91% precision, with 87 wrong pairs not investigated.
+3. **Linux only.** G1 has no Windows or macOS build. Lite as written is POSIX-only (Unix socket, `fcntl`).
+4. **Ghidra is a self-built unsigned 12.2 development build.** The official release download was blocked. All native and PE numbers must be re-run on a hash-verified release.
+5. **No real MSVC or VB6 binary.** PE tests used MinGW, clang, UPX, .NET and two real Delphi programs. The PE `main` heuristic was exercised only on the MinGW runtime.
+6. **No real bank application.** Nothing has touched one.
+7. **Several results depend on the load of this host** (timings were measured under heavy shared load).
+
+## 4. What is not closed
+
+| Item | State | Consequence |
+|---|---|---|
+| Windows and macOS supervision | Design note only | Blocks use on Windows analysis hosts |
+| WebLogic / WebSphere descriptors | No real files tested | Common in bank Java EE estates; G2 remains unproven there |
+| Web recall on real bundles | 74% on samples, ~0 on two real bundles | Web analysis stays weak; REA is weak too (1.5/13 vs 5.0/13) |
+| C++ matching | 4–5 of 13 on `accts` | Needs more work or REA fallback |
+| Non-x86 matching and coverage check | Not tested | x86 byte scan only |
+| InstallShield | Parser written blind, no sample | Unproven |
+| capa with the official rule set | Ran with 3 self-written rules | Result not representative |
+| Large binaries (>50 MB), -O3, LTO | Not tested | Scaling unknown |
+| Memory limits | Sampled, no kernel-hard limit (no cgroup memory controller here) | Overshoot up to 55% |
+| Known leak S11 | Child that clears its environment, owner and guard both SIGKILLed | Rare; document it or close it |
+| **Track B (source and system comprehension)** | **Not built, and REA has none either** | The larger part of "legacy conversion" (SQL, stored procedures, schedulers, MQ, integration specs) is a separate build. Wave-1 research found open-source coverage for set-based SQL, T-SQL, shell, Perl, PowerShell, VBA and copybooks, and none for Oracle/DB2 procedural logic, Informatica/DataStage, ACE, Crystal or VBScript |
+| Mobile, firmware, desktop-specific analysis | Deliberately dropped | Out of wave-1 scope |
+| Security design | Red team: no blocker, several serious items | See Phase 0 |
+
+## 5. Build order
+
+Order is by risk reduction, not by size.
+
+**Phase 0 – Make the evidence trustworthy (gate).**
+1. Re-establish Ghidra from a hash-verified official release; re-run the native and PE tests.
+2. Merge the six spikes into one Lite codebase. Move their tests into the repo and run them in CI.
+3. Fix the open Lite defects in `VERDICT.md`.
+4. Write **held-out set #2** by an agent that did not write any of the code: include PE (MSVC if a sample can be obtained), .NET Framework 4.x, a real-looking EAR with WebLogic/WebSphere descriptors, a larger C++ binary, and the packed and stripped cases. Have a different agent answer blind, scored like the first round.
+5. Security design: sandbox for the analyzed sample, egress rules, prompt-injection handling (sample text goes into model context), legal intake for vendor EULAs and licenses (ghidriff is GPL-3.0; run it as a subprocess).
+
+*Gate:* Lite must match or beat REA on correctness in every area, and no area may regress against the first round, on a set it was not built against. See §6.
+
+**Phase 1 – Robustness and platform.** Harden supervision (close S11, cgroup memory where available), build the Windows Job Object version, add Windows and macOS CI if the bank needs them. Register the wrappers in the MCP server.
+
+**Phase 2 – Close the weak analysis areas.** C++ matching, non-x86 coverage, WebLogic/WebSphere descriptors, web recall on real bundles, InstallShield, capa with official rules.
+
+**Phase 3 – Track B.** Start with the open-source-covered formats (set-based SQL and T-SQL, shell, PowerShell, VBA, copybooks, SWIFT, FIX), then custom work for MQ, TIBCO, Mule, SSIS, schedulers, SSRS. This phase is what makes the tool useful for conversion beyond reverse engineering. COBOL, PL/I and RPG come later as providers on the same foundation.
+
+**Phase 4 – Pilot.** Three to five approved non-production apps with a knowledgeable person who can say whether the output is right.
+
+## 6. Decision gates and kill criteria
+
+Defined now, so the result cannot be argued afterwards.
+
+- **Gate 0 (end of Phase 0):** if Lite loses to REA on correctness in any area of held-out set #2 by more than one question in that area, or any result regresses against round 1, **stop and vendor REA's platform** (the original plan in `GAPS-AND-NEXT-STEPS.md`). If it passes, continue.
+- **Size check:** if the merged Lite exceeds 9,000 lines before Phase 2, stop and review why. The point of this route is understandability.
+- **Platform check:** if Windows supervision cannot be done within about 400 lines, drop Windows analysis hosts or run Windows analysis through REA.
+- **Pilot check (Phase 4):** if the reviewer finds output wrong on a real app in ways the tests did not catch, the test set is not representative; fix the test set before more building.
+
+## 7. What I need from you
+
+1. The legacy estate inventory: which languages, runtimes and middleware the bank actually runs. This sets the Phase 3 order and shows whether WebLogic/WebSphere and Windows matter.
+2. Three to five approved non-production pilot apps and a person who knows them.
+3. Whether analysis hosts will be Linux, Windows or both.
+4. Confirm that the Lite-first change in recommendation is acceptable (it reverses `VERDICT.md`'s "run both side by side, don't replace REA").
