@@ -95,3 +95,41 @@ Defined now, so the result cannot be argued afterwards.
 2. Three to five approved non-production pilot apps and a person who knows them.
 3. Whether analysis hosts will be Linux, Windows or both.
 4. Confirm that the Lite-first change in recommendation is acceptable (it reverses `VERDICT.md`'s "run both side by side, don't replace REA").
+
+## 8. Update 2026-12-28: parity matrix and the size decision
+
+Source: `validation/30-parity-matrix.md` (148 non-drop tools; built from code and reports, nothing run).
+
+| Status | Tools |
+|---|---|
+| Covered, tested (mostly self-graded) | 46 |
+| Covered, untested | 13 |
+| Open-source wrapper possible | 19 |
+| Not covered | 38 |
+| Not needed for a bank | 32 |
+
+- Closing every gap adds about 4,750 lines (about 3,530 for the uncovered tools), giving about 11,000 lines in total. That is over the 9,000-line size check in §6.
+- The top six gaps plus wrappers (about 2,300 lines) land near 9,000–9,300:
+  1. `verify_reconstruction` and ledger tools (~750)
+  2. `capture_process_scenario` / `compare_process_captures` (~600)
+  3. `decompile_all` / `batch_decompile` (~220)
+  4. write path: annotate, set names, define types (~330)
+  5. `inspect_desktop_application` and evidence ledger (~420)
+- Suggested triage corrections (not yet verified): drop `gdb_*`, `execute_rizin_command`, `inspect_recorded_crash`, `inspect_with_objdump` and about 14 ELF-only or plumbing tools; demote Electron live tools; keep `match_native_functions` as Lite's own code.
+
+**Size decision (default, reversible):** hold to about 9,000 lines. Build the top gaps and wrappers. The long tail (~1,700 lines) is left to REA as an optional external tool. This default was chosen by me; the user had not answered when the full check was started.
+
+**Comprehensive check started 2026-12-28** (steps in order):
+1. Ghidra from a hash-verified official release (attempt; blocked earlier by the proxy).
+2. Merge the six spike copies into one codebase, `lite/`, with tests; register wrappers.
+3. Independent held-out set #2, authored by an agent that has not read Lite's code.
+4. Blind evaluation of Lite and REA by separate agents.
+5. Gate 0 verdict against §6.
+
+**Research still open**
+- Official Ghidra release: a hash-verified download path from inside the sandbox.
+- A real MSVC-built binary and a VB6 binary that can legally be used for testing.
+- Real WebLogic / WebSphere descriptor files (none tested).
+- Licenses: ghidriff GPL-3.0 (subprocess only), diec license unverified, capa-rules and vendor EULAs.
+- Windows Job Object design (supervision on Windows).
+- The bank's actual estate (see §7); this decides Phase 3.
