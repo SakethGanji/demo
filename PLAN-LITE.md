@@ -133,3 +133,10 @@ Source: `validation/30-parity-matrix.md` (148 non-drop tools; built from code an
 - Licenses: ghidriff GPL-3.0 (subprocess only), diec license unverified, capa-rules and vendor EULAs.
 - Windows Job Object design (supervision on Windows).
 - The bank's actual estate (see §7); this decides Phase 3.
+
+### Phase 0 step 1 result (2026-12-28): official Ghidra obtained
+- Official `ghidra_12.2_PUBLIC_20261016.zip`, downloaded over TLS from the project's GitHub release asset URL (the release web page and API return 403 through the proxy, but asset downloads work, so the earlier "blocked" note was only partly true).
+- SHA-256: `2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67` (570 MB; zip integrity test passes; reports `application.version=12.2`, `PUBLIC`).
+- Installed at `/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC`; headless import and analysis of a small ARM64 ELF succeeded.
+- **Not verified:** the hash against the project's own published checksum, because the release page that lists it is unreachable. A bank would need to compare it against the published value from an unrestricted machine. So this removes the "self-built unsigned" risk but is not a full supply-chain verification.
+- Still to do: re-run the native and PE tests on this build and compare with the self-built results.

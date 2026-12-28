@@ -1,0 +1,53 @@
+"""CLI: python -m lite <tool> <positional...> [--param value ...]   |  python -m lite --list"""
+import json, sys
+from .tools import dispatch, spec
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    S = {n: (d, ps, req) for n, d, ps, req in spec()}
+    if not argv or argv[0] in ("-h", "--help", "--list"):
+        for n, (d, ps, _) in S.items():
+            print(f"{n:22s} ({', '.join(p + ('' if v is None else '=' + str(v)) for p, v in ps)})\n    {d.splitlines()[0] if d else ''}")
+        return 0
+    if argv[0] == "daemon-stop":
+        from .daemon import stop
+        print("stopped" if stop() else "not running")
+        return 0
+    name, rest = argv[0], argv[1:]
+    if name not in S:
+        print(f"unknown tool {name!r}; try --list", file=sys.stderr)
+        return 2
+    ps = [p for p, _ in S[name][1]]
+    params, pos, i = {}, 0, 0
+    while i < len(rest):
+        a = rest[i]
+        if a.startswith("--"):
+            k, eq, v = a[2:].partition("=")
+            if not eq:
+                if i + 1 < len(rest) and not rest[i + 1].startswith("--"):
+                    v = rest[i + 1]
+                    i += 1
+                else:
+                    v = "true"
+            params[k.replace("-", "_")] = v
+        else:
+            params[ps[pos]] = a
+            pos += 1
+        i += 1
+    defaults = dict(S[name][1])
+    for k, v in list(params.items()):
+        d = defaults.get(k)
+        if isinstance(d, bool):
+            params[k] = v.lower() in ("1", "true", "yes")
+        elif isinstance(d, int):
+            params[k] = int(v, 0)
+    res = dispatch(name, params)
+    print(json.dumps(res, indent=1, ensure_ascii=False))
+    if "bytes_returned" in res:
+        print(f"[bytes_returned={res['bytes_returned']} evidence={res['id'][:12]}]", file=sys.stderr)
+    return 1 if "error" in res else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
