@@ -1,0 +1,13 @@
+server:
+  host: api.bank.example.com
+  port: 8443
+  tls:
+    cert_path: /etc/ssl/certs/bank.pem
+auth:
+  api_key: demo-yaml-key
+  token_ttl: 3600
+queues:
+  - name: payments
+    broker: amqp://mq:demo-mq-pass@mq01.bank.example.com:5672/prod
+base: &b {a: 1}
+copy: *b

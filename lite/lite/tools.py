@@ -28,8 +28,11 @@ def page(cursor, budget=8192):
 
 
 NATIVE_NAMES = ["native_info", "native_functions", "native_decompile", "native_xrefs", "native_strings", "native_find_constant",
-                "native_callgraph", "native_read_bytes", "native_dossier", "native_match", "native_diff", "native_trace"]
-SPIKE_MODULES = {"native_dossier": "dossier", "native_match": "matching", "native_diff": "nativediff", "native_trace": "trace"}
+                "native_callgraph", "native_read_bytes", "native_dossier", "native_match", "native_diff", "native_trace",
+                "native_decompile_all", "native_decompile_batch", "native_rename", "native_set_comment", "native_define_type", "native_set_signature"]
+SPIKE_MODULES = {"native_dossier": "dossier", "native_match": "matching", "native_diff": "nativediff", "native_trace": "trace",
+                 **{n: "bulk" for n in ("native_decompile_all", "native_decompile_batch")},
+                 **{n: "nativewrite" for n in ("native_rename", "native_set_comment", "native_define_type", "native_set_signature")}}
 
 
 def _lazy_native(n):
@@ -43,7 +46,18 @@ NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
 LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, "unpack": unpack, **{n: getattr(managed, n) for n in
          ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
           "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS, **WEB}
+from .nativewrite import native_changes   # Session 2: ledger reader (no Ghidra)
+LOCAL["native_changes"] = native_changes
+from .trackb_tools import TRACKB   # Session 4 / Track B: text-artifact comprehension (SQL, scripts, schedulers, configs, bundle map)
+LOCAL.update(TRACKB)
 DOC = {
+    "native_decompile_all": "Export pseudo-C for many functions to a resumable directory (src/<addr>_<name>.c + index.jsonl with status/sha256/callers/callees); filters names=regex, ranges, user_only (drops CRT/PLT/startup). Re-run after a kill: finished functions are not redone. Returns counts + paths + first entries only.",
+    "native_decompile_batch": "Pseudo-C text of specific comma-separated functions (names/0xADDR), from the bulk export when fresh; paged.",
+    "native_rename": "Rename a function/label/global at a name or 0xADDRESS (in the Lite-managed Ghidra project copy only; shows in later decompile/dossier). Recorded in the change ledger.",
+    "native_set_comment": "Set (or clear with empty text) a pre/eol/post/plate/repeatable comment at an address in the Lite project copy; the decompiler shows pre/eol comments. Ledgered.",
+    "native_define_type": "Define a struct/enum from a C declaration ('struct pt { int x; int y; };') in the Lite project copy; apply_to=0xADDR of a global creates data of that type. Ledgered. For function signatures use native_set_signature.",
+    "native_set_signature": "Set a function's prototype from C text ('int check(struct pt *p, int n)') at a name/0xADDRESS in the Lite project copy. Ledgered.",
+    "native_changes": "List the append-only ledger of writes (time, tool, address, old, new, input hash) made to this file's Lite project copy.",
     "java_descriptors": "Java: deployment descriptors from EAR/WAR/JAR incl. nested modules: web.xml (servlets+URL maps, filters, security constraints, resource refs), ejb-jar.xml (bean types, tx), application.xml (modules, context roots), vendor bindings, persistence.xml, Spring/Hibernate/log4j/Struts. kind= and member= filter.",
     "unpack": "Unpack UPX (upx -d when installed, else header-only: original size/method/sections, clearly marked NOT unpacked) and analyse NSIS installers (header, file list, recovered strings; the .nsi script itself is not recoverable). Returns the unpacked file path+sha256 to feed to native_* tools.",
     "net_assembly": ".NET: assembly name/version/public key token/target framework, referenced assemblies with versions, P/Invoke modules, resources, obfuscation indicators (metadata tables only).",
@@ -71,7 +85,7 @@ DOC = {
     "java_strings": "Java: constant-pool string constants (numbers=true adds numerics); sql_only=true extracts SQL/JDBC strings with the members holding them.",
     "java_diff": "Java: member-level diff of two JAR/WAR files with WHAT changed (constants, strings, conditions).",
 }
-REQUIRED = {"path", "cursor", "a", "b", "type", "cls", "target", "value", "function", "seed", "rules", "table", "har", "evidence_id"}
+REQUIRED = {"path", "cursor", "a", "b", "type", "cls", "target", "value", "function", "seed", "rules", "table", "har", "evidence_id", "new_name", "declaration", "signature", "targets"}
 
 
 def _native_sig(n):

@@ -161,10 +161,15 @@ def view(env: dict, offset: int, budget: int) -> dict:
         nxt = offset + n if offset + n < len(items) else None
     elif "text" in env:
         t = env["text"].encode()
-        chunk = t[offset:offset + room]
-        if offset + room < len(t):  # cut at a line boundary when possible
-            cut = chunk.rfind(b"\n")
-            chunk = chunk[:cut + 1] if cut > room // 2 else chunk
+        take = room
+        while True:   # JSON escaping (\n, quotes) inflates the chunk: shrink until the ESCAPED text fits the budget
+            chunk = t[offset:offset + take]
+            if offset + take < len(t):  # cut at a line boundary when possible
+                cut = chunk.rfind(b"\n")
+                chunk = chunk[:cut + 1] if cut > take // 2 else chunk
+            if len(canon(chunk.decode("utf-8", "ignore"))) <= room or take <= 200:
+                break
+            take = int(take * 0.9)
         out["text"] = chunk.decode("utf-8", "ignore")
         out["page"] = {"offset": offset, "returned_bytes": len(chunk), "total_bytes": len(t)}
         nxt = offset + len(chunk) if offset + len(chunk) < len(t) else None

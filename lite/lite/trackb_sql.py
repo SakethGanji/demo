@@ -1,0 +1,471 @@
+"""Track B SQL: sql_outline / sql_deps / sql_rules for T-SQL and PL/SQL style sources. sqlglot (MIT) parses tables and view queries; the
+procedural bodies (which sqlglot only keeps as opaque commands) are scanned with regexes over comment/string-blanked text, so a file that
+fails to parse still yields a partial result (partial=true) instead of an error."""
+from __future__ import annotations
+import bisect, re
+from .common import ToolError
+from .trackb_common import (blank, balanced, evidence, files_under, mask_text, read_text, rel, split_top)
+
+KINDS = "TABLE|INDEX|VIEW|PROCEDURE|PROC|FUNCTION|TRIGGER|PACKAGE\\s+BODY|PACKAGE|SEQUENCE"
+HDR = re.compile(r"(?:(?<=^)|(?<=[\n;\s]))(CREATE(?:\s+OR\s+(?:REPLACE|ALTER))?|ALTER)\s+(?:(?:UNIQUE|CLUSTERED|NONCLUSTERED|BITMAP|MATERIALIZED|EDITIONABLE|NONEDITIONABLE|"
+                 r"GLOBAL\s+TEMPORARY|FORCE|TEMPORARY|TEMP)\s+)*(" + KINDS + r")\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w.\[\]\"#@$]+)", re.I)
+BATCH = re.compile(r"^[ \t]*(?:GO(?:[ \t]+\d+)?|/)[ \t]*\r?$", re.I | re.M)
+NAME = r"[\w.\[\]\"#@$]+"
+_ORA = re.compile(r"\b(VARCHAR2|NUMBER\s*\(|PLS_INTEGER|NVL\s*\(|SYSDATE|%TYPE|%ROWTYPE|DBMS_\w+|NOCOPY|RAISE_APPLICATION_ERROR|ADD_MONTHS)\b|:=|\bIS\s*$", re.I | re.M)
+_TSQL = re.compile(r"(?:^[ \t]*GO[ \t]*$)|@\w+|\b(NVARCHAR|GETDATE|SYSDATETIME|RAISERROR|DATEADD|IDENTITY|NOCOUNT|DATEDIFF|EOMONTH)\b|\[\w+\]", re.I | re.M)
+_CACHE: dict = {}
+
+
+def clean(n):
+    return re.sub(r'[\[\]"`]', "", n or "")
+
+
+def simple(n):
+    return clean(n).split(".")[-1].lower()
+
+
+def guess_dialect(text, dialect="auto"):
+    if dialect in ("tsql", "oracle"):
+        return dialect
+    return "oracle" if len(_ORA.findall(text)) > len(_TSQL.findall(text)) else "tsql"
+
+
+def _param(s):
+    s = s.strip()
+    m = re.match(r"(@?\w+)\s*(.*)$", s, re.S)
+    if not m:
+        return {"raw": s}
+    name, rest = m.groups()
+    mode = "IN"
+    mm = re.match(r"(IN\s+OUT|INOUT|OUT|OUTPUT|IN)\b\s*(.*)$", rest, re.I | re.S)
+    if mm:
+        mode, rest = mm.group(1).upper().replace(" ", ""), mm.group(2)
+    tm = re.search(r"\s+(OUTPUT|OUT|READONLY)\s*$", rest, re.I)
+    if tm:
+        mode, rest = tm.group(1).upper(), rest[:tm.start()]
+    rest = re.sub(r"^NOCOPY\s+", "", rest, flags=re.I)
+    d = re.split(r"\s*:=\s*|\s+DEFAULT\s+|\s*=\s*", rest, maxsplit=1, flags=re.I)
+    return {"name": name, "mode": mode, "type": " ".join(d[0].split()), **({"default": d[1].strip()} if len(d) > 1 else {})}
+
+
+def _routine_header(ns, m, end):
+    """parameters / return type / trigger info from the text right after the object name."""
+    i, n = m.end(), min(end, m.end() + 6000)
+    j = i
+    while j < n and ns[j] in " \t\r\n":
+        j += 1
+    info = {}
+    if ns[j:j + 1] == "(":
+        e = balanced(ns, j)
+        params, k = (ns[j + 1:e - 1] if e > 0 else ""), (e if e > 0 else j + 1)
+    else:
+        mm = re.compile(r"\b(AS|IS|RETURNS?|BEGIN|BEFORE|AFTER|INSTEAD|FOR|ON)\b", re.I).search(ns, j, n)
+        k = mm.start() if mm else j
+        params = ns[j:k] if "@" in ns[j:k] else ""
+    info["parameters"] = [_param(p) for p in split_top(params)]
+    r = re.compile(r"\bRETURNS?\s+(TABLE|[\w.@\[\]]+(?:\s*\([^)]*\))?)", re.I).search(ns, k, min(n, k + 300))
+    if r:
+        info["returns"] = r.group(1)
+    return info, k
+
+
+def _trigger(ns, k, end):
+    ev = lambda t: sorted(set(e.upper() for e in re.findall(r"INSERT|UPDATE|DELETE", t, re.I)))
+    t = re.compile(r"\bON\s+(" + NAME + r")\s+(BEFORE|AFTER|INSTEAD\s+OF|FOR(?=\s+(?:INSERT|UPDATE|DELETE)))\b(.{0,200}?)(?=\bAS\b|\bBEGIN\b|\bAS\s*$)", re.I | re.S).search(ns, k, min(end, k + 600))
+    if t:
+        return {"table": clean(t.group(1)), "timing": " ".join(t.group(2).upper().split()), "events": ev(t.group(3))}, t.end()
+    t = re.compile(r"\b(BEFORE|AFTER|INSTEAD\s+OF|FOR)\b(.{0,200}?)\bON\s+(" + NAME + ")", re.I | re.S).search(ns, k, min(end, k + 600))
+    return ({"table": clean(t.group(3)), "timing": " ".join(t.group(1).upper().split()), "events": ev(t.group(2))}, t.end()) if t else ({}, k)
+
+
+def _table_sg(stmt, dialect):
+    import sqlglot
+    from sqlglot import exp
+    e = sqlglot.parse_one(stmt, read=dialect)
+    if not isinstance(e, exp.Create) or not isinstance(e.this, exp.Schema):
+        raise ValueError("not a parsed table")
+    cols, cons = [], []
+    for c in e.this.expressions:
+        if isinstance(c, exp.ColumnDef):
+            d = {"name": c.name, "type": c.args["kind"].sql(dialect) if c.args.get("kind") else None, "nullable": True}
+            for k in c.args.get("constraints") or []:
+                s, kind = k.sql(dialect), type(k.args.get("kind")).__name__
+                if "NotNull" in kind:
+                    d["nullable"] = False
+                elif "PrimaryKey" in kind:
+                    d["primary_key"], d["nullable"] = True, False
+                elif "Default" in kind:
+                    d["default"] = re.sub(r"^DEFAULT\s+", "", s)
+                elif "Reference" in kind:
+                    d["references"] = re.sub(r"^REFERENCES\s+", "", s)
+                elif "Unique" in kind:
+                    d["unique"] = True
+                elif "Identity" in kind or "Generated" in kind or "AutoIncrement" in kind:
+                    d["identity"] = True
+                elif "Check" in kind:
+                    d["check"] = s
+            cols.append(d)
+        else:
+            s = c.sql(dialect)
+            kind = ("primary_key" if re.search(r"PRIMARY KEY", s, re.I) else "foreign_key" if re.search(r"FOREIGN KEY", s, re.I)
+                    else "unique" if re.search(r"\bUNIQUE\b", s, re.I) else "check" if re.search(r"\bCHECK\b", s, re.I) else "constraint")
+            cons.append({"kind": kind, "text": s})
+    return cols, cons
+
+
+def _table_rx(body):
+    b = body.find("(")
+    e = balanced(body, b) if b >= 0 else -1
+    cols, cons = [], []
+    for part in split_top(body[b + 1:(e - 1 if e > 0 else len(body))] if b >= 0 else ""):
+        w = part.split(None, 1)
+        if w and w[0].upper() in ("CONSTRAINT", "PRIMARY", "FOREIGN", "UNIQUE", "CHECK", "KEY"):
+            cons.append({"kind": "constraint", "text": " ".join(part.split())})
+        elif len(w) > 1:
+            cols.append({"name": clean(w[0]), "type": " ".join(w[1].split())[:80]})
+    return cols, cons
+
+
+def parse_sql(path, dialect="auto"):
+    """-> {"text","ns","objects","dialect","notes"} cached per file content."""
+    import os
+    st = os.stat(path)
+    key = (str(path), st.st_mtime_ns, st.st_size, dialect)
+    if key in _CACHE:
+        return _CACHE[key]
+    text, notes = read_text(path)
+    if text is None:
+        r = {"text": None, "objects": [], "notes": notes, "dialect": None}
+        _CACHE[key] = r
+        return r
+    dia = guess_dialect(text, dialect)
+    ns = blank(blank(text), strings=True)        # comments and string contents blanked, offsets identical to text
+    starts = [0] + [m.end() for m in re.finditer("\n", text)]
+    L = lambda off: bisect.bisect_right(starts, off)
+    cuts = [m.start() for m in BATCH.finditer(ns)]
+    hdrs = [m for m in HDR.finditer(ns) if not clean(m.group(3)).startswith("#") and not (m.group(1).upper() == "ALTER" and m.group(2).upper() in ("TABLE", "INDEX"))]
+    hstarts = [m.start() for m in hdrs]
+    objs = []
+    for i, m in enumerate(hdrs):
+        kind = " ".join(m.group(2).upper().split()).replace("PROCEDURE", "PROC")
+        end = hstarts[i + 1] if i + 1 < len(hdrs) else len(ns)
+        ci = bisect.bisect_right(cuts, m.start())
+        if ci < len(cuts):
+            end = min(end, cuts[ci])
+        if kind in ("TABLE", "INDEX", "SEQUENCE"):
+            d = 0
+            for j in range(m.end(), end):
+                c = ns[j]
+                d += c == "("
+                d -= c == ")"
+                if c == ";" and d <= 0:
+                    end = j
+                    break
+        name = clean(m.group(3))
+        o = {"kind": kind, "name": name, "schema": name.rsplit(".", 1)[0] if "." in name else None, "start": m.start(), "end": end,
+             "line": L(m.start()), "alter": m.group(1).upper() == "ALTER", "partial": False, "body_start": m.end()}
+        o["end_line"] = L(end)
+        stmt = text[m.start():end]
+        try:
+            if kind == "TABLE":
+                if len(stmt) > 300_000:
+                    raise ValueError("statement too large for sqlglot")
+                try:
+                    o["columns"], o["constraints"] = _table_sg(stmt, dia)
+                except Exception:      # noqa - RecursionError, ParseError, unsupported dialect syntax: fall back to the regex splitter
+                    o["columns"], o["constraints"] = _table_rx(ns[m.end():end])
+                    o["partial"] = True
+                o["primary_key"] = [c["name"] for c in o["columns"] if c.get("primary_key")] or [
+                    x for k in o["constraints"] if k["kind"] == "primary_key" for x in re.findall(r"PRIMARY KEY[^(]*\(([^)]*)\)", k["text"], re.I)[:1]]
+            elif kind == "INDEX":
+                ix = re.compile(r"\bON\s+(" + NAME + r")\s*\(", re.I).search(ns, m.end(), end)
+                o["table"] = clean(ix.group(1)) if ix else None
+                e = balanced(ns, ix.end() - 1) if ix else -1
+                o["columns"] = split_top(text[ix.end():e - 1]) if e > 0 else []
+                o["unique"] = bool(re.match(r"CREATE\s+UNIQUE", m.group(0), re.I))
+                o["clustered"] = "NONCLUSTERED" if re.search(r"NONCLUSTERED", m.group(0), re.I) else "CLUSTERED" if re.search(r"CLUSTERED", m.group(0), re.I) else None
+                o["partial"] = ix is None
+            elif kind in ("PROC", "FUNCTION", "TRIGGER", "PACKAGE", "PACKAGE BODY"):
+                info, k = _routine_header(ns, m, end)
+                if kind == "TRIGGER":
+                    t, k = _trigger(ns, m.end(), end)
+                    info.update(t)
+                    info.pop("parameters", None)
+                o.update(info)
+                o["body_start"] = k
+            elif kind == "VIEW":
+                q = re.compile(r"\bAS\b", re.I).search(ns, m.end(), end)
+                o["body_start"] = q.end() if q else m.end()
+                try:
+                    import sqlglot
+                    from sqlglot import exp
+                    t = sqlglot.parse_one(stmt, read=dia)
+                    o["view_tables"] = sorted({".".join(x for x in (x.db, x.name) if x) for x in t.find_all(exp.Table)} - {name})
+                except Exception:
+                    o["partial"] = True
+        except Exception as ex:        # noqa - hostile input must not crash the tool
+            o["partial"], o["error"] = True, f"{type(ex).__name__}: {str(ex)[:100]}"
+        if kind == "PACKAGE BODY":
+            mem = list(re.finditer(r"^[ \t]*(PROCEDURE|FUNCTION)\s+(\w+)", ns[o["body_start"]:end], re.I | re.M))
+            for j, mm in enumerate(mem):
+                s = o["body_start"] + mm.start()
+                e = o["body_start"] + (mem[j + 1].start() if j + 1 < len(mem) else end - o["body_start"])
+                objs.append({"kind": mm.group(1).upper().replace("PROCEDURE", "PROC"), "name": f"{name}.{mm.group(2)}", "schema": None, "start": s, "end": e,
+                             "line": L(s), "end_line": L(e), "alter": False, "partial": False,
+                             "body_start": s + len(mm.group(0)), "package": name})
+        objs.append(o)
+    if not objs and re.search(r"\S", ns):
+        notes.append(f"{path.name if hasattr(path, 'name') else path}: no CREATE TABLE/INDEX/VIEW/PROC/FUNCTION/TRIGGER found")
+    r = {"text": text, "ns": ns, "objects": objs, "notes": notes, "dialect": dia, "starts": starts}
+    if len(_CACHE) > 64:
+        _CACHE.clear()
+    _CACHE[key] = r
+    return r
+
+
+def _sql_files(path):
+    fs, notes = files_under(path, {".sql", ".prc", ".fnc", ".trg", ".vw", ".pks", ".pkb", ".tab", ".ddl", ".pls", ".plsql", ".tsql"})
+    return fs, notes
+
+
+def sql_outline(path, dialect="auto", kind=""):
+    """SQL (T-SQL/PL-SQL) outline per file: tables (columns/types/keys/constraints), indexes, views, procedures/functions (parameters, return type), triggers (table/timing/events), packages. kind= filters (table,index,view,proc,function,trigger). dialect=auto|tsql|oracle."""
+    fs, notes = _sql_files(path)
+    items, partial, unk = [], False, []
+    for f in fs:
+        p = parse_sql(f, dialect)
+        notes += p["notes"]
+        if p["text"] is None:
+            unk.append(rel(f, path))
+            continue
+        for o in p["objects"]:
+            if kind and o["kind"].lower() != kind.lower().replace("procedure", "proc"):
+                continue
+            it = {"file": rel(f, path), "line": o["line"], "end_line": o["end_line"], "dialect": p["dialect"],
+                  **{k: v for k, v in o.items() if k not in ("start", "end", "body_start", "line", "end_line", "schema") and v not in (None, [])}}
+            if o["partial"]:
+                partial = True
+            items.append(it)
+    return evidence("sql_outline", path, {"dialect": dialect, "kind": kind}, f"{len(items)} objects in {len(fs)} files" + (" (some partially parsed)" if partial else ""), items,
+                    [*notes, "sqlglot normalises type names (INT shows as INTEGER); procedural bodies are not parsed into ASTs", "dialect constructs sqlglot rejects fall back to regex column splitting (partial=true)"],
+                    partial or bool(unk), unk)
+
+
+# ---------------------------------------------------------------- deps
+_W = re.compile(r"(?<!\bFOR\s)\b(?:INSERT\s+(?:INTO\s+)?|UPDATE\s+|DELETE\s+(?:FROM\s+)?|MERGE\s+(?:INTO\s+)?|TRUNCATE\s+TABLE\s+|SELECT\b[^;]{0,400}?\bINTO\s+(?=[#]))(" + NAME + ")", re.I)
+_R = re.compile(r"\b(?:FROM|JOIN)\s+((?:[^;()]|\((?=\s*SELECT)){1,300}?)(?=\bWHERE\b|\bGROUP\b|\bORDER\b|\bHAVING\b|\bUNION\b|\bON\b|\bSET\b|\bJOIN\b|\bCONNECT\b|\bLEFT\b|\bRIGHT\b|\bINNER\b|\bOUTER\b|\bCROSS\b|\bFULL\b|\bFETCH\b|\bFOR\b|\bLIMIT\b|\bINTO\b|\bWHEN\b|\bVALUES\b|[;)]|$)", re.I | re.S)
+_CALL = re.compile(r"\b(?:EXEC(?:UTE)?|CALL)\s+(?!IMMEDIATE\b)(?:@\w+\s*=\s*)?(" + NAME + ")", re.I)
+_CTE = re.compile(r"(?:\bWITH|,)\s*(\w+)\s*(?:\([^)]*\))?\s+AS\s*\(\s*SELECT", re.I)
+_DYN = re.compile(r"\bEXECUTE\s+IMMEDIATE\b|\bsp_executesql\b|\bEXEC(?:UTE)?\s*\(|\bOPEN\s+\w+\s+FOR\s+['\w]", re.I)
+_SKIP = {"select", "set", "values", "from", "into", "top", "only", "table", "dual", "inserted", "deleted", "lateral", "unnest", "xmltable", "the"}
+
+
+def analyse_body(ns, lo, hi, starts, known=frozenset()):
+    seg = ns[lo:hi]
+    ctes = {x.lower() for x in _CTE.findall(seg)}
+    reads, writes, calls, temps = {}, {}, {}, set()
+    ln = lambda off: bisect.bisect_right(starts, lo + off)
+    wspans = []
+    for m in _W.finditer(seg):
+        n = clean(m.group(1))
+        wspans.append((m.start(1), m.end(1)))
+        if n.startswith("@") or n.lower() in _SKIP:
+            continue
+        if n.startswith("#"):
+            temps.add(n)
+        else:
+            writes.setdefault(n, ln(m.start(1)))
+    for m in _R.finditer(seg):
+        for part in split_top(m.group(1)):
+            tok = re.match(r"\(?\s*([\w.\[\]\"#@$]+)", part)
+            if not tok or part.lstrip().startswith("(") or any(a <= m.start(1) < b for a, b in wspans) and not tok:
+                continue
+            n = clean(tok.group(1))
+            off = m.start(1) + m.group(1).find(tok.group(1))
+            if any(a <= off < b for a, b in wspans) or n.lower() in _SKIP or n.lower() in ctes or re.fullmatch(r"\d+", n):
+                continue
+            if n.startswith("#") or n.startswith("@"):
+                temps.add(n)
+            elif n.lower() not in _SKIP and not re.match(r"(?i)(on|where|select)$", n):
+                reads.setdefault(n, ln(off))
+    for m in _CALL.finditer(seg):
+        calls.setdefault(clean(m.group(1)), ln(m.start(1)))
+    for m in re.finditer(r"(?<![\w.@#])([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)*)\s*(?=\(|;)", seg):
+        n = clean(m.group(1))
+        if re.search(r"(?i)\bEND\s+$", seg[max(0, m.start() - 12):m.start()]):
+            continue
+        qual_stmt = "." in n and re.search(r"(?:^|;|\bTHEN|\bBEGIN|\bELSE|\bLOOP)\s*$", seg[max(0, m.start() - 12):m.start()], re.I)
+        if (n.lower() in known or simple(n) in known or qual_stmt) and n.lower() not in _SKIP and n.lower() not in {c.lower() for c in calls}:
+            calls.setdefault(n, ln(m.start(1)))
+    return reads, writes, calls, temps, bool(_DYN.search(seg))
+
+
+def sql_deps(path, dialect="auto", reveal=False):
+    """For each procedure/function/view/trigger: tables read/written (with line), objects called, parameters used/unused, dynamic-SQL flag; last item is the whole-directory call/data graph (calls, table readers/writers, unresolved callees)."""
+    fs, notes = _sql_files(path)
+    parsed = [(f, parse_sql(f, dialect)) for f in fs]
+    routines = {simple(o["name"]) for _, p in parsed for o in p["objects"] if o["kind"] in ("PROC", "FUNCTION")}
+    defined = {simple(o["name"]): o["kind"] for _, p in parsed for o in p["objects"] if o["kind"] in ("TABLE", "VIEW", "PROC", "FUNCTION", "TRIGGER", "PACKAGE")}
+    items, partial = [], False
+    calls_g, rd, wr, unresolved = {}, {}, {}, {}
+    for f, p in parsed:
+        notes += p["notes"]
+        for o in p["objects"]:
+            if o["kind"] not in ("PROC", "FUNCTION", "VIEW", "TRIGGER"):
+                continue
+            reads, writes, calls, temps, dyn = analyse_body(p["ns"], o["body_start"], o["end"], p["starts"], routines)
+            if o["kind"] == "TRIGGER" and o.get("table"):
+                reads.setdefault(o["table"], o["line"])
+            for t in o.get("view_tables", []):
+                reads.setdefault(t, o["line"])
+            self_n = simple(o["name"])
+            calls = {k: v for k, v in calls.items() if simple(k) != self_n or o["kind"] == "PROC"}
+            body = p["ns"][o["body_start"]:o["end"]]
+            pu = [q["name"] for q in o.get("parameters", []) if q.get("name") and re.search(r"(?<![\w@])" + re.escape(q["name"]) + r"\b", body, re.I)]
+            it = {"file": rel(f, path), "line": o["line"], "kind": o["kind"], "name": o["name"], "reads": reads, "writes": writes, "calls": calls,
+                  "params_used": pu, "params_unused": [q["name"] for q in o.get("parameters", []) if q.get("name") and q["name"] not in pu]}
+            if temps:
+                it["temp_objects"] = sorted(temps)
+            if dyn:
+                it["dynamic_sql"] = True
+                partial = True
+            items.append(it)
+            calls_g[o["name"]] = sorted(calls)
+            for t in reads:
+                rd.setdefault(simple(t), []).append(o["name"])
+            for t in writes:
+                wr.setdefault(simple(t), []).append(o["name"])
+            for c in calls:
+                if simple(c) not in defined:
+                    unresolved.setdefault(c, []).append(o["name"])
+    items.append({"kind": "graph", "calls": calls_g, "table_readers": rd, "table_writers": wr, "unresolved_callees": unresolved,
+                  "undefined_tables": sorted({t for t in {**rd, **wr} if t not in defined})})
+    return evidence("sql_deps", path, {"dialect": dialect, "reveal": reveal}, f"{len(items) - 1} routines/views/triggers, graph appended as the last item", items,
+                    [*notes, "table/call detection is regex based on comment+string-blanked text; dynamic SQL (EXECUTE IMMEDIATE, sp_executesql) is not resolved",
+                     "calls to objects outside the directory are listed as unresolved_callees"], partial)
+
+
+# ---------------------------------------------------------------- rules
+_OP = r"(?P<op>>=|<=|<>|!=|>|<|=)"
+_ID = r"[@:\w.\[\]#$]{1,100}"
+R_CMP = re.compile(r"(?P<l>(?<![\w.@:#$\[\]])" + _ID + r"|\))\s*" + _OP + r"\s*(?P<r>-?\d+(?:\.\d+)?(?![\w.])|'[^'\n]{0,60}')")
+R_CMP2 = re.compile(r"(?<![\w.@])(?P<r>\d+(?:\.\d+)?)\s*" + _OP + r"\s*(?P<l>[@:\w.\[\]#$]{1,100})")
+R_BETWEEN = re.compile(r"(?<![\w.@:#$\[\]])(?P<l>" + _ID + r")\s+(?:NOT\s+)?BETWEEN\s+(?P<a>[-\w.@']{1,40})\s+AND\s+(?P<b>[-\w.@']{1,40})", re.I)
+R_CASE = re.compile(r"\bWHEN\s+(?P<c>.{1,200}?)\s+THEN\s+(?P<v>.{1,120}?)(?=\s*(?:\bWHEN\b|\bELSE\b|\bEND\b|;|\Z))", re.I | re.S)
+R_ROUND = re.compile(r"\b(ROUND|TRUNC|FLOOR|CEILING|CEIL)\s*\(|\bCAST\s*\((?=[^;]{1,120}?\bAS\s+(?:DECIMAL|NUMERIC|NUMBER)\s*\(\s*\d+\s*,\s*\d+\s*\))", re.I)
+R_ARITH = re.compile(r"(?<![\w.])(?P<a>[\w.@:\]\)]{1,100})\s*(?P<op>[*/])\s*(?P<n>\d+(?:\.\d+)?)(?![\w.])|(?<![\w.])(?P<n2>\d+(?:\.\d+)?)\s*(?P<op2>[*/])\s*(?P<b>[@:\w.\[]{1,100})|\b1\s*[+-]\s*(?P<m>\d*\.\d+)")
+R_DATE = re.compile(r"\b(DATEADD|DATEDIFF|DATEPART|DATENAME|EOMONTH|ADD_MONTHS|MONTHS_BETWEEN|LAST_DAY|NEXT_DAY|TO_DATE|TO_CHAR|EXTRACT|DATE_ADD|DATE_TRUNC|SYSDATE|GETDATE|SYSDATETIME|CURRENT_DATE|CURRENT_TIMESTAMP|SYSTIMESTAMP)\b|\bINTERVAL\s+'[^']*'\s*\w*", re.I)
+R_ERR = re.compile(r"\b(RAISERROR|RAISE_APPLICATION_ERROR|THROW|SIGNAL\s+SQLSTATE)\b|\bRETURN\s+(?:-\d+|[1-9]\d*)\b|\bRAISE\s+(?:EXCEPTION|\w+)|\bSQLCODE\b|\bERROR_NUMBER\(\)", re.I)
+_CTX = re.compile(r"\b(IF|WHEN|WHERE|AND|OR|ELSIF|ELSEIF|HAVING|ON|WHILE|UNTIL|CASE|SET)\b", re.I)
+RULE_KINDS = ("comparison", "between", "case_when", "rounding", "arithmetic", "date", "error")
+
+
+def _expr(s):
+    return " ".join(s.split()).rstrip(";").strip()[:300]
+
+
+def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
+    """Rule candidates in text[lo:hi] using nc (comments blanked, strings kept; same offsets). Returns list of dicts."""
+    ln = lambda off: bisect.bisect_right(starts, off)
+    out = []
+
+    def add(kind, off, end, **kw):
+        if kinds and kind not in kinds:
+            return
+        out.append({"file": f, "line": ln(off), "object": obj, "kind": kind, "expr": _expr(text[off:end]), **kw})
+
+    def call(m):         # whole function-call text
+        e = balanced(nc, m.end() - 1)
+        return e if e > 0 else nc.find("\n", m.end(), hi) if nc.find("\n", m.end(), hi) > 0 else hi
+
+    for rx in (R_CMP, R_CMP2):
+        for m in rx.finditer(nc, lo, hi):
+            op, l = m.group("op"), m.group("l")
+            if op == "=":
+                ls = starts[ln(m.start()) - 1]
+                last = _CTX.findall(nc[ls:m.start()])
+                if not last or last[-1].upper() == "SET" or l.endswith(":"):
+                    continue
+            elif l.endswith(":"):
+                continue
+            st = m.start()
+            if l == ")":       # include the call that produced the compared value, e.g. calc(x) > 100
+                d, j = 0, m.start()
+                while j >= max(lo, m.start() - 300):
+                    d += nc[j] == ")"
+                    d -= nc[j] == "("
+                    if d == 0:
+                        break
+                    j -= 1
+                mm = re.search(r"[\w.@]+\s*$", nc[max(lo, j - 60):j])
+                st = j - (len(mm.group().rstrip()) if mm else 0) if d == 0 else st
+                l = _expr(text[st:m.start() + 1])
+            add("comparison", st, m.end(), op=op, left=l, literal=m.group("r"))
+    for m in R_BETWEEN.finditer(nc, lo, hi):
+        add("between", m.start(), m.end(), left=m.group("l"), low=m.group("a"), high=m.group("b"))
+    for m in R_CASE.finditer(nc, lo, hi):
+        c = _expr(m.group("c"))
+        add("error_handler" if re.fullmatch(r"[A-Z_ ]+(OR [A-Z_]+)*", c) and "OTHERS" in c.upper() or c.upper() in ("NO_DATA_FOUND", "TOO_MANY_ROWS", "MATCHED", "NOT MATCHED") else "case_when",
+            m.start(), m.end(), condition=c, then=_expr(m.group("v")))
+    for m in R_ROUND.finditer(nc, lo, hi):
+        fn = (m.group(1) or "CAST").upper()
+        e = call(m) if m.group(1) else m.end() + 120
+        args = split_top(nc[m.end():e - 1]) if m.group(1) else []
+        style = {"ROUND": "round half away from zero (T-SQL/Oracle default)", "FLOOR": "toward negative infinity", "CEIL": "toward positive infinity", "CEILING": "toward positive infinity",
+                 "TRUNC": "truncate toward zero", "CAST": "implicit round on cast to scale"}[fn]
+        if fn == "ROUND" and len(args) > 2 and args[2].strip() not in ("0",):
+            style = "truncate (ROUND with non-zero third argument)"
+        if fn == "TRUNC" and len(args) > 1 and re.match(r"'(?i:[ymdhwq]+|year|month|day|ddd|iw)'", args[1].strip()):
+            add("date", m.start(), e, func="TRUNC", note="date truncation")
+            continue
+        add("rounding", m.start(), e if m.group(1) else min(e, hi), func=fn, digits=args[1] if len(args) > 1 else None, style=style)
+    for m in R_ARITH.finditer(nc, lo, hi):
+        n = m.group("n") or m.group("n2") or m.group("m")
+        if n in ("0", "1", "0.0", "1.0"):
+            continue
+        add("arithmetic", m.start(), m.end(), constant=n, op=m.group("op") or m.group("op2") or "1+r")
+    for m in R_DATE.finditer(nc, lo, hi):
+        e = m.end()
+        if nc[e:e + 1] == "(" and balanced(nc, e) > 0:
+            e = balanced(nc, e)
+        add("date", m.start(), e, func=(m.group(1) or "INTERVAL").upper())
+    for m in R_ERR.finditer(nc, lo, hi):
+        e = nc.find("\n", m.end(), hi)
+        e = hi if e < 0 else e
+        if m.group(1) and nc[m.end():m.end() + 1] == "(" or m.group(1) and nc[m.end():].lstrip()[:1] == "(":
+            k = nc.find("(", m.end())
+            e = balanced(nc, k) if balanced(nc, k) > 0 else e
+        add("error", m.start(), e, func=(m.group(1) or m.group(0)).split()[0].upper(), code=(re.findall(r"-?\d{3,}|-\d+", text[m.start():e]) or [None])[0])
+    return out
+
+
+def sql_rules(path, dialect="auto", kinds="", object=""):
+    """Business-rule candidates from procedural SQL bodies with file:line and the exact expression text: comparisons with literals (>=, >, thresholds, BETWEEN), CASE/WHEN branches, rounding (ROUND/TRUNC/FLOOR/CEILING + style, casts to decimal), arithmetic constants (rates, day counts), date logic, error codes (RAISERROR/THROW/RAISE_APPLICATION_ERROR/RETURN -n). kinds=comma list of comparison,between,case_when,rounding,arithmetic,date,error. object= substring filter."""
+    ks = {k.strip() for k in kinds.split(",") if k.strip()}
+    fs, notes = _sql_files(path)
+    items, partial = [], False
+    for f in fs:
+        p = parse_sql(f, dialect)
+        notes += p["notes"]
+        if p["text"] is None:
+            continue
+        nc = blank(p["text"])
+        units = [(o["name"], o["body_start"], o["end"]) for o in p["objects"] if o["kind"] in ("PROC", "FUNCTION", "VIEW", "TRIGGER")] or [("(script)", 0, len(nc))]
+        seen = set()
+        for name, lo, hi in units:
+            if object and object.lower() not in name.lower():
+                continue
+            for r in extract_rules(p["text"], nc, lo, hi, name, rel(f, path), ks, p["starts"]):
+                k = (r["line"], r["kind"], r["expr"])
+                if k not in seen:
+                    seen.add(k)
+                    items.append({**r, "expr": mask_text(r["expr"])})
+        if len(items) > 20000:
+            partial = True
+            notes.append("rule list capped at 20000")
+            items = items[:20000]
+            break
+    items.sort(key=lambda r: (r["file"], r["line"]))
+    return evidence("sql_rules", path, {"dialect": dialect, "kinds": kinds, "object": object}, f"{len(items)} rule candidates in {len(fs)} files", items,
+                    [*notes, "candidates, not verified rules: every match is a pattern hit on source text (an '=' comparison needs an IF/WHEN/WHERE-style context)",
+                     "expression text has whitespace collapsed"], partial)

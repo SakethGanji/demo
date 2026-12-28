@@ -1,0 +1,13 @@
+insert_job: LOAD_CUST   job_type: c
+command: /opt/bank/bin/load_cust.sh
+machine: batchhost03
+owner: batch
+date_conditions: 1
+days_of_week: mo,tu,we,th,fr
+start_times: "22:30"
+
+insert_job: RECON_CUST   job_type: c
+command: /opt/bank/bin/recon.sh
+machine: batchhost03
+condition: s(LOAD_CUST) & success(LOAD_ACCT)
+box_name: NIGHTLY_BOX

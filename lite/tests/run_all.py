@@ -58,6 +58,9 @@ SUITES = [
     ("s1a_regression", lambda: [PY, T / "test_s1.py"], 900, False, lambda: need_module("defusedxml")),
     ("s1a_native_strings_paging", lambda: [PY, T / "test_s1_native.py"], 900, True, lambda: None),
     ("web_selftest", lambda: ["sh", ROOT / "web/selftest.sh", str(SCRATCH / "web-store")], 600, False, lambda: need(EVAL / "web/app")),
+    ("s2_bulk_write", lambda: [PY, T / "s2_bulk_write.py"], 900, False, lambda: None if shutil.which("gcc") else "gcc not installed"),
+    ("s2_resume_kill", lambda: [PY, T / "s2_resume_kill.py"], 900, False, lambda: None if shutil.which("gcc") else "gcc not installed"),
+    ("s4_trackb", lambda: [PY, T / "s4_trackb.py"], 600, False, lambda: need_module("sqlglot") or need_module("yaml") or need_module("defusedxml")),
 ]
 
 

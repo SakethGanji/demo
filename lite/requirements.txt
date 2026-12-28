@@ -1,4 +1,6 @@
 mcp>=2.4
 defusedxml==0.7.1
+sqlglot>=30,<32      # MIT; Track B SQL parsing (sql_outline/sql_deps)
+PyYAML>=6.0          # MIT; Track B config_read (compose with SafeLoader, line numbers)
 # test-only oracle for tests/crosscheck_net.py (optional):
 # dnfile

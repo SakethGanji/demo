@@ -1,0 +1,8 @@
+CREATE TABLE half_done (
+  id INT,
+  name VARCHAR(
+GO
+CREATE PROCEDURE p_broken @a INT AS
+BEGIN
+  SELECT FROM WHERE ((( ;
+  UPDATE t SET x = = 5
