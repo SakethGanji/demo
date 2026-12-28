@@ -140,3 +140,45 @@ Source: `validation/30-parity-matrix.md` (148 non-drop tools; built from code an
 - Installed at `/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC`; headless import and analysis of a small ARM64 ELF succeeded.
 - **Not verified:** the hash against the project's own published checksum, because the release page that lists it is unreachable. A bank would need to compare it against the published value from an unrestricted machine. So this removes the "self-built unsigned" risk but is not a full supply-chain verification.
 - Still to do: re-run the native and PE tests on this build and compare with the self-built results.
+
+## 9. Gate 0 result (2026-12-28): FAILED as pre-registered
+
+Source: `validation/32-heldout2-scores.md` (110 questions, 6 areas, blind answerers, separate scorer; official Ghidra 12.2; both tools given Vineflower 1.11.1 after a setup error was caught and the REA Java run redone). Lite = merged `lite/` (54 tools).
+
+| Area | Qs | Lite primary | REA primary | Lite secondary | REA secondary |
+|---|---|---|---|---|---|
+| A1 native PE | 16 | 15.5 | 16 | 15.5 | 16 |
+| A2 .NET Framework | 17 | 16 | 8 | 16 | 16 |
+| A3 Java EE | 20 | 17.5 | 8 | 17.5 | 20 |
+| A4 C++ native | 21 | 20 | 19 | 20 | 20 |
+| A5 packed / installers | 18 | 10.5 | 13 | 14.5 | 14 |
+| A6 legacy web | 18 | 11.5 | 18 | 17.5 | 18 |
+| **Overall** | 110 | **91 (82.7%)** | **82 (74.5%)** | **101 (91.8%)** | **104 (94.5%)** |
+
+Primary credits only answers produced by the tool's own commands; secondary also credits answers that needed plain `cat`/`od`/`cmp` or hand-parsing (Lite 10 assisted answers, REA 23). Both tools got all 10 unanswerable-by-design questions right.
+
+**Gate rule (written in §6 before the run):** stop and vendor REA if Lite trails REA by more than one question in any area, or any result regresses against round 1.
+- Primary: Lite trails in **A5 (−2.5)** and **A6 (−6.5)**. FAIL.
+- Secondary: Lite trails in **A3 (−2.5)**. FAIL.
+- Regression: web. In round 1 Lite beat REA on web (5.0 vs 1.5 of 13); on this set it trails on the primary measure.
+- So the gate fails under either measure.
+
+**Caveats that matter for reading it (they do not change the gate outcome):**
+- A3: REA's lead exists only when plain `cat` of descriptor files is credited; REA has no descriptor reader. Lite has one, but it missed the IBM files, masks passwords and ignores annotation values.
+- A6: the primary gap is partly a provenance-labeling difference (REA's agent read minified files through its own `inspect-file-strings` windows; Lite's agent fell back to `cat`). On the secondary measure the gap is 0.5. Both tools' web analyzers failed on the vendor bundle.
+- A5: Lite's wrappers extract MSI and NSIS where REA cannot, but Lite could not read the NSIS script, could not unpack UPX, and a truncated EAR broke its extractor.
+- Java EE, WebLogic/WebSphere, and .NET config samples were built by the test author, not real bank apps.
+- Calls and bytes were stated only approximately in result files.
+
+**Lite defects found (fix list):**
+- `java_decompile`/`java_members`/`java_strings` fail to find the MDB class `PaymentListenerMDB`.
+- `ibm-web-ext.xml` unclassified; `ibm-application-bnd.xml` empty; annotation values not read; passwords masked with no opt-in.
+- `web_secrets` and `web_constants` return nothing on a config file with a key and analytics ID; `web_routes` omits the default route; `web_libs` misses Backbone and misreports versions; `web_endpoints` fails to parse vendor bundles.
+- No UPX unpack; no recovery of ZIP files without an end-of-central-directory record; NSIS script not readable.
+- `identify` gives an "MSVC CRT" hint for a MinGW binary; `diec` reports a vague compiler; `native_strings` truncates; large JSON output from `pe_info`; BrokenPipe on piped CLI output; no PE build timestamp.
+
+**What REA is missing on the same set:** no config or descriptor reader, no managed decompiler command, no MSI/NSIS/UPX support, no PE header fields (subsystem, timestamp, entry point), a JavaScript analyzer that returned nothing on the web bundle, enum values shown only as numbers, stripped `main` not found, and 75–130 s per Ghidra call.
+
+**The decision this leaves (needs the user):**
+1. Follow the gate as written: vendor REA's platform (about 905,000 lines to understand) and stop the Lite route.
+2. Treat the failures as a defect list: fix the items above, then re-test only the three failing areas on a new question set written by a different author. This departs from the pre-registered rule and is only acceptable if the user explicitly chooses it.
