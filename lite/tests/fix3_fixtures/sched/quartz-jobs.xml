@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job-scheduling-data xmlns="http://www.quartz-scheduler.org/xml/JobSchedulingData"
+                     version="2.0">
+  <schedule>
+    <job>
+      <name>FraudModelRefresh</name>
+      <group>gate</group>
+      <job-class>com.meridiancard.gate.jobs.FraudModelRefreshJob</job-class>
+      <job-data-map>
+        <entry><key>source</key><value>MCS_FRAUD_WEIGHTS</value></entry>
+      </job-data-map>
+    </job>
+    <trigger>
+      <cron>
+        <name>FraudModelRefreshTrigger</name>
+        <group>gate</group>
+        <job-name>FraudModelRefresh</job-name>
+        <job-group>gate</job-group>
+        <cron-expression>0 0/15 * * * ?</cron-expression>
+      </cron>
+    </trigger>
+
+    <job>
+      <name>AuthAuditPurge</name>
+      <group>gate</group>
+      <job-class>com.meridiancard.gate.jobs.AuditPurgeJob</job-class>
+      <job-data-map>
+        <entry><key>retentionDays</key><value>45</value></entry>
+      </job-data-map>
+    </job>
+    <trigger>
+      <cron>
+        <name>AuthAuditPurgeTrigger</name>
+        <group>gate</group>
+        <job-name>AuthAuditPurge</job-name>
+        <job-group>gate</job-group>
+        <cron-expression>0 30 3 * * ?</cron-expression>
+      </cron>
+    </trigger>
+
+    <job>
+      <name>SettleRecheck</name>
+      <group>settle</group>
+      <job-class>com.meridiancard.gate.jobs.SettleRecheckJob</job-class>
+      <job-data-map>
+        <entry><key>batchPrefix</key><value>B</value></entry>
+        <entry><key>maxAgeHours</key><value>30</value></entry>
+      </job-data-map>
+    </job>
+    <trigger>
+      <cron>
+        <name>SettleRecheckTrigger</name>
+        <group>settle</group>
+        <job-name>SettleRecheck</job-name>
+        <job-group>settle</job-group>
+        <cron-expression>0 30 2 ? * MON-FRI</cron-expression>
+      </cron>
+    </trigger>
+
+    <job>
+      <name>RateTableSync</name>
+      <group>settle</group>
+      <job-class>com.meridiancard.gate.jobs.RateSyncJob</job-class>
+    </job>
+    <trigger>
+      <cron>
+        <name>RateTableSyncTrigger</name>
+        <group>settle</group>
+        <job-name>RateTableSync</job-name>
+        <job-group>settle</job-group>
+        <cron-expression>0 0 1 ? * MON</cron-expression>
+      </cron>
+    </trigger>
+  </schedule>
+</job-scheduling-data>

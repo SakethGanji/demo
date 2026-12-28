@@ -131,6 +131,9 @@ export function fold(n, env, top = true, notes = []) {
     case 'CallExpression': // "a".concat(b, "c"), encodeURIComponent(x)
       if (n.callee.type === 'MemberExpression' && n.callee.property.name === 'concat' && !n.callee.computed) {
         const a = r(n.callee.object); if (a) { out = [...a]; for (const x of n.arguments) out.push(...(r(x) || [dyn(x)])); }
+      } else if (n.callee.type === 'MemberExpression' && n.callee.property.name === 'join' && !n.callee.computed) { // ['a','b'].join('') or parts.join('_') with parts bound to an array literal
+        const o = n.callee.object.type === 'ArrayExpression' ? n.callee.object : (env && env.deref ? env.deref(n.callee.object) : null), sa = n.arguments[0], sep = !sa ? ',' : sa.type === 'Literal' ? String(sa.value) : null;
+        if (o && o.type === 'ArrayExpression' && sep !== null) { const ps = []; let ok = true; o.elements.forEach((el, i) => { const f = el && r(el); if (!f || !f.every((x) => x.s !== undefined)) ok = false; else { if (i) ps.push({ s: sep }); ps.push(...f); } }); if (ok && ps.length) { out = ps; notes.push('array join'); } }
       } else if (WRAP.test(n.callee.name || '') && n.arguments[0]) out = r(n.arguments[0]) || [dyn(n.arguments[0])];
       break;
     case 'NewExpression': // new URL(path, base)

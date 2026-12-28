@@ -1,0 +1,4 @@
+Condition	Description
+s255	l255
+LaunchCondition	Condition
+VersionNT >= 601	Acme Suite requires Windows 7 or later.

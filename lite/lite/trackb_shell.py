@@ -4,7 +4,8 @@ from __future__ import annotations
 import re, shlex
 from .trackb_common import evidence, files_under, mask_kv, mask_text, read_text, rel, split_top
 
-SCRIPT_EXT = {".sh", ".bash", ".ksh", ".zsh", ".bat", ".cmd"}
+SCRIPT_EXT = {".sh", ".bash", ".ksh", ".zsh", ".bat", ".cmd", ".pl", ".pm", ".ps1", ".psm1", ".psd1", ".vbs", ".py", ".rb", ".awk", ".tcl", ".php", ".wsf", ".js"}
+UNSUPPORTED = {".vbs", ".py", ".rb", ".awk", ".tcl", ".php", ".wsf", ".js", ".psd1"}   # recognised, listed, NOT analysed
 MAX_LINES = 60000
 KW = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "for", "case", "esac", "in", "select", "function", "{", "}", "!", "time", "sudo", "nohup",
       "exec", "nice", "env", "command", "builtin", "[", "[[", "]]", "]", "test", "return", "exit", "break", "continue", ":"}
@@ -284,6 +285,19 @@ def _heredocs(hds, facts, add):
 
 def analyse_script(f, text, reveal=False):
     """-> list of fact dicts {kind,line,...}"""
+    sfx = f.suffix.lower()
+    if sfx in (".pl", ".pm", ".ps1", ".psm1") or re.match(r"#!.*\bperl\b", text):
+        from .trackb_perlps import analyse_perl, analyse_ps
+        a = (analyse_ps if sfx in (".ps1", ".psm1") else analyse_perl)(text)
+        from .trackb_common import _CS_SECRET, _URL_USER, MASK, SECRET_KEY
+        ps = sfx in (".ps1", ".psm1")
+        for x in a["facts"]:
+            for k in ("value", "path", "args", "text", "resolved_from", "context", "default"):
+                if isinstance(x.get(k), str) and not reveal:
+                    v = _URL_USER.sub(lambda m: m.group(1) + MASK + m.group(3), _CS_SECRET.sub(lambda m: m.group(1) + MASK, x[k]))
+                    v = re.sub(r"(?i)(-(?:Password|Pwd|Secret|Token|ApiKey)\s+)(?!\$)(\S+)", r"\1" + MASK, v) if ps else v
+                    x[k] = (MASK if SECRET_KEY.search(x.get("name", "")) and v else v) if k == "value" and x["kind"] == "variable" else (v if ps else mask_text(v))
+        return a
     batch = _is_batch(f, text)
     lines, hds = _logical(text, batch)
     facts, seen = [], set()
@@ -353,12 +367,12 @@ def analyse_script(f, text, reveal=False):
 
 
 def script_outline(path, section="", reveal=False, budget=8192):
-    """Shell (sh/bash/ksh) and Windows batch scripts: one item per fact with file:line: commands invoked (aggregated), variables with defaults, env vars read but not set, files read/written (redirects and common commands), URLs/hosts/ports, called scripts (call graph across a directory), exit-code handling (exit/return/$?/set -e/trap/errorlevel), positional args/getopts and cron-relevant hints (locks, mail, sleep, /dev/null). budget=N raises the response size (bytes, default 8192) for directory-level calls; nothing is truncated either way (page for the rest). section= comma list of command,variable,default,env_var,read,write,net,call,exit,arg,hint,label,graph."""
+    """Shell (sh/bash/ksh), Windows batch, Perl (.pl/.pm: subs, Getopt::Long args, hash tables, system/exec/backticks, open modes, regexes, numbers, exit codes, here-docs, %ENV) and PowerShell (.ps1: functions, param blocks, & / Start-Process, file cmdlets, regex operators, exit codes, $env:) scripts; other script types (.py .vbs .rb ...) are listed as kind=unsupported with partial=true: one item per fact with file:line: commands invoked (aggregated), variables with defaults, env vars read but not set, files read/written (redirects and common commands), URLs/hosts/ports, called scripts (call graph across a directory), exit-code handling (exit/return/$?/set -e/trap/errorlevel), positional args/getopts and cron-relevant hints (locks, mail, sleep, /dev/null). budget=N raises the response size (bytes, default 8192) for directory-level calls; nothing is truncated either way (page for the rest). section= comma list of command,variable,default,env_var,read,write,net,call,exit,arg,hint,label,graph."""
     want = {s.strip() for s in section.split(",") if s.strip()}
     fs, notes = files_under(path, SCRIPT_EXT)
     if not fs:
-        notes.append("no .sh/.bash/.ksh/.bat/.cmd files found")
-    items, partial, unk, files, allcalls = [], False, [], {}, []
+        notes.append("no script files found (.sh/.bash/.ksh/.bat/.cmd/.pl/.pm/.ps1/.psm1)")
+    items, partial, unk, files, allcalls, unsup = [], False, [], {}, [], []
     for f in fs:
         text, nn = read_text(f)
         notes += nn
@@ -366,8 +380,12 @@ def script_outline(path, section="", reveal=False, budget=8192):
             unk.append(rel(f, path))
             continue
         partial = partial or bool(nn)
-        a = analyse_script(f, text, reveal)
         rf = rel(f, path)
+        if f.suffix.lower() in UNSUPPORTED:
+            unsup.append(rf)
+            items.append({"kind": "unsupported", "file": rf, "script_type": f.suffix.lower()[1:], "partial": True, "reason": f"{f.suffix.lower()} scripts are not analysed by script_outline (no parser)"})
+            continue
+        a = analyse_script(f, text, reveal)
         files[f.name.lower()] = rf
         if a["truncated"]:
             partial = True
@@ -375,12 +393,15 @@ def script_outline(path, section="", reveal=False, budget=8192):
         cmds = {}
         for x in a["facts"]:
             if x["kind"] == "command":
-                c = cmds.setdefault(x["name"], {"kind": "command", "file": rf, "name": x["name"], "count": 0, "lines": [], "builtin": x["builtin"], "example": x["args"]})
+                c = cmds.setdefault(x["name"], {"kind": "command", "file": rf, "name": x["name"], "count": 0, "lines": [], "builtin": x["builtin"], "example": x["args"], **({"via": x["via"]} if x.get("via") in ("system", "exec", "backtick", "open pipe", "&", "Start-Process", "native") else {}),
+                                                                                                  **({"resolved_from": x["resolved_from"]} if "resolved_from" in x else {})})
                 c["count"] += 1
                 c["lines"] = (c["lines"] + [x["line"]])[:8]
                 if c["count"] > 1 and x["args"] != c["example"] and len(c.setdefault("other_invocations", [])) < 20:
                     c["other_invocations"].append({"line": x["line"], "args": x["args"]})
-        head = {"kind": "file", "file": rf, "script_type": a["kind"], "shebang": a["shebang"], "lines": a["lines"],
+        pr = a.get("partial_reasons") or []
+        partial = partial or bool(pr)
+        head = {"kind": "file", "file": rf, "script_type": a["kind"], "shebang": a["shebang"], "lines": a["lines"], **({"partial": True, "partial_reasons": pr} if pr else {}),
                 "counts": {k: sum(1 for x in a["facts"] if x["kind"] == k) for k in sorted({x["kind"] for x in a["facts"]})}}
         items.append(head)
         allcalls += [{**x, "file": rf} for x in a["facts"] if x["kind"] == "call"]
@@ -400,6 +421,6 @@ def script_outline(path, section="", reveal=False, budget=8192):
             (edges if tgt in files else unresolved).append({"from": x["file"], "to": files.get(tgt, x["script"]), "line": x["line"], "via": x["via"]})
     called = {e["to"] for e in edges}
     items.append({"kind": "graph", "edges": edges, "unresolved_calls": unresolved, "entry_scripts": sorted(script_rels - called)})
-    return evidence("script_outline", path, {"section": section, "reveal": reveal}, f"{len(fs)} scripts, {len(items) - len(fs) - 1} facts, {len(edges)} resolved call edges", items,
+    return evidence("script_outline", path, {"section": section, "reveal": reveal}, f"{len(fs)} scripts ({len(unsup)} unsupported), {len(items) - len(fs) - 1} facts, {len(edges)} resolved call edges", items,
                     [*notes, "$(...) command substitutions, eval and computed names are not resolved; 'read'/'write' come from redirects and a fixed list of common commands",
-                     "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk), unk, budget=budget)
+                     "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk) or bool(unsup), [*unk, *(u + " (unsupported type)" for u in unsup)], budget=budget)

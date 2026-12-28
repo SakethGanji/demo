@@ -10,6 +10,8 @@ from .pe import pe_info
 from .packers import unpack
 from .wrapper_tools import WRAPPERS
 from .web_tools import WEB
+from .archive_resources import archive_resources
+from .msi_raw import msi_dump
 
 
 def identify(path):
@@ -45,7 +47,7 @@ def _lazy_native(n):
 NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
 LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, "unpack": unpack, **{n: getattr(managed, n) for n in
          ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
-          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS, **WEB}
+          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "archive_resources": archive_resources, "msi_dump": msi_dump, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS, **WEB}
 from .nativewrite import native_changes   # Session 2: ledger reader (no Ghidra)
 LOCAL["native_changes"] = native_changes
 from .trackb_tools import TRACKB   # Session 4 / Track B: text-artifact comprehension (SQL, scripts, schedulers, configs, bundle map)

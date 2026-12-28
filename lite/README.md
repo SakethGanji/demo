@@ -8,9 +8,9 @@ Report with every conflict and test result: `/home/user/demo/validation/31-merge
 PY=/home/user/tools/pyg-venv/bin/python        # needs: mcp, defusedxml (requirements.txt), pyghidra/jpype (Ghidra tools)
 export LITE_HOME=~/.cache/rea-lite             # caches: ghidra projects, decompiled sources, evidence JSON, runs registry
 export LITE_GHIDRA_DIR=/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC   # THE one variable to change when the self-built Ghidra is replaced
-$PY -m lite --list                             # 70 tools
+$PY -m lite --list                             # 73 tools
 $PY -m lite native_dossier /path/bin main      # CLI: tool, positional params, --param value
-$PY -m lite.mcp_server                         # the single MCP stdio server (same 70 tools)
+$PY -m lite.mcp_server                         # the single MCP stdio server (same 73 tools)
 $PY -m lite daemon-stop
 (cd web && npm ci)                             # once: acorn + prettier for the web_* tools (node 22)
 $PY tests/run_all.py [--fast] [--json out.json] [suite...]   # every suite, one command
@@ -30,6 +30,7 @@ Other env vars: `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VI
 | `managed.py`, `outline.py` | base + descriptors + supervision | .NET / Java decompile, members, strings, diff |
 | `wrapfw.py`, `safeext.py`, `wrappers/*.py`, `wrapper_tools.py` | wrappers | declarative wrapper framework, safe extraction, 14 registered tools |
 | `web_tools.py` + `web/` (Node) | web | 14 `web_*` tools via `node web/cli.js` under `run_supervised` |
+| `trackb_perlps.py`, `archive_resources.py`, `trackb_plsql.py`, `msi_raw.py` | fix round 3 | Perl/PowerShell facts for `script_outline`; `archive_resources` (WAR/EAR/JAR resource files, bean XML, placeholders, effective values); PL/SQL/T-SQL control flow + `sql_seed`; `msi_dump` (raw OLE MSI reader) |
 | `tools.py`, `cli.py`, `mcp_server.py` | base | registry (single source), CLI, MCP server |
 
 Behaviour contract (evidence record, 8 KB budget, paging, never executing targets) is unchanged from the prototype; see `README` of the baseline in `lite-prototype/native_managed/README.md`.

@@ -1,0 +1,10 @@
+Feature_	Component_
+s38	s72
+FeatureComponents	Feature_	Component_
+Main	CmpSvc
+Main	CmpReg
+Main	CmpCtl
+Main	CmpDll
+Main	CmpConf
+Docs	CmpDoc
+Migrate	CmpScript

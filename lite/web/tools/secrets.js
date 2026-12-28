@@ -38,7 +38,7 @@ function scanAst(text, rel, out, dep) {
   const env = buildEnv([{ ast }]);
   walk(ast, (n) => {
     if (n.type === 'BinaryExpression' && n.operator === '+' && !(n.__p.type === 'BinaryExpression' && n.__p.operator === '+')) { // split tokens: 'pk_test_' + 'abc...' -> value patterns run on the folded string
-      const f = fold(n, env); if (f && f.length && f.every((x) => x.s !== undefined)) { const v = render(f), k = out.length; scanText(v, rel, out); for (let i = k; i < out.length; i++) { out[i].loc = line(n); out[i].method = 'pattern on folded concatenation'; } }
+      const f = fold(n, env); if (f && f.length && f.every((x) => x.s !== undefined)) { const v = render(f), k = out.length; scanText(v, rel, out); for (let i = k; i < out.length; i++) { out[i].loc = line(n); out[i].method = 'pattern on folded concatenation'; }  if (v.length >= 16 && out.length === k && /^[A-Za-z0-9+\/_=.-]+$/.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v) && H(v) >= 3.4 && f.filter((x) => x.s !== undefined).length >= 2 && !/^(https?:|\/)/.test(v)) out.push({ kind: 'split_secret_literal', confidence: 'low', value: mask(v), entropy: +H(v).toFixed(2), file: rel, loc: line(n), method: 'constant-folded concatenation of literals looks like a key/token' }); }
     }
     if ((n.type === 'Property' || (n.type === 'AssignmentExpression' && n.operator === '=' && n.left.type === 'MemberExpression' && !n.left.computed)) && !dep) {
       const k = n.type === 'Property' ? keyName(n) : n.left.property.name, val = n.type === 'Property' ? n.value : n.right;

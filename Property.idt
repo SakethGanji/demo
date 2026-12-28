@@ -1,0 +1,13 @@
+Property	Value
+s72	l0
+Property	Property
+UpgradeCode	{6F1D2A34-5B6C-4D7E-8F90-A1B2C3D4E5F6}
+ARPCONTACT	support@acme.example.test
+INSTALLMODE	standard
+LICENSEACCEPTED	0
+SERVICEPORT	7788
+Manufacturer	Acme Widgets Ltd
+ProductLanguage	1033
+ProductCode	{12B121BB-F15C-43F8-8A36-A5E4BB7FA754}
+ProductName	Acme Suite
+ProductVersion	2.7.3

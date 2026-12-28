@@ -1,0 +1,124 @@
+/* ---------------------------------------------------------------
+   Meridian Card Services - daily settlement cycle
+   Autosys JIL, instance MCP, last change CR-20457
+   --------------------------------------------------------------- */
+
+insert_job: MCS_DAILY_BOX   job_type: BOX
+owner: mcsbatch@meridian
+permission: gx,ge
+date_conditions: 1
+days_of_week: mo,tu,we,th,fr
+run_calendar: MCS_BANK_DAYS
+start_times: "02:30"
+timezone: US/Eastern
+alarm_if_fail: 1
+alarm_if_terminated: 1
+max_run_alarm: 240
+description: "daily settlement box"
+
+insert_job: MCS_TXN_WATCH   job_type: FW
+box_name: MCS_DAILY_BOX
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+watch_file: /data/mcs/in/TXN_$$MCS_BUSDATE.dat
+watch_interval: 60
+term_run_time: 120
+alarm_if_fail: 1
+description: "wait for core transaction extract"
+
+insert_job: MCS_SETTLE_CALC   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: /opt/mcs/bin/mcsettle -i /data/mcs/in/TXN_$$MCS_BUSDATE.dat -o /data/mcs/out/SETL_$$MCS_BUSDATE.dat
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+condition: success(MCS_TXN_WATCH)
+std_out_file: /var/log/mcs/settle_$$MCS_BUSDATE.out
+std_err_file: /var/log/mcs/settle_$$MCS_BUSDATE.err
+max_exit_success: 4
+n_retrys: 1
+alarm_if_fail: 1
+max_run_alarm: 45
+min_run_alarm: 1
+description: "interchange and settlement calculation"
+
+insert_job: MCS_PLSQL_LOAD   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: sqlplus -s /@MCSPRD @/opt/mcs/sql/settle_all.sql B$$MCS_BATCHNO $$MCS_BUSDATE
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+condition: success(MCS_SETTLE_CALC)
+std_out_file: /var/log/mcs/plsql_load.out
+alarm_if_fail: 1
+max_run_alarm: 90
+description: "post settlement to oracle via mcs_settle_pkg.settle_all"
+
+insert_job: MCS_FTP_PUT_VIS   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: perl /opt/mcs/bin/mc_xfer.pl --mode put --host VIS --date $$MCS_BUSDATE --dir /data/mcs/out
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+condition: success(MCS_SETTLE_CALC)
+std_out_file: /var/log/mcs/put_vis.out
+n_retrys: 3
+alarm_if_fail: 1
+
+insert_job: MCS_FTP_PUT_MCD   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: perl /opt/mcs/bin/mc_xfer.pl --mode put --host MCD --date $$MCS_BUSDATE --dir /data/mcs/out
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+condition: success(MCS_SETTLE_CALC)
+std_out_file: /var/log/mcs/put_mcd.out
+n_retrys: 3
+alarm_if_fail: 1
+
+insert_job: MCS_FTP_PUT_BANK   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: perl /opt/mcs/bin/mc_xfer.pl --mode put --host BANK --date $$MCS_BUSDATE --dir /data/mcs/out
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+condition: success(MCS_SETTLE_CALC) AND success(MCS_PLSQL_LOAD)
+std_out_file: /var/log/mcs/put_bank.out
+n_retrys: 3
+alarm_if_fail: 1
+
+insert_job: MCS_FTP_GET_ACK   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: powershell.exe -NoProfile -File D:\MCS\bin\Get-McsFile.ps1 -Date $$MCS_BUSDATE -Dest D:\MCS\inbound
+machine: mcs-win-01
+owner: meridian\svc_mcsbatch
+condition: success(MCS_FTP_PUT_BANK)
+start_times: "06:15"
+std_out_file: D:\MCS\logs\get_ack.out
+max_exit_success: 0
+n_retrys: 2
+alarm_if_fail: 1
+
+insert_job: MCS_RECON   job_type: CMD
+box_name: MCS_DAILY_BOX
+command: D:\MCS\bin\run_recon.bat D:\MCS\out\SETL_$$MCS_BUSDATE.dat D:\MCS\inbound\ACK_$$MCS_BUSDATE_001.csv
+machine: mcs-win-01
+owner: meridian\svc_mcsbatch
+condition: success(MCS_FTP_GET_ACK) AND success(MCS_PLSQL_LOAD)
+std_out_file: D:\MCS\logs\recon.out
+max_exit_success: 1
+alarm_if_fail: 1
+description: "reconcile settlement vs bank ack"
+
+insert_job: MCS_ALERT_OPS   job_type: CMD
+command: /opt/mcs/bin/notify.sh "MCS daily cycle failure" ops-mcs@meridian.example
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+condition: failure(MCS_SETTLE_CALC) OR failure(MCS_RECON) OR terminated(MCS_PLSQL_LOAD)
+alarm_if_fail: 0
+description: "page operations"
+
+insert_job: MCS_PURGE_WEEKLY   job_type: CMD
+command: /opt/mcs/bin/purge.sh /data/mcs/out 35
+machine: mcs-lnx-01
+owner: mcsbatch@meridian
+date_conditions: 1
+days_of_week: su
+start_times: "04:00"
+condition: notrunning(MCS_DAILY_BOX)
+alarm_if_fail: 1

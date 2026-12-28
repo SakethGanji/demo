@@ -11,7 +11,7 @@ HDR = re.compile(r"(?:(?<=^)|(?<=[\n;\s]))(CREATE(?:\s+OR\s+(?:REPLACE|ALTER))?|
                  r"GLOBAL\s+TEMPORARY|FORCE|TEMPORARY|TEMP)\s+)*(" + KINDS + r")\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w.\[\]\"#@$]+)", re.I)
 BATCH = re.compile(r"^[ \t]*(?:GO(?:[ \t]+\d+)?|/)[ \t]*\r?$", re.I | re.M)
 NAME = r"[\w.\[\]\"#@$]+"
-_ORA = re.compile(r"\b(VARCHAR2|NUMBER\s*\(|PLS_INTEGER|NVL\s*\(|SYSDATE|%TYPE|%ROWTYPE|DBMS_\w+|NOCOPY|RAISE_APPLICATION_ERROR|ADD_MONTHS)\b|:=|\bIS\s*$", re.I | re.M)
+_ORA = re.compile(r"\b(VARCHAR2|NUMBER\s*\(|PLS_INTEGER|NVL\s*\(|SYSDATE|%TYPE|%ROWTYPE|DBMS_\w+|NOCOPY|RAISE_APPLICATION_ERROR|ADD_MONTHS|TABLESPACE|NOCACHE|PCTFREE|NOLOGGING|NEXTVAL|CURRVAL|EXCEPTION_INIT)\b|:=|\bIS\s*$", re.I | re.M)
 _TSQL = re.compile(r"(?:^[ \t]*GO[ \t]*$)|@\w+|\b(NVARCHAR|GETDATE|SYSDATETIME|RAISERROR|DATEADD|IDENTITY|NOCOUNT|DATEDIFF|EOMONTH)\b|\[\w+\]", re.I | re.M)
 _CACHE: dict = {}
 
@@ -362,6 +362,18 @@ def sql_outline(path, dialect="auto", kind=""):
                   **{k: v for k, v in o.items() if k not in ("start", "end", "body_start", "line", "end_line", "schema") and v not in (None, [])}}
             if o["partial"]:
                 partial = True
+            if o["kind"] in ("PROC", "FUNCTION", "TRIGGER") and p["dialect"]:
+                from .trackb_plsql import extract_flow
+                fl = extract_flow(p["text"], p["nc"] if "nc" in p else p.setdefault("nc", blank(p["text"])), o["body_start"], o["end"], o["name"], "", set(), p["starts"])
+                cnt = {}
+                for x in fl:
+                    cnt[x["kind"]] = cnt.get(x["kind"], 0) + 1
+                if cnt:
+                    it["control_flow"] = cnt
+                    it["exception_codes"] = sorted({str(x["code"]) for x in fl if x["kind"] == "raise" and x.get("code")}) or None
+                    it["exception_init"] = {x["exception"]: x["code"] for x in fl if x["kind"] == "pragma" and x.get("exception")} or None
+                    it["pragmas"] = sorted({x["pragma"] for x in fl if x["kind"] == "pragma"}) or None
+                    it["control_flow_detail"] = "sql_rules kinds=flow_if,flow_elsif,flow_for,flow_cursor_for,handler,raise,assign,insert_returning,pragma"
             items.append(it)
     return evidence("sql_outline", path, {"dialect": dialect, "kind": kind}, f"{len(items)} objects in {len(fs)} files" + (" (some partially parsed)" if partial else ""), items,
                     [*notes, "sqlglot normalises type names (INT shows as INTEGER); procedural bodies are not parsed into ASTs", "dialect constructs sqlglot rejects fall back to regex column splitting (partial=true)"],
@@ -481,10 +493,10 @@ R_ERR = re.compile(r"\b(RAISERROR|RAISE_APPLICATION_ERROR|THROW|SIGNAL\s+SQLSTAT
 _CTX = re.compile(r"\b(IF|WHEN|WHERE|AND|OR|ELSIF|ELSEIF|HAVING|ON|WHILE|UNTIL|CASE|SET)\b", re.I)
 R_RET = re.compile(r"\bRETURN\s+(?P<v>\d+(?:\.\d+)?)\b")
 R_IN = re.compile(r"(?<![\w.@:#$\[\]])(?P<l>" + _ID + r")\s+(?P<n>NOT\s+)?IN\s*\((?P<v>(?:\s*(?:'[^']*'|-?\d+(?:\.\d+)?)\s*,?)+)\)", re.I)
-R_FN = re.compile(r"\b(?P<f>DECODE|NVL2?|COALESCE|ISNULL|NULLIF)\s*\(", re.I)
+R_FN = re.compile(r"\b(?P<f>DECODE|NVL2?|COALESCE|ISNULL|NULLIF|GREATEST|LEAST)\s*\(", re.I)
 R_BIAS = re.compile(r"\+\s*(\d+)\s*\)\s*/\s*(\d+)")
 _TOK = re.compile(r"\b(CASE|BEGIN|END(?:\s+(?:IF|LOOP|CASE|WHILE))?|ELSE)\b", re.I)
-RULE_KINDS = ("comparison", "between", "case_when", "case_else", "in_list", "decode", "nvl", "rounding", "arithmetic", "date", "error", "return_code")
+RULE_KINDS = ("greatest_least", "comparison", "between", "case_when", "case_else", "in_list", "decode", "nvl", "rounding", "arithmetic", "date", "error", "return_code")
 
 
 def _expr(s):
@@ -560,7 +572,7 @@ def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
         e = balanced(nc, k)
         if e > 0:
             args = split_top(text[k + 1:e - 1])
-            add("decode" if m.group("f").upper() == "DECODE" else "nvl", m.start(), e, func=m.group("f").upper(), args=[_expr(a) for a in args],
+            add("decode" if m.group("f").upper() == "DECODE" else "greatest_least" if m.group("f").upper() in ("GREATEST", "LEAST") else "nvl", m.start(), e, func=m.group("f").upper(), args=[_expr(a) for a in args],
                 **({"default": _expr(args[-1])} if m.group("f").upper() != "DECODE" and len(args) > 1 else {"else": _expr(args[-1])} if len(args) % 2 == 0 else {}))
     for m in R_RET.finditer(nc, lo, hi):
         add("return_code", m.start(), m.end(), value=m.group("v"))
@@ -604,11 +616,14 @@ def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
             k = nc.find("(", m.end())
             e = balanced(nc, k) if balanced(nc, k) > 0 else e
         add("error", m.start(), e, func=(m.group(1) or m.group(0)).split()[0].upper(), code=(re.findall(r"-?\d{3,}|-\d+", text[m.start():e]) or [None])[0])
+    from .trackb_plsql import FLOW_KINDS, extract_flow
+    if not kinds or set(kinds) & set(FLOW_KINDS):
+        out += extract_flow(text, nc, lo, hi, obj, f, kinds, starts)
     return out
 
 
 def sql_rules(path, dialect="auto", kinds="", object=""):
-    """Business-rule candidates from procedural SQL bodies with file:line and the exact expression text: comparisons with literals (>=, >, thresholds, BETWEEN), CASE/WHEN branches, rounding (ROUND/TRUNC/FLOOR/CEILING + style, casts to decimal), arithmetic constants (rates, day counts), date logic, error codes (RAISERROR/THROW/RAISE_APPLICATION_ERROR/RETURN -n). kinds=comma list of comparison,between,case_when,rounding,arithmetic,date,error. object= substring filter."""
+    """Business-rule candidates from procedural SQL bodies with file:line and the exact expression text: comparisons with literals (>=, >, thresholds, BETWEEN), CASE/WHEN branches, rounding (ROUND/TRUNC/FLOOR/CEILING + style, casts to decimal), arithmetic constants (rates, day counts), date logic, error codes (RAISERROR/THROW/RAISE_APPLICATION_ERROR/RETURN -n). kinds=comma list of comparison,between,case_when,rounding,arithmetic,date,error,greatest_least plus the procedural-flow kinds flow_if,flow_elsif,flow_else,flow_for,flow_cursor_for,flow_while,flow_loop,flow_exit_when,handler (exception handlers: WHEN x THEN + action, codes raised),raise (RAISE_APPLICATION_ERROR code+message, RAISE, RAISERROR, THROW),assign (assignments/DECLARE defaults of literals),insert_returning (INSERT/UPDATE/DELETE ... RETURNING/OUTPUT ... INTO),pragma (AUTONOMOUS_TRANSACTION, EXCEPTION_INIT name->code),lock (FOR UPDATE),try_catch. object= substring filter."""
     ks = {k.strip() for k in kinds.split(",") if k.strip()}
     fs, notes = _sql_files(path)
     items, partial = [], False
@@ -619,6 +634,10 @@ def sql_rules(path, dialect="auto", kinds="", object=""):
             continue
         nc = blank(p["text"])
         units = [(o["name"], o["body_start"], o["end"]) for o in p["objects"] if o["kind"] in ("PROC", "FUNCTION", "VIEW", "TRIGGER")] or [("(script)", 0, len(nc))]
+        for o in p["objects"]:      # package-level declarations (constants, exceptions, PRAGMA EXCEPTION_INIT): body_start up to the first member
+            if o["kind"] in ("PACKAGE", "PACKAGE BODY"):
+                firsts = [m["start"] for m in p["objects"] if m.get("package") == o["name"]] or [o["end"]]
+                units.append((o["name"] + " (declarations)", o["body_start"], min(firsts + [o["end"]]) if o["kind"] == "PACKAGE BODY" else o["end"]))
         seen = set()
         for name, lo, hi in units:
             if object and object.lower() not in name.lower():

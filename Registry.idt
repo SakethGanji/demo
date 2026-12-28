@@ -1,0 +1,7 @@
+Registry	Root	Key	Name	Value	Component_
+s72	i2	l255	L255	L0	s72
+Registry	Registry
+reg14473CE05E4929BF85D47A2E2C072A13	2	Software\AcmeWidgets\Suite\	InstallPath	[INSTALLDIR]	CmpReg
+reg81AD8AA657CFA156B0DBA9CC3C8D9494	2	Software\AcmeWidgets\Suite\	Edition	#3	CmpReg
+regCF4E07B9466F2B8C313B879594CDC65B	2	Software\AcmeWidgets\Suite\	Channel	stable	CmpReg
+regDD98B0C20F04C364B6E28C2F2187C849	2	Software\Microsoft\Windows\CurrentVersion\Run	AcmeTray	[BINDIR]acmectl.exe --tray	CmpReg

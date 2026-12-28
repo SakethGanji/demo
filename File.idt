@@ -1,0 +1,9 @@
+File	Component_	FileName	FileSize	Version	Language	Attributes	Sequence
+s72	s72	l255	i4	S72	S20	I2	i4
+File	File
+FileCtl	CmpCtl	acmectl.exe	4096			512	1
+FileSvc	CmpSvc	acmesvc.exe	8192			512	2
+FileDll	CmpDll	core.dll	2048			512	3
+FileConf	CmpConf	acme.conf	36			512	4
+FileDoc	CmpDoc	readme.txt	900			512	5
+FileMig	CmpScript	migrate.ps1	23			512	6

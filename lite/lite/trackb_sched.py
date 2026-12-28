@@ -81,6 +81,90 @@ def parse_cron(text, fname, system=None):
     return jobs, flags
 
 
+def _qdesc(expr):
+    """Quartz cron (sec min hour dom month dow [year]) -> (description|None, [bad fields])."""
+    f = expr.split()
+    if len(f) not in (6, 7):
+        return None, ["field_count"]
+    names = ("second", "minute", "hour", "day_of_month", "month", "day_of_week", "year")
+    bad = [names[i] for i, x in enumerate(f[:6]) if not re.fullmatch(r"[\w*?/,#LW-]+", x)]
+    if (f[3] == "?") == (f[5] == "?"):
+        bad.append("day_of_month/day_of_week: exactly one must be '?'")
+    five = [f[1], f[2], f[3].replace("?", "*"), f[4], re.sub(r"\b([1-7])\b", lambda m: str(int(m.group(1)) - 1), f[5].replace("?", "*"))]
+    try:
+        d = _describe(five)
+    except Exception:  # noqa
+        d = None
+    return ((f"second {f[0]}; " if f[0] not in ("0", "00") else "") + (d or " ".join(five))), bad
+
+
+def parse_quartz(text, fname):
+    """Quartz job-scheduling-data XML (jobs + cron/simple/calendar-interval triggers, job-data-map) -> job records, one per job with its triggers."""
+    from defusedxml import ElementTree as ET
+    from defusedxml.common import DefusedXmlException
+    try:
+        root = ET.fromstring(text)
+    except (ET.ParseError, DefusedXmlException) as e:
+        return [], [{"kind": "flag", "type": "xml_unparsed", "file": fname, "error": str(e)[:150]}]
+    loc = lambda e: e.tag.split("}")[-1] if isinstance(e.tag, str) else ""
+    ch = lambda e, n: next(((c.text or "").strip() for c in e if loc(c) == n), None)
+    line = lambda tag, name: next((text.count("\n", 0, m.start()) + 1 for m in re.finditer(r"<(?:\w+:)?name>\s*" + re.escape(name or "") + r"\s*</", text)), 0)
+    jobs, fl, trig = [], [], []
+    for e in root.iter():
+        if loc(e) in ("job", "job-detail") and ch(e, "name"):
+            dm = {}
+            for en in e.iter():
+                if loc(en) == "entry":
+                    k = ch(en, "key")
+                    if k is not None:
+                        dm[k] = ch(en, "value")
+            jobs.append({"kind": "job", "source": "quartz", "file": fname, "line": line(loc(e), ch(e, "name")), "name": ch(e, "name"), "group": ch(e, "group") or "DEFAULT", "command": ch(e, "job-class"),
+                         "description": ch(e, "description"), "durable": ch(e, "durability"), "recover": ch(e, "recover"), "job_data_map": {k: mask_text(v or "") for k, v in dm.items()} or None,
+                         "schedule": None, "triggers": [], "predecessors": [], "conditions_out": []})
+        elif loc(e) in ("cron", "simple", "calendar-interval") and ch(e, "name"):
+            trig.append((loc(e), e))
+    by = {(j["group"], j["name"]): j for j in jobs}
+    for typ, e in trig:
+        t = {"name": ch(e, "name"), "group": ch(e, "group") or "DEFAULT", "type": typ, "line": line(typ, ch(e, "name")),
+             **{k: ch(e, k) for k in ("start-time", "end-time", "misfire-instruction", "priority", "calendar-name", "repeat-count", "repeat-interval", "repeat-interval-unit") if ch(e, k) is not None}}
+        jn, jg = ch(e, "job-name"), ch(e, "job-group") or "DEFAULT"
+        if typ == "cron":
+            expr = ch(e, "cron-expression") or ""
+            t["cron"], (t["description"], bad) = expr, _qdesc(expr)
+            if bad:
+                fl.append({"kind": "flag", "type": "invalid_schedule", "file": fname, "line": t["line"], "job": jn, "fields": bad, "text": expr})
+        elif typ == "simple" and t.get("repeat-interval", "").isdigit():
+            t["description"] = f"every {int(t['repeat-interval']) / 1000:g} s, repeat {t.get('repeat-count', '?')} (-1 = forever)"
+        j = by.get((jg, jn))
+        if j is None:
+            fl.append({"kind": "flag", "type": "dangling_dependency", "job": t["name"], "missing": f"{jg}.{jn}", "file": fname, "line": t["line"], "note": "trigger points to a job that is not defined in this file"})
+            continue
+        j["triggers"].append(t)
+    for j in jobs:
+        if j["triggers"]:
+            j["schedule"] = {"cron": j["triggers"][0].get("cron"), "description": j["triggers"][0].get("description")} if len(j["triggers"]) == 1 else {"triggers": len(j["triggers"])}
+        else:
+            fl.append({"kind": "flag", "type": "job_without_trigger", "job": j["name"], "file": fname, "line": j["line"], "note": "defined but no trigger references it (runs only if triggered programmatically)"})
+    return jobs, fl
+
+
+def parse_quartz_props(text, fname, fnames):
+    items = []
+    from .xmlsafe import is_secret_key
+    for ln, raw in enumerate(text.split("\n"), 1):
+        m = re.match(r"\s*(org\.quartz\.[\w.]+)\s*[=:]\s*(.*?)\s*$", raw)
+        if m:
+            v = "****" if is_secret_key(m.group(1)) and m.group(2) else mask_text(m.group(2))
+            items.append({"key": m.group(1), "value": v, "line": ln})
+    fl = []
+    for it in items:
+        if it["key"].endswith(".fileNames"):
+            for n in it["value"].split(","):
+                if n.strip() and Path(n.strip()).name.lower() not in fnames:
+                    fl.append({"kind": "flag", "type": "plugin_file_not_scanned", "file": fname, "line": it["line"], "missing": n.strip(), "note": "referenced by the Quartz XML plugin but not among the scanned files"})
+    return [{"kind": "scheduler_config", "source": "quartz.properties", "file": fname, "entries": items}], fl
+
+
 def _attrs(e):
     return {k.lower(): v for k, v in e.attrib.items()}
 
@@ -240,7 +324,7 @@ def _cycles(nodes, edges):
 
 
 def sched_jobs(path, system=False, reveal=False):
-    """Scheduler definitions -> job graph. Parses crontab (incl. @macros, env lines, system-crontab user column), Control-M style XML (JOB/TASK elements: command, node, owner, schedule attributes, INCOND/OUTCOND conditions, quantitative/control resources, explicit dependency elements) and Autosys JIL. Items: job records with file:line, then flags (cycle, dangling_condition, dangling_dependency, invalid_schedule, duplicate_job, unparsed_line) and a final graph item (edges, roots, leaves). system=true forces the system-crontab user column."""
+    """Scheduler definitions -> job graph. Parses Quartz job-scheduling-data XML (jobs, job-data-map, cron/simple triggers with human-readable cron, trigger->job link, triggers pointing at missing jobs) and quartz.properties (scheduler/threadpool/jobstore/plugin keys; plugin XML files cross-checked), crontab (incl. @macros, env lines, system-crontab user column), Control-M style XML (JOB/TASK elements: command, node, owner, schedule attributes, INCOND/OUTCOND conditions, quantitative/control resources, explicit dependency elements) and Autosys JIL. Items: job records with file:line, then flags (cycle, dangling_condition, dangling_dependency, invalid_schedule, duplicate_job, unparsed_line) and a final graph item (edges, roots, leaves). system=true forces the system-crontab user column."""
     fs, notes = files_under(path, None)
     jobs, flags, unk = [], [], []
     for f in fs:
@@ -251,8 +335,16 @@ def sched_jobs(path, system=False, reveal=False):
             continue
         fn = rel(f, path)
         head = text.lstrip()[:400]
-        if head.startswith("<"):
+        if head.startswith("<") and re.search(r"<(?:\w+:)?job-scheduling-data\b|quartz-scheduler\.org", text[:3000]):
+            j, fl = parse_quartz(text, fn)
+        elif re.search(r"(?m)^\s*org\.quartz\.\w", text) and not head.startswith("<"):
+            j, fl = parse_quartz_props(text, fn, {x.name.lower() for x in fs})
+        elif head.startswith("<"):
             j, fl = parse_xml(text, fn)
+            empty = [x for x in j if x["name"].startswith("(unnamed:") and not x.get("command") and not x.get("schedule")]
+            if empty:
+                j = [x for x in j if x not in empty]
+                fl.append({"kind": "flag", "type": "empty_job_records_suppressed", "file": fn, "count": len(empty), "note": "job-like XML elements without a name, command or schedule were not reported as jobs; the XML dialect may be unsupported (use archive_resources/config_read to read it)"})
         elif re.search(r"(?im)^\s*insert_job\s*:", text):
             j, fl = parse_jil(text, fn)
         elif re.search(r"(?m)^\s*(?:@\w+|[\d*][\w*/,-]*\s+[\d*][\w*/,-]*\s+[\d*?][\w*/,-]*\s+[\w*?][\w*/,-]*\s+[\w*?][\w*/,-]*)\s+\S", text) or f.name.lower() in ("crontab", "cron") or "cron" in f.parent.name.lower():
@@ -263,6 +355,8 @@ def sched_jobs(path, system=False, reveal=False):
             continue
         jobs += j
         flags += fl
+    cfgs = [x for x in jobs if x.get("kind") == "scheduler_config"]
+    jobs = [x for x in jobs if x.get("kind") != "scheduler_config"]
     by_name, edges, flags_g = {}, [], []
     for j in jobs:
         if j["name"] in by_name and j["source"] != "cron":
@@ -321,7 +415,7 @@ def sched_jobs(path, system=False, reveal=False):
          "deleted_by": sorted(set(deleters.get(n, []))) or None, "consumed_by": sorted({j["name"] for j in jobs for c in j.get("conditions_in") or [] if c["name"] == n}) or None} for n in names]} if names else None
     tos, froms = {e["to"] for e in edges}, {e["from"] for e in edges}
     graph = {"kind": "graph", "jobs": len(jobs), "edges": edges, "roots": sorted(set(by_name) - tos), "leaves": sorted(set(by_name) - froms)}
-    items = [*jobs, *flags, *flags_g, *([conds] if conds else []), graph]
+    items = [*cfgs, *jobs, *flags, *flags_g, *([conds] if conds else []), graph]
     if not reveal:
         for j in jobs:
             j["env"] = {k: mask_text(v) if not re.search(r"(?i)pass|secret|token|key", k) else "****" for k, v in (j.get("env") or {}).items()} or None

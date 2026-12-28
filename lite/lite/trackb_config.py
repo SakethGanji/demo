@@ -152,7 +152,7 @@ def _nginx(text):
 
 
 _JS_TOK = re.compile(r"""\s+|//[^\n]*|/\*.*?\*/|(?P<s>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`$]*`)|(?P<n>-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+)|(?P<i>[A-Za-z_$][\w$]*)|(?P<p>[{}\[\]():,;=+.\-*/!?<>|&])""", re.S)
-_JS_ROOT = re.compile(r"(?:^|[;\s(,{}])(?:(?:var|let|const)\s+)?([A-Za-z_$][\w$.]*|module\.exports)\s*=\s*(?=\{|\[)|\bexport\s+default\s+(?=\{)|\.(?:constant|value)\(\s*['\"]([\w$]+)['\"]\s*,\s*(?=\{)")
+_JS_ROOT = re.compile(r"(?:^|[;\s(,{}])(?:(?:var|let|const)\s+)?([A-Za-z_$][\w$.]*|module\.exports)\s*=\s*(?=\{|\[)|\bexport\s+default\s+(?=\{)|\.(?:constant|value)\(\s*['\"]([\w$]+)['\"]\s*,\s*(?=\{)|(\breturn)\s*(?=\{)")
 
 
 class _JS:
@@ -295,6 +295,11 @@ def _js(text):
         if m.start() < pos:
             continue
         name = (m.group(1) or m.group(2) or "default").split(".")[-1] if (m.group(1) or m.group(2)) else "default"
+        if m.group(3):      # IIFE / factory `window.APP = (function () { ... return {...}; })()`: name the object after the assignment that opened the function
+            ia = list(re.finditer(r"((?:window|self|global|globalThis|this)\.[\w$.]+|[A-Za-z_$][\w$]*)\s*=\s*\(?\s*function\b", clean_t[:m.start()]))
+            if not ia:
+                continue
+            name = ia[-1].group(1).split(".")[-1]
         if m.group(1) == "module.exports":
             name = "module.exports"
         p = _JS(clean_t[m.end():m.end() + 400000])

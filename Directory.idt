@@ -1,0 +1,10 @@
+Directory	Directory_Parent	DefaultDir
+s72	S72	l255
+Directory	Directory
+BINDIR	INSTALLDIR	bin
+INSTALLDIR	ProgramFilesFolder	AcmeSuite
+CONFDIR	INSTALLDIR	conf
+DOCDIR	INSTALLDIR	docs
+SCRIPTDIR	INSTALLDIR	scripts
+ProgramFilesFolder	TARGETDIR	.
+TARGETDIR		SourceDir
