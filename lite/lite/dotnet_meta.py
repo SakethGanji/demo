@@ -5,6 +5,7 @@ import hashlib, re, struct
 from pathlib import Path
 from .common import ToolError, make_evidence
 from .identify import dotnet_streams, read_file
+from . import textdecode
 from .xmlsafe import MASKED, Refused, mask, parse_xml
 
 # ---- ECMA-335 table layouts: w=u16 d=u32 S=#Strings G=#GUID B=#Blob  "t<hex>"=table index  "c<name>"=coded index
@@ -199,7 +200,7 @@ def net_config(path):
         raise ToolError("input_not_found", f"{path} is not a readable file (and no sibling '{p.name}.config' exists)")
     before = MASKED[0]
     try:
-        root, info = parse_xml(p.read_bytes()[:(4 << 20) + 1])
+        root, info = parse_xml(p.read_bytes()[:(4 << 20) + 1], p.name)
     except Refused as e:
         raise ToolError("xml_refused", str(e), "input is malformed, oversized or contains entity declarations; nothing was expanded or fetched")
     items, lim = [], ["XML parsed with entity declarations/external references refused; DTDs never loaded; credentials masked (***)"]
@@ -281,4 +282,4 @@ def net_config(path):
         lim.append("no recognised configuration sections")
     summ = f"{p.name}: " + ", ".join(i["section"] for i in items if not i["section"].startswith("wcf.") or i["section"] == "wcf.services") + ("; credentials masked" if mc else "")
     return make_evidence("net_config", engine={"name": "lite-config-reader", "version": "1", "xml": "defusedxml/expat"}, input_path=p, command=["defusedxml.fromstring"],
-                         params={}, summary=summ, items=items, limitations=lim)
+                         params={}, summary=summ, items=items, limitations=lim, partial_reasons=[f"{f}: {r}" for e in textdecode.take_log() for f in [e["file"]] for r in e["reasons"]])

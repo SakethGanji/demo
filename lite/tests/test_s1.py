@@ -88,7 +88,7 @@ get = lambda n: next(a for a in av if a["annotation"].endswith(n))
 check("annotation values: @MessageDriven activationConfig", get("MessageDriven")["values"]["activationConfig"]["destination"] == "queue/orders" and get("MessageDriven")["values"]["name"] == "OrderMDB")
 check("annotation values: @Resource name/lookup", get("Resource")["values"] == {"name": "jdbc/OrdersDS", "lookup": "java:comp/env/jdbc/OrdersDS"} and get("Resource")["target"] == "field:ds")
 check("annotation values: @TransactionAttribute and @Schedule", get("TransactionAttribute")["values"]["value"] == "NOT_SUPPORTED" and get("Schedule")["values"] == {"hour": "2", "minute": "30"} and get("Schedule")["target"] == "method:nightly")
-check("default masks passwords (annotation + application-param)", get("MessageDriven")["values"]["activationConfig"]["password"] == "***" and by("weblogic-app", "weblogic-application")["application_params"]["db.password"] == "***"
+check("default masks passwords (annotation + application-param)", get("MessageDriven")["values"]["activationConfig"]["password"] == "****" and by("weblogic-app", "weblogic-application")["application_params"]["db.password"] == "****"
       and "fixture-pw" not in json.dumps(fr))
 rv = full(call("java_descriptors", path=str(OUT / "was.ear"), reveal_secrets=True))
 check("reveal_secrets=true shows them", "fixture-pw-1" in json.dumps(rv) and "fixture-pw-2" in json.dumps(rv))

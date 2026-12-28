@@ -11,6 +11,7 @@ from .common import ToolError, make_evidence
 from . import textdecode
 from .textdecode import decode_text
 from .javaprops import parse_properties
+from .masking import set_reveal_keys, with_masked
 from .xmlsafe import Refused, mask, parse_xml
 
 SKIP_DIR = re.compile(r"META-INF/maven/|(^|/)node_modules/")
@@ -82,7 +83,10 @@ def _walk_xml(root, ln, path=""):
             out.append((f"{p}/@{a}", v, ln.get(id(e))))
         kids = [k for k in e if isinstance(k.tag, str)]
         if (e.text or "").strip() and not kids:
-            out.append((p, e.text.strip(), ln.get(id(e))))
+            nk = e.attrib.get("key") or e.attrib.get("name")      # <entry key="db.password">v</entry>: the text belongs to the named key
+            if not nk and (e.tag.endswith("-value") or e.tag in ("value", "string")):       # <param-name>jwtSecret</param-name><param-value>v</param-value>
+                nk = next(((c.text or "").strip() for c in root if isinstance(c.tag, str) and c.tag in ("param-name", "property-name", "env-entry-name", "name", "key") and (c.text or "").strip()), None)
+            out.append((f"{p}[@key={nk}]" if nk else p, e.text.strip(), ln.get(id(e))))
         out += _walk_xml(e, ln, p)
     return out
 
@@ -131,16 +135,18 @@ def _resolve(v, table):
     return v, unres
 
 
-def archive_resources(path, member="", kind="", include_libs=False, reveal_secrets=False, budget=8192, include_all=False):
+def archive_resources(path, member="", kind="", include_libs=False, reveal_secrets=False, budget=8192, include_all=False, reveal_keys=""):
     """List and read EVERY text resource in a WAR/EAR/JAR (nested archives, in memory): .properties (key, value, line), Spring/hand-rolled bean XML (bean id/class/scope, property and constructor-arg values incl. list/map/props, <import> chains, placeholder configurers and their locations), Tomcat context.xml (Resource/Environment), web.xml context-params, custom XML rule files (path->value with line numbers), yaml/json/text. ${...} placeholders in bean values are resolved against the .properties files; `effective_values` gives one effective value per config key; when several sources define a key with different values and no placeholder-configurer location order shows precedence, all values are listed and conflict=true. member= (substring of the path) and kind=properties|beans|context|xml|text filter. Credentials masked unless reveal_secrets=true. By default i18n bundles (name_xx[_YY].properties), Maven metadata (META-INF/maven/) and node_modules are NOT read; include_all=true reads them too. Skipped files are counted per class in the index item (`skipped`) and in partial_reasons."""
     p = Path(path)
     if not p.is_file():
         raise ToolError("input_not_found", f"{path} is not a readable file")
     xmlsafe.REVEAL[0] = bool(reveal_secrets)
+    set_reveal_keys(reveal_keys)
     try:
         return _run(p, path, member, kind, include_libs, reveal_secrets, int(budget), bool(include_all))
     finally:
         xmlsafe.REVEAL[0] = False
+        set_reveal_keys("")
 
 
 def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False):
@@ -183,7 +189,7 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
                 src(k, v, vpath, n, "properties")
         elif low.endswith((".xml", ".xmi", ".tld", ".xsd", ".wsdl")):
             try:
-                root, info_ = parse_xml(data)
+                root, info_ = parse_xml(data, vpath)
             except Refused as e:
                 bad.append({"file": vpath, "error": str(e)[:160]})
                 index.append({"file": vpath, "type": "unparsed"})
@@ -205,7 +211,7 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
                             src(e.attrib["name"], e.attrib.get("value", ""), vpath, ln.get(id(e)), "context.xml " + e.tag)
                 entry.update(type="context", root=root.tag, entries=ents, attributes={k: mask(k, v) for k, v in root.attrib.items()})
             else:
-                flat = [{"path": pth, "value": mask(pth.rsplit("/", 1)[-1].lstrip("@"), v), "line": l} for pth, v, l in _walk_xml(root, ln, "/" + root.tag)]
+                flat = [{"path": pth, "value": mask(re.sub(r"^.*\[@key=(.*)\]$", r"\1", pth.rsplit("/", 1)[-1]).lstrip("@"), v), "line": l} for pth, v, l in _walk_xml(root, ln, "/" + root.tag)]
                 flat += [{"path": f"/{root.tag}/@{a}", "value": mask(a, v), "line": ln.get(id(root))} for a, v in root.attrib.items()]
                 entry.update(type="xml", root=root.tag, entries=flat[:600], entries_total=len(flat))
                 if root.tag == "web-app":
@@ -283,4 +289,4 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
                                                    "placeholder resolution covers ${key[:default]} against properties files, context.xml Environment/Parameter and web.xml context-params; system properties, JNDI and environment variables are not known: such placeholders are listed as unresolved",
                                                    "XML line numbers are start-tag lines; XML parsed with entities/external references refused", *w.notes, *dlim,
                                                    "reveal_secrets=true: no value masked" if reveal else "credential-like keys masked (java_descriptors masking rule)"],
-                         partial=bool(w.notes or bad), data=dec, partial_reasons=dreasons + [f"archive_resources.skipped.{k}: {v} file(s) not read (first: {skip_ex[k]}); " + ("pass include_libs=true" if k == "library_jar_resource" else "pass include_all=true") for k, v in skipped.items()] + [f"archive_resources.properties: {x}" for x in pissues[:10]] + [f"archive_resources.{f['file']}: kept {len(f['entries'])} of {f['entries_total']} XML entries" for f in files if f.get("entries_total", 0) > len(f.get("entries") or [])], unknown=[], budget=budget)
+                         partial=bool(w.notes or bad), data=with_masked(dec), partial_reasons=dreasons + [f"archive_resources.skipped.{k}: {v} file(s) not read (first: {skip_ex[k]}); " + ("pass include_libs=true" if k == "library_jar_resource" else "pass include_all=true") for k, v in skipped.items()] + [f"archive_resources.properties: {x}" for x in pissues[:10]] + [f"archive_resources.{f['file']}: kept {len(f['entries'])} of {f['entries_total']} XML entries" for f in files if f.get("entries_total", 0) > len(f.get("entries") or [])], unknown=[], budget=budget)

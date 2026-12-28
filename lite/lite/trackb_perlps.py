@@ -136,6 +136,8 @@ def analyse_perl(text: str) -> dict:
     ln = lambda o: line_of(text, o)
     for m in re.finditer(r"(?m)^[ \t]*(?:use|require)\s+([A-Z][\w:]*)\s*([^;]*);", code):
         add("module", ln(m.start()), name=m.group(1), imports=m.group(2).strip()[:80] or None, network=bool(NETMOD.match(m.group(1))))
+    for m in re.finditer(r"(?m)^[ \t]*package\s+([A-Za-z_][\w:']*)(?:\s+v?[\d._]+)?\s*[;{]", code):
+        add("package", ln(m.start()), name=m.group(1))
     for m in re.finditer(r"(?m)^[ \t]*sub\s+(\w+)\s*(?:\(([^)]*)\))?\s*\{?([^\n]*(?:\n[^\n]*){0,3})", code):
         pm = re.search(r"my\s*\(([^)]*)\)\s*=\s*@_|my\s+(\$\w+)\s*=\s*shift", m.group(3))
         add("sub", ln(m.start()), name=m.group(1), params=[p.strip() for p in (pm.group(1) or pm.group(2)).split(",")] if pm else (m.group(2) or None))

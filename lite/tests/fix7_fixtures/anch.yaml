@@ -1,0 +1,8 @@
+base: &b
+  user: u
+  port: 5
+prod:
+  <<: *b
+  port: 6
+list: &l [1, 2]
+copy: *l

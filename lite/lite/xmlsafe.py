@@ -40,28 +40,29 @@ class Refused(Exception):
 
 
 def mask(key, val):
-    """Mask secrets: by key name, plus password=... inside connection strings and user:pass@ in URLs."""
+    """Mask secrets through the shared lite.masking rules (key names, value shapes, URL/DSN credentials, headers); counts and names the masked keys."""
     if not isinstance(val, str) or not val.strip() or REVEAL[0]:
         return val
-    if (is_secret_key(key) or SHAPES.fullmatch(val.strip())) and not PLACEHOLDER.fullmatch(val.strip()):
-        MASKED[0] += 1
-        MASKED_KEYS.append(key or "(shape)")
-        return "***"
-    new = re.sub(r"(?i)((?:password|pwd|passwd|sharedaccesskey|accountkey|secret|apikey|client_secret)\s*=)[^;&\s\"']+", r"\1***", val)
-    new = re.sub(r"(//[^/:@\s]+:)[^@/\s]+@", r"\1***@", new)
+    from . import masking
+    new = masking.mask_value(key, val)
     if new != val:
         MASKED[0] += 1
-        MASKED_KEYS.append((key or "(value)") + " [inline password=/user:pass@]")
+        MASKED_KEYS.append(key or "(value)")
     return new
 
 
-def parse_xml(data: bytes):
+def parse_xml(data: bytes, name: str = ""):
     """-> (root, info). Raises Refused with a human-readable reason; never expands entities, never touches the network."""
     if DET is None:
         raise Refused("refused: defusedxml is not installed (pip install defusedxml); XML is not parsed with the unsafe stdlib parser")
     if len(data) > XML_MAX:
         raise Refused(f"refused: XML is {len(data) >> 10} KB, over the {XML_MAX >> 20} MB limit")
     info = {}
+    from . import textdecode
+    data, warn = textdecode.xml_to_utf8(data)       # legacy/multi-byte prolog encodings and prolog/body mismatches
+    if warn:
+        info["encoding_warning"] = warn
+        textdecode.log(name or "(xml)", {"encoding": "xml prolog", "confidence": "low", "reasons": warn})
     m = re.search(rb"<!DOCTYPE\s+([^\s>\[]+)(?:\s+(?:PUBLIC\s+\"([^\"]*)\"|SYSTEM)\s+\"([^\"]*)\")?", data[:4096])
     if m:
         info["doctype"] = " ".join(x.decode("latin1") for x in m.groups() if x)[:160]

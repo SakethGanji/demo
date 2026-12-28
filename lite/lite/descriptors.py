@@ -9,6 +9,7 @@ from . import textdecode
 from .textdecode import decode_text
 from . import xmlsafe
 from .appdesc import p_appserver, read_annotations
+from .masking import set_reveal_keys, with_masked
 from .xmlsafe import MASKED, MASKED_KEYS, SECRET_RULE, Refused, mask, params, parse_xml, rows, tx, txs
 
 JDBC_SEG = {"jdbc", "datasource", "driver", "drivername", "driverclassname", "url", "jndi", "jndiname", "host", "hostname", "port", "user", "username", "password", "pwd", "passwd", "ldap", "smtp", "dialect", "database", "db", "connection"}
@@ -267,17 +268,19 @@ def _mod_type(rel_names, container):
     return "JAR"
 
 
-def java_descriptors(path, kind=None, member=None, include_libs=False, reveal_secrets=False):
+def java_descriptors(path, kind=None, member=None, include_libs=False, reveal_secrets=False, reveal_keys=""):
     """Java EE / framework descriptors from EAR/WAR/JAR (nested archives opened in memory under depth/size/entry limits): web.xml, ejb-jar.xml,
     application.xml, vendor bindings (WebSphere/WebLogic/JBoss), persistence.xml, Spring, Hibernate, log4j, Struts. kind/member filter the output.
     WebSphere (ibm-web-ext/bnd, ibm-application-bnd; xml+xmi) and WebLogic (weblogic*.xml) descriptors yield context root, role->principal bindings, session cookie, resource bindings, pool settings.
     javax/jakarta annotation values (@MessageDriven activationConfig, @Resource, @TransactionAttribute, @Schedule ...) are read from class files.
     reveal_secrets=true is an explicit opt-in that returns masked passwords in clear text; the default masks them."""
     xmlsafe.REVEAL[0] = bool(reveal_secrets)
+    set_reveal_keys(reveal_keys)
     try:
         return _java_descriptors(path, kind, member, include_libs, reveal_secrets)
     finally:
         xmlsafe.REVEAL[0] = False
+        set_reveal_keys("")
 
 
 def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
@@ -294,7 +297,7 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
     def handle(vpath, data):
         nonlocal errors
         try:
-            root, info = parse_xml(data)
+            root, info = parse_xml(data, vpath)
         except Refused as e:
             errors += 1
             return {"file": vpath, "kind": "unparsed", "error": str(e)}
@@ -395,4 +398,4 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
                          command=["zipfile (in memory)", "defusedxml.fromstring"], params={"kind": kind, "member": member, "include_libs": include_libs, "reveal_secrets": bool(reveal_secrets)},
                          summary=f"{head['modules'][0]['type'] if head['modules'] else 'file'} {p.name}: {len(head['modules'])} modules, descriptors parsed: "
                                  + (", ".join(f"{k} x{v}" for k, v in sorted(cnt.items())) or "none") + (" ; reveal_secrets ON: credentials in clear text" if reveal_secrets else " ; credentials masked" if mc else ""),
-                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors or caps), partial_reasons=[*caps, *dreasons], data=dec, unknown=[])
+                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors or caps), partial_reasons=[*caps, *dreasons], data=with_masked(dec), unknown=[])

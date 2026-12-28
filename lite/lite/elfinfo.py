@@ -5,6 +5,7 @@ from __future__ import annotations
 import bisect, re, struct
 from .common import ToolError, make_evidence
 from .identify import read_file
+from .masking import mask_text
 
 MACH = {3: "x86", 62: "x86-64", 40: "ARM", 183: "AArch64", 8: "MIPS", 21: "PowerPC64", 22: "s390x", 20: "PowerPC", 243: "RISC-V"}
 ETYPE = {1: "relocatable", 2: "executable", 3: "shared/PIE", 4: "core"}
@@ -179,7 +180,7 @@ def _section_map(d: bytes):
     return sorted(spans)
 
 
-def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, max_items=200000):
+def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, max_items=200000, reveal=False):
     """Printable strings of ANY file without Ghidra: ASCII and/or UTF-16LE (encoding=ascii|utf16|both), min_len characters, optional regex `pattern`, byte range start..end
     (0 = to the end). Each item has file offset, encoding and, for ELF/PE, the containing section. Items are paged with next_cursor. At most max_items are stored: a larger
     result is partial=true with partial_reasons giving found vs stored (narrow with pattern/start/end)."""
@@ -207,10 +208,11 @@ def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, m
             if len(items) < max_items:
                 i = bisect.bisect_right(starts, m.start()) - 1
                 sec = spans[i][2] if i >= 0 and m.start() < pmax[i] else None
-                items.append({"offset": m.start(), "encoding": enc, "text": txt[:2000], **({"section": sec} if sec else {})})
+                items.append({"offset": m.start(), "encoding": enc, "text": mask_text(txt[:2000], reveal), **({"section": sec} if sec else {})})
     items.sort(key=lambda i: i["offset"])
     reasons = [f"strings.capped: {total} strings found, {len(items)} stored (max_items={max_items}); narrow with pattern/start/end"] if total > len(items) else []
     return make_evidence("strings_scan", engine={"name": "lite-strings", "version": "1"}, input_path=path, command=["regex scan"],
                          params={"min_len": min_len, "encoding": encoding, "pattern": pattern, "start": start, "end": end, "max_items": max_items},
                          summary=f"{total} strings ({encoding}, min {min_len}); {len(items)} stored" + ("; sections mapped" if spans else ""), items=items, partial_reasons=reasons,
-                         limitations=["printable ASCII (0x20-0x7e, tab) and UTF-16LE only; other encodings (UTF-8 multibyte, UTF-16BE, code pages) are not extracted", "section is the file-offset container, not the loaded address"])
+                         limitations=["printable ASCII (0x20-0x7e, tab) and UTF-16LE only; other encodings (UTF-8 multibyte, UTF-16BE, code pages) are not extracted", "section is the file-offset container, not the loaded address",
+                                                   "secret-shaped text (password=..., URL credentials, Bearer/JWT/cloud-key shapes, PEM keys) is masked in the listing (reveal=true shows it); the regex pattern filter runs on the raw strings"])

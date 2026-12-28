@@ -2,6 +2,7 @@
 line-oriented static scan: it never expands, sources or executes anything, so `$(...)`, eval and computed names are listed, not resolved."""
 from __future__ import annotations
 import re, shlex
+from .masking import MASK, mask_creds, mask_pem
 from .trackb_common import evidence, files_under, mask_kv, mask_text, read_text, rel, split_top
 
 SCRIPT_EXT = {".sh", ".bash", ".ksh", ".zsh", ".bat", ".cmd", ".pl", ".pm", ".ps1", ".psm1", ".psd1", ".vbs", ".py", ".rb", ".awk", ".tcl", ".php", ".wsf", ".js"}
@@ -293,20 +294,23 @@ def _heredocs(hds, facts, add):
 def analyse_script(f, text, reveal=False):
     """-> list of fact dicts {kind,line,...}"""
     sfx = f.suffix.lower()
+    if not reveal:
+        text = mask_pem(text)
     if sfx in (".pl", ".pm", ".ps1", ".psm1") or re.match(r"#!.*\bperl\b", text):
         from .trackb_perlps import analyse_perl, analyse_ps
         a = (analyse_ps if sfx in (".ps1", ".psm1") else analyse_perl)(text)
-        from .trackb_common import _CS_SECRET, _URL_USER, MASK, SECRET_KEY
         ps = sfx in (".ps1", ".psm1")
         for x in a["facts"]:
-            for k in ("value", "path", "args", "text", "resolved_from", "context", "default"):
+            for k in ("value", "path", "args", "text", "resolved_from", "context", "default", "example", "body"):
                 if isinstance(x.get(k), str) and not reveal:
-                    v = _URL_USER.sub(lambda m: m.group(1) + MASK + m.group(3), _CS_SECRET.sub(lambda m: m.group(1) + MASK, x[k]))
+                    v = mask_creds(x[k])
                     v = re.sub(r"(?i)(-(?:Password|Pwd|Secret|Token|ApiKey)\s+)(?!\$)(\S+)", r"\1" + MASK, v) if ps else v
-                    x[k] = (MASK if SECRET_KEY.search(x.get("name", "")) and v else v) if k == "value" and x["kind"] == "variable" else (v if ps else mask_text(v))
+                    x[k] = mask_kv(x.get("name", ""), x[k], flags=not ps) if k == "value" and x["kind"] == "variable" else (v if ps else mask_text(v))
         return a
     batch = _is_batch(f, text)
     lines, hds = _logical(text, batch)
+    if not reveal:      # credentials never reach the fact extractors (net hosts such as PASS@db, command examples, ...)
+        lines = [(n_, mask_creds(l_)) for n_, l_ in lines]
     facts, seen = [], set()
 
     def add(kind, ln, **kw):
@@ -366,9 +370,8 @@ def analyse_script(f, text, reveal=False):
         if n not in assigned and not n.isdigit() and not re.match(r"(?i)(errorlevel|date|time|cd|random|cmdcmdline|~)", n if batch else ""):
             add("env_var", ln, name=n)
     for x in facts:
-        for k in ("value", "path", "script", "args", "default", "text"):
-            if k in x and isinstance(x[k], str):
-                x[k] = mask_kv(x.get("name", ""), x[k], reveal) if k == "value" and x["kind"] == "variable" else mask_text(x[k], reveal)
+        for k in [k for k, v in x.items() if isinstance(v, str) and k not in ("kind", "name", "action", "type", "via", "construct", "op", "style", "direction")]:
+            x[k] = mask_kv(x.get("name", ""), x[k], reveal) if k == "value" and x["kind"] == "variable" else mask_text(x[k], reveal)
     first = text.split("\n", 1)[0]
     return {"kind": "batch" if batch else "shell", "shebang": first if first.startswith("#!") else None, "facts": facts, "truncated": cut, "lines": text.count("\n") + 1}
 

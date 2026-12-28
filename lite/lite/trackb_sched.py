@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from .common import ToolError
-from .trackb_common import evidence, files_under, mask_text, read_text, rel
+from .trackb_common import evidence, files_under, mask_kv, mask_text, read_text, rel
 
 RANGES = [("minute", 0, 59), ("hour", 0, 23), ("day_of_month", 1, 31), ("month", 1, 12), ("day_of_week", 0, 7)]
 NAMES = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
@@ -119,7 +119,7 @@ def parse_quartz(text, fname):
                     if k is not None:
                         dm[k] = ch(en, "value")
             jobs.append({"kind": "job", "source": "quartz", "file": fname, "line": line(loc(e), ch(e, "name")), "name": ch(e, "name"), "group": ch(e, "group") or "DEFAULT", "command": ch(e, "job-class"),
-                         "description": ch(e, "description"), "durable": ch(e, "durability"), "recover": ch(e, "recover"), "job_data_map": {k: mask_text(v or "") for k, v in dm.items()} or None,
+                         "description": ch(e, "description"), "durable": ch(e, "durability"), "recover": ch(e, "recover"), "job_data_map": {k: mask_kv(k, v or "") for k, v in dm.items()} or None,
                          "schedule": None, "triggers": [], "predecessors": [], "conditions_out": []})
         elif loc(e) in ("cron", "simple", "calendar-interval") and ch(e, "name"):
             trig.append((loc(e), e))
@@ -150,11 +150,10 @@ def parse_quartz(text, fname):
 
 def parse_quartz_props(text, fname, fnames):
     items = []
-    from .xmlsafe import is_secret_key
     for ln, raw in enumerate(text.split("\n"), 1):
         m = re.match(r"\s*(org\.quartz\.[\w.]+)\s*[=:]\s*(.*?)\s*$", raw)
         if m:
-            v = "****" if is_secret_key(m.group(1)) and m.group(2) else mask_text(m.group(2))
+            v = mask_kv(m.group(1), m.group(2))
             items.append({"key": m.group(1), "value": v, "line": ln})
     fl = []
     for it in items:
@@ -418,7 +417,7 @@ def sched_jobs(path, system=False, reveal=False):
     items = [*cfgs, *jobs, *flags, *flags_g, *([conds] if conds else []), graph]
     if not reveal:
         for j in jobs:
-            j["env"] = {k: mask_text(v) if not re.search(r"(?i)pass|secret|token|key", k) else "****" for k, v in (j.get("env") or {}).items()} or None
+            j["env"] = {k: mask_kv(k, v) for k, v in (j.get("env") or {}).items()} or None
     kinds = {}
     for x in flags + flags_g:
         if x["kind"] == "flag":

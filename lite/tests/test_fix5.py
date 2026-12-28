@@ -92,8 +92,8 @@ d = {i["key"]: i["value"] for i in I}
 check(".env: inline comment, multi-line double quote, literal single quote", d["A"] == "1" and d["B"] == 'multi\nline "q"' and d["C"] == "lit\\n", str(d))
 check(".env: backslash join and unterminated quote carry reasons", d["D"] == "abcd" and any("unterminated_quote" in x for x in r["partial_reasons"]) and any("backslash_continuation" in x for x in r["partial_reasons"]), str(r["partial_reasons"]))
 (FX / "d.yaml").write_text("a: 1\na: 2\nb: |\n  " + "x" * 400 + "\n")
-r, I = run("config_read", path=str(FX / "d.yaml"))
-check("yaml: duplicate key and >300-char value are visible", any("duplicate_key" in x for x in r["partial_reasons"]) and any("value_truncated" in x for x in r["partial_reasons"]), str(r["partial_reasons"]))
+r, I = run("config_read", path=str(FX / "d.yaml"), max_value_chars=300)
+check("yaml: duplicate key and over-limit value are visible", any("duplicate_key" in x for x in r["partial_reasons"]) and any("value_truncated" in x for x in r["partial_reasons"]), str(r["partial_reasons"]))
 
 
 # ---------------------------------------------------------------- 3. archive_list

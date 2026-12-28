@@ -4,7 +4,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from .javaprops import parse_properties
-from .trackb_common import MASK, SECRET_KEY, clearly_not_secret, evidence, files_under, mask_text, read_text, rel
+from .masking import fingerprint, key_secret, mask_value, set_reveal_keys
+from .trackb_common import evidence, files_under, read_text, rel
 
 CONF_EXT = {".js", ".mjs", ".cjs", ".json", ".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props", ".security"}
 CONF_NAMES = {".env", "nginx.conf", "web.config", "app.config", "my.cnf", "php.ini"}
@@ -17,7 +18,7 @@ BOOL = re.compile(r"(?i)^(true|false|yes|no|on|off|enabled?|disabled?|0|1)$")
 def classify(key, value):
     k, v, last = key.lower(), str(value).strip(), re.split(r"[./@\\\[\]]+", key.lower().strip("./@"))[-1] or key.lower()
     c = []
-    if SECRET_KEY.search(last) and not re.search(r"(?i)(file|path|dir|expir\w*|timeout|ttl|enabled?|policy|url|uri|type|name|header|age|lifetime|proxy_pass|passthrough)$", last):
+    if key_secret(key):
         c.append("credential")
     if CS_VAL.search(v) or re.search(r"connection[_-]?string|(^|[_.-])dsn$|jdbc[_.-]?url", last):
         c.append("connection_string")
@@ -74,13 +75,15 @@ def _ini(text, sections=True, reasons=None):
             v = v[:-1] + nxt.lstrip()
             i += 1
         v = v.strip()
-        if sections and not raw[:1].isspace():           # configparser: indented lines after a non-indented key extend its value
-            while i < n and lines[i][:1] in (" ", "\t") and lines[i].strip() and lines[i].strip()[0] not in "#;":
-                if re.match(r"\s+[^=:\s][^=:]*[=:]", lines[i]):
-                    reasons.append(f"config.ambiguous_indented_line: line {i + 1} is an indented key=value under a non-indented key (configparser would append it to line {start}'s value); read as a separate key")
-                    break
-                v += "\n" + lines[i].strip()
-                i += 1
+        if sections:        # configparser: lines indented deeper than the key (blank lines and comments between them allowed) extend its value
+            ind, j, extra = len(raw) - len(raw.lstrip()), i, []
+            while j < n and (not lines[j].strip() or lines[j].strip()[0] in "#;" or len(lines[j]) - len(lines[j].lstrip()) > ind):
+                if lines[j].strip() and lines[j].strip()[0] not in "#;":
+                    v += "\n" * (len(extra) + 1) + lines[j].strip()
+                    extra, i = [], j + 1
+                elif not lines[j].strip():
+                    extra.append("")
+                j += 1
         if len(v) > 1 and v[0] == v[-1] and v[0] in "'\"":
             v = v[1:-1]
         elif re.search(r"\s[#;]\s", v) and not sections:
@@ -126,38 +129,43 @@ def _dotenv(text, reasons):
 
 
 def _yaml(text, reasons=None):
+    """All documents of a stream (docN. prefix when more than one); anchors/aliases are expanded (merge keys `<<` merged in place), bounded by a node budget; safe compose only: no tags are constructed."""
     import yaml
     reasons = reasons if reasons is not None else []
-    out, seen, partial = [], set(), False
-    for doc in yaml.compose_all(text, Loader=yaml.SafeLoader):
-        stack = [(doc, "")]
-        while stack and len(out) < MAX_ENTRIES:
-            n, path = stack.pop()
+    docs = list(yaml.compose_all(text, Loader=yaml.SafeLoader))     # held: id() of freed nodes must never be reused
+    out, partial, budget, aliases = [], False, 200000, 0
+    for di, doc in enumerate(docs, 1):
+        stack = [(doc, f"doc{di}" if len(docs) > 1 else "", False)]
+        while stack and len(out) < MAX_ENTRIES and budget > 0:
+            n, path, merge = stack.pop()
+            budget -= 1
             if n is None:
                 continue
-            if id(n) in seen and not isinstance(n, yaml.ScalarNode):
-                partial = True            # anchor/alias reuse: expanded once only (alias bombs cannot blow up)
-                reasons.append(f"yaml.alias_not_expanded: {path} reuses an anchor already listed; values appear once")
-                continue
-            seen.add(id(n))
             if isinstance(n, yaml.MappingNode):
-                ks = [k.value for k, _ in n.value if isinstance(k, yaml.ScalarNode)]
+                ks = [k.value for k, _ in n.value if isinstance(k, yaml.ScalarNode) and k.tag != "tag:yaml.org,2002:merge"]
                 if len(set(ks)) < len(ks):
                     reasons.append(f"yaml.duplicate_key: {path or '(root)'} defines {sorted({k for k in ks if ks.count(k) > 1})[:3]} more than once (a loader keeps the last; all are listed)")
                 for k, v in reversed(n.value):
-                    stack.append((v, f"{path}.{k.value}" if path else str(k.value)))
+                    m = k.tag == "tag:yaml.org,2002:merge"
+                    stack.append((v, path if m else f"{path}.{k.value}" if path else str(k.value), m))
             elif isinstance(n, yaml.SequenceNode):
                 for i, v in reversed(list(enumerate(n.value))):
-                    stack.append((v, f"{path}[{i}]"))
+                    stack.append((v, path if merge else f"{path}[{i}]", merge))
             elif isinstance(n, yaml.ScalarNode):
                 out.append((n.start_mark.line + 1, path or "(root)", n.value))
+    if budget <= 0 or len(out) >= MAX_ENTRIES:
+        partial = True
+        reasons.append("yaml.expansion_capped: alias/anchor expansion stopped at the node budget (alias bomb or very large stream); the listing is incomplete")
     return out, partial
 
 
-def _xml(text):
+def _xml(text, reasons=None):
+    """`text` is already decoded (textdecode honoured the prolog), so expat is told it is UTF-8: otherwise it applies the prolog encoding a second time (mojibake). A parse error keeps
+    the entries read so far and adds `xml.parse_error` (truncated / malformed documents are never silently complete)."""
     from xml.parsers import expat
-    out, stack, buf = [], [], []
-    p = expat.ParserCreate()
+    reasons = reasons if reasons is not None else []
+    out, stack, buf, ekeys, sibs = [], [], [], [], [{}]
+    p = expat.ParserCreate("utf-8")
 
     def start(tag, attrs):
         path = "/".join([*stack, tag])
@@ -166,6 +174,8 @@ def _xml(text):
         a = {k.lower(): v for k, v in attrs.items()}
         kk = a.get("key") or a.get("name") or a.get("id")
         vk = next((x for x in ("value", "connectionstring", "url", "uri", "path") if x in a), None)
+        sibs.append({})
+        ekeys.append(kk if kk and not vk else None)           # <entry key="password">value</entry>: the text belongs to the named key
         ln = p.CurrentLineNumber
         if kk and vk:
             out.append((ln, "/".join(stack[:-1] + [kk]), a[vk]))
@@ -176,9 +186,14 @@ def _xml(text):
             out.extend((ln, f"{path}@{k}", v) for k, v in attrs.items())
 
     def end(tag):
-        t = buf.pop().strip()
+        t, ek = buf.pop().strip(), ekeys.pop()
+        sibs.pop()
+        if t and tag in ("param-name", "property-name", "env-entry-name", "name", "key"):
+            sibs[-1]["n"] = t
+        elif t and not ek and sibs[-1].get("n") and (tag.endswith("-value") or tag in ("value", "string")):
+            ek = sibs[-1]["n"]            # <context-param><param-name>jwtSecret</param-name><param-value>v</param-value>: the value belongs to the named key
         if t:
-            out.append((p.CurrentLineNumber, "/".join(stack), t))
+            out.append((p.CurrentLineNumber, "/".join(stack[:-1] + [ek]) if ek else "/".join(stack), t))
         stack.pop()
 
     def bad_entity(*a):
@@ -187,8 +202,65 @@ def _xml(text):
     p.CharacterDataHandler = lambda d: buf.__setitem__(-1, buf[-1] + d) if buf and len(buf[-1]) < 4096 else None
     p.EntityDeclHandler = bad_entity
     p.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
-    p.Parse(text.encode("utf-8", "replace"), True)
+    try:
+        p.Parse(text.encode("utf-8", "replace"), True)
+    except expat.ExpatError as e:
+        reasons.append(f"xml.parse_error: {e}; {len(out)} entries read before it (document malformed, or it ends mid-token / with unterminated elements: it may be truncated)")
     return out
+
+
+def _toml(text):
+    """Real TOML (tomllib): dotted table paths, arrays as key[i], array-of-tables as key[i].sub; line numbers are found from the table headers. Raises ValueError when the text is not valid TOML."""
+    import tomllib
+    try:
+        d = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise ValueError(str(e))
+    lines, hdr, out = text.split("\n"), {}, []
+    for i, l in enumerate(lines, 1):
+        m = re.match(r"\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$", l)
+        if m:
+            hdr.setdefault(re.sub(r"\s*\.\s*", ".", re.sub(r"[\"']", "", m.group(1))), []).append(i)
+
+    def line(tab, key, idx):
+        full = tab + [key]
+        for n in range(len(tab), -1, -1):           # nearest enclosing [header]; inline tables / dotted keys are searched from there
+            h = hdr.get(".".join(tab[:n])) if n else None
+            if h or n == 0:
+                ln = h[min(idx, len(h) - 1)] if h else 0
+                for name in full[n:]:
+                    pat = re.compile(r"\s*[\"']?" + re.escape(str(name)) + r"[\"']?\s*=")
+                    ln = next((j + 1 for j in range(ln, len(lines)) if pat.match(lines[j])), ln)
+                return ln or 1
+        return 1
+
+    def walk(v, path, tab, key, idx, ln=None):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                walk(x, f"{path}.{k}", tab + [key], k, idx)
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f"{path}[{i}]", tab, key, i if isinstance(x, dict) else idx, line(tab, key, idx))
+        else:
+            out.append((ln or line(tab, key, idx), path, ("true" if v else "false") if isinstance(v, bool) else v.isoformat() if hasattr(v, "isoformat") else str(v)))
+    for k, x in d.items():
+        walk(x, k, [], k, 0)
+    return out
+
+
+def _mojibake(ents):
+    bad = [k for _, k, v in ents if re.search("[\u00c2-\u00f4][\u0080-\u00bf]", v) and _roundtrips(v)]
+    return f"decode.possible_mojibake: {len(bad)} value(s) look double-decoded (UTF-8 bytes read as Latin-1/cp1252), first key {bad[0]!r}" if bad else None
+
+
+def _roundtrips(v):
+    for enc in ("latin-1", "cp1252"):
+        try:
+            v.encode(enc).decode("utf-8")
+            return True
+        except UnicodeError:
+            pass
+    return False
 
 
 def _nginx(text):
@@ -389,6 +461,14 @@ def _sniff_js(f, text):
         r"(?m)^[ \t]*(?:(?:var|let|const)\s+[\w$]+\s*=\s*[{\[]|window\.[\w$.]+\s*=|module\.exports\s*=|export\s+default\s*\{|\(function\s*\()", text) is not None
 
 
+def _toml_ok(text):
+    try:
+        _toml(text)
+    except ValueError:
+        return False
+    return re.search(r"(?m)^\s*\[\[|^\s*[\w.\"-]+\s*=\s*[\"'\[{]", text) is not None
+
+
 def parse_config(f, text, reasons=None, force=""):
     """-> (entries[(line,key,value)], format, partial); `reasons` (list) collects machine-readable partial_reasons."""
     reasons = reasons if reasons is not None else []
@@ -401,7 +481,7 @@ def parse_config(f, text, reasons=None, force=""):
         e, part = _js(text)
         return e, "javascript", part
     if force:             # caller named the format: no guessing
-        f = Path(f.name + {"properties": ".properties", "ini": ".ini", "yaml": ".yaml", "xml": ".xml", "nginx": ".conf", "dotenv": ".env"}.get(force, "")) if force != "nginx" else Path("nginx.conf")
+        f = Path(f.name + {"properties": ".properties", "ini": ".ini", "yaml": ".yaml", "xml": ".xml", "toml": ".toml", "nginx": ".conf", "dotenv": ".env"}.get(force, "")) if force != "nginx" else Path("nginx.conf")
         ext, name = f.suffix.lower(), f.name.lower()
     guess = None          # why the type is a content guess (None: decided by file name/extension)
     if ext in (".properties", ".props", ".security"):
@@ -412,7 +492,9 @@ def parse_config(f, text, reasons=None, force=""):
         fmt = "dotenv"
     elif name == "nginx.conf":
         fmt = "nginx"
-    elif ext in (".ini", ".cfg", ".cnf", ".inf", ".toml"):
+    elif ext == ".toml":
+        fmt = "toml"
+    elif ext in (".ini", ".cfg", ".cnf", ".inf"):
         fmt = "ini"
     elif ext in (".xml", ".config"):
         fmt = "xml"
@@ -424,6 +506,10 @@ def parse_config(f, text, reasons=None, force=""):
         semi = sum(1 for l in body if l.endswith((";", "{", "}")))
         if s.startswith("<"):
             fmt, guess = "xml", "content starts with '<'"
+        elif re.search(r"(?m)^[ \t]*\[\[?[^\]\n]+\]\]?\s*$", text) and _toml_ok(text):
+            fmt, guess = "toml", "valid TOML with [tables] and quoted/array/inline values"
+        elif re.search(r"(?m)^[ \t]*\[[^\]\n]+\]\s*$", text) and kvs >= 0.4 * len(body):
+            fmt, guess = "ini", "[section] headers with key=value lines"
         elif body and kvs >= 0.6 * len(body) and kvs >= semi:
             fmt, guess = "properties", f"key=value density {kvs}/{len(body)} lines"
         elif semi and re.search(r"[{}]", text) and not re.search(r"(?m)^[ \t]*\[[\w .-]+\]\s*$", text):
@@ -439,8 +525,15 @@ def parse_config(f, text, reasons=None, force=""):
         reasons.append("format apache: directives listed flat as properties, <Block> nesting is not tracked")
     if guess:
         reasons.append(f"type guessed: {fmt} from {guess} (file name/extension '{f.name}' does not say; pass format= to force)")
+    if fmt == "toml":
+        try:
+            return _toml(text), fmt, bool(guess)
+        except ValueError as e:
+            reasons.append(f"toml.parse_error: not valid TOML ({str(e)[:100]}); read with the INI reader instead: keys, quoting, arrays and inline tables may be wrong")
+            return _ini(text, True, reasons), "ini", True
     if fmt == "xml":
-        return _xml(text), fmt, bool(guess)
+        n0 = len(reasons)
+        return _xml(text, reasons), fmt, bool(guess) or len(reasons) > n0
     if fmt == "yaml":
         e, part = _yaml(text, reasons)
         return e, fmt, part
@@ -456,11 +549,19 @@ def parse_config(f, text, reasons=None, force=""):
     return ents, fmt, bool(reasons)
 
 
-def config_read(path, kind="", reveal=False, format=""):
-    """Config files (INI/properties/YAML/XML incl. web.config/app.config/nginx/.env/TOML-ish) -> flat key/value list with file:line and key classes: connection_string, url, host, port, credential (masked unless reveal=true), path, timeout, feature_flag. kind= comma list restricts to those classes. format=properties|ini|yaml|xml|nginx|dotenv forces the parser when the file name does not say (otherwise unknown names are sniffed and reported as 'type guessed'). Each file is read in isolation."""
+def config_read(path, kind="", reveal=False, format="", reveal_keys="", max_value_chars=2000):
+    """Config files (INI/properties/YAML (multi-document)/XML incl. web.config/app.config/nginx/.env/TOML) -> flat key/value list with file:line and key classes: connection_string, url, host, port, credential (masked unless reveal=true), path, timeout, feature_flag. kind= comma list restricts to those classes. format=properties|ini|yaml|xml|toml|nginx|dotenv forces the parser when the file name does not say (otherwise unknown names are sniffed and reported as 'type guessed'). reveal_keys=a,b shows only the named keys (full key or last path segment) in clear while everything else stays masked. Values longer than max_value_chars (default 2000) are cut: the item carries truncated_from=<full length> and partial_reasons names every cut key. Masked items carry a stable fingerprint (length class + sha256 prefix) so duplicates can be compared. Each file is read in isolation."""
     want = {k.strip() for k in kind.split(",") if k.strip()}
     fs, notes = files_under(path, CONF_EXT, CONF_NAMES)
-    items, partial, unk, reasons, trunc = [], False, [], [], 0
+    items, partial, unk, reasons, cut, lim = [], False, [], [], [], max(16, int(max_value_chars))
+    set_reveal_keys(reveal_keys)
+    try:
+        return _config_read(path, kind, reveal, format, reveal_keys, lim, want, fs, notes, items, partial, unk, reasons, cut)
+    finally:
+        set_reveal_keys("")
+
+
+def _config_read(path, kind, reveal, format, reveal_keys, lim, want, fs, notes, items, partial, unk, reasons, cut):
     for f in fs:
         if f.suffix.lower() in (".js", ".mjs", ".cjs", ".json") and not re.search(r"(?i)conf|setting|env|constant", f.name) and Path(path).is_dir():
             continue      # in a directory scan only config-like scripts/JSON are read (a bundle's app.min.js is not a config file); pass the file itself to force
@@ -472,7 +573,13 @@ def config_read(path, kind="", reveal=False, format=""):
         try:
             fr = []
             ents, fmt, part = parse_config(f, text, fr, format.lower())
+            fr += [x for x in (_mojibake(ents),) if x]
+            if fmt in ("properties", "ini", "dotenv", "yaml") and text.strip() and not text.endswith(("\n", "\r")) and ents:
+                fr.append(f"config.possible_truncation: the file does not end with a newline; the last entry (line {ents[-1][0]}) may be cut mid-value")
+            elif fmt == "json" and _unbalanced(text):
+                fr.append("config.unterminated: the JSON text ends inside an open string/object/array (file cut or malformed)")
             reasons += [f"{rel(f, path)}: {r}" for r in fr[:5]] + ([f"{rel(f, path)}: {len(fr) - 5} more parse reasons"] if len(fr) > 5 else [])
+            part = part or bool(fr)
         except Exception as e:      # noqa - malformed input: report, keep going
             notes.append(f"{rel(f, path)}: parse error {type(e).__name__}: {str(e)[:80]}")
             partial = True
@@ -482,17 +589,36 @@ def config_read(path, kind="", reveal=False, format=""):
             cl = classify(k, v)
             if want and not want & set(cl):
                 continue
-            val = MASK if not reveal and "credential" in cl and v and not clearly_not_secret(v) else mask_text(v, reveal)
-            trunc += len(val) > 300
-            items.append({"file": rel(f, path), "line": ln, "key": k, "value": val[:300], "format": fmt, "classes": cl})
+            val = mask_value(k, v, reveal)
+            it = {"file": rel(f, path), "line": ln, "key": k, "value": val[:lim], "format": fmt, "classes": cl}
+            if val != v and not reveal:
+                it["masked"] = fingerprint(v)
+            if len(val) > lim:
+                it["truncated_from"] = len(val)
+                cut.append(f"{it['file']}:{k} ({len(val)} chars)")
+            items.append(it)
             if len(items) >= MAX_ENTRIES:
                 partial = True
                 notes.append(f"capped at {MAX_ENTRIES} entries: output is incomplete")
                 break
         if len(items) >= MAX_ENTRIES:
             break
-    if trunc:
-        reasons.append(f"config_read.value_truncated: {trunc} value(s) longer than 300 chars were cut in the listing")
-    return evidence("config_read", path, {"kind": kind, "reveal": reveal}, f"{len(items)} keys from {len(fs)} files", items,
-                    [*notes, "classes are heuristics on key names and value shapes", "YAML anchors/aliases are expanded once; XML DTD entity declarations are refused",
-                     "nginx include/map/if blocks are flattened by block-name path, not evaluated"], partial or bool(unk), unk, partial_reasons=reasons)
+    if cut:
+        reasons.append(f"config_read.value_truncated: {len(cut)} value(s) longer than max_value_chars={lim} were cut: " + ", ".join(cut[:8]) + (f", +{len(cut) - 8} more (items[].truncated_from)" if len(cut) > 8 else "") + "; raise max_value_chars")
+    return evidence("config_read", path, {"kind": kind, "reveal": reveal, "reveal_keys": reveal_keys, "max_value_chars": lim}, f"{len(items)} keys from {len(fs)} files", items,
+                    [*notes, "classes are heuristics on key names and value shapes", "YAML: all documents listed (docN. prefix), anchors/aliases expanded within a node budget; XML DTD entity declarations are refused; TOML read with tomllib",
+                     "nginx include/map/if blocks are flattened by block-name path, not evaluated"], partial or bool(unk) or bool(cut), unk, partial_reasons=reasons)
+
+
+def _unbalanced(text):
+    depth, q, esc = 0, "", False
+    for c in text:
+        if q:
+            esc, q = (not esc and c == "\\"), ("" if c == q and not esc else q)
+        elif c in "\"'":
+            q = c
+        elif c in "{[":
+            depth += 1
+        elif c in "}]":
+            depth -= 1
+    return bool(q) or depth > 0

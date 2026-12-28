@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Secrets/config scan over ALL text files (no size cutoff): regex patterns, header/AST folding, entropy.
 import fs from 'node:fs';
 import { read } from '../lib/core.js';
@@ -24,7 +25,7 @@ const AWS_SECRET = /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b[\s\S]{0,400}?["'`]([A-Za-z0-9\
 const KEYW = /(secret|token|passw(or)?d|passwd|api[-_]?key|apikey|credential|private[-_]?key|auth[-_]?key|client[-_]?secret)/i;
 const KEYLIKE = /(?:[a-z0-9]Key|[a-z0-9]_key|^key|^apikey|^appkey|Token|^dsn)$/;
 const HDR = /^(authorization|proxy-authorization|x-[\w-]*(key|token|sig|signature|secret|auth|password)|[\w-]*(api[-_]?key|token))$/i;
-const mask = (s) => (s.length <= 12 ? s.slice(0, 3) + '***' : s.slice(0, 6) + '...' + s.slice(-3) + ` (len ${s.length})`);
+const mask = (s) => `****(len ${s.length}, sha256 ${createHash('sha256').update('lite-mask:' + s).digest('hex').slice(0, 8)})`;      // no characters of the secret are shown: length + stable sha256 prefix only
 export const H = (s) => { const m = {}; for (const c of s) m[c] = (m[c] || 0) + 1; return -Object.values(m).reduce((a, n) => a + (n / s.length) * Math.log2(n / s.length), 0); };
 
 function scanText(text, rel, out, depSrc) {

@@ -65,6 +65,7 @@ SUITES = [
     ("fix4_regression", lambda: [PY, T / "test_fix4.py"], 900, False, lambda: need_module("defusedxml") or need_module("sqlglot")),
     ("fix5_regression", lambda: [PY, T / "test_fix5.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix6_regression", lambda: [PY, T / "test_fix6.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
+    ("fix7_regression", lambda: [PY, T / "test_fix7.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix5_native", lambda: [PY, T / "test_fix5.py", "--native"], 1800, True, lambda: None if shutil.which("gcc") else "gcc not installed"),
     ("fix2_native_varargs", lambda: [PY, T / "test_fix2.py", "--native"], 900, True, lambda: None),
     ("s4_trackb", lambda: [PY, T / "s4_trackb.py"], 600, False, lambda: need_module("sqlglot") or need_module("yaml") or need_module("defusedxml")),

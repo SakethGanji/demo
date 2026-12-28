@@ -26,3 +26,7 @@ hs_err_pid*.log
 # web-eval ground truth with deliberately fake secret-shaped strings (push protection); local only
 lite/tests/web_eval/gt.json
 lite/tests/web_eval/gt-r2.json
+
+# generated secret-shaped test fixtures (push protection): created at test run time
+lite/tests/fix7_fixtures/leak/
+lite/tests/fix7_fixtures/leak.jar

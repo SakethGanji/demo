@@ -53,7 +53,7 @@ check("nsis: paging works within the 8 KB budget", r["bytes_returned"] <= 8192 a
 # ---- 2. descriptor masking
 r = run("java_descriptors", path=str(FX / "harbor-core.ear"))
 txt = json.dumps(items(r))
-check("descriptors: header NAME tokenHeader value readable, sharedToken masked", '"tokenHeader": "X-Harbor-Token"' in txt and '"sharedToken": "***"' in txt)
+check("descriptors: header NAME tokenHeader value readable, sharedToken masked", '"tokenHeader": "X-Harbor-Token"' in txt and '"sharedToken": "****"' in txt)
 check("descriptors: rule + masked key names documented in the evidence record", any("MASKING RULE" in l and "sharedToken" in l for l in r["limitations"]))
 r = run("java_descriptors", path=str(FX / "harbor-core.ear"), reveal_secrets=True)
 check("descriptors: reveal_secrets still reveals", "***" not in json.dumps(items(r)) and any("reveal_secrets=true" in l for l in r["limitations"]))

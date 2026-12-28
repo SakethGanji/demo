@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 // Constants / tier tables: arrays of numeric records, keyword-named numeric constants.
 import { walk, num, line, keyName, fold, render } from '../lib/ast.js';
 import { parseUnits, dedupe, buildEnv } from '../lib/units.js';
 
 const KW = /(rate|apr|apy|fee|limit|max|min|threshold|tier|bracket|cap|interest|tax|penalt|charge|margin|ratio|pct|percent|floor|ceiling|bound|rule|score|price|discount|commission)/i;
 const SKEY = /(?:[a-z0-9]Key|[a-z0-9]_key|^key|apikey|secret|token|^dsn|client_?id|app_?id|analytics|tracking|^ga$|^gtag|measurement)/i, AID = /^(?:UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{4,8})$/, KEYV = /^(?:pk|sk|rk)_(?:live|test)_\w{10,}$/;
-const smask = (v) => (v.length <= 12 ? v.slice(0, 3) + '***' : v.slice(0, 6) + '...' + v.slice(-3) + ` (len ${v.length})`);
+const smask = (s) => `****(len ${s.length}, sha256 ${createHash('sha256').update('lite-mask:' + s).digest('hex').slice(0, 8)})`;
 const nameOf = (n) => { const p = n.__p; return p && p.type === 'CallExpression' && /^(constant|value|factory)$/.test(p.callee.property ? p.callee.property.name : '') && p.arguments[0].type === 'Literal' ? p.arguments[0].value : p && p.type === 'VariableDeclarator' ? p.id.name : p && p.type === 'Property' ? keyName(p) : p && p.type === 'AssignmentExpression' ? (p.left.name || (p.left.property && p.left.property.name)) : null; };
 export const constants = { run(ctx) {
   const { units, errs } = parseUnits(ctx), env = buildEnv(units), nm = (x) => env.num(x); let items = [];

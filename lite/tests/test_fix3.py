@@ -65,7 +65,7 @@ bean = by["WEB-INF/beans.xml"]["beans"][0]
 check("archive_resources: bean id/class/properties incl. list+map values, line numbers", bean["id"] == "fraudPolicy" and bean["properties"]["blockedCountries"] == ["KP", "IR", "SY"] and bean["properties"]["countryRisk"]["NG"] == "25" and bean["line"] == 4)
 check("archive_resources: custom XML rule file as path->value", {"path": "/authRules/limit[1]/@single", "value": "500000", "line": 3} in by["WEB-INF/auth-rules.xml"]["entries"])
 check("archive_resources: properties keys + context.xml Resource attrs (maxIdle, validationQuery), password masked", any(e["key"] == "fraud.review.threshold" and e["value"] == "35" for e in by["WEB-INF/mcgate.properties"]["entries"])
-      and by["META-INF/context.xml"]["entries"][0]["maxIdle"] == "4" and by["META-INF/context.xml"]["entries"][0]["password"] == "***")
+      and by["META-INF/context.xml"]["entries"][0]["maxIdle"] == "4" and by["META-INF/context.xml"]["entries"][0]["password"] == "****")
 z = TMP / "spring.war"
 with zipfile.ZipFile(z, "w") as zf:
     zf.writestr("WEB-INF/applicationContext.xml", '<beans xmlns="http://www.springframework.org/schema/beans"><import resource="classpath:ds.xml"/><bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer"><property name="locations"><list><value>classpath:a.properties</value><value>classpath:b.properties</value></list></property></bean>'
@@ -78,7 +78,7 @@ E = {v["key"]: v for i in I if i["kind"] == "effective_values" for v in i["value
 sv = next(b for i in I if i["kind"] == "beans" for b in i["beans"] if b["id"] == "svc")
 check("archive_resources: placeholder configurer locations -> later wins (rule stated), placeholder resolved", E["svc.limit"]["effective"] == "20" and "precedence" in E["svc.limit"] and sv["properties"]["limit"]["resolved"] == "20" and sv["properties"]["url"]["resolved"] == "jdbc:none")
 check("archive_resources: conflict flagged when precedence is not shown; unresolved placeholder + import chain listed; secret masked", E["shared"].get("conflict") is True and E["shared"]["effective"] is None and len(E["shared"]["sources"]) == 2
-      and any(u["placeholder"] == "missing.key" for i in I if i["kind"] == "effective_values" for u in i["unresolved_placeholders"]) and I[0]["imports"][0]["resource"] == "classpath:ds.xml" and E["db.pass"]["effective"] == "***")
+      and any(u["placeholder"] == "missing.key" for i in I if i["kind"] == "effective_values" for u in i["unresolved_placeholders"]) and I[0]["imports"][0]["resource"] == "classpath:ds.xml" and E["db.pass"]["effective"] == "****")
 
 # ---- 3. Quartz
 r, I = run("sched_jobs", path=str(FX / "sched"))
@@ -130,7 +130,7 @@ r, I = run("config_read", path=str(TMP / "js/m.js"))
 kv = {i["key"]: i["value"] for i in I if "key" in i}
 check("config_read: module.exports / var CONFIG / window.APP literals", kv.get("module.exports.retries") == "3" and kv.get("module.exports.nested.a") == "bc" and kv.get("CONFIG.limit") == "100" and kv.get("APP.name") == "x", str(kv))
 r, I = run("web_secrets", path=str(FX / "web/config.js"))
-check("web_secrets: apiKey assembled by array join found, masked", any(i.get("name") == "apiKey" and "NOT-A-KEY" not in json.dumps(i) and i["value"].startswith("MCSDEM") for i in I))
+check("web_secrets: apiKey assembled by array join found, masked", any(i.get("name") == "apiKey" and "NOT-A-KEY" not in json.dumps(i) and i["value"].startswith("****") for i in I))
 w("js2/s.js", "var t = 'k9Zq' + 'Xr7Lm2' + 'Pw4Vb8' + 'Nc3Ty6';\n")
 r, I = run("web_secrets", path=str(TMP / "js2"))
 check("web_secrets: 'a'+'b' split constant reported masked (split_secret_literal)", any(i["kind"] == "split_secret_literal" and "Pw4Vb8" not in json.dumps(i) for i in I))
