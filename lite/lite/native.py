@@ -5,6 +5,7 @@ import json, os, re, struct, sys, time
 from pathlib import Path
 from .common import CFG, HOME, ToolError, cache_dir, make_evidence, require_ok, run_supervised, sha256_file
 from .identify import identify_file
+from .masking import mask_literal, mask_source, set_reveal_keys, with_masked
 
 def _ghidra_version():
     try:
@@ -579,22 +580,23 @@ def native_functions(path, filter=None, min_size=0, include_library=False, sort=
                limitations=["each item has source (symbol | ghidra_analysed | inferred_main | heuristic_recovered) and confidence (high | medium | low)"])
 
 
-def native_decompile(path, target, timeout=30):
+def native_decompile(path, target, timeout=30, reveal=False, reveal_keys=None):
+    set_reveal_keys(reveal_keys)
     s = get_session(path)
     a, f = s.resolve(target)
     f, note = s.function_at_any(a)
     r = s.dec.decompileFunction(f, int(timeout), _J["Monitor"]())
     if not r.decompileCompleted():
         raise ToolError("decompile_failed", f"decompiler did not complete for {f.getName()}: {r.getErrorMessage()}")
-    c = r.getDecompiledFunction().getC()
-    lim = ["pseudo-C is decompiler inference; types and variable names are synthetic", "stack/register recovery can be wrong in optimised or obfuscated code"]
+    c = mask_source(r.getDecompiledFunction().getC(), reveal)
+    lim = ["pseudo-C is decompiler inference; string literals matching credential rules are masked unless reveal=true; types and variable names are synthetic", "stack/register recovery can be wrong in optimised or obfuscated code"]
     if note:
         lim.insert(0, note)
     if "halt_baddata" in c or "WARNING: Bad instruction" in c:
         lim.append("decompiler hit undecodable bytes in this function: output is incomplete")
     return _ev(s, "native_decompile", f"DecompInterface.decompileFunction({f.getName()}@{f.getEntryPoint()}, timeout={timeout})",
                {"target": target, "timeout": timeout}, summary=f"{f.getName(True)} @ {f.getEntryPoint()}, {len(c.splitlines())} lines of pseudo-C" + (" [function boundary INFERRED]" if note else ""),
-               text=c, limitations=lim)
+               text=c, limitations=lim, data=with_masked(None))
 
 
 def native_xrefs(path, target, direction="to", kind="all", limit=500):
@@ -641,7 +643,8 @@ def native_xrefs(path, target, direction="to", kind="all", limit=500):
                items=items[:limit], limitations=lim, partial=part)
 
 
-def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000, offset=0):
+def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000, offset=0, reveal=False, reveal_keys=None):
+    set_reveal_keys(reveal_keys)
     s = get_session(path)
     rx = re.compile(rf"[\x20-\x7e\t]{{{min_len},}}".encode())
     rx16 = re.compile(rb"(?:[\x20-\x7e]\x00){%d,}" % min_len)
@@ -656,7 +659,7 @@ def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000
                     continue
                 ad = blk.getStart().add(m.start())
                 refs = [r for r in s.refs.getReferencesTo(ad)]
-                items.append({"address": str(ad), "value": v[:300], "encoding": enc, "block": blk.getName(),
+                items.append({"address": str(ad), "value": mask_literal(v[:300], reveal), "encoding": enc, "block": blk.getName(),
                               "refs": [{"from": str(r.getFromAddress()), "function": s.fn_name_at(r.getFromAddress())[0]} for r in refs][:6]})
     offset, limit, total = max(int(offset), 0), max(int(limit), 1), len(items)
     more = total > offset + limit
@@ -664,7 +667,7 @@ def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000
         lim.append(f"PAGED: {total} matches in total, returning {offset}..{offset + limit - 1}; call again with offset={offset + limit} for the next page (nothing is dropped)")
     return _ev(s, "native_strings", "memory scan", {"pattern": pattern, "min_len": min_len, "limit": limit, "offset": offset},
                summary=f"{total} strings" + (f" matching /{pattern}/" if pattern else "") + (f"; returning {offset}..{min(total, offset + limit) - 1}, next offset={offset + limit}" if more else ""),
-               items=items[offset:offset + limit], limitations=lim, partial=more)
+               items=items[offset:offset + limit], limitations=lim, partial=more, data=with_masked(None))
 
 
 def native_find_constant(path, value, max_seconds=30):

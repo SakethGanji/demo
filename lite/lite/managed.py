@@ -11,6 +11,8 @@ SQL_RE = re.compile(r"\b(select\s.+\sfrom|insert\s+into|update\s+\S+\s+set|delet
                     r"alter\s+table|drop\s+table|exec(ute)?\s+\w+|call\s+\w+\(|truncate\s+table)\b", re.I | re.S)
 CONN_RE = re.compile(r"(jdbc:[\w:]+[:/@]\S+|(?:\b(?:server|data source|host|initial catalog|database|provider|uid|user id|pwd|password|"
                      r"integrated security|dsn)\s*=[^;]*;?\s*){2,})", re.I)
+from .masking import mask_literal, mask_source, mask_text, set_reveal_keys, with_masked
+_MASKNOTE_SRC = "string literals that match the shared credential rules are masked (reveal=true / reveal_keys= to show)"
 SECRET_RE = re.compile(r"((?:password|pwd)\s*=)[^;]+", re.I)
 _ver_cache: dict = {}
 
@@ -77,7 +79,7 @@ def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, reasons=(
     types = {}
     for m in ms:
         types[m["type"]] = types.get(m["type"], 0) + 1
-    items = [{"type": m["type"], "kind": m["kind"], "name": m["name"], "signature": m["header"],
+    items = [{"type": m["type"], "kind": m["kind"], "name": m["name"], "signature": mask_source(m["header"]),
               "lines": f"{m['start']}-{m['end']}"} for m in ms] + list(extra_items)    # no cap: the full list is stored and paged with next_cursor
     for x in extra_items:
         types[x["type"]] = types.get(x["type"], 0) + 1
@@ -133,13 +135,14 @@ def _source_text(srcs, ms, member):
     return "\n".join(srcs[f] for f in sorted({m["file"] for m in ms}))
 
 
-def net_decompile(path, type, member=None):
+def net_decompile(path, type, member=None, reveal=False, reveal_keys=None):
     srcs, cmd = _ilspy(path)
     ms = _select(srcs, type, member)
-    text = _source_text(srcs, ms, member)
+    set_reveal_keys(reveal_keys)
+    text = mask_source(_source_text(srcs, ms, member), reveal)
     return _ev("net_decompile", path, {"name": "ilspycmd", "version": _version("ilspycmd")}, [cmd],
                {"type": type, "member": member}, summary=f"C# for {type}{'.' + member if member else ''}: {len(text)} chars",
-               text=text, limitations=["C# is decompiler inference; local names and compiler-generated constructs may differ from source"])
+               text=text, limitations=["C# is decompiler inference; local names and compiler-generated constructs may differ from source", _MASKNOTE_SRC if not reveal else "reveal=true: string literals shown in clear"], data=with_masked(None))
 
 
 def user_strings(path, issues=None):
@@ -175,7 +178,7 @@ def user_strings(path, issues=None):
     return out
 
 
-def classify_strings(strs, srcs):
+def classify_strings(strs, srcs, reveal=False):
     """SQL / connection-string extraction. Credentials are masked in the output."""
     outl = {f: outline(t, f.endswith(".kt")) for f, t in srcs.items()}
     items = []
@@ -186,15 +189,16 @@ def classify_strings(strs, srcs):
             continue
         esc = v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         found = [m["key"] for ms in outl.values() for m in ms if esc in m["text"]][:6]
-        masked = SECRET_RE.sub(r"\1***", v)
+        masked = v if reveal else mask_text(SECRET_RE.sub(r"\1***", v), flags=False)
         items.append({"kind": kind, "value": masked, "contains_credential": masked != v, "found_in": found,
                       **{k: x for k, x in s.items() if k not in ("value",)}})
     return items
 
 
-def net_strings(path, pattern=None, sql_only=False):
+def net_strings(path, pattern=None, sql_only=False, reveal=False, reveal_keys=None):
     """.NET: user strings (#US heap) read directly from the metadata (no decompiler needed). sql_only=true extracts SQL and connection strings (passwords masked) and, when the
     decompiler can run, the members containing them (a decompiler failure only drops `found_in`, never the strings)."""
+    set_reveal_keys(reveal_keys)
     issues = []
     strs = user_strings(path, issues)
     srcs, cmd, soft = {}, "parse #US heap (ECMA-335 II.24.2.4)", []
@@ -208,26 +212,35 @@ def net_strings(path, pattern=None, sql_only=False):
         lim.append(f"HONEST LIMITATION: this IS a .NET assembly but its #US heap holds {len(strs)} string(s). Literals are likely encrypted/removed by an obfuscator "
                    "(look for a decode helper in net_decompile) or stored in resources; absence of strings here is not evidence the code has none. Run net_assembly for obfuscation signals.")
     if sql_only:
-        items, tool = classify_strings(strs, srcs), "net_sql"
+        items, tool = classify_strings(strs, srcs, reveal), "net_sql"
         lim += ["'found_in' is a textual match against decompiled members", "passwords in connection strings are masked (***)"]
     else:
-        items, tool = [{"token": s["token"], "value": s["value"]} for s in strs], "net_strings"
+        items, tool = [{"token": s["token"], "value": mask_literal(s["value"], reveal)} for s in strs], "net_strings"
         if pattern:
             items = [i for i in items if re.search(pattern, i["value"], re.I)]
     return _ev(tool, path, {"name": "lite-us-heap-parser" + ("+ilspycmd" if sql_only else ""), "version": _version("ilspycmd") if sql_only else "1"}, [cmd],
                {"pattern": pattern, "sql_only": sql_only}, summary=f"{len(items)} {'SQL/connection strings' if sql_only else 'user strings'} "
-               f"of {len(strs)} in #US heap", items=items, limitations=lim, partial_reasons=[*issues, *soft])
+               f"of {len(strs)} in #US heap", items=items, limitations=lim, partial_reasons=[*issues, *soft], data=with_masked(None))
 
 
-def net_diff(a, b):
+def net_diff(a, b, reveal=False, reveal_keys=None):
+    set_reveal_keys(reveal_keys)
     sa, ca = _ilspy(a)
     sb, cb = _ilspy(b)
-    return _diff_result("net_diff", a, b, sa, sb, {"name": "ilspycmd", "version": _version("ilspycmd")}, [ca, cb], [])
+    return _diff_result("net_diff", a, b, sa, sb, {"name": "ilspycmd", "version": _version("ilspycmd")}, [ca, cb], [], reveal)
 
 
-def _diff_result(tool, a, b, sa, sb, engine, cmds, notes):
+def _deep_src(o, reveal):
+    if isinstance(o, str):
+        return mask_source(o, reveal)
+    if isinstance(o, dict):
+        return {k: _deep_src(v, reveal) for k, v in o.items()}
+    return [_deep_src(v, reveal) for v in o] if isinstance(o, list) else o
+
+
+def _diff_result(tool, a, b, sa, sb, engine, cmds, notes, reveal=False):
     d = diff_outlines({f: outline(t, f.endswith(".kt")) for f, t in sa.items()}, {f: outline(t, f.endswith(".kt")) for f, t in sb.items()})
-    ch = d["changes"]
+    ch = _deep_src(d["changes"], reveal)
     what = [f"{c['member'].split('::')[-1]}: {w['kind']} {w['old']} -> {w['new']}" for c in ch for w in c.get("what", [])
             if w["kind"] in ("constant", "string", "condition", "identifier")]
     cnt = lambda s: sum(c["status"] == s for c in ch)
@@ -483,14 +496,15 @@ def java_members(path, cls=None, name=None, kind=None, engine="vineflower"):
     return r
 
 
-def java_decompile(path, cls, member=None, engine="vineflower"):
+def java_decompile(path, cls, member=None, engine="vineflower", reveal=False, reveal_keys=None):
     srcs, cmd, eng = _vf(path, engine)
     q = cls.replace("/", ".").removesuffix(".class").split("$")[0]
     ms = _select(srcs, q, member)
-    text = _source_text(srcs, ms, member)
+    set_reveal_keys(reveal_keys)
+    text = mask_source(_source_text(srcs, ms, member), reveal)
     return _ev("java_decompile", path, eng, [cmd], {"class": cls, "member": member, "engine": engine},
                summary=f"Java source for {cls}: {len(text)} chars", text=text,
-               limitations=["source is decompiler output; generics, lambdas and inner classes may be rewritten"])
+               limitations=["source is decompiler output; generics, lambdas and inner classes may be rewritten", _MASKNOTE_SRC if not reveal else "reveal=true: string literals shown in clear"], data=with_masked(None))
 
 
 def _const_pool(b: bytes):
@@ -518,7 +532,8 @@ def _const_pool(b: bytes):
     return pool
 
 
-def java_strings(path, cls=None, sql_only=False, numbers=False):
+def java_strings(path, cls=None, sql_only=False, numbers=False, reveal=False, reveal_keys=None):
+    set_reveal_keys(reveal_keys)
     entries = [(n, b) for n, b in _class_entries(path) if not cls or cls.replace(".", "/") in n]
     strs, bad = [], 0
     for n, b in entries:
@@ -539,21 +554,22 @@ def java_strings(path, cls=None, sql_only=False, numbers=False):
         lim.append(f"{bad} class files had an unparsable constant pool")
     if sql_only:
         srcs, cmd, eng = _vf(path)
-        items = classify_strings(strs, srcs)
+        items = classify_strings(strs, srcs, reveal)
         lim += ["'found_in' is a textual match against decompiled members", "passwords in connection strings are masked (***)"]
         cmds = [cmd]
     else:
-        items, eng, cmds = strs, {"name": "lite-classfile-parser", "version": "1"}, ["constant-pool parse"]
+        items, eng, cmds = [{**x, "value": mask_literal(x["value"], reveal) if not x.get("numeric") else x["value"]} for x in strs], {"name": "lite-classfile-parser", "version": "1"}, ["constant-pool parse"]
     return _ev("java_sql" if sql_only else "java_strings", path, eng, cmds, {"class": cls, "sql_only": sql_only, "numbers": numbers},
                summary=f"{len(items)} {'SQL/connection strings' if sql_only else 'string constants'} from {len(entries)} classes",
-               items=items, limitations=lim)
+               items=items, limitations=lim, data=with_masked(None))
 
 
-def java_diff(a, b, engine="vineflower"):
+def java_diff(a, b, engine="vineflower", reveal=False, reveal_keys=None):
+    set_reveal_keys(reveal_keys)
     sa, ca, eng = _vf(a, engine)
     sb, cb, _ = _vf(b, engine)
     ha, hb = ({n: hashlib.sha256(x).hexdigest() for n, x in _class_entries(p)} for p in (a, b))
     notes = [f"classes only in A: {sorted(set(ha) - set(hb))}" if set(ha) - set(hb) else "",
              f"classes only in B: {sorted(set(hb) - set(ha))}" if set(hb) - set(ha) else ""]
-    r = _diff_result("java_diff", a, b, sa, sb, eng, [ca, cb], [n for n in notes if n])
+    r = _diff_result("java_diff", a, b, sa, sb, eng, [ca, cb], [n for n in notes if n], reveal)
     return r

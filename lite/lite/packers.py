@@ -83,10 +83,12 @@ def _strings(h: bytes, uni: bool):
     return [m.group().decode("utf-16-le" if uni else "ascii") for m in rx.finditer(h)]
 
 
-def unpack(path, out=None):
+def unpack(path, out=None, reveal=False, reveal_keys=None):
     """Unpack what can be unpacked safely, and say exactly what could not. UPX: `upx -d` into the cache dir when upx is installed (result path + sha256 returned;
     analyse that file instead of the stub), otherwise a header-only report (original size, method, sections) marked NOT unpacked. NSIS: the .nsi script is compiled
     away at build time and CANNOT be restored; reports header, file list (7z) and strings recovered from the decompressed script header. out=path to write the unpacked UPX file."""
+    from .masking import mask_deep, set_reveal_keys, with_masked
+    set_reveal_keys(reveal_keys)
     d = read_file(path)
     lim, data, unpacked = [], {}, None
     up = upx_header(d) if d[:2] == b"MZ" or d[:4] == b"\x7fELF" else None
@@ -116,4 +118,4 @@ def unpack(path, out=None):
                    "Uninstall-section code lives in the generated uninstaller, not in this header; file CONTENTS are not extracted (safe_extract); `out` only applies to UPX")
     parts = [("UPX unpacked to " + unpacked["path"]) if unpacked else "UPX NOT unpacked" if up else "", f"NSIS installer ({ns.get('header_compression')}): {ns.get('decoded_operations', 0)} install operations decoded" if ns else ""]
     return make_evidence("unpack", engine={"name": "lite-packers", "version": "1", "upx": shutil.which("upx") or "not installed"}, input_path=path, command=["header parse"] + (["upx -d"] if unpacked else []),
-                         params={"out": out}, summary="; ".join(x for x in parts if x), data=data, items=recs or None, limitations=lim, partial=bool(up and not unpacked))
+                         params={"out": out}, summary="; ".join(x for x in parts if x), data=with_masked(mask_deep(data, reveal, skip=("path", "sha256"))), items=mask_deep(recs, reveal, skip=("path", "sha256", "kind", "root", "key", "type")) or None, limitations=lim, partial=bool(up and not unpacked))

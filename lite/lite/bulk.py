@@ -196,10 +196,12 @@ def native_decompile_all(path, names=None, ranges=None, user_only=False, include
                data={**counts, "directory": str(out / "src"), "index": str(idx), "index_entries_total": len(shown)}, partial=bool(pending), limitations=lim)
 
 
-def native_decompile_batch(path, targets, timeout=30):
+def native_decompile_batch(path, targets, timeout=30, reveal=False, reveal_keys=None):
     """Pseudo-C text of specific functions (comma-separated names/0xADDRESSES, <=200) from the bulk export when fresh, else decompiled live.
     Long text is paged through next_cursor / `page`."""
     from .native import get_session, _ev, _J
+    from .masking import mask_source, set_reveal_keys, with_masked
+    set_reveal_keys(reveal_keys)
     s = get_session(path)
     src, rev = cache_dir("bulk", s.sha) / "src", ledger_count(s.sha)
     idx = _read_index(cache_dir("bulk", s.sha) / "index.jsonl")
@@ -221,9 +223,9 @@ def native_decompile_batch(path, targets, timeout=30):
                 if not r.decompileCompleted():
                     raise ToolError("decompile_failed", str(r.getErrorMessage())[:200])
                 code, live = r.getDecompiledFunction().getC(), live + 1
-            parts.append(f"/* ==== {f.getName()} @ {f.getEntryPoint()} ==== */\n{code}")
+            parts.append(f"/* ==== {f.getName()} @ {f.getEntryPoint()} ==== */\n{mask_source(code, reveal)}")
         except ToolError as ex:
             errs.append({"target": t, "error": ex.message})
             parts.append(f"/* ==== {t}: ERROR {ex.message} ==== */\n")
     return _ev(s, "native_decompile_batch", "batch fetch", {"targets": targets}, summary=f"{len(ts) - len(errs)}/{len(ts)} functions ({cached} from export, {live} live); {len(errs)} error(s)",
-               text="\n".join(parts), data={"errors": errs}, limitations=["pseudo-C is decompiler inference"])
+               text="\n".join(parts), data=with_masked({"errors": errs}), limitations=["pseudo-C is decompiler inference", "string literals matching credential rules are masked unless reveal=true"])

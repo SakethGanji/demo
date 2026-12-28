@@ -307,7 +307,9 @@ def _prune(data, cap):
         data["control_flow"]["block_list_truncated"] = "block list shortened to fit budget; full list in raw_output"
     return data
 
-def native_dossier(path, target, max_blocks=16, inline_bytes=3800):
+def native_dossier(path, target, max_blocks=16, inline_bytes=3800, reveal=False, reveal_keys=None):
+    from .masking import mask_literal, mask_source, set_reveal_keys, with_masked
+    set_reveal_keys(reveal_keys)
     s = ready(__import__("lite.native", fromlist=["x"]).get_session(path))
     a, f = s.resolve(target)
     if f is None or f.isExternal():
@@ -325,6 +327,8 @@ def native_dossier(path, target, max_blocks=16, inline_bytes=3800):
     elif "halt_baddata" in text or "Bad instruction" in text:
         lim.append("decompiler hit undecodable bytes: text is incomplete")
         cov["function_boundary"]["status"] = "uncertain"; cov["function_boundary"]["reasons"].append("decompiler reported bad data inside the body")
+    text = mask_source(text, reveal)
+    d["strings"] = {k: mask_literal(v, reveal) for k, v in d["strings"].items()}
     ep = f.getEntryPoint()
     nfrag = len(parts_of(s, f)) - 1
     info = {"name": f.getName(), "address": str(ep), "size_bytes": int(f.getBody().getNumAddresses()), "instructions": d["ninsn"], **({"fragments": nfrag} if nfrag else {}),
@@ -335,10 +339,12 @@ def native_dossier(path, target, max_blocks=16, inline_bytes=3800):
             "strings": [{"at": k, "text": v} for k, v in d["strings"].items()], "data_refs": [{"at": k, **v} for k, v in d["data"].items()],
             "imports": sorted(d["imports"]), "branches": [list(b) for b in d["branches"]][:20],
             "what_is_this": identify_role(s, f, d, g)}
+    data = {**data, "what_is_this": {**data["what_is_this"], **({"evidence": [mask_source(mask_literal(e, reveal), reveal) for e in data["what_is_this"]["evidence"]]} if isinstance(data["what_is_this"].get("evidence"), list) else {})}}
+    dm = with_masked(data)
     partial = any(v["status"] in ("partial", "uncertain") for v in cov.values())
     lim += [x for v in cov.values() for x in v["reasons"]]
     ev = _ev(s, "native_dossier", f"dossier({f.getName()}@{ep})", {"target": target, "max_blocks": max_blocks},
              summary=f"{f.getName()}@{ep}: {g['blocks']} blocks, {len(callees)} callees, {len(callers)} callers"
                      f"{' (coverage partial)' if partial else ''}, {len(d['strings'])} strings, role: {data['what_is_this']['label']}",
-             data=data, data_inline=_prune(data, int(inline_bytes)), text=text, limitations=lim, partial=partial)
+             data=dm, data_inline=_prune(dm, int(inline_bytes)), text=text, limitations=lim, partial=partial)
     return ev

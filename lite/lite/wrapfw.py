@@ -173,6 +173,10 @@ def _evidence(spec, exe, version, path, argv, params, res, lims, partial, iso, r
     limits = {"timeout_s": spec.timeout, "mem_mb": spec.mem_mb, "max_out_bytes": spec.max_out, "fsize_mb": spec.fsize_mb,
               "disk_mb": spec.watch_mb, "network": "none" if iso else "host"}
     body = {k: res[k] for k in ("items", "text", "data") if k in res}
+    if not params.get("reveal"):        # wrapped third-party tools echo source lines / matched values: credential-shaped text is masked by the shared rules
+        from .masking import mask_deep, mask_text
+        body = {k: (mask_text(v, flags=False) if isinstance(v, str) else mask_deep(v)) for k, v in body.items()}
+        lims.append("credential-shaped text in the wrapped tool's output is masked by the shared masker")
     return make_evidence(spec.name, engine=engine, input_path=path, command=argv, summary=res.get("summary", ""),
                          params={"limits": limits, "exit": r.rc if r else None, "elapsed_s": round(r.elapsed, 2) if r else 0,
                                  **_plain(params)}, limitations=lims, partial=partial, unknown=res.get("unknown", []),

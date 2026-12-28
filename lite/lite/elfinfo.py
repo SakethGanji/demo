@@ -180,10 +180,12 @@ def _section_map(d: bytes):
     return sorted(spans)
 
 
-def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, max_items=200000, reveal=False):
+def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, max_items=200000, reveal=False, reveal_keys=None):
     """Printable strings of ANY file without Ghidra: ASCII and/or UTF-16LE (encoding=ascii|utf16|both), min_len characters, optional regex `pattern`, byte range start..end
     (0 = to the end). Each item has file offset, encoding and, for ELF/PE, the containing section. Items are paged with next_cursor. At most max_items are stored: a larger
     result is partial=true with partial_reasons giving found vs stored (narrow with pattern/start/end)."""
+    from .masking import set_reveal_keys, with_masked
+    set_reveal_keys(reveal_keys)
     if encoding not in ("ascii", "utf16", "both"):
         raise ToolError("bad_param", "encoding must be ascii, utf16 or both")
     d = read_file(path)
@@ -213,6 +215,6 @@ def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, m
     reasons = [f"strings.capped: {total} strings found, {len(items)} stored (max_items={max_items}); narrow with pattern/start/end"] if total > len(items) else []
     return make_evidence("strings_scan", engine={"name": "lite-strings", "version": "1"}, input_path=path, command=["regex scan"],
                          params={"min_len": min_len, "encoding": encoding, "pattern": pattern, "start": start, "end": end, "max_items": max_items},
-                         summary=f"{total} strings ({encoding}, min {min_len}); {len(items)} stored" + ("; sections mapped" if spans else ""), items=items, partial_reasons=reasons,
+                         summary=f"{total} strings ({encoding}, min {min_len}); {len(items)} stored" + ("; sections mapped" if spans else ""), items=items, partial_reasons=reasons, data=with_masked(None),
                          limitations=["printable ASCII (0x20-0x7e, tab) and UTF-16LE only; other encodings (UTF-8 multibyte, UTF-16BE, code pages) are not extracted", "section is the file-offset container, not the loaded address",
                                                    "secret-shaped text (password=..., URL credentials, Bearer/JWT/cloud-key shapes, PEM keys) is masked in the listing (reveal=true shows it); the regex pattern filter runs on the raw strings"])

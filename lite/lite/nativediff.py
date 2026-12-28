@@ -56,9 +56,11 @@ def compare(sa, sb, fa, fb, found_names, with_decompile):
             ch["decompile_diff"] = d[:14] + ([f"... {len(d) - 14} more lines"] if len(d) > 14 else [])
     return ch or None
 
-def native_diff(a, b, use_symbols=False, with_decompile=True, min_score=0.35):
+def native_diff(a, b, use_symbols=False, with_decompile=True, min_score=0.35, reveal=False, reveal_keys=None):
     """What changed between build A (old) and build B (new): matched functions with per-function changes in constants, strings, calls,
     branch conditions, referenced tables and decompiled lines; plus added/removed functions."""
+    from .masking import mask_literal, mask_source, set_reveal_keys, with_masked
+    set_reveal_keys(reveal_keys)
     sa, sb = ready(get_session(a)), ready(get_session(b))
     found = match(sa, sb, use_symbols, min_score)
     fa = {str(f.getEntryPoint()): f for f in user_functions(sa)}
@@ -69,6 +71,11 @@ def native_diff(a, b, use_symbols=False, with_decompile=True, min_score=0.35):
         if x not in fa or y not in fb:
             continue
         ch = compare(sa, sb, fa[x], fb[y], names, with_decompile)
+        if ch and not reveal:
+            if "strings" in ch:
+                ch["strings"] = {k: [mask_literal(v) if isinstance(v, str) else v for v in vs] for k, vs in ch["strings"].items()}
+            if "decompile_diff" in ch:
+                ch["decompile_diff"] = [mask_source(v) for v in ch["decompile_diff"]]
         if ch:
             items.append({"a": _node(sa, fa[x]), "b": _node(sb, fb[y]), "match": how, "score": sc, "changes": ch})
         else:
@@ -81,4 +88,4 @@ def native_diff(a, b, use_symbols=False, with_decompile=True, min_score=0.35):
            "tables are compared word-by-word only when both sides expose them as data; unrolled tables appear as constant changes"]
     return _ev(sa, "native_diff", "lite.matching + per-function fact comparison", {"a": a, "b": b, "use_symbols": use_symbols},
                summary=f"{len(found)} matched ({same} unchanged, {len(items)} changed), {len(added)} only in B, {len(removed)} only in A",
-               items=items, data={"added_in_b": added[:30], "removed_from_a": removed[:30], "unchanged": same}, limitations=lim, partial=bool(added or removed))
+               items=items, data=with_masked({"added_in_b": added[:30], "removed_from_a": removed[:30], "unchanged": same}), limitations=lim, partial=bool(added or removed))

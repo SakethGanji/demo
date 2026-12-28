@@ -190,3 +190,66 @@ def mask_value(key, value, reveal: bool = False, flags: bool = True):
 
 
 mask_kv = mask_value
+
+
+# ---- string literals and decompiled source (java_strings, net_strings, native_strings, dossier, *_decompile, diffs, web items) ----
+_LIT = r'"(?:[^"\\\n]|\\.){0,2000}"'
+_LIT_RX = re.compile(_LIT)
+_ASSIGN = re.compile(rf"(?<![\w$])([\w$.]*?[\w$]+)(\s*(?:=|:|=>)\s*)({_LIT})")
+_CALL = re.compile(rf"(?<![\w$])([A-Za-z_$][\w$]*)(\s*\()((?:\s*(?:{_LIT})\s*,?)+)")
+_CRED_CALL = re.compile(r"(?i)^(?:getconnection|connect|login|authenticate|basicauth|usernamepasswordcredentials|networkcredential|passwordauthentication|setbasicauth|createconnection)$")
+_OPQ_LIT = re.compile(r"(?=[A-Za-z0-9+/_.-]*\d)(?=[A-Za-z0-9+/_.-]*[A-Za-z])[A-Za-z0-9+/_.-]{20,}={0,2}|[A-Fa-f0-9]{32,}")
+
+
+def mask_literal(v, reveal: bool = False) -> str:
+    """One raw string value (a string constant, a memory string): credential shapes, URL/header/name=value forms, long opaque tokens."""
+    if reveal or not isinstance(v, str) or not v.strip():
+        return v
+    out = mask_text(v, flags=False)
+    if out == v and _OPQ_LIT.fullmatch(v.strip()) and not v.strip().startswith(("/", "http", "java", "System.", "com.", "org.", "net.")) and not re.fullmatch(r"[A-Za-z]+(?:\.[A-Za-z]+)+", v.strip()):
+        return _hit("(literal)", v, MASK)
+    return out
+
+
+def _lit_in(lit, keyed=None):
+    inner = lit[1:-1]
+    if is_ref(inner) or clearly_not_secret(inner) or not inner:
+        return lit
+    if keyed:
+        return '"' + _hit(keyed, inner) + '"'
+    out = mask_literal(inner)
+    return lit if out == inner else '"' + out + '"'
+
+
+def mask_source(text, reveal: bool = False):
+    """Decompiled / source text: string literals are masked by the shared rules; a literal assigned to a secret-named variable/field, passed to a secret-named call (setPassword("x")) or
+    as the user/password arguments of a credentialed connect/login call is masked; code that is not a literal (this.password = password;) stays readable."""
+    if reveal or not isinstance(text, str) or '"' not in text:
+        return text
+
+    def assign(m):
+        k = m.group(1)
+        return m.group(0) if _revealed(k) else m.group(1) + m.group(2) + _lit_in(m.group(3), k if key_secret(k) else None)
+
+    def call(m):
+        lits = _LIT_RX.findall(m.group(3))
+        cred = _CRED_CALL.match(m.group(1)) is not None
+        keyed = key_secret(m.group(1)) or cred
+        i = iter(range(len(lits)))
+        return m.group(1) + m.group(2) + _LIT_RX.sub(lambda x: _lit_in(x.group(), m.group(1) if keyed and (not cred or next(i) > 0) and not _revealed(m.group(1)) else None), m.group(3))
+
+    text = _CALL.sub(call, _ASSIGN.sub(assign, text))
+    return _LIT_RX.sub(lambda m: _lit_in(m.group()), text)
+
+
+def mask_deep(obj, reveal: bool = False, key=None, skip=()):
+    """Every string value in a nested result (web_* items, evidence data) through mask_value(key, v); structural keys in `skip` are left alone."""
+    if reveal:
+        return obj
+    if isinstance(obj, dict):
+        return {k: (v if k in skip else mask_deep(v, reveal, k, skip)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [mask_deep(v, reveal, key, skip) for v in obj]
+    if isinstance(obj, str):
+        return mask_value(key, obj)
+    return obj
