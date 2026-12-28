@@ -1,6 +1,6 @@
-jq-legacy EP 25/25 path+0 fp 0/25 | all-items fp 2/28 | SEC 9/9 fp 0 lead 4 | RULES 11/11 11 | TBL 5/5 | partial true gt true
+jq-legacy EP 25/25 path+0 fp 0/25 | all-items fp 2/28 | SEC 9/9 fp 0 lead 5 | RULES 11/11 11 | TBL 5/5 | partial true gt true
 ng1-ledger EP 15/15 path+0 fp 0/15 | all-items fp 0/15 | SEC 1/1 fp 0 lead 0 | RULES 8/8 15 | TBL 2/2 | partial true gt true
-react-novapay EP 14/14 path+0 fp 0/14 | all-items fp 0/14 | SEC 5/5 fp 0 lead 4 | RULES 5/6 12 | TBL 3/3 | partial true gt true
+react-novapay EP 14/14 path+0 fp 0/14 | all-items fp 0/14 | SEC 5/5 fp 0 lead 5 | RULES 5/6 12 | TBL 3/3 | partial true gt true
 vue-stockworks EP 15/15 path+0 fp 0/15 | all-items fp 0/15 | SEC 3/3 fp 0 lead 0 | RULES 5/5 9 | TBL 3/3 | partial true gt true
 ng2-clearing EP 8/8 path+0 fp 0/8 | all-items fp 0/8 | SEC 1/1 fp 0 lead 1 | RULES 4/4 8 | TBL 2/2 | partial true gt true
 clean-small EP 2/2 path+0 fp 0/2 | all-items fp 0/2 | SEC 0/0 fp 0 lead 0 | RULES 2/2 2 | TBL 0/1 | partial false gt false
