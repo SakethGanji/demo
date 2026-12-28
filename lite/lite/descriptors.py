@@ -5,6 +5,8 @@ from pathlib import Path
 from .archive import Walker
 from .common import ToolError, canon, make_evidence
 from .managed import _const_pool
+from . import textdecode
+from .textdecode import decode_text
 from . import xmlsafe
 from .appdesc import p_appserver, read_annotations
 from .xmlsafe import MASKED, MASKED_KEYS, SECRET_RULE, Refused, mask, params, parse_xml, rows, tx, txs
@@ -226,7 +228,9 @@ def classify(root, info):
 
 def scan_props(data, path):
     out = {}
-    for ln in data[:200000].decode("latin1").splitlines():
+    text, dinfo = decode_text(data[:200000], str(path), truncated=len(data) > 200000)
+    textdecode.log(str(path), dinfo)
+    for ln in text.splitlines():
         m = re.match(r"\s*([\w.\-]+)\s*[=:]\s*(.*)", ln)
         if m and JDBC_SEG & set(re.split(r"[._\-]|(?<=[a-z])(?=[A-Z])", m.group(1).lower())) and " " not in m.group(2).strip() and len(out) < 25:
             out[m.group(1)] = mask(m.group(1), m.group(2).strip()[:200])
@@ -385,8 +389,10 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
            f"{errors} descriptor(s) could not be parsed" if errors else None, *notes]
     items = [head, *items]
     mc = MASKED[0] > before
+    dec, dlim, dreasons = textdecode.summarize(textdecode.take_log())
+    lim = [*lim, *dlim]
     return make_evidence("java_descriptors", engine={"name": "lite-descriptors", "version": "1", "xml": "defusedxml/expat"}, input_path=path,
                          command=["zipfile (in memory)", "defusedxml.fromstring"], params={"kind": kind, "member": member, "include_libs": include_libs, "reveal_secrets": bool(reveal_secrets)},
                          summary=f"{head['modules'][0]['type'] if head['modules'] else 'file'} {p.name}: {len(head['modules'])} modules, descriptors parsed: "
                                  + (", ".join(f"{k} x{v}" for k, v in sorted(cnt.items())) or "none") + (" ; reveal_secrets ON: credentials in clear text" if reveal_secrets else " ; credentials masked" if mc else ""),
-                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors or caps), partial_reasons=caps, unknown=[])
+                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors or caps), partial_reasons=[*caps, *dreasons], data=dec, unknown=[])

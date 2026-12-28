@@ -1,5 +1,5 @@
 // Bundle identification: signatures in code + map sources. Heuristic; evidence for each verdict is listed.
-import { read } from '../lib/core.js';
+import { read, readText } from '../lib/core.js';
 import { readMap } from '../lib/sources.js';
 import fs from 'node:fs';
 
@@ -21,7 +21,7 @@ export const identify = { run(ctx) {
     const v = [];
     for (const [k, res] of Object.entries(SIG)) { const hits = res.filter((r) => r.test(t)); if (hits.length) v.push({ bundler: k, matched_signatures: hits.length, of: res.length }); }
     const mp = ctx.maps.get(f.path); let mapSources = null;
-    if (mp && mp !== 'inline') { try { const m = readMap(fs.readFileSync(mp, 'utf8')); mapSources = m.sources.length; if (m.sources.some((s) => s.startsWith('webpack://'))) v.push({ bundler: 'webpack', matched_signatures: 1, of: 1, via: 'map sources webpack://' }); } catch {} }
+    if (mp && mp !== 'inline') { try { const m = readMap(readText(mp)); mapSources = m.sources.length; if (m.sources.some((s) => s.startsWith('webpack://'))) v.push({ bundler: 'webpack', matched_signatures: 1, of: 1, via: 'map sources webpack://' }); } catch {} }
     v.sort((a, b) => b.matched_signatures / b.of - a.matched_signatures / a.of);
     items.push({ file: f.rel, bytes: f.size, lines, minified, source_map: mp ? (mp === 'inline' ? 'inline' : 'present') : null, map_sources: mapSources, verdict: v[0] ? v[0].bundler : frameworks.length ? 'plain script (no bundler), frameworks: ' + frameworks.join(', ') : 'unknown/plain', frameworks, confidence: !v.length ? 'none' : v[0].matched_signatures >= 2 || v[0].via ? 'high' : 'low', candidates: v });
   }

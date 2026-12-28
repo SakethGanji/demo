@@ -1,0 +1,6 @@
+# comment; with semicolon
+security.provider.1=SUN
+security.provider.2=SunRsaSign
+jdk.tls.disabledAlgorithms=SSLv3, \
+   RC4
+keystore.type=pkcs12

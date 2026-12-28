@@ -1,11 +1,12 @@
 // HAR: `harlist` lists every request (method, URL, status, mime, size, time, auth/signature headers); `har` correlates static endpoints with it.
 import fs from 'node:fs';
+import { readText } from '../lib/core.js';
 import { endpoints } from './endpoints.js';
 
 const SENSITIVE = /^(authorization|proxy-authorization|cookie|x-[\w-]*(key|token|sig|signature|secret|auth|csrf|xsrf|nonce|time(stamp)?)[\w-]*|[\w-]*api[-_]?key)$/i;
 const ASSET = /\.(js|mjs|css|map|html?|png|jpe?g|gif|ico|svg|woff2?|ttf)$/i;
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const load = (f) => { const h = JSON.parse(fs.readFileSync(f, 'utf8')); if (!h.log || !Array.isArray(h.log.entries)) throw new Error('not a HAR file (no log.entries)'); return h.log.entries; };
+const load = (f) => { const h = JSON.parse(readText(f)); if (!h.log || !Array.isArray(h.log.entries)) throw new Error('not a HAR file (no log.entries)'); return h.log.entries; };
 const sig = (e) => (e.request.headers || []).map((h) => h.name).filter((n) => SENSITIVE.test(n));
 const pathOf = (u) => { try { const x = new URL(u); return { host: x.host, origin: x.origin, path: x.pathname.replace(/\/+$/, '') || '/' }; } catch { return null; } };
 

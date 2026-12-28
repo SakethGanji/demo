@@ -1,5 +1,6 @@
 """File identification: format, runtime, compiler/packer hints. Parses bytes only; never loads or runs the target."""
 from __future__ import annotations
+from .textdecode import decode_text
 import math, re, struct, zipfile
 from pathlib import Path
 from .archive import Walker, open_zip
@@ -73,6 +74,38 @@ def _rva2off(secs, rva):
     return None
 
 
+def _clr_issues(d, secs, co, cb, md_rva, md_sz, flags):
+    """Consistency checks on the CLR (COR20) header and the ReadyToRun header it points at -> net.clr_header.* partial reasons. Damage here is otherwise visible only as sibling-tool errors."""
+    out = []
+    if cb != 72:
+        out.append(f"net.clr_header.inconsistent: cb={cb}, a COR20 header is 72 bytes")
+    if flags & ~0x3001F:
+        out.append(f"net.clr_header.inconsistent: flags 0x{flags:x} have undefined bits set")
+    if md_sz == 0 or (_rva2off(secs, md_rva) or 0) + md_sz > len(d):
+        out.append(f"net.clr_header.inconsistent: metadata directory rva=0x{md_rva:x} size={md_sz} lies outside the file")
+    try:
+        mrva, msz = struct.unpack_from("<II", d, co + 64)
+        if mrva:
+            mo = _rva2off(secs, mrva)
+            if mo is None or d[mo:mo + 4] != b"RTR\0":
+                out.append(f"net.r2r_header.inconsistent: ManagedNativeHeader rva=0x{mrva:x} size={msz} does not point at a ReadyToRun header (signature RTR missing or unmapped)")
+            else:
+                major, minor, rflags, nsec = struct.unpack_from("<HHII", d, mo + 4)
+                bad = [] if 1 <= major <= 20 else [f"major version {major}"]
+                if nsec > 64 or mo + 16 + nsec * 12 > len(d):
+                    bad.append(f"{nsec} sections")
+                else:
+                    for i in range(nsec):
+                        _, sva, ssz = struct.unpack_from("<III", d, mo + 16 + i * 12)
+                        if ssz and (_rva2off(secs, sva) is None):
+                            bad.append(f"section {i} rva 0x{sva:x} not mapped")
+                if bad:
+                    out.append("net.r2r_header.inconsistent: " + ", ".join(bad[:4]))
+    except struct.error:
+        out.append("net.clr_header.inconsistent: header runs past the end of the file")
+    return out
+
+
 def dotnet_streams(data: bytes):
     """Return (clr_info, {stream_name: (file_offset, size)}) or None when the PE has no CLR header."""
     if data[:2] != b"MZ" or len(data) < 0x100:
@@ -96,6 +129,7 @@ def dotnet_streams(data: bytes):
     co = _rva2off(secs, clr_rva)
     cb, major, minor, md_rva, md_sz, flags = struct.unpack_from("<IHHIII", data, co)
     managed_native = struct.unpack_from("<II", data, co + 64)[0]
+    issues = _clr_issues(data, secs, co, cb, md_rva, md_sz, flags)
     mo = _rva2off(secs, md_rva)
     if mo is None or data[mo:mo + 4] != b"BSJB":
         raise ValueError("bad metadata root")
@@ -111,7 +145,7 @@ def dotnet_streams(data: bytes):
         e = data.index(b"\0", p)
         streams[data[p:e].decode()] = (mo + off, size)
         p = (e + 4) & ~3
-    return {"clr_flags": flags, "runtime_version": version, "managed_native_header": bool(managed_native)}, streams
+    return {"clr_flags": flags, "runtime_version": version, "managed_native_header": bool(managed_native), "header_issues": issues}, streams
 
 
 def _elf(d: bytes, hints, lim):
@@ -288,7 +322,7 @@ def _zip(path, hints, lim):
     if any(n.startswith("WEB-INF/") for n in names):
         kind = "WAR"
     elif "META-INF/application.xml" in names or (not cls and Path(path).suffix.lower() == ".ear") or \
-            (not cls and any(n.lower().endswith((".war", ".jar", ".rar")) and "/" not in n for n in names)):
+            (not cls and "AndroidManifest.xml" not in names and any(n.lower().endswith((".war", ".jar", ".rar")) and "/" not in n for n in names)):
         kind = "EAR"
     majors = set()
     if kind in ("EAR", "WAR"):   # nested modules: walk in memory under depth/size/entry limits
@@ -312,16 +346,22 @@ def _zip(path, hints, lim):
                 majors.add(struct.unpack(">H", z.open(n).read(8)[6:8])[0])
             except Exception:
                 pass
-    if cls or kind in ("EAR", "WAR"):
+    app_dirs = bool(cls) and kind == "JAR" and "META-INF/MANIFEST.MF" not in names and all("WEB-INF/" in n or "/classes/" in n for n in cls)
+    if app_dirs:       # a distribution zip: classes live only inside bundled webapp directories, the archive itself is not a JAR
+        info["format"], info["runtime"] = "ZIP", "unknown"
+        hints.append(f"{len(cls)} class file(s) only under nested WEB-INF/classes-style directories, no META-INF/MANIFEST.MF: a distribution archive, not a JAR")
+    elif cls or kind in ("EAR", "WAR"):
         info["runtime"] = "JVM"
         info["format"] = kind
         if majors:
             info["class_major_versions"] = sorted(majors)
             info["java_release"] = f"Java {max(majors) - 44}"
-    elif "AndroidManifest.xml" in names or any(n.endswith(".dex") for n in names):
+    elif any(n.endswith(".dex") for n in names):
         info["format"], info["runtime"] = "APK/DEX", "Dalvik"
+    elif "AndroidManifest.xml" in names:      # no classes*.dex: an Android library (AAR: classes.jar + resources) or an unusual package, not an APK
+        info["format"], info["runtime"] = ("AAR", "JVM (Android library)") if "classes.jar" in names or str(path).lower().endswith(".aar") else ("Android package without dex", "unknown")
     if "META-INF/MANIFEST.MF" in names:
-        mf = z.read("META-INF/MANIFEST.MF")[:4096].decode("utf-8", "replace")
+        mf = decode_text(z.read("META-INF/MANIFEST.MF")[:4096], "MANIFEST.MF", truncated=True)[0]
         for k in ("Main-Class", "Implementation-Title", "Implementation-Version", "Created-By", "Class-Path"):
             m = re.search(rf"^{k}: (.*)$", mf, re.M)
             if m:

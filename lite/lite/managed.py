@@ -474,11 +474,12 @@ def java_members(path, cls=None, name=None, kind=None, engine="vineflower"):
     if nosrc:
         reasons.append(f"java_members.no_source: {nosrc} classes have no decompiled source; their members are listed from class files (signatures only)")
     lim += ["members marked source=classfile come from the class-file tables, not the decompiler (no line ranges)",
+            f"synthetic_omitted: {om['synthetic'] + om['bridge'] + om['lambda']} compiler-generated members (Kotlin/Scala/Java synthetics, bridges, lambda$, anonymous-class helpers) are not user-visible and are not listed; user-visible members are not cut",
             f"omitted on purpose (not listed): {om['synthetic']} synthetic, {om['bridge']} bridge, {om['lambda']} lambda$/$-prefixed members, {om['clinit']} <clinit> initialisers"]
     dropped = sum(1 for m in allm if m["name"] == "SourceDebugExtension" and m["kind"] == "method")
     fixup = lambda ms: [m for m in fix(ms) if not (m["name"] == "SourceDebugExtension" and m["kind"] == "method")]     # annotation text, never a member
     r = _list_members("java_members", path, srcs, cmd, eng, q, name, kind, reasons, extra_lim=lim, extra_items=extra, fixup=fixup,
-                      data={"members_from_classfile_only": len(extra), "omitted": om, "classes": len(cidx)})
+                      data={"members_from_classfile_only": len(extra), "omitted": om, "synthetic_omitted": om["synthetic"] + om["bridge"] + om["lambda"], "classes": len(cidx)})
     return r
 
 

@@ -8,6 +8,8 @@ from pathlib import Path
 from . import xmlsafe
 from .archive import Walker
 from .common import ToolError, make_evidence
+from . import textdecode
+from .textdecode import decode_text
 from .javaprops import parse_properties
 from .xmlsafe import Refused, mask, parse_xml
 
@@ -171,7 +173,8 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
         if data is None:
             index.append({"file": vpath, "type": "unread", "size": info.file_size})
             continue
-        text = data[2:].decode("utf-16", "replace") if data[:2] in (b"\xff\xfe", b"\xfe\xff") else data.decode("utf-8-sig", "replace")
+        text, dinfo = decode_text(data, low, truncated=len(data) >= 4 << 20)
+        textdecode.log(vpath, dinfo)
         entry = {"file": vpath, "size": len(data)}
         if low.endswith(".properties"):
             kv = _props(text, pissues)
@@ -272,11 +275,12 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
     if not kind or kind in ("effective", "properties"):
         items.append({"kind": "effective_values", "keys": len(srcs), "conflicts": conflicts, "values": [v for v in srcs.values() if isinstance(v, dict)], "unresolved_placeholders": unresolved})
     nm = xmlsafe.MASKED[0] - b0
+    dec, dlim, dreasons = textdecode.summarize(textdecode.take_log())
     return make_evidence("archive_resources", engine={"name": "lite-archive-resources", "version": "1"}, input_path=path, command=["zipfile (in memory)", "defusedxml"],
                          params={"member": member, "kind": kind, "include_libs": include_libs, "include_all": include_all, "reveal_secrets": bool(reveal)},
                          summary=f"{p.name}: {len(files)} resource files, {len(srcs)} config keys, {conflicts} conflicting keys, {len(unresolved)} unresolved placeholders" + (f", {nm} credential values masked" if nm else ""),
                          items=items, limitations=["text resources only: .class files are never read; nested library jars need include_libs, i18n bundles/Maven metadata/node_modules need include_all (the counts of what was left out are in the index item `skipped`)",
                                                    "placeholder resolution covers ${key[:default]} against properties files, context.xml Environment/Parameter and web.xml context-params; system properties, JNDI and environment variables are not known: such placeholders are listed as unresolved",
-                                                   "XML line numbers are start-tag lines; XML parsed with entities/external references refused", *w.notes,
+                                                   "XML line numbers are start-tag lines; XML parsed with entities/external references refused", *w.notes, *dlim,
                                                    "reveal_secrets=true: no value masked" if reveal else "credential-like keys masked (java_descriptors masking rule)"],
-                         partial=bool(w.notes or bad), partial_reasons=[f"archive_resources.skipped.{k}: {v} file(s) not read (first: {skip_ex[k]}); " + ("pass include_libs=true" if k == "library_jar_resource" else "pass include_all=true") for k, v in skipped.items()] + [f"archive_resources.properties: {x}" for x in pissues[:10]] + [f"archive_resources.{f['file']}: kept {len(f['entries'])} of {f['entries_total']} XML entries" for f in files if f.get("entries_total", 0) > len(f.get("entries") or [])], unknown=[], budget=budget)
+                         partial=bool(w.notes or bad), data=dec, partial_reasons=dreasons + [f"archive_resources.skipped.{k}: {v} file(s) not read (first: {skip_ex[k]}); " + ("pass include_libs=true" if k == "library_jar_resource" else "pass include_all=true") for k, v in skipped.items()] + [f"archive_resources.properties: {x}" for x in pissues[:10]] + [f"archive_resources.{f['file']}: kept {len(f['entries'])} of {f['entries_total']} XML entries" for f in files if f.get("entries_total", 0) > len(f.get("entries") or [])], unknown=[], budget=budget)

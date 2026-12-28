@@ -119,6 +119,8 @@ def spec():
 
 
 def dispatch(name, params):
+    from .textdecode import take_log
+    take_log()      # drop stale decode events from a failed earlier call
     try:
         if name in NATIVE_NAMES:
             from .daemon import call

@@ -114,6 +114,22 @@ def symtab_functions(binary):
         return [], False
 
 
+_EPILOGUE = re.compile(r"^(ADD|SUB|LEA|MOV|POP|LEAVE|RET|RETN|RETF|NOP|XOR|MOVZX|MOVSX|ADDS|SUBS)$", re.I)
+
+
+def return_stub_reason(prev_call_target, ops):
+    """Pure filter for heuristic (orphan-run) function starts. ops = [(mnemonic, operand text)] of the run. Returns why the run is NOT a function start, or None.
+    1) the run directly follows a CALL to deferreturn (Go `deferreturn` resume point: the epilogue after the call, interior of a function);
+    2) the run is only a return stub: stack adjust / pops / leave / ret, at most 6 instructions, ending in a return, touching only the stack/frame registers."""
+    if prev_call_target and "deferreturn" in prev_call_target.lower():
+        return "follows a call to deferreturn (Go deferreturn resume point inside a function)"
+    ms = [m for m, _ in ops if m.upper() not in ("NOP", "INT3", "ENDBR64", "ENDBR32")]
+    if ms and len(ms) <= 6 and ms[-1].upper().startswith("RET") and all(_EPILOGUE.match(m) for m in ms):
+        if all(m.upper() in ("POP", "LEAVE", "NOP") or m.upper().startswith("RET") or re.search(r"\b(RSP|ESP|SP|RBP|EBP|BP|X29|X30)\b", o, re.I) for m, o in ops):
+            return "return stub (stack adjust/pop/ret only): the tail of a function, not an entry"
+    return None
+
+
 def recover_functions(api, prog, known=None):
     """Ghidra sometimes leaves reachable code without a function (e.g. `main` of stripped PIE -O2, which REA reported as a
     silent hole). 1) turn disassembled runs that lie outside every function into functions; 2) infer main (see infer_main: any ISA / libc / PE CRT). Everything recovered is recorded and reported, never silent."""
@@ -134,18 +150,27 @@ def recover_functions(api, prog, known=None):
         for blk in prog.getMemory().getBlocks():
             if blk.isExecute() and blk.isInitialized() and not blk.getName().startswith(".plt"):
                 orphan = _J["AddressSet"](blk.getStart(), blk.getEnd()).subtract(body)
-                run_start, n, prev = None, 0, None
+                run_start, n, prev, ops, pcall = None, 0, None, [], None
+
+                def flush():
+                    if run_start is not None and n >= 3:
+                        why = return_stub_reason(pcall, ops)
+                        _mk(api, fm, run_start, rec, lambda x: why or inside_symbol(x))
                 for ins in listing.getInstructions(orphan, True):
                     a = ins.getAddress()
                     if prev is None or not prev.getMaxAddress().next() == a:
-                        if run_start is not None and n >= 3:
-                            _mk(api, fm, run_start, rec, inside_symbol)
-                        run_start, n = a, 0
+                        flush()
+                        run_start, n, ops, pcall = a, 0, [], None
+                        b = listing.getInstructionBefore(a)
+                        if b is not None and b.getFlowType().isCall():
+                            fl = b.getFlows()
+                            f0 = fm.getFunctionAt(fl[0]) if fl else None
+                            pcall = f0.getName() if f0 is not None else None
+                    ops.append((ins.getMnemonicString(), str(ins)[len(ins.getMnemonicString()):]))
                     if ins.getMnemonicString() not in ("NOP", "INT3", "ENDBR64", "ENDBR32"):
                         n += 1
                     prev = ins
-                if run_start is not None and n >= 3:
-                    _mk(api, fm, run_start, rec, inside_symbol)
+                flush()
         try:   # after orphan promotion: a one-jump `main` stub then already has its thunk target
             infer_main(api, prog, fm, listing, rec)
         except Exception as e:  # noqa - heuristic only; never fail the import
@@ -285,8 +310,9 @@ def infer_main(api, prog, fm, listing, rec):
 
 
 def _mk(api, fm, addr, rec, reject=None):
-    if reject is not None and reject(addr):     # the symbol table says this address is the MIDDLE of a known function: not a function start
-        rec.append({"address": None, "name": None, "how": "rejected", "rejected_address": str(addr), "reason": "inside a function of the symbol table"})
+    why = reject(addr) if reject is not None else None
+    if why:     # the symbol table says this address is the MIDDLE of a known function (or the run is a return stub / deferreturn point): not a function start
+        rec.append({"address": None, "name": None, "how": "rejected", "rejected_address": str(addr), "reason": why if isinstance(why, str) else "inside a function of the symbol table"})
         return
     if fm.getFunctionAt(addr) is None:
         try:

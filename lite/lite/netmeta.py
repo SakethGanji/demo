@@ -21,7 +21,7 @@ class Meta:
             raise ToolError("bad_metadata", f"CLR header present but metadata is damaged: {type(e).__name__}: {e}")
         if not ds:
             raise ToolError("wrong_input_type", f"{path} has no CLR header: not a .NET assembly")
-        self.streams, self.damage = ds[1], []
+        self.streams, self.damage = ds[1], list(ds[0].get("header_issues", []))
         if "#~" not in self.streams or "#Strings" not in self.streams:
             raise ToolError("bad_metadata", "no #~ table stream or #Strings heap (heavily protected, ENC-only or corrupt)")
         try:

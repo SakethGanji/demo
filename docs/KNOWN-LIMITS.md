@@ -33,6 +33,7 @@ Ranked by how likely each is to hurt a real bank conversion (1 = most likely).
 | 18 | **Supply chain and engineering state:** Ghidra release SHA-256 not compared with the project's published value; JDK and tool downloads unverified; no CI; no Python lockfile; tests depend on `/home/user/eval` and prototype directories and skip elsewhere; some slow suites not re-run on the release Ghidra; Lite has no licence file; `bashlex` (GPL) left in the venv; defaults point decompiler paths into an eval directory | Reproducibility and audit of the toolchain | PLAN-LITE 8; LICENSES.md; validation/40 |
 | 19 | **Security gaps:** no prompt-injection guard, no path allowlist, world-readable cache by default, no signed evidence (decision), no audit log | See SECURITY-DESIGN.md | SECURITY-DESIGN.md |
 | 20 | **Deliberately dropped:** mobile, firmware, desktop-specific analysis, Electron live tools, gdb/rizin command passthrough, crash inspection, ELF-only plumbing tools (PLAN-LITE 4, 8) | Out of scope by decision | PLAN-LITE |
+| 21 | **Undetectable corruption in key names:** a properties/config file whose KEY NAMES have flipped bytes (valid text, wrong spelling) cannot be detected by any parser; Lite reports the keys it reads. Encoding guesses for non-UTF-8 text (ISO-8859-1 / cp1252) are recorded with a confidence label, but the file's real encoding is not knowable from its bytes | Compare against a known-good copy; check `data.text_decoding` confidence | difftest slice 3 (validation/66) |
 
 ## Things agents had to do by hand (summary)
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from .javaprops import parse_properties
-from .trackb_common import MASK, SECRET_KEY, evidence, files_under, mask_text, read_text, rel
+from .trackb_common import MASK, SECRET_KEY, clearly_not_secret, evidence, files_under, mask_text, read_text, rel
 
-CONF_EXT = {".js", ".mjs", ".cjs", ".json", ".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props"}
+CONF_EXT = {".js", ".mjs", ".cjs", ".json", ".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props", ".security"}
 CONF_NAMES = {".env", "nginx.conf", "web.config", "app.config", "my.cnf", "php.ini"}
 MAX_ENTRIES = 20000
 CS_VAL = re.compile(r"(?i)\b(?:server|data source|host|provider|initial catalog|database|driver|uid|user id)\s*=[^;]+;|^(?:jdbc:|mongodb(?:\+srv)?://|redis://|rediss://|amqp://|postgres(?:ql)?://|mysql://|oracle:|odbc:|sqlserver://)")
@@ -385,11 +385,11 @@ def _sniff_js(f, text):
     ext = f.suffix.lower()
     if ext in (".js", ".mjs", ".cjs"):
         return True
-    return ext not in (".ini", ".cfg", ".conf", ".properties", ".env", ".yaml", ".yml", ".xml", ".config", ".toml") and re.search(
+    return ext not in (".ini", ".cfg", ".conf", ".properties", ".env", ".yaml", ".yml", ".xml", ".config", ".toml", ".security", ".props") and re.search(
         r"(?m)^[ \t]*(?:(?:var|let|const)\s+[\w$]+\s*=\s*[{\[]|window\.[\w$.]+\s*=|module\.exports\s*=|export\s+default\s*\{|\(function\s*\()", text) is not None
 
 
-def parse_config(f, text, reasons=None):
+def parse_config(f, text, reasons=None, force=""):
     """-> (entries[(line,key,value)], format, partial); `reasons` (list) collects machine-readable partial_reasons."""
     reasons = reasons if reasons is not None else []
     ext, name = f.suffix.lower(), f.name.lower()
@@ -400,32 +400,55 @@ def parse_config(f, text, reasons=None):
     if _sniff_js(f, text):
         e, part = _js(text)
         return e, "javascript", part
-    if s.startswith("<"):
-        fmt = "xml"
+    if force:             # caller named the format: no guessing
+        f = Path(f.name + {"properties": ".properties", "ini": ".ini", "yaml": ".yaml", "xml": ".xml", "nginx": ".conf", "dotenv": ".env"}.get(force, "")) if force != "nginx" else Path("nginx.conf")
+        ext, name = f.suffix.lower(), f.name.lower()
+    guess = None          # why the type is a content guess (None: decided by file name/extension)
+    if ext in (".properties", ".props", ".security"):
+        fmt = "properties"
     elif ext in (".yaml", ".yml"):
         fmt = "yaml"
     elif ext == ".env" or name.startswith(".env") or name.endswith(".env"):
         fmt = "dotenv"
-    elif ext == ".properties" or ext == ".props":
-        fmt = "properties"
-    elif name == "nginx.conf" or (re.search(r";\s*$", text, re.M) and re.search(r"[{}]", text) and not re.search(r"(?m)^[ \t]*\[[\w .-]+\]\s*$", text)):
+    elif name == "nginx.conf":
         fmt = "nginx"
-    elif re.search(r"(?m)^[ \t]*\[[^\]\n]+\]\s*$", text) or ext in (".ini", ".cfg", ".cnf", ".inf", ".toml"):
+    elif ext in (".ini", ".cfg", ".cnf", ".inf", ".toml"):
         fmt = "ini"
-    elif re.search(r"(?m)^[A-Za-z_][\w.-]*\s*:\s+\S", text) and ext not in (".conf",):
-        fmt = "yaml"
+    elif ext in (".xml", ".config"):
+        fmt = "xml"
+    elif ext == ".conf" and name.startswith(("httpd", "apache", "apache2")) or (re.search(r"(?mi)^\s*<(VirtualHost|Directory|IfModule|Location)\b", text) and not s.startswith(("<?xml", "<!"))):
+        fmt, guess = "apache", "Apache-style directives"
     else:
-        fmt = "properties"
+        body = [l.strip() for l in text.splitlines() if l.strip() and l.strip()[0] not in "#;!"]
+        kvs = sum(1 for l in body if re.match(r"[\w.\-/\[\]*]+\s*[=:]", l) and not l.endswith(";"))
+        semi = sum(1 for l in body if l.endswith((";", "{", "}")))
+        if s.startswith("<"):
+            fmt, guess = "xml", "content starts with '<'"
+        elif body and kvs >= 0.6 * len(body) and kvs >= semi:
+            fmt, guess = "properties", f"key=value density {kvs}/{len(body)} lines"
+        elif semi and re.search(r"[{}]", text) and not re.search(r"(?m)^[ \t]*\[[\w .-]+\]\s*$", text):
+            fmt, guess = "nginx", "';'-terminated directives and braces"
+        elif re.search(r"(?m)^[ \t]*\[[^\]\n]+\]\s*$", text):
+            fmt, guess = "ini", "[section] headers"
+        elif re.search(r"(?m)^[A-Za-z_][\w.-]*\s*:\s+\S", text) and ext != ".conf":
+            fmt, guess = "yaml", "'key: value' lines"
+        else:
+            fmt, guess = "properties", "fallback"
+    if fmt == "apache":
+        fmt = "properties"        # directives are 'Key value' lines: flat listing, blocks are not tracked
+        reasons.append("format apache: directives listed flat as properties, <Block> nesting is not tracked")
+    if guess:
+        reasons.append(f"type guessed: {fmt} from {guess} (file name/extension '{f.name}' does not say; pass format= to force)")
     if fmt == "xml":
-        return _xml(text), fmt, False
+        return _xml(text), fmt, bool(guess)
     if fmt == "yaml":
         e, part = _yaml(text, reasons)
         return e, fmt, part
     if fmt == "nginx":
-        return _nginx(text), fmt, False
+        return _nginx(text), fmt, bool(guess)
     if fmt == "dotenv":
         return _dotenv(text, reasons), fmt, bool(reasons)
-    if fmt == "properties" and (ext in (".properties", ".props")):
+    if fmt == "properties" and ext in (".properties", ".props", ".security"):
         ents, iss = parse_properties(text)          # full java.util.Properties format
         reasons += iss
         return ents, fmt, bool(iss)
@@ -433,8 +456,8 @@ def parse_config(f, text, reasons=None):
     return ents, fmt, bool(reasons)
 
 
-def config_read(path, kind="", reveal=False):
-    """Config files (INI/properties/YAML/XML incl. web.config/app.config/nginx/.env/TOML-ish) -> flat key/value list with file:line and key classes: connection_string, url, host, port, credential (masked unless reveal=true), path, timeout, feature_flag. kind= comma list restricts to those classes. Each file is read in isolation."""
+def config_read(path, kind="", reveal=False, format=""):
+    """Config files (INI/properties/YAML/XML incl. web.config/app.config/nginx/.env/TOML-ish) -> flat key/value list with file:line and key classes: connection_string, url, host, port, credential (masked unless reveal=true), path, timeout, feature_flag. kind= comma list restricts to those classes. format=properties|ini|yaml|xml|nginx|dotenv forces the parser when the file name does not say (otherwise unknown names are sniffed and reported as 'type guessed'). Each file is read in isolation."""
     want = {k.strip() for k in kind.split(",") if k.strip()}
     fs, notes = files_under(path, CONF_EXT, CONF_NAMES)
     items, partial, unk, reasons, trunc = [], False, [], [], 0
@@ -448,7 +471,7 @@ def config_read(path, kind="", reveal=False):
             continue
         try:
             fr = []
-            ents, fmt, part = parse_config(f, text, fr)
+            ents, fmt, part = parse_config(f, text, fr, format.lower())
             reasons += [f"{rel(f, path)}: {r}" for r in fr[:5]] + ([f"{rel(f, path)}: {len(fr) - 5} more parse reasons"] if len(fr) > 5 else [])
         except Exception as e:      # noqa - malformed input: report, keep going
             notes.append(f"{rel(f, path)}: parse error {type(e).__name__}: {str(e)[:80]}")
@@ -459,7 +482,7 @@ def config_read(path, kind="", reveal=False):
             cl = classify(k, v)
             if want and not want & set(cl):
                 continue
-            val = MASK if not reveal and "credential" in cl and v else mask_text(v, reveal)
+            val = MASK if not reveal and "credential" in cl and v and not clearly_not_secret(v) else mask_text(v, reveal)
             trunc += len(val) > 300
             items.append({"file": rel(f, path), "line": ln, "key": k, "value": val[:300], "format": fmt, "classes": cl})
             if len(items) >= MAX_ENTRIES:

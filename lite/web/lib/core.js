@@ -30,7 +30,29 @@ export function collect(inputs) {
   for (const i of inputs) { const abs = path.resolve(i); visit(abs, abs); }
   return { files, skipped };
 }
-export const read = (f) => fs.readFileSync(f.path, 'utf8');
+// Shared text decoding (mirrors lite/textdecode.py): BOM -> strict UTF-8 -> windows-1252 -> latin1; never a silent U+FFFD. Every file read is recorded in DECODED.
+const DECODED = new Map();
+export function readText(p) {
+  if (DECODED.has(p)) return DECODED.get(p).text;
+  const b = fs.readFileSync(p); let text, enc = 'utf-8', conf = 'high', n = 0;
+  const strict = (e, x) => new TextDecoder(e, { fatal: true }).decode(x);
+  if (b[0] === 0xff && b[1] === 0xfe) { text = new TextDecoder('utf-16le').decode(b.subarray(2)); enc = 'utf-16le (BOM)'; }
+  else if (b[0] === 0xfe && b[1] === 0xff) { text = new TextDecoder('utf-16be').decode(b.subarray(2)); enc = 'utf-16be (BOM)'; }
+  else {
+    const x = b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf ? b.subarray(3) : b;
+    try { text = strict('utf-8', x); if (!x.some((c) => c > 127)) enc = 'ascii'; }
+    catch { try { text = strict('windows-1252', x); enc = 'cp1252'; conf = 'medium'; } catch { text = x.toString('latin1'); enc = 'iso-8859-1'; conf = 'low'; } }
+  }
+  n = (text.match(/\ufffd/g) || []).length; if (n) conf = 'low';
+  DECODED.set(p, { text, enc, conf, n });
+  return text;
+}
+export function decodeReport() {
+  const rows = [...DECODED].map(([p, d]) => ({ file: path.basename(p), encoding: d.enc, confidence: d.conf, replacement_chars: d.n }));
+  const bad = rows.filter((r) => r.replacement_chars), guess = rows.filter((r) => r.confidence !== 'high' && !r.replacement_chars);
+  return { rows, bad, guess };
+}
+export const read = (f) => readText(f.path);
 export function inputHash(inputs) {
   const rows = [];
   const visit = (p) => {
@@ -67,7 +89,7 @@ export function makeRecord({ tool, inputs, params, result, store, command }) {
     tool, tool_version: VERSION, runtime: 'node ' + process.version,
     input: { paths: inputs.map((p) => path.resolve(p)), sha256: inputHash(inputs) },
     command, parameters: params || {},
-    partial: !!result.partial, summary: result.summary, limitations: result.limitations || [],
+    partial: !!result.partial, partial_reasons: result.partial_reasons || [], summary: result.summary, limitations: result.limitations || [],
     total_items: result.items.length, raw_sha256: sha256(raw),
   };
   rec.id = sha256(canon(rec));

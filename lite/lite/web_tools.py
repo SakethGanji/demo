@@ -34,7 +34,7 @@ def _to_lite(tool, path, extra, res):
     inp = Path(path) if path and Path(path).is_file() else None
     out = make_evidence("web_" + tool, engine={"name": "lite-web", "version": rec.get("tool_version"), "runtime": rec.get("runtime")}, input_path=inp, command=["node", "web/cli.js", tool],
                         params={"paths": rec["input"]["paths"], "input_sha256": rec["input"]["sha256"], **{k: v for k, v in (extra and dict(zip(extra[::2], extra[1::2])) or {}).items()}},
-                        summary=rec.get("summary", ""), items=raw["items"], limitations=rec.get("limitations", []), partial=rec.get("partial", False))
+                        summary=rec.get("summary", ""), items=raw["items"], limitations=rec.get("limitations", []), partial=rec.get("partial", False), partial_reasons=rec.get("partial_reasons", []))
     rawp.unlink(missing_ok=True)
     return out
 

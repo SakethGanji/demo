@@ -1,5 +1,6 @@
 // Validation rules: regex tests, numeric/length/range comparisons (constants resolved), enum membership, declarative constraints.
 // A condition is a rule when it guards a human-readable message / error sink, or sits in a validator-like function or object.
+import { readText } from '../lib/core.js';
 import { walk, num, line, snippet, keyName, chain } from '../lib/ast.js';
 import { parseUnits, buildEnv } from '../lib/units.js';
 
@@ -54,4 +55,4 @@ export const rules = { run(ctx, o) {
     limitations: [...ctx.limitations, ...errs, 'a condition is reported when it guards a message/error sink or sits in a validator-like function/object; silent clamping, schema DSLs (yup/zod method chains) and rules whose bounds are runtime values are missed', 'in minified code function names are mangled: only message-guarded rules are found there', 'bounds are the literals/constants in the condition (resolved through constants): inclusive/exclusive meaning is for the reader, see fires_when'], partial: errs.length > 0 };
 } };
 import fs from 'node:fs';
-const require_read = (f) => fs.readFileSync(f.path, 'utf8');
+const require_read = (f) => readText(f.path);

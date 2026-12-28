@@ -166,7 +166,7 @@ def _net_assembly(path):
              {"section": "obfuscation", "indicators": obf or ["none found (absence of indicators is not proof)"]}]
     return make_evidence("net_assembly", engine={"name": "lite-metadata-reader", "version": "1"}, input_path=path, command=["parse ECMA-335 tables"], params={},
                          summary=f"{ident.get('name')} {ident.get('version')} token={ident.get('public_key_token')} fw={ident.get('target_framework') or clr['runtime_version']}; "
-                                 f"{len(refs)} references" + ("; OBFUSCATION INDICATORS" if obf else ""), items=items, limitations=lim, partial=bool(obf))
+                                 f"{len(refs)} references" + ("; OBFUSCATION INDICATORS" if obf else ""), items=items, limitations=[*lim, *clr.get("header_issues", [])], partial=bool(obf) or bool(clr.get("header_issues")), partial_reasons=clr.get("header_issues", []))
 
 
 # ---------------------------------------------------------------------------------------------- config files

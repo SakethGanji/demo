@@ -1,6 +1,7 @@
 // Parse every analysis unit once; parse failures are reported (never silently dropped).
 import fs from 'node:fs';
 import { parse, Env, walk } from './ast.js';
+import { readText } from './core.js';
 // Deeply nested expressions (3000-term `"a"+"b"+...` chains in vendor bundles) parse fine but overflow the recursive constant folder:
 // such a file is skipped and reported (partial) instead of aborting the whole tool.
 export function tooDeep(ast, max = 1000) {
@@ -14,7 +15,7 @@ export function tooDeep(ast, max = 1000) {
 export function parseUnits(ctx) {
   const out = [], errs = [];
   for (const u of ctx.units) {
-    const src = u.text !== undefined ? u.text : fs.readFileSync(u.path, 'utf8');
+    const src = u.text !== undefined ? u.text : readText(u.path);
     try { const ast = parse(src), deep = tooDeep(ast); if (deep) errs.push(`skipped ${u.rel}: expression nesting deeper than ${deep - 1} levels (vendor bundle?) cannot be folded safely`); else out.push({ ...u, src, ast }); } catch (e) { errs.push(`parse failed ${u.rel}: ${e.message}`); }
   }
   return { units: out, errs };

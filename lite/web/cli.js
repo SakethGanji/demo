@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeRecord, page } from './lib/core.js';
+import { makeRecord, page, decodeReport } from './lib/core.js';
 import { buildContext } from './lib/sources.js';
 import { TOOLS } from './tools/index.js';
 import { coverage } from './lib/coverage.js';
@@ -22,6 +22,17 @@ async function run(name, ins, extra = {}) {
   const params = { ...extra, bundle_only: !!flags['bundle-only'] || undefined, har: flags.har ? path.resolve(flags.har) : undefined };
   const res = await t.run(ctx, { ...flags, ...extra, store });
   if (!t.noctx && !t.nocoverage) { const cv = coverage(ctx); res.limitations = [...(res.limitations || [])]; if (cv.errs.length) { res.partial = true; res.limitations.push(...cv.errs.filter((e) => !res.limitations.includes(e))); } if (cv.reasons.length) { res.partial = true; res.limitations.unshift('PARTIAL: pattern classes this static analysis does not follow are present in the analysed code: ' + cv.reasons.join('; ')); } }
+  const dr = decodeReport();
+  if (dr.rows.length) {
+    res.limitations = [...(res.limitations || [])];
+    const nonUtf = dr.rows.filter((r) => !/^(utf-8|ascii)/.test(r.encoding));
+    if (nonUtf.length) res.limitations.push('text decoding: ' + nonUtf.slice(0, 10).map((r) => `${r.file}: ${r.encoding} (confidence ${r.confidence})`).join('; ') + '; other files UTF-8/ASCII');
+    else res.limitations.push(`text decoding: ${dr.rows.length} file(s) strict UTF-8/ASCII/BOM`);
+    if (dr.bad.length || dr.guess.length) {
+      res.partial = true;
+      res.partial_reasons = [...(res.partial_reasons || []), ...dr.bad.map((r) => `decode.replacement_chars: ${r.file} has ${r.replacement_chars} U+FFFD character(s)`), ...dr.guess.map((r) => `decode.guessed_encoding: ${r.file} is not valid UTF-8, decoded as ${r.encoding} (guess)`)];
+    }
+  }
   const rec = makeRecord({ tool: name, inputs: ins.concat(flags.har ? [flags.har] : []), params, result: res, store, command: 'lite-web ' + argv.join(' ') });
   rec.duration_ms = Date.now() - t0;
   return { rec, items: res.items };

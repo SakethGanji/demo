@@ -1,7 +1,7 @@
 // Source-map recovery, ASAR reading, analysis-unit selection. All static; nothing is executed.
 import fs from 'node:fs';
 import path from 'node:path';
-import { collect, read, sha256 } from './core.js';
+import { collect, read, readText, sha256 } from './core.js';
 
 const safeRel = (s) => s.replace(/^[a-z-]+:\/\/\/?/i, '').replace(/^(\.\.\/|\.\/|\/)+/, '').split('/').filter((x) => x && x !== '..' && x !== '.').join('/').replace(/[?#:*"<>|]/g, '_');
 const isDep = (s) => /(^|\/)node_modules\//.test(s) || /(^|\/)webpack\/(runtime|bootstrap)/.test(s);
@@ -72,7 +72,7 @@ export function buildContext(inputs, store, opts = {}) {
     const m = mapFor(f.path, read(f).slice(-2000));
     if (!m) continue;
     if (m.missing) { limitations.push(`${f.rel}: sourceMappingURL=${m.missing} not found next to bundle`); continue; }
-    doMap(m.inline || fs.readFileSync(m.path, 'utf8'), f.path, sha256(f.path).slice(0, 6)); maps.set(f.path, m.path || 'inline');
+    doMap(m.inline || readText(m.path), f.path, sha256(f.path).slice(0, 6)); maps.set(f.path, m.path || 'inline');
   }
   for (const f of files.filter((x) => x.path.endsWith('.map') && ![...maps.values()].includes(x.path)))
     doMap(read(f), f.path, sha256(f.path).slice(0, 6));
