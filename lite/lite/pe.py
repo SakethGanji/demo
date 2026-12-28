@@ -28,10 +28,26 @@ class PE:
         nd = struct.unpack_from("<I", d, o + (108 if self.plus else 92))[0]
         dd = o + (112 if self.plus else 96)
         self.dirs = [struct.unpack_from("<II", d, dd + 8 * i) if i < nd and dd + 8 * i + 8 <= len(d) else (0, 0) for i in range(16)]
-        self.secs, st = [], o + optsz
+        self.secs, st, self.issues = [], o + optsz, []   # issues: machine-readable damage/cap notes -> partial_reasons
         for i in range(nsec):
+            if st + 40 * i + 40 > len(d):
+                self.issues.append(f"pe.section_table.truncated: declared {nsec} sections, readable {i}")
+                break
             nm, vs, va, rs, raw, _, _, _, _, ch = struct.unpack_from("<8sIIIIIIHHI", d, st + 40 * i)
             self.secs.append(dict(name=nm.rstrip(b"\0").decode("latin1"), va=va, vsize=vs, raw=raw, rsize=rs, ch=ch))
+
+    def dir_check(self, name, i):
+        """None when data directory i is absent or fully inside the file; else a reason with declared vs readable bytes."""
+        rva, size = self.dirs[i]
+        if not rva:
+            return None
+        raw = next((rva - s["va"] + s["raw"] for s in self.secs if s["va"] <= rva < s["va"] + max(s["vsize"], s["rsize"])), None)
+        if raw is None:
+            return f"pe.{name}.unreadable: directory RVA 0x{rva:x} (declared {size} bytes) maps to no section"
+        have = max(0, min(size, len(self.d) - raw))
+        if have < size or raw >= len(self.d):
+            return f"pe.{name}.unreadable: directory declared {size} bytes at file offset {raw}, readable {have} (file is {len(self.d)} bytes)"
+        return None
 
     def off(self, rva):
         for s in self.secs:
@@ -47,13 +63,19 @@ class PE:
     def imports(self, directory=1, delay=False):
         out, (rva, _) = [], self.dirs[directory]
         o, step, w = self.off(rva) if rva else None, (32 if delay else 20), (8 if self.plus else 4)
-        while o is not None and o + step <= len(self.d) and len(out) < 500:
+        while o is not None and len(out) < 500:
+            if o + step > len(self.d):
+                self.issues.append(f"pe.{'delay_imports' if delay else 'imports'}.truncated: table runs past end of file: declared ~{max(0, self.dirs[directory][1] // step - 1)} DLLs, read {len(out)}")
+                break
             f = struct.unpack_from("<8I" if delay else "<5I", self.d, o)
             name_rva, thunk = (f[1], f[4]) if delay else (f[3], f[0] or f[4])
             if not name_rva:
                 break
             t, fns = self.off(thunk), []
-            while t is not None and t + w <= len(self.d) and len(fns) < 4000:
+            while t is not None and len(fns) < 4000:
+                if t + w > len(self.d):
+                    self.issues.append(f"pe.imports.truncated: thunk table of {self.cstr(name_rva) or '?'} runs past end of file after {len(fns)} functions")
+                    break
                 v = struct.unpack_from("<Q" if self.plus else "<I", self.d, t)[0]
                 if v == 0:
                     break
@@ -64,6 +86,8 @@ class PE:
                 t += w
             out.append({"dll": self.cstr(name_rva), "functions": fns, **({"delay_load": True} if delay else {})})
             o += step
+        if len(out) >= 500 or any(len(x["functions"]) >= 4000 for x in out):
+            self.issues.append("pe.imports.capped: at most 500 DLLs / 4000 functions per DLL are read")
         return out
 
     def exports(self):
@@ -72,6 +96,8 @@ class PE:
         if o is None:
             return None
         name, base, nfun, nnames, afun, anames, aords = struct.unpack_from("<IIIIIII", self.d, o + 12)
+        if nfun > 20000 or nnames > 20000:
+            self.issues.append(f"pe.exports.capped: declared {nfun} functions / {nnames} names, at most 20000 each are read")
         ents = {}
         for i in range(min(nfun, 20000)):
             r = struct.unpack_from("<I", self.d, self.off(afun) + 4 * i)[0]
@@ -110,23 +136,39 @@ class PE:
                     res.append({"type": path[0] if path else "?", "id": path[1] if len(path) > 1 else ident, "lang": ident, "size": ds,
                                 "data": d[o:o + ds] if o is not None else b""})
         walk(base, 0, [])
+        if len(res) > 400:
+            self.issues.append("pe.resources.capped: resource walk stops after 400 entries")
         return res
 
 
 def _ver_strings(b: bytes):
-    """Parse VS_VERSIONINFO into fixed file version + {string: value} (all language blocks flattened)."""
+    """Parse VS_VERSIONINFO (wLength/wValueLength/szKey blocks, 4-byte aligned) into the fixed file version + {string: value}.
+    wValueLength is honoured, so an empty string value is '' and never the bytes of the next field."""
     out, fixed = {}, None
-    i = b.find(b"\xbd\x04\xef\xfe")
-    if i >= 0:
-        ms, ls, pms, pls = struct.unpack_from("<4I", b, i + 8)
-        fixed = {"file_version": f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}", "product_version": f"{pms >> 16}.{pms & 0xFFFF}.{pls >> 16}.{pls & 0xFFFF}"}
-    t = b.decode("utf-16-le", "ignore")
-    # String entries are 32-bit aligned [len,vlen,type=1,key\0 pad value\0]; flatten by scanning for key\0...value\0 pairs of the known keys
-    for k in ("CompanyName", "FileDescription", "FileVersion", "InternalName", "LegalCopyright", "LegalTrademarks", "OriginalFilename",
-              "ProductName", "ProductVersion", "Comments", "PrivateBuild", "SpecialBuild"):
-        m = re.search(re.escape(k) + r"\x00+([^\x00]*)\x00", t)
-        if m:
-            out[k] = m.group(1)
+
+    def blk(o):
+        ln, vl, _ = struct.unpack_from("<HHH", b, o)
+        e = o + 6
+        while e + 2 <= len(b) and b[e:e + 2] != b"\0\0":
+            e += 2
+        return ln, vl, b[o + 6:e].decode("utf-16-le", "replace"), (e + 2 + 3) & ~3
+
+    def kids(o, end, depth):
+        while o + 6 <= min(end, len(b)):
+            ln, vl, key, p = blk(o)
+            if ln < 6:
+                break
+            if depth == 2:      # a String block: value is vl UTF-16 code units (0 = empty)
+                out[key] = b[p:p + 2 * vl].decode("utf-16-le", "replace").split("\0")[0]
+            elif depth < 2:
+                kids(p, o + ln, depth + 1)
+            o = (o + ln + 3) & ~3
+    ln, vl, key, p = blk(0)
+    if key == "VS_VERSION_INFO":
+        if vl >= 52 and struct.unpack_from("<I", b, p)[0] == 0xFEEF04BD:
+            ms, ls, pms, pls = struct.unpack_from("<4I", b, p + 8)
+            fixed = {"file_version": f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}", "product_version": f"{pms >> 16}.{pms & 0xFFFF}.{pls >> 16}.{pls & 0xFFFF}"}
+        kids((p + vl + 3) & ~3, ln, 0)
     return fixed, out
 
 
@@ -142,6 +184,14 @@ def parse(path=None, d=None):
              "entropy": round(entropy(d[s["raw"]:s["raw"] + s["rsize"]]), 2)} for s in p.secs]
     info["sections"] = secs
     hints, lim = [], []
+    reasons = list(p.issues)
+    for nm, di in (("exports", 0), ("imports", 1), ("resources", 2), ("delay_imports", 13)):
+        r = p.dir_check(nm, di)
+        if r:
+            reasons.append(r)
+    for s_ in p.secs:
+        if s_["raw"] + s_["rsize"] > len(d):
+            reasons.append(f"pe.section.truncated: {s_['name']} declares {s_['rsize']} raw bytes, readable {max(0, len(d) - s_['raw'])}")
     # --- imports / exports / resources, each isolated so a corrupt table degrades to a limitation instead of failing the tool
     imps = exps = res = None
     for nm, fn in (("imports", lambda: p.imports() + p.imports(13, True)), ("exports", p.exports), ("resources", p.resources)):
@@ -152,6 +202,10 @@ def parse(path=None, d=None):
             else: res = r
         except Exception as e:  # noqa
             lim.append(f"{nm} table unreadable ({type(e).__name__}: {e}); likely corrupt or packed")
+            reasons.append(f"pe.{nm}.unreadable: {type(e).__name__}")
+    reasons += [x for x in p.issues if x not in reasons]
+    info["partial_reasons"] = reasons
+    lim += [x for x in reasons if x not in lim]    # reasons are readable as-is: "pe.imports.unreadable: directory declared N bytes ..., readable M"
     if exps:
         info["exports"] = exps
     if res is not None:
@@ -160,7 +214,12 @@ def parse(path=None, d=None):
             ty = RT.get(r["type"], r["type"]) if isinstance(r["type"], int) else r["type"]
             e = {"type": ty, "id": r["id"], "size": r["size"]}
             if ty == "VERSION":
-                fixed, strs = _ver_strings(r["data"])
+                try:
+                    fixed, strs = _ver_strings(r["data"])
+                except (struct.error, IndexError):
+                    fixed, strs = None, {}
+                    reasons.append("pe.version_info.unreadable: VS_VERSIONINFO block truncated")
+                    info["partial_reasons"] = reasons
                 info["version_info"] = {"fixed": fixed, "strings": strs}
             elif ty == "STRING" and isinstance(r["id"], int):
                 b, o, st = r["data"], 0, {}
@@ -253,16 +312,21 @@ def pe_info(path, section="all"):
         data = {"section": one[0], "entry_rva": cat["entry_rva"], "image_base": cat["image_base"]}
         return make_evidence("pe_info", engine={"name": "lite-pe-reader", "version": "1"}, input_path=path, command=["parse PE headers/tables"], params={"section": section},
                              summary=f"PE section {one[0]['name']}: va {one[0]['va']}, vsize {one[0]['vsize']}, raw {one[0]['raw_size']}, flags {one[0]['flags']}, entropy {one[0]['entropy']}",
-                             data=data, limitations=lim)
+                             data=data, limitations=lim, partial_reasons=info["partial_reasons"])
     data = {**cat, "hints": hints}
     for k in ("sections", "exports", "version_info", "string_table", "resources"):
         if k in info and section in ("all", k):
             data[k] = info[k]
     if section in ("all", "imports"):
         data["imports"] = imps
-    summary = (f"PE {info['machine']} {info['subsystem']}{' DLL' if info['dll'] else ''}; {len(imps or [])} imported DLLs, "
-               f"{len((info.get('exports') or {}).get('entries', []))} exports, {len(info.get('resources', []))} resources; "
+    pr = info["partial_reasons"]
+    bad = lambda k: any(x.startswith(f"pe.{k}.unreadable") for x in pr)
+    inc = lambda k: " (INCOMPLETE: file truncated)" if any(x.startswith(f"pe.{k}.") for x in pr) else ""
+    summary = (f"PE {info['machine']} {info['subsystem']}{' DLL' if info['dll'] else ''}; "
+               f"{'imports UNREADABLE' if bad('imports') else str(len(imps or [])) + ' imported DLLs' + inc('imports')}, "
+               f"{'exports UNREADABLE' if bad('exports') else str(len((info.get('exports') or {}).get('entries', []))) + ' exports'}, "
+               f"{'resources UNREADABLE' if bad('resources') else str(len(info.get('resources', []))) + ' resources'}; "
                f"{'SIGNED' if info['authenticode']['present'] else 'unsigned'}; {'PACKED ' + ','.join(info['packed']) if info.get('packed') else 'not packed'}"
                f"{'; .NET' if info.get('runtime') == '.NET' else ''}")
     return make_evidence("pe_info", engine={"name": "lite-pe-reader", "version": "1"}, input_path=path, command=["parse PE headers/tables"],
-                         params={"section": section}, summary=summary, data=data, limitations=lim)
+                         params={"section": section}, summary=summary, data=data, limitations=lim, partial_reasons=pr)

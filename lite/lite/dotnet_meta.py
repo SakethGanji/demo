@@ -25,7 +25,9 @@ ATTRS = {"TargetFrameworkAttribute": "target_framework", "AssemblyFileVersionAtt
          "AssemblyConfigurationAttribute": "configuration", "AssemblyCopyrightAttribute": "copyright"}
 
 
-def read_tables(d: bytes, streams):
+def read_tables(d: bytes, streams, want=None, damage=None):
+    """{table: [row...]}, {table: declared row count}. want: tables to materialise (default WANT). damage: list that receives 'table 0x..: declared N rows, readable M' notes."""
+    want = WANT if want is None else want
     if "#~" not in streams:
         return None
     o, size = streams["#~"]
@@ -50,9 +52,11 @@ def read_tables(d: bytes, streams):
         for s in re.findall(r"c[A-Z][A-Za-z]+|t[0-9A-F]+|[wdSGB]", LAYOUT[t]):
             cols.append(2 if s == "w" else 4 if s == "d" else idx[s] if s in idx else ci(s[1:]) if s[0] == "c" else 4 if rows.get(int(s[1:], 16), 0) > 0xFFFF else 2)
         rs = sum(cols)
-        if t in WANT and n:
-            lst = []
-            for r in range(n):
+        if t in want and n:
+            lst, avail = [], max(0, (len(d) - p) // rs) if rs else n
+            if avail < n and damage is not None:
+                damage.append(f"net.table_0x{t:02x}.truncated: declared {n} rows, readable {avail}")
+            for r in range(min(n, avail)):
                 q, row = p + r * rs, []
                 for c in cols:
                     row.append(int.from_bytes(d[q:q + c], "little"))
@@ -135,7 +139,7 @@ def _net_assembly(path):
             for r in T.get(0x23, [])]
     pinv = sorted({S(m[0]) for m in T.get(0x1A, [])}) if 0x1A in T else []
     types = T.get(2, [])
-    names = [S(t[1]) for t in types][:5000]
+    names = [S(t[1]) for t in types][:5000]   # obfuscation heuristic sample only (not a listing)
     short = sum(1 for n in names if len(n) <= 2 or any(ord(c) < 32 or ord(c) > 0x2FFF for c in n))
     obf = []
     if names and len(names) > 3 and short / len(names) > 0.5:
@@ -151,9 +155,11 @@ def _net_assembly(path):
     if obf:
         lim.append("obfuscation indicators found: type/member names and strings may be unrecoverable by static metadata reading; "
                    "decryption of strings is NOT attempted (the stub would have to be run or emulated)")
+    if len(T.get(0x28, [])) > 40:
+        lim.append(f"capped: {len(T[0x28])} manifest resources, first 40 listed")
     data = {"identity": ident, "clr": {"runtime_version": clr["runtime_version"], "flags": clr["clr_flags"], "ilonly": bool(clr["clr_flags"] & 1)},
             "referenced_assemblies": refs, "pinvoke_native_modules": pinv, "pinvoke_import_count": len(T.get(0x1C, [])),
-            "manifest_resources": [S(r[2]) for r in T.get(0x28, [])][:40], "counts": {"types": rows.get(2, 0), "methods": rows.get(6, 0), "type_refs": rows.get(1, 0),
+            "manifest_resources": [S(r[2]) for r in T.get(0x28, [])][:40], "manifest_resources_total": len(T.get(0x28, [])), "counts": {"types": rows.get(2, 0), "methods": rows.get(6, 0), "type_refs": rows.get(1, 0),
             "member_refs": rows.get(0xA, 0)}, "obfuscation_indicators": obf}
     items = [{"section": "identity", **ident}, *[{"section": "reference", **r} for r in refs],
              {"section": "native_and_resources", **{k: data[k] for k in ("pinvoke_native_modules", "pinvoke_import_count", "manifest_resources", "counts")}},
@@ -204,6 +210,12 @@ def net_config(path):
         lim.append("file uses XML-Document-Transform attributes (NuGet *.transform / *.xdt): it is a patch applied to a config, not a live configuration")
     handled = set()
 
+    def cp(seq, n, what):   # every list cut is disclosed
+        seq = list(seq)
+        if len(seq) > n:
+            lim.append(f"capped: {what}: {len(seq)} found, first {n} listed")
+        return seq[:n]
+
     def sec(name, **kw):
         handled.add(name)
         items.append({"section": name, **kw})
@@ -234,13 +246,15 @@ def net_config(path):
         if sw.find("machineKey") is not None:
             d["machineKey"] = {"present": True, "explicit_keys": any(k in sw.find("machineKey").attrib for k in ("validationKey", "decryptionKey")), "note": "key values withheld"}
         d["authorization"] = [{"rule": r.tag, **attrs(r)} for r in sw.findall("authorization/*")]
-        d["modules_handlers"] = [{"in": g.tag, **attrs(x)} for g in sw if g.tag in ("httpModules", "httpHandlers") for x in g if x.tag in ("add", "remove")][:40]
-        d["providers"] = [{"in": g.tag, **attrs(x)} for g in sw if g.tag in ("membership", "roleManager", "profile") for x in g.iter("add")][:20]
+        d["modules_handlers"] = [{"in": g.tag, **attrs(x)} for g in sw if g.tag in ("httpModules", "httpHandlers") for x in g if x.tag in ("add", "remove")]
+        d["modules_handlers"] = cp(d["modules_handlers"], 40, "system.web modules/handlers")
+        d["providers"] = [{"in": g.tag, **attrs(x)} for g in sw if g.tag in ("membership", "roleManager", "profile") for x in g.iter("add")]
+        d["providers"] = cp(d["providers"], 20, "system.web providers")
         items.append({"section": "system.web", **d})
     sws = root.find("system.webServer")
     if sws is not None:
         handled.add("system.webServer")
-        items.append({"section": "system.webServer", "handlers": [attrs(x) for x in sws.findall("handlers/add")][:40], "modules": [x.get("name") for x in sws.findall("modules/add")][:40]})
+        items.append({"section": "system.webServer", "handlers": cp((attrs(x) for x in sws.findall("handlers/add")), 40, "system.webServer handlers"), "modules": cp((x.get("name") for x in sws.findall("modules/add")), 40, "system.webServer modules")})
     ab = [x for x in root.iter("dependentAssembly")]
     if ab:
         handled.add("runtime")
@@ -252,11 +266,11 @@ def net_config(path):
     sd = root.find("system.diagnostics")
     if sd is not None:
         handled.add("system.diagnostics")
-        items.append({"section": "system.diagnostics", "listeners": [attrs(x) for x in sd.iter("add") if x.get("type")][:20]})
+        items.append({"section": "system.diagnostics", "listeners": cp((attrs(x) for x in sd.iter("add") if x.get("type")), 20, "diagnostics listeners")})
     cs = root.find("configSections")
     if cs is not None:
         handled.add("configSections")
-        items.append({"section": "configSections", "declared": [attrs(x) for x in cs.iter() if x.tag in ("section", "sectionGroup")][:40]})
+        items.append({"section": "configSections", "declared": cp((attrs(x) for x in cs.iter() if x.tag in ("section", "sectionGroup")), 40, "configSections")})
     items[:] = [i for i in items if not (i["section"].startswith("wcf.") and not any(v for k, v in i.items() if k not in ("section", "note")))]
     other = [{"section": c.tag, "attributes": attrs(c), "children": sorted({x.tag for x in c.iter() if x is not c and isinstance(x.tag, str)})[:12]} for c in root if c.tag not in handled and isinstance(c.tag, str)]
     items += other

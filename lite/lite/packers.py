@@ -72,8 +72,8 @@ def _nsis_report(d: bytes, path):
     exe = shutil.which("7z") or shutil.which("7zz")
     if exe:
         r = run_supervised([exe, "l", "-slt", "-ba", "-sccUTF-8", str(path)], timeout=60, mem_mb=1024, no_net=False)
-        fl = [x.split("Path = ", 1)[1] for x in r.stdout.splitlines() if x.startswith("Path = ")][:200]
-        out["files"] = fl
+        fl = [x.split("Path = ", 1)[1] for x in r.stdout.splitlines() if x.startswith("Path = ")]
+        out["files"], out["files_total"] = fl[:200], len(fl)      # the data summary shows 200; the records below carry every file
         recs += [{"kind": "archive_files", "listed_by": "7z (contents not extracted here: use safe_extract)", "files": fl[k:k + 25]} for k in range(0, len(fl), 25)]
     return out, recs
 

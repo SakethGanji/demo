@@ -9,6 +9,7 @@ NETMOD = re.compile(r"^(Net::|IO::Socket|LWP|HTTP::|WWW::|Mail::|MIME::|DBI\b|So
 URL = re.compile(r"\b[a-z][a-z0-9+.-]{1,12}://[^\s'\"<>)`;|&]+", re.I)
 HOSTPORT = re.compile(r"(?<![\w@.-])((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}|localhost|\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5})\b")
 HOSTLIT = re.compile(r"""['"]((?:[A-Za-z0-9-]+\.)+(?:example|com|net|org|io|local|corp|internal|gov|edu)|\d{1,3}(?:\.\d{1,3}){3})['"]""", re.I)
+EXIT_DOC = re.compile(r"(?i)\bexit(?:[ \t]+codes?)?[ \t]*:")
 CODE_HDR = re.compile(r"(?i)exit(?:\s+codes?)?\s*[:=]\s*(.*)")
 
 
@@ -101,9 +102,18 @@ def _common(text, facts, add, lang):
             add("net", line_of(text, m.start()), type="host", value=m.group(1))
     for m in re.finditer(r"(?i)\b(port|peerport|remote_?port)\b['\"]?\s*(?:=>|=)\s*['\"]?(\d{2,5})\b", text):
         add("net", line_of(text, m.start()), type="port", value=m.group(2), via=m.group(1))
-    for m in re.finditer(r"(?m)^[ \t]*(?:#|//)?\s*[^\n]*?\bexit(?:\s+codes?)?\s*[:=][^\n]*(?:\n[ \t]*(?:#)[^\n]*\d[^\n]*)*", text):
-        if re.search(r"(?i)exit\s*codes?\s*:|exit\s*:", m.group()):
-            add("exit_doc", line_of(text, m.start()), text=" ".join(re.sub(r"(?m)^\s*#\s*", "", m.group()).split())[:300])
+    # exit-code documentation: a line holding "exit [code(s)]:" plus following '#' lines that carry a digit. Line-by-line (linear): the old multi-line regex
+    # backtracked over the whitespace runs that POD/heredoc blanking leaves behind and took minutes on 1 MB inputs.
+    lines, k = text.split("\n"), 0
+    while k < len(lines):
+        if "xit" in lines[k] and EXIT_DOC.search(lines[k]):
+            j = k + 1
+            while j < len(lines) and lines[j].lstrip().startswith("#") and re.search(r"\d", lines[j]):
+                j += 1
+            add("exit_doc", k + 1, text=" ".join(re.sub(r"(?m)^[ \t]*#\s*", "", "\n".join(lines[k:j])).split())[:300])
+            k = j
+        else:
+            k += 1
 
 
 def analyse_perl(text: str) -> dict:
@@ -116,7 +126,7 @@ def analyse_perl(text: str) -> dict:
             facts.append({"kind": kind, "line": ln, **({"builtin": False} if kind == "command" else {}), **kw})
     text = re.sub(r"(?ms)^=(?:pod|head\d|item|over|begin|for)\b.*?^=cut[^\n]*$", lambda m: re.sub(r"[^\n]", " ", m.group()), text)
     for m in re.finditer(r"<<\s*(~?)(['\"]?)(\w+)\2\s*;?", text):          # here-docs: body is data, not code
-        end = re.search(r"(?m)^\s*" + re.escape(m.group(3)) + r"\s*$", text[m.end():])
+        end = re.search(r"(?m)^[ \t]*" + re.escape(m.group(3)) + r"\s*$", text[m.end():])
         if end:
             body = text[m.end():m.end() + end.start()].lstrip("\n")
             add("heredoc", line_of(text, m.start()), delimiter=m.group(3), interpolating=m.group(2) != "'", body_lines=body.count("\n"), text=body[:1500])
@@ -124,9 +134,9 @@ def analyse_perl(text: str) -> dict:
     _common(text, facts, add, "perl")
     code = re.sub(r"(?m)(^|\s)#[^\n]*", lambda m: m.group(1) + " " * (len(m.group()) - len(m.group(1))), text)
     ln = lambda o: line_of(text, o)
-    for m in re.finditer(r"(?m)^\s*(?:use|require)\s+([A-Z][\w:]*)\s*([^;]*);", code):
+    for m in re.finditer(r"(?m)^[ \t]*(?:use|require)\s+([A-Z][\w:]*)\s*([^;]*);", code):
         add("module", ln(m.start()), name=m.group(1), imports=m.group(2).strip()[:80] or None, network=bool(NETMOD.match(m.group(1))))
-    for m in re.finditer(r"(?m)^\s*sub\s+(\w+)\s*(?:\(([^)]*)\))?\s*\{?([^\n]*(?:\n[^\n]*){0,3})", code):
+    for m in re.finditer(r"(?m)^[ \t]*sub\s+(\w+)\s*(?:\(([^)]*)\))?\s*\{?([^\n]*(?:\n[^\n]*){0,3})", code):
         pm = re.search(r"my\s*\(([^)]*)\)\s*=\s*@_|my\s+(\$\w+)\s*=\s*shift", m.group(3))
         add("sub", ln(m.start()), name=m.group(1), params=[p.strip() for p in (pm.group(1) or pm.group(2)).split(",")] if pm else (m.group(2) or None))
     for m in re.finditer(r"GetOptions\s*\(", code):
@@ -135,15 +145,15 @@ def analyse_perl(text: str) -> dict:
             add("arg", ln(m.start()), name="--" + o.group(1).split("|")[0], aliases=o.group(1).split("|")[1:] or None, type={"=s": "string", "=i": "int", "=f": "float", ":s": "optional string"}.get(o.group(2) or "", "flag"), var=o.group(4).lstrip("\\"))
         if not e > 0:
             partial.append(f"line {ln(m.start())}: GetOptions(...) not closed")
-    for m in re.finditer(r"(?m)^\s*(?:my|our)\s+(%\w+)\s*=\s*\(", code):          # hash tables (host tables, code maps)
+    for m in re.finditer(r"(?m)^[ \t]*(?:my|our)\s+(%\w+)\s*=\s*\(", code):          # hash tables (host tables, code maps)
         e = balanced(code, m.end() - 1, 20000)
         d, ok = _hash_literal(code[m.end():e - 1]) if e > 0 else ({}, False)
         add("table", ln(m.start()), name=m.group(1), entries=d, parsed=ok)
         if not ok:
             partial.append(f"line {ln(m.start())}: hash literal {m.group(1)} only partly parsed")
-    for m in re.finditer(r"(?m)^\s*(?:my|our)\s+(\(\s*\$[^;=]*\))\s*=\s*\(([^;]*)\)\s*;", code):
+    for m in re.finditer(r"(?m)^[ \t]*(?:my|our)\s+(\(\s*\$[^;=]*\))\s*=\s*\(([^;]*)\)\s*;", code):
         add("variable", ln(m.start()), name=m.group(1), value=" ".join(m.group(2).split())[:200])
-    for m in re.finditer(r"(?m)^\s*(?:my|our)\s+([\$@])(\w+)\s*=\s*([^;]*?)\s*;", code):
+    for m in re.finditer(r"(?m)^[ \t]*(?:my|our)\s+([\$@])(\w+)\s*=\s*([^;]*?)\s*;", code):
         if m.group(1) == "$" or "(" in m.group(3):
             add("variable", ln(m.start()), name=m.group(1) + m.group(2), value=" ".join(m.group(3).split())[:200])
     for m in re.finditer(r"(?<![\w$@%>])(system|exec)\s*\(?\s*([^;]*?)\)?\s*(?:;|\bor\b|\|\||$)", code):
@@ -197,7 +207,7 @@ def analyse_perl(text: str) -> dict:
         if m.group(1) not in ("0", "1"):
             add("number", ln(m.start()), value=m.group(1), context=" ".join(text.split("\n")[ln(m.start()) - 1].split())[:120])
     for pat, why in ((r"\beval\s*(?:\"|'|\$|q)", "string eval"), (r"\brequire\s+\$", "dynamic require"), (r"\bno\s+strict\s+['\"]?refs", "symbolic references"),
-                     (r"(?m)^\s*format\s+\w+\s*=", "format/write"), (r"\*\{", "glob assignment"), (r"&\$\w+|&\{", "dynamic sub call"), (r"\bsprintf\s*\(\s*\$", "computed sprintf format")):
+                     (r"(?m)^[ \t]*format\s+\w+\s*=", "format/write"), (r"\*\{", "glob assignment"), (r"&\$\w+|&\{", "dynamic sub call"), (r"\bsprintf\s*\(\s*\$", "computed sprintf format")):
         for m in re.finditer(pat, cm):
             partial.append(f"line {ln(m.start())}: {why} is not followed")
     return {"kind": "perl", "shebang": text.split("\n", 1)[0] if text.startswith("#!") else None, "facts": facts, "partial_reasons": partial[:30], "truncated": False, "lines": text.count("\n") + 1}
@@ -228,7 +238,7 @@ def analyse_ps(text: str) -> dict:
     _common(text, facts, add, "ps")
     code = re.sub(r"(?s)<#.*?#>", lambda m: re.sub(r"[^\n]", " ", m.group()), text)
     code = re.sub(r"(?m)(?<![\"'\w$])#[^\n]*", lambda m: " " * len(m.group()), code)
-    for m in re.finditer(r"(?mi)^\s*(?:function|filter)\s+([\w-]+)\s*(?:\(([^)]*)\))?\s*\{", code):
+    for m in re.finditer(r"(?mi)^[ \t]*(?:function|filter)\s+([\w-]+)\s*(?:\(([^)]*)\))?\s*\{", code):
         add("sub", ln(m.start()), name=m.group(1), params=m.group(2))
     for m in re.finditer(r"(?i)\bparam\s*\(", code):
         e = balanced(code, m.end() - 1, 6000)
@@ -236,9 +246,9 @@ def analyse_ps(text: str) -> dict:
             partial.append(f"line {ln(m.start())}: param( block not closed")
             continue
         _ps_params(code[m.end():e - 1] + "\n", m.end(), text, add)
-    for m in re.finditer(r"(?m)^\s*\$(\w+)\s*(?:\+|-)?=\s*([^\n]*)", code):
+    for m in re.finditer(r"(?m)^[ \t]*\$(\w+)\s*(?:\+|-)?=\s*([^\n]*)", code):
         add("variable", ln(m.start()), name="$" + m.group(1), value=" ".join(m.group(2).split())[:200])
-    for m in re.finditer(r"(?mi)^\s*(?:\$\w+\s*=\s*)?&\s*(\"[^\"]+\"|'[^']+'|[^\s;|]+)([^\n;|]*)|\b(Start-Process|Invoke-Expression|iex|Invoke-Command|Invoke-Item|Start-Job)\b([^\n;|]*)", code):
+    for m in re.finditer(r"(?mi)^[ \t]*(?:\$\w+\s*=\s*)?&\s*(\"[^\"]+\"|'[^']+'|[^\s;|]+)([^\n;|]*)|\b(Start-Process|Invoke-Expression|iex|Invoke-Command|Invoke-Item|Start-Job)\b([^\n;|]*)", code):
         if m.group(1):
             add("command", ln(m.start()), via="&", name=m.group(1).strip("'\""), args=" ".join(m.group(2).split())[:300])
         else:
@@ -246,13 +256,13 @@ def analyse_ps(text: str) -> dict:
             add("command", ln(m.start()), via=n, name=n, args=" ".join(m.group(4).split())[:300])
             if n.lower() in ("invoke-expression", "iex"):
                 partial.append(f"line {ln(m.start())}: Invoke-Expression builds code at run time; not followed")
-    for m in re.finditer(r"(?mi)^\s*(?:\$\w+\s*=\s*)?(?:cmd(?:\.exe)?\s+/c|psftp(?:\.exe)?|plink(?:\.exe)?|pscp(?:\.exe)?|sftp|ssh|ftp|curl|net\s+use)\b([^\n;|]*)", code):
+    for m in re.finditer(r"(?mi)^[ \t]*(?:\$\w+\s*=\s*)?(?:cmd(?:\.exe)?\s+/c|psftp(?:\.exe)?|plink(?:\.exe)?|pscp(?:\.exe)?|sftp|ssh|ftp|curl|net\s+use)\b([^\n;|]*)", code):
         add("command", ln(m.start()), via="native", name=m.group().split()[0].strip("$= "), args=" ".join(m.group().split()[1:])[:300])
     wr = r"(Set-Content|Add-Content|Out-File|Export-Csv|Export-Clixml|New-Item|Remove-Item|Copy-Item|Move-Item|Rename-Item|Tee-Object)"
     rd = r"(Get-Content|Import-Csv|Import-Clixml|Test-Path|Get-ChildItem|Get-Item|Select-String|\[IO\.File\]::ReadAll\w+|\[System\.IO\.File\]::ReadAll\w+)"
     for rx, kind in ((wr, "write"), (rd, "read")):
         for m in re.finditer(r"(?i)\b" + rx + r"\b([^\n|;]*)", code):
-            pm = re.search(r"(?i)-(?:Path|FilePath|LiteralPath|Destination)\s+(\"[^\"]*\"|'[^']*'|\(.*?\)|\S+)|^\s*(\"[^\"]*\"|'[^']*'|\$\S+)", m.group(2))
+            pm = re.search(r"(?i)-(?:Path|FilePath|LiteralPath|Destination)\s+(\"[^\"]*\"|'[^']*'|\(.*?\)|\S+)|^[ \t]*(\"[^\"]*\"|'[^']*'|\$\S+)", m.group(2))
             add(kind, ln(m.start()), path=((pm.group(1) or pm.group(2)) if pm else m.group(2).strip()[:100]).rstrip(")"), via=m.group(1))
     for m in re.finditer(r"(?<![>\d])>>?\s*(\"[^\"]+\"|'[^']+'|\$\w+|[\w.\\/:-]+)", code):
         if m.group(1).lower() not in ("$null", "&1"):
@@ -274,7 +284,7 @@ def analyse_ps(text: str) -> dict:
             add("number", ln(m.start()), value=m.group(1), context=" ".join(text.split("\n")[ln(m.start()) - 1].split())[:120])
     for m in re.finditer(r"(?i)\b(?:format-)?(?:\"[^\"]*\"|'[^']*')\s+-f\b", code):
         add("format", ln(m.start()), text=m.group().rsplit("-f", 1)[0].strip())
-    for pat, why in ((r"(?i)-EncodedCommand|-enc\b", "encoded command"), (r"(?m)^\s*\.\s+\$", "dot-sourced dynamic script"), (r"(?i)\bAdd-Type\b", "inline .NET code (Add-Type)"),
+    for pat, why in ((r"(?i)-EncodedCommand|-enc\b", "encoded command"), (r"(?m)^[ \t]*\.\s+\$", "dot-sourced dynamic script"), (r"(?i)\bAdd-Type\b", "inline .NET code (Add-Type)"),
                      (r"(?i)\[scriptblock\]::Create", "dynamic scriptblock"), (r"(?i)\bInvoke-Expression\b|\biex\b", None)):
         for m in re.finditer(pat, cm):
             if why:

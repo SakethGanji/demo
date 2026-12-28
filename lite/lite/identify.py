@@ -116,7 +116,10 @@ def _elf(d: bytes, hints, lim):
             n = d[stro + s[0]:d.index(b"\0", stro + s[0])].decode("latin1")
             names[n] = s
         info["sections"] = [{"name": n, "size": s[5], "entropy": round(entropy(d[s[4]:s[4] + s[5]]), 2)}
-                            for n, s in names.items() if n and s[1] != 8][:40]
+                            for n, s in names.items() if n]
+        if len(info["sections"]) > 40:   # sections is a summary; elf_info lists all of them with types/flags/addresses
+            lim.append(f"capped: {len(info['sections'])} sections, first 40 listed (use elf_info for all)")
+            info["sections"] = info["sections"][:40]
         info["stripped"] = ".symtab" not in names
         if ".comment" in names:
             s = names[".comment"]
@@ -132,9 +135,19 @@ def _elf(d: bytes, hints, lim):
             info["hardening"] = _elf_hardening(d, info)
         except (struct.error, IndexError):
             lim.append("program headers truncated: hardening flags unavailable")
-    libs = sorted({m.decode() for m in re.findall(rb"lib[\w.+-]+\.so[.\d]*", d[:4 << 20])})[:12]
+    try:    # DT_NEEDED from the dynamic section (static binaries have none; SONAME/dlopen names are not dependencies)
+        from .elfinfo import Elf
+        el = Elf(d)
+        tags, _, stro = el.dynamic()
+        libs = [el.cstr(stro + v) for v in tags.get(1, [])] if stro is not None else []
+        so = [el.cstr(stro + v) for v in tags.get(14, [])] if stro is not None else []
+        info["dynamic"] = bool(tags)
+        info.update({k: v for k, v in (("soname", so[0] if so else None), ("runpath", [el.cstr(stro + v) for v in tags.get(29, [])] if stro is not None else [])) if v})
+        lim.extend(x for x in el.issues if x not in "".join(lim))
+    except Exception:  # noqa - damaged dynamic section: fall back to no dependency list
+        libs = []
     if libs:
-        info["needed_libs_hint"] = libs
+        info["needed_libs"] = libs
         if any(l.startswith("libcob") for l in libs):
             hints.append("GnuCOBOL runtime (libcob) linked: COBOL-compiled program")
     return info
@@ -185,10 +198,17 @@ def _pe(d: bytes, hints, lim):
             hints.append("packer section names present")
         if any(s["entropy"] > 7.4 and s["size"] > 4096 for s in info["sections"]):
             hints.append("high-entropy section: possibly packed")
+        for sig, nm in ((b"Inno Setup Setup Data (", "inno"), (b"NullsoftInst", "nsis")):
+            if sig in d:
+                info["installer"] = nm
+                hints.append("Inno Setup installer: sections are the setup loader's, not the packaged files; the file list is not decoded by Lite" if nm == "inno" else "NSIS installer: use `unpack`")
+                break
         if b"Rich" in d[:0x400]:
             hints.append("Rich header present: built by Microsoft linker (MSVC/VB6 era)")
         dlls = sorted({m.decode().lower() for m in re.findall(rb"[A-Za-z0-9_.-]{3,30}\.[dD][lL][lL]", d[:8 << 20])})
         info["dll_name_hints"] = dlls[:25]
+        if len(dlls) > 25:
+            lim.append(f"capped: {len(dlls)} DLL-name strings, first 25 listed (use pe_info for the real import table)")
         for k, v in RUNTIME_DLL_HINTS.items():
             if any(k in x for x in dlls):
                 hints.append("runtime hint: " + v)
@@ -242,7 +262,10 @@ def _zip(path, hints, lim):
     cls = [n for n in names if n.endswith(".class")]
     total = sum(i.file_size for i in infos)
     info.update(entries=len(names), uncompressed_bytes=total, classes=len(cls),
-                nested_archives=[n for n in names if n.lower().endswith((".jar", ".war", ".ear", ".zip"))][:30])
+                nested_archives=[n for n in names if n.lower().endswith((".jar", ".war", ".ear", ".zip"))])
+    if len(info["nested_archives"]) > 30:
+        lim.append(f"capped: {len(info['nested_archives'])} nested archives, first 30 listed")
+        info["nested_archives"] = info["nested_archives"][:30]
     if total > 50 * max(1, Path(path).stat().st_size) and total > (200 << 20):
         hints.append("compression ratio > 50x and > 200 MB expanded: possible zip bomb; extraction is refused")
     kind = "JAR"

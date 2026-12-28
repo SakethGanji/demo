@@ -12,6 +12,8 @@ from .wrapper_tools import WRAPPERS
 from .web_tools import WEB
 from .archive_resources import archive_resources
 from .msi_raw import msi_dump
+from .netmeta import net_metadata
+from .elfinfo import elf_info, strings_scan
 
 
 def identify(path):
@@ -47,7 +49,7 @@ def _lazy_native(n):
 NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
 LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, "unpack": unpack, **{n: getattr(managed, n) for n in
          ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
-          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "archive_resources": archive_resources, "msi_dump": msi_dump, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS, **WEB}
+          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "archive_resources": archive_resources, "msi_dump": msi_dump, "net_assembly": net_assembly, "net_config": net_config, "net_metadata": net_metadata, "elf_info": elf_info, "strings_scan": strings_scan, **WRAPPERS, **WEB}
 from .nativewrite import native_changes   # Session 2: ledger reader (no Ghidra)
 LOCAL["native_changes"] = native_changes
 from .trackb_tools import TRACKB   # Session 4 / Track B: text-artifact comprehension (SQL, scripts, schedulers, configs, bundle map)
@@ -77,6 +79,9 @@ DOC = {
     "native_match": "Match functions between two builds (O0 vs O2, stripped vs not, v1 vs v2) with Ghidra Version Tracking correlators + a feature matcher; reports method/score/confidence and likely-inlined functions.",
     "native_diff": "What changed between two builds: per matched function the changed constants, strings, calls, branch conditions, tables and decompiled lines; plus added/removed functions.",
     "native_trace": "P-code value-flow: seed=const:V|arg:N|global:NAME in a function; follows it through arithmetic, into callees (depth) and back to callers when returned.",
+    "net_metadata": ".NET: types, methods, fields and assembly refs read from the ECMA-335 metadata tables (no decompiler): kind=types|methods|fields|assembly_refs|all, type=/name= filters, declared vs listed counts, decoded signatures, tokens, paged with next_cursor (no cap).",
+    "elf_info": "ELF from bytes, no Ghidra: header, ALL sections (incl. NOBITS), program headers, dynamic NEEDED/SONAME/RPATH/RUNPATH from the dynamic section, exported and imported dynamic symbols (bind/type), hardening. section=all|sections|segments|needed|exports|imports; truncated tables give partial=true + partial_reasons.",
+    "strings_scan": "ASCII + UTF-16LE strings of ANY file without Ghidra: offsets, encoding, containing ELF/PE section, regex pattern, byte range, min_len; paged with next_cursor; a result over max_items is partial with found-vs-stored counts.",
     "net_members": ".NET: list types and members (signatures, line ranges) from decompiled C#. Filters: type, name, kind=method|field|property|enum.",
     "net_decompile": ".NET: decompile a type (or one member of it) to C# via ilspycmd (cached per file SHA-256).",
     "net_strings": ".NET: user strings (#US heap). sql_only=true extracts SQL and connection strings (passwords masked) and the members containing them.",

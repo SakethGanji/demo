@@ -337,7 +337,7 @@ def sched_jobs(path, system=False, reveal=False):
         head = text.lstrip()[:400]
         if head.startswith("<") and re.search(r"<(?:\w+:)?job-scheduling-data\b|quartz-scheduler\.org", text[:3000]):
             j, fl = parse_quartz(text, fn)
-        elif re.search(r"(?m)^\s*org\.quartz\.\w", text) and not head.startswith("<"):
+        elif re.search(r"(?m)^[ \t]*org\.quartz\.\w", text) and not head.startswith("<"):
             j, fl = parse_quartz_props(text, fn, {x.name.lower() for x in fs})
         elif head.startswith("<"):
             j, fl = parse_xml(text, fn)
@@ -345,9 +345,9 @@ def sched_jobs(path, system=False, reveal=False):
             if empty:
                 j = [x for x in j if x not in empty]
                 fl.append({"kind": "flag", "type": "empty_job_records_suppressed", "file": fn, "count": len(empty), "note": "job-like XML elements without a name, command or schedule were not reported as jobs; the XML dialect may be unsupported (use archive_resources/config_read to read it)"})
-        elif re.search(r"(?im)^\s*insert_job\s*:", text):
+        elif re.search(r"(?im)^[ \t]*insert_job\s*:", text):
             j, fl = parse_jil(text, fn)
-        elif re.search(r"(?m)^\s*(?:@\w+|[\d*][\w*/,-]*\s+[\d*][\w*/,-]*\s+[\d*?][\w*/,-]*\s+[\w*?][\w*/,-]*\s+[\w*?][\w*/,-]*)\s+\S", text) or f.name.lower() in ("crontab", "cron") or "cron" in f.parent.name.lower():
+        elif re.search(r"(?m)^[ \t]*(?:@\w+|[\d*][\w*/,-]*\s+[\d*][\w*/,-]*\s+[\d*?][\w*/,-]*\s+[\w*?][\w*/,-]*\s+[\w*?][\w*/,-]*)\s+\S", text) or f.name.lower() in ("crontab", "cron") or "cron" in f.parent.name.lower():
             j, fl = parse_cron(text, fn, system or None)
         else:
             if len(fs) == 1:

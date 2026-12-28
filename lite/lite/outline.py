@@ -4,6 +4,7 @@ from __future__ import annotations
 import difflib, re
 
 TYPE_KW = re.compile(r"\b(class|struct|interface|enum|record|namespace)\b\s+([\w.]+)")
+TYPE_KW_KT = re.compile(r"\b(class|struct|interface|enum|record|namespace|object)\b\s+([\w.]+)")   # Kotlin: `object` / `companion object`
 LOCAL_RE = re.compile(r"\b(num\d*|text\d*|flag\d*|array\d*|obj\d*|var\d+|local\d+|enumerator\d*|item\d*)\b")
 
 
@@ -59,11 +60,14 @@ def _strip_attrs(h: str) -> str:
     return re.sub(r"\s+", " ", h).strip()
 
 
-def outline(text: str) -> list[dict]:
+def outline(text: str, kotlin: bool = False) -> list[dict]:
     """Return members: {type, kind, name, key, header, start, end (1-based lines), text}."""
     m = _mask(text)
     line_of = lambda pos: text.count("\n", 0, pos) + 1
     members, stack, last, prefix, init = [], [], 0, "", 0
+    if kotlin:      # Kotlin has no ';' after `package x.y`
+        pm = re.search(r"(?m)^[ \t]*package[ \t]+([\w.]+)", m)
+        prefix = pm.group(1) if pm else ""
     # stack entries: [kind('type'|'other'), name, header_start_pos, open_pos, header]
     i, n = 0, len(m)
     while i < n:
@@ -79,7 +83,7 @@ def outline(text: str) -> list[dict]:
                     init += 1
                     stack.append(["other", "", last, i, hdr]); i += 1
                     continue
-                tm = TYPE_KW.search(hdr_mask) if parent_is_type else None
+                tm = (TYPE_KW_KT if kotlin else TYPE_KW).search(hdr_mask) if parent_is_type else None
                 kind = "type" if tm and not re.search(r"\(", hdr_mask.split(tm.group(0))[0]) else "other"
                 stack.append([kind, tm.group(2) if tm else "", last, i, hdr, tm.group(1) if tm else ""])
                 last = i + 1

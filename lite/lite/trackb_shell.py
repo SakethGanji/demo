@@ -21,14 +21,18 @@ URL = re.compile(r"\b[a-z][a-z0-9+.-]{1,12}://[^\s'\"<>)`;|&]+", re.I)
 HOSTPORT = re.compile(r"(?<![\w@.-])((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}|localhost|\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5})\b")
 IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 USERHOST = re.compile(r"\b[\w.-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}|\d{1,3}(?:\.\d{1,3}){3}|[A-Za-z][\w-]{2,}(?=[:\s/]|$))")
-ASSIGN = re.compile(r"^\s*(?:(export|readonly|declare|typeset)\s+(?:-\w+\s+)?)?([A-Za-z_]\w*)=(.*)$")
+ASSIGN = re.compile(r"^[ \t]*(?:(export|readonly|declare|typeset)\s+(?:-\w+\s+)?)?([A-Za-z_]\w*)=(.*)$")
 DEFAULTS = re.compile(r"\$\{([A-Za-z_]\w*|[0-9])(?::?[-=])([^}]*)\}")
 EXIT_RX = re.compile(r"\bexit\s+(?:/b\s+)?([-\w%!]+)|\breturn\s+(\d+)|\$\?|\$\{\?\}|\bset\s+-[a-zA-Z]*[eu][a-zA-Z]*\b|\bset\s+-o\s+(?:errexit|pipefail|nounset)|\btrap\b|\|\|\s*(?:exit|return|die)\b(?:\s+/b)?(?:\s+[-\w%!]+)?|\berrorlevel\b|\bgoto\s+:?eof\b", re.I)
 HINT = re.compile(r"\b(flock|lockfile|mail|mailx|sendmail|logger|nohup|crontab|sleep)\b|\.lock\b|\.pid\b|/dev/null|\$\(date[^)]*\)|`date[^`]*`", re.I)
 
 
+FUNC_KW = re.compile(r"^[ \t]*function\s+([^\s(){};&|<>=\"'$`]+)\s*(?:\(\s*\))?\s*(?:\{|\(|$|;|#)")           # function name { ... }   /   function name() {
+FUNC_POSIX = re.compile(r"^[ \t]*([A-Za-z_][\w.:+@-]*)\s*\(\s*\)\s*(?:\{|\(|$|;|#|\S)")            # name() { ... }   /   name ()   (brace on the next line)
+
+
 def _is_batch(f, text):
-    return f.suffix.lower() in (".bat", ".cmd") or (f.suffix.lower() not in SCRIPT_EXT | {".sh"} and not text.startswith("#!") and re.search(r"(?im)^\s*@?echo\s+off\b|^\s*setlocal\b", text) is not None)
+    return f.suffix.lower() in (".bat", ".cmd") or (f.suffix.lower() not in SCRIPT_EXT | {".sh"} and not text.startswith("#!") and re.search(r"(?im)^[ \t]*@?echo\s+off\b|^[ \t]*setlocal\b", text) is not None)
 
 
 def _logical(text, batch):
@@ -96,6 +100,9 @@ def _scan_unix(lines, add):
             continue
         if ln == 1 and line.startswith("#!"):
             continue
+        fm = FUNC_KW.match(line) or FUNC_POSIX.match(line)
+        if fm and fm.group(1) not in KW:
+            add("function", ln, name=fm.group(1), style="function" if line.lstrip().startswith("function") else "posix")
         m = ASSIGN.match(line)
         top = None
         if m and not re.match(r"\s*\w+=[^\s\"'$`(){}]*\s+[^\s=]", line) and ";" not in line.split("#")[0]:
@@ -367,12 +374,12 @@ def analyse_script(f, text, reveal=False):
 
 
 def script_outline(path, section="", reveal=False, budget=8192):
-    """Shell (sh/bash/ksh), Windows batch, Perl (.pl/.pm: subs, Getopt::Long args, hash tables, system/exec/backticks, open modes, regexes, numbers, exit codes, here-docs, %ENV) and PowerShell (.ps1: functions, param blocks, & / Start-Process, file cmdlets, regex operators, exit codes, $env:) scripts; other script types (.py .vbs .rb ...) are listed as kind=unsupported with partial=true: one item per fact with file:line: commands invoked (aggregated), variables with defaults, env vars read but not set, files read/written (redirects and common commands), URLs/hosts/ports, called scripts (call graph across a directory), exit-code handling (exit/return/$?/set -e/trap/errorlevel), positional args/getopts and cron-relevant hints (locks, mail, sleep, /dev/null). budget=N raises the response size (bytes, default 8192) for directory-level calls; nothing is truncated either way (page for the rest). section= comma list of command,variable,default,env_var,read,write,net,call,exit,arg,hint,label,graph."""
+    """Shell (sh/bash/ksh), Windows batch, Perl (.pl/.pm: subs, Getopt::Long args, hash tables, system/exec/backticks, open modes, regexes, numbers, exit codes, here-docs, %ENV) and PowerShell (.ps1: functions, param blocks, & / Start-Process, file cmdlets, regex operators, exit codes, $env:) scripts; other script types (.py .vbs .rb ...) are listed as kind=unsupported with partial=true: one item per fact with file:line: commands invoked (aggregated), variables with defaults, env vars read but not set, files read/written (redirects and common commands), URLs/hosts/ports, called scripts (call graph across a directory), exit-code handling (exit/return/$?/set -e/trap/errorlevel), positional args/getopts and cron-relevant hints (locks, mail, sleep, /dev/null). budget=N raises the response size (bytes, default 8192) for directory-level calls; nothing is truncated either way (page for the rest). section= comma list of command,function,variable,default,env_var,read,write,net,call,exit,arg,hint,label,graph."""
     want = {s.strip() for s in section.split(",") if s.strip()}
     fs, notes = files_under(path, SCRIPT_EXT)
     if not fs:
         notes.append("no script files found (.sh/.bash/.ksh/.bat/.cmd/.pl/.pm/.ps1/.psm1)")
-    items, partial, unk, files, allcalls, unsup = [], False, [], {}, [], []
+    items, partial, unk, files, allcalls, unsup, reasons = [], False, [], {}, [], [], []
     for f in fs:
         text, nn = read_text(f)
         notes += nn
@@ -381,8 +388,10 @@ def script_outline(path, section="", reveal=False, budget=8192):
             continue
         partial = partial or bool(nn)
         rf = rel(f, path)
+        reasons += [f"script_outline.{rf}: {x}" for x in nn]
         if f.suffix.lower() in UNSUPPORTED:
             unsup.append(rf)
+            reasons.append(f"script_outline.{rf}: unsupported script type {f.suffix.lower()} (not analysed)")
             items.append({"kind": "unsupported", "file": rf, "script_type": f.suffix.lower()[1:], "partial": True, "reason": f"{f.suffix.lower()} scripts are not analysed by script_outline (no parser)"})
             continue
         a = analyse_script(f, text, reveal)
@@ -390,6 +399,7 @@ def script_outline(path, section="", reveal=False, budget=8192):
         if a["truncated"]:
             partial = True
             notes.append(f"{rf}: analysed first {MAX_LINES} logical lines only")
+            reasons.append(f"script_outline.{rf}: only the first {MAX_LINES} logical lines analysed (truncated)")
         cmds = {}
         for x in a["facts"]:
             if x["kind"] == "command":
@@ -401,6 +411,7 @@ def script_outline(path, section="", reveal=False, budget=8192):
                     c["other_invocations"].append({"line": x["line"], "args": x["args"]})
         pr = a.get("partial_reasons") or []
         partial = partial or bool(pr)
+        reasons += [f"script_outline.{rf}: {x}" for x in pr[:10]] + ([f"script_outline.{rf}: {len(pr) - 10} more reasons"] if len(pr) > 10 else [])
         head = {"kind": "file", "file": rf, "script_type": a["kind"], "shebang": a["shebang"], "lines": a["lines"], **({"partial": True, "partial_reasons": pr} if pr else {}),
                 "counts": {k: sum(1 for x in a["facts"] if x["kind"] == k) for k in sorted({x["kind"] for x in a["facts"]})}}
         items.append(head)
@@ -423,4 +434,4 @@ def script_outline(path, section="", reveal=False, budget=8192):
     items.append({"kind": "graph", "edges": edges, "unresolved_calls": unresolved, "entry_scripts": sorted(script_rels - called)})
     return evidence("script_outline", path, {"section": section, "reveal": reveal}, f"{len(fs)} scripts ({len(unsup)} unsupported), {len(items) - len(fs) - 1} facts, {len(edges)} resolved call edges", items,
                     [*notes, "$(...) command substitutions, eval and computed names are not resolved; 'read'/'write' come from redirects and a fixed list of common commands",
-                     "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk) or bool(unsup), [*unk, *(u + " (unsupported type)" for u in unsup)], budget=budget)
+                     "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk) or bool(unsup), [*unk, *(u + " (unsupported type)" for u in unsup)], budget=budget, partial_reasons=reasons + [f"script_outline.{u}: unreadable" for u in unk])

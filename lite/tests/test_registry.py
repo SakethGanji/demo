@@ -16,6 +16,7 @@ EXPECT = {
     "session2_bulk_write(7)": "native_decompile_all native_decompile_batch native_rename native_set_comment native_define_type native_set_signature native_changes",
     "session4_trackb(7)": "sql_outline sql_deps sql_rules script_outline sched_jobs config_read bundle_map",
     "fix3(3)": "sql_seed archive_resources msi_dump",
+    "fix4(3)": "net_metadata elf_info strings_scan",
     "web(14)": "web_identify web_templates web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",
 }
 bad = 0

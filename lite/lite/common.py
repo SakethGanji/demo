@@ -99,12 +99,28 @@ def require_ok(r: RunResult, what: str, timeout: int):
 
 
 # ---------------------------------------------------------------- evidence + paging
-_META = ("id", "tool", "engine", "input", "command", "params", "limitations", "partial", "unknown", "raw_output")
+_META = ("id", "tool", "engine", "input", "command", "params", "limitations", "partial", "partial_reasons", "unknown", "raw_output")
+# A limitation sentence that admits damaged/truncated/capped input means the result is partial, whatever the caller passed as `partial`.
+_DAMAGE_RX = re.compile(r"truncated|RECOVERED|failed or empty|unreadable|malformed|damaged|capped|NOT UNPACKED|output is incomplete|not decoded|beyond the end of the file|incomplete|not read\b|not opened|corrupt|skipped", re.I)
+
+
+def cap_list(seq, n, what, reasons):
+    """seq[:n]; when it cuts, append a machine-readable reason (never a silent cap)."""
+    seq = list(seq)
+    if len(seq) > n:
+        reasons.append(f"{what}: kept {n} of {len(seq)}")
+    return seq[:n]
 
 
 def make_evidence(tool, *, engine, input_path=None, command=(), params=None, summary="", items=None, text=None,
-                  data=None, data_inline=None, limitations=(), partial=False, unknown=(), budget=BUDGET) -> dict:
-    """Build an evidence record, persist the FULL result on disk, return the budgeted view."""
+                  data=None, data_inline=None, limitations=(), partial=False, unknown=(), budget=BUDGET, partial_reasons=()) -> dict:
+    """Build an evidence record, persist the FULL result on disk, return the budgeted view.
+    partial_reasons: machine-readable strings; any reason (or any limitation that admits damage/truncation/caps) forces partial=true."""
+    reasons = list(partial_reasons)
+    reasons += [f"limitation: {l[:120]}" for l in limitations if isinstance(l, str) and _DAMAGE_RX.search(l) and not l.startswith("output truncated to budget") and not any(l in r or r in l for r in reasons)]
+    partial = bool(partial or reasons)
+    if partial and not reasons:
+        reasons = [f"unresolved: {u}" for u in list(unknown)[:20]] or ["tool reported partial result (see limitations)"]
     inp = None
     if input_path:
         inp = {"path": str(input_path), "sha256": sha256_file(input_path), "size": Path(input_path).stat().st_size}
@@ -113,7 +129,7 @@ def make_evidence(tool, *, engine, input_path=None, command=(), params=None, sum
     eid = sha256_bytes(canon({"tool": tool, "engine": engine, "input": inp and inp["sha256"], "command": list(command),
                               "params": params or {}, "result": body}).encode())
     env = {"id": eid, "tool": tool, "engine": engine, "input": inp, "command": [str(x) for x in command] or None,
-           "params": params or {}, "limitations": list(limitations), "partial": bool(partial),
+           "params": params or {}, "limitations": list(limitations), "partial": partial, "partial_reasons": reasons,
            "unknown": list(unknown), "raw_output": str(EVID_DIR / f"{eid}.json"), **body}
     EVID_DIR.mkdir(parents=True, exist_ok=True)
     Path(env["raw_output"]).write_text(json.dumps(env, ensure_ascii=False, default=str))

@@ -37,6 +37,8 @@ def sniff(path) -> set:
         with open(p, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
             if mm.find(b"NullsoftInst") >= 0:
                 kinds.add("nsis")
+            if mm.find(b"Inno Setup Setup Data (") >= 0:    # setup header ID string (stored uncompressed before the compressed blocks)
+                kinds.add("inno")
     if "zip" in kinds and p.suffix.lower() in (".jar", ".war", ".ear"):
         kinds.add("jar")
     if kinds & {"pe", "elf"}:

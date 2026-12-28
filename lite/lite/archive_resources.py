@@ -280,4 +280,4 @@ def _run(p, path, member, kind, include_libs, reveal, budget):
                                                    "placeholder resolution covers ${key[:default]} against properties files, context.xml Environment/Parameter and web.xml context-params; system properties, JNDI and environment variables are not known: such placeholders are listed as unresolved",
                                                    "XML line numbers are start-tag lines; XML parsed with entities/external references refused", *w.notes,
                                                    "reveal_secrets=true: no value masked" if reveal else "credential-like keys masked (java_descriptors masking rule)"],
-                         partial=bool(w.notes or bad), unknown=[], budget=budget)
+                         partial=bool(w.notes or bad), partial_reasons=[f"archive_resources.{f['file']}: kept {len(f['entries'])} of {f['entries_total']} XML entries" for f in files if f.get("entries_total", 0) > len(f.get("entries") or [])], unknown=[], budget=budget)

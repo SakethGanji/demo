@@ -323,7 +323,7 @@ def _sniff_js(f, text):
     if ext in (".js", ".mjs", ".cjs"):
         return True
     return ext not in (".ini", ".cfg", ".conf", ".properties", ".env", ".yaml", ".yml", ".xml", ".config", ".toml") and re.search(
-        r"(?m)^\s*(?:(?:var|let|const)\s+[\w$]+\s*=\s*[{\[]|window\.[\w$.]+\s*=|module\.exports\s*=|export\s+default\s*\{|\(function\s*\()", text) is not None
+        r"(?m)^[ \t]*(?:(?:var|let|const)\s+[\w$]+\s*=\s*[{\[]|window\.[\w$.]+\s*=|module\.exports\s*=|export\s+default\s*\{|\(function\s*\()", text) is not None
 
 
 def parse_config(f, text):
@@ -344,9 +344,9 @@ def parse_config(f, text):
         fmt = "dotenv"
     elif ext == ".properties" or ext == ".props":
         fmt = "properties"
-    elif name == "nginx.conf" or (re.search(r";\s*$", text, re.M) and re.search(r"[{}]", text) and not re.search(r"(?m)^\s*\[[\w .-]+\]\s*$", text)):
+    elif name == "nginx.conf" or (re.search(r";\s*$", text, re.M) and re.search(r"[{}]", text) and not re.search(r"(?m)^[ \t]*\[[\w .-]+\]\s*$", text)):
         fmt = "nginx"
-    elif re.search(r"(?m)^\s*\[[^\]\n]+\]\s*$", text) or ext in (".ini", ".cfg", ".cnf", ".inf", ".toml"):
+    elif re.search(r"(?m)^[ \t]*\[[^\]\n]+\]\s*$", text) or ext in (".ini", ".cfg", ".cnf", ".inf", ".toml"):
         fmt = "ini"
     elif re.search(r"(?m)^[A-Za-z_][\w.-]*\s*:\s+\S", text) and ext not in (".conf",):
         fmt = "yaml"
@@ -393,7 +393,7 @@ def config_read(path, kind="", reveal=False):
             items.append({"file": rel(f, path), "line": ln, "key": k, "value": val[:300], "format": fmt, "classes": cl})
             if len(items) >= MAX_ENTRIES:
                 partial = True
-                notes.append(f"capped at {MAX_ENTRIES} entries")
+                notes.append(f"capped at {MAX_ENTRIES} entries: output is incomplete")
                 break
         if len(items) >= MAX_ENTRIES:
             break

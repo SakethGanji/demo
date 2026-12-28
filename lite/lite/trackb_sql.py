@@ -8,9 +8,10 @@ from .trackb_common import (blank, balanced, evidence, files_under, mask_text, r
 
 KINDS = "TABLE|INDEX|VIEW|PROCEDURE|PROC|FUNCTION|TRIGGER|PACKAGE\\s+BODY|PACKAGE|SEQUENCE"
 HDR = re.compile(r"(?:(?<=^)|(?<=[\n;\s]))(CREATE(?:\s+OR\s+(?:REPLACE|ALTER))?|ALTER)\s+(?:(?:UNIQUE|CLUSTERED|NONCLUSTERED|BITMAP|MATERIALIZED|EDITIONABLE|NONEDITIONABLE|"
-                 r"GLOBAL\s+TEMPORARY|FORCE|TEMPORARY|TEMP)\s+)*(" + KINDS + r")\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w.\[\]\"#@$]+)", re.I)
-BATCH = re.compile(r"^[ \t]*(?:GO(?:[ \t]+\d+)?|/)[ \t]*\r?$", re.I | re.M)
-NAME = r"[\w.\[\]\"#@$]+"
+                 r"GLOBAL\s+TEMPORARY|FORCE|TEMPORARY|TEMP|DEFINER\s*=\s*\S+|ALGORITHM\s*=\s*\w+|SQL\s+SECURITY\s+\w+)\s+)*(" + KINDS + r")\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w.\[\]\"#@$`]+)", re.I)
+BATCH = re.compile(r"^[ \t]*(?:GO(?:[ \t]+\d+)?|/|DELIMITER\b[^\n]*)[ \t]*\r?$", re.I | re.M)   # DELIMITER (MySQL) ends the previous routine/trigger like GO
+NAME = r"[\w.\[\]\"#@$`]+"
+_MYSQL = re.compile(r"(?i)\bENGINE\s*=|\bAUTO_INCREMENT\b|^[ \t]*DELIMITER\s|/\*!\d{5}", re.M)
 _ORA = re.compile(r"\b(VARCHAR2|NUMBER\s*\(|PLS_INTEGER|NVL\s*\(|SYSDATE|%TYPE|%ROWTYPE|DBMS_\w+|NOCOPY|RAISE_APPLICATION_ERROR|ADD_MONTHS|TABLESPACE|NOCACHE|PCTFREE|NOLOGGING|NEXTVAL|CURRVAL|EXCEPTION_INIT)\b|:=|\bIS\s*$", re.I | re.M)
 _TSQL = re.compile(r"(?:^[ \t]*GO[ \t]*$)|@\w+|\b(NVARCHAR|GETDATE|SYSDATETIME|RAISERROR|DATEADD|IDENTITY|NOCOUNT|DATEDIFF|EOMONTH)\b|\[\w+\]", re.I | re.M)
 _CACHE: dict = {}
@@ -225,7 +226,12 @@ def parse_sql(path, dialect="auto"):
         _CACHE[key] = r
         return r
     dia = guess_dialect(text, dialect)
-    ns = blank(blank(text), strings=True)        # comments and string contents blanked, offsets identical to text
+    hc = "all" if _MYSQL.search(text) else "spaced"     # MySQL: '#' starts a comment (an apostrophe inside it must not open a string literal)
+    # MySQL executable comments /*!50003 CREATE ... */ hold real code: keep the content, blank only the markers (same length)
+    code = re.sub(r"/\*!(\d*)(.*?)\*/", lambda m: " " * (3 + len(m.group(1))) + m.group(2) + "  ", text, flags=re.S) if "/*!" in text else text
+    nc = blank(code, hash_comments=hc)
+    ns = blank(nc, strings=True, hash_comments=hc)        # comments and string contents blanked, offsets identical to text
+    unterminated = (re.sub(r"''", "", nc).count("'") % 2) == 1
     starts = [0] + [m.end() for m in re.finditer("\n", text)]
     L = lambda off: bisect.bisect_right(starts, off)
     cuts = [m.start() for m in BATCH.finditer(ns)]
@@ -333,7 +339,12 @@ def parse_sql(path, dialect="auto"):
         objs.append(o)
     if not objs and re.search(r"\S", ns):
         notes.append(f"{path.name if hasattr(path, 'name') else path}: no CREATE TABLE/INDEX/VIEW/PROC/FUNCTION/TRIGGER found")
-    r = {"text": text, "ns": ns, "objects": objs, "notes": notes, "dialect": dia, "starts": starts}
+    problems = []
+    if not objs and re.search(r"\S", ns):
+        problems.append("no objects found in a non-empty file")
+    if unterminated:
+        problems.append("unterminated string literal: everything after it may have been treated as string text")
+    r = {"text": text, "ns": ns, "objects": objs, "notes": notes, "dialect": dia, "starts": starts, "problems": problems, "nc": nc}
     if len(_CACHE) > 64:
         _CACHE.clear()
     _CACHE[key] = r
@@ -348,10 +359,11 @@ def _sql_files(path):
 def sql_outline(path, dialect="auto", kind=""):
     """SQL (T-SQL/PL-SQL) outline per file: tables (columns/types/keys/constraints), indexes, views, procedures/functions (parameters, return type), triggers (table/timing/events), packages. kind= filters (table,index,view,proc,function,trigger). dialect=auto|tsql|oracle."""
     fs, notes = _sql_files(path)
-    items, partial, unk = [], False, []
+    items, partial, unk, reasons = [], False, [], []
     for f in fs:
         p = parse_sql(f, dialect)
         notes += p["notes"]
+        reasons += [f"sql_outline.{rel(f, path)}: {x}" for x in p.get("problems", [])]
         if p["text"] is None:
             unk.append(rel(f, path))
             continue
@@ -362,9 +374,10 @@ def sql_outline(path, dialect="auto", kind=""):
                   **{k: v for k, v in o.items() if k not in ("start", "end", "body_start", "line", "end_line", "schema") and v not in (None, [])}}
             if o["partial"]:
                 partial = True
+                reasons.append(f"sql_outline.{rel(f, path)}:{o['line']} {o['kind']} {o['name']}: parsed partially" + (f" ({o['error']})" if o.get("error") else ""))
             if o["kind"] in ("PROC", "FUNCTION", "TRIGGER") and p["dialect"]:
                 from .trackb_plsql import extract_flow
-                fl = extract_flow(p["text"], p["nc"] if "nc" in p else p.setdefault("nc", blank(p["text"])), o["body_start"], o["end"], o["name"], "", set(), p["starts"])
+                fl = extract_flow(p["text"], p["nc"], o["body_start"], o["end"], o["name"], "", set(), p["starts"])
                 cnt = {}
                 for x in fl:
                     cnt[x["kind"]] = cnt.get(x["kind"], 0) + 1
@@ -377,7 +390,7 @@ def sql_outline(path, dialect="auto", kind=""):
             items.append(it)
     return evidence("sql_outline", path, {"dialect": dialect, "kind": kind}, f"{len(items)} objects in {len(fs)} files" + (" (some partially parsed)" if partial else ""), items,
                     [*notes, "sqlglot normalises type names (INT shows as INTEGER); procedural bodies are not parsed into ASTs", "dialect constructs sqlglot rejects fall back to regex column splitting (partial=true)"],
-                    partial or bool(unk), unk)
+                    partial or bool(unk), unk, partial_reasons=reasons)
 
 
 # ---------------------------------------------------------------- deps
@@ -632,7 +645,7 @@ def sql_rules(path, dialect="auto", kinds="", object=""):
         notes += p["notes"]
         if p["text"] is None:
             continue
-        nc = blank(p["text"])
+        nc = p["nc"]
         units = [(o["name"], o["body_start"], o["end"]) for o in p["objects"] if o["kind"] in ("PROC", "FUNCTION", "VIEW", "TRIGGER")] or [("(script)", 0, len(nc))]
         for o in p["objects"]:      # package-level declarations (constants, exceptions, PRAGMA EXCEPTION_INIT): body_start up to the first member
             if o["kind"] in ("PACKAGE", "PACKAGE BODY"):

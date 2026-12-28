@@ -166,9 +166,26 @@ def extractor(name, exe, list_argv, parser, extract_argv, kinds, lic, note="", v
 def safe_extract(path, list_only=False, budget=8192, **limits) -> dict:
     """Pick the right extractor by magic bytes and run the three-stage safe pipeline. keep=True: output dir stays on disk."""
     k = sniff(path)
+    if "inno" in k:     # 7z would list the PE sections of the setup loader as "entries": never present those as an inventory
+        return _inno_report(path)
     pick = next((n for kinds, n in (({"msi"}, "msiextract"), ({"ishield"}, "unshield"), ({"rpm", "tar", "gz"}, "bsdtar"), ({"cab"}, "cabextract"),
                                     ({"zip", "7z", "ole", "nsis", "rar", "jar"}, "7z")) if k & kinds), "7z" if "pe" in k else None)
     if not pick:
         from .common import ToolError
         raise ToolError("unsupported_archive", f"no extractor for {'/'.join(sorted(k))}", "run `identify`")
     return run(REGISTRY[pick], path, budget=budget, keep=not list_only, list_only=list_only, **limits)
+
+
+def _inno_report(path):
+    """Inno Setup installer: honest detection only. The file list lives in compressed Inno structures that no extractor here decodes."""
+    from .common import make_evidence
+    import mmap
+    with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+        m = re.search(rb"Inno Setup Setup Data \(([\d.]+)\)( \(u\))?", mm)
+        ver, uni = (m.group(1).decode(), bool(m.group(2))) if m else (None, False)
+    return make_evidence("safe_extract", engine={"name": "lite-inno-detect", "version": "1"}, input_path=path, command=["signature scan"], params={"list_only": True},
+                         summary=f"Inno Setup installer{' ' + ver if ver else ''} (format: inno): file list NOT decoded; no entries are reported (7z would only show PE section names)",
+                         data={"format": "inno", "installer": "Inno Setup", "version": ver, "unicode": uni, "entries": None},
+                         partial=True, partial_reasons=["inno script not decoded"],
+                         limitations=["inno script not decoded: the file list, registry/run actions and scripts are inside compressed Inno structures; use `innoextract -l` (GPL, subprocess) offline",
+                                      "nothing was extracted"], unknown=["entries"])

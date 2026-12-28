@@ -1,6 +1,6 @@
 """Managed-code tools: .NET via ilspycmd, Java via Vineflower/CFR. All decompilation is cached by input SHA-256."""
 from __future__ import annotations
-import hashlib, json, re, struct, zipfile
+import hashlib, json, os, re, struct, zipfile
 from pathlib import Path
 from .archive import Walker
 from .common import (CFG, ToolError, cache_dir, make_evidence, require_ok, reset_dir, run_supervised, sha256_file)
@@ -61,19 +61,16 @@ def _ilspy(path, timeout=300):
     return srcs, json.loads(meta.read_text())["command"]
 
 
+_mcache = [None, None]
+
+
 def _members(srcs, type_q=None, name_q=None):
-    out = []
-    for f, t in srcs.items():
-        for m in outline(t):
-            if type_q and type_q not in m["type"]:
-                continue
-            if name_q and name_q.lower() not in m["name"].lower():
-                continue
-            out.append({**m, "file": f})
-    return out
+    if _mcache[0] is not srcs:      # the outline of a big decompile is expensive: scan once per srcs dict
+        _mcache[:] = [srcs, [{**m, "file": f} for f, t in srcs.items() for m in outline(t, f.endswith(".kt"))]]
+    return [m for m in _mcache[1] if (not type_q or type_q in m["type"]) and (not name_q or name_q.lower() in m["name"].lower())]
 
 
-def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, limit=5000):
+def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, reasons=(), data=None, extra_lim=(), extra_items=()):
     ms = _members(srcs, type_q, name_q)
     if kind:
         ms = [m for m in ms if m["kind"] == kind]
@@ -81,17 +78,41 @@ def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, limit=500
     for m in ms:
         types[m["type"]] = types.get(m["type"], 0) + 1
     items = [{"type": m["type"], "kind": m["kind"], "name": m["name"], "signature": m["header"],
-              "lines": f"{m['start']}-{m['end']}"} for m in ms][:limit]
-    summ = f"{len(types)} types, {len(ms)} members" + (f" (filter type={type_q!r} name={name_q!r})" if type_q or name_q else "")
+              "lines": f"{m['start']}-{m['end']}"} for m in ms] + list(extra_items)    # no cap: the full list is stored and paged with next_cursor
+    for x in extra_items:
+        types[x["type"]] = types.get(x["type"], 0) + 1
+    summ = f"{len(types)} types, {len(ms) + len(extra_items)} members" + (f" (filter type={type_q!r} name={name_q!r})" if type_q or name_q else "")
     return _ev(tool, path, engine, [cmd], {"type": type_q, "name": name_q, "kind": kind},
                summary=summ + "; types: " + ", ".join(f"{t}({n})" for t, n in list(types.items())[:12]), items=items,
                limitations=["member list comes from decompiled source via a heuristic outline scanner, not metadata tables",
-                            "compiler-generated members (lambdas, closures, state machines) appear as the decompiler renders them"])
+                            "compiler-generated members (lambdas, closures, state machines) appear as the decompiler renders them", *extra_lim],
+               partial_reasons=reasons, data=data)
+
+
+def _outline_gap(path, srcs):
+    """Cross-check the decompiled outline against the metadata tables: -> (partial_reasons, data, limitations). A metadata type that owns methods or fields but
+    is absent from the decompiler outline is a recall loss of this tool; net_metadata lists it."""
+    from .netmeta import Meta
+    try:
+        mt = Meta(path)
+    except ToolError as e:
+        return [], None, [f"metadata cross-check unavailable: {e.message}"]
+    norm = lambda n: re.sub(r"`\d+", "", n.replace("+", "."))
+    have, ty, nm, nf, miss = {m["type"] for m in _members(srcs)}, mt.types, len(mt.methods), len(mt.fields), []
+    for t, r in enumerate(ty, 1):
+        n = mt.tname(t)
+        hi_m, hi_f = (ty[t][5], ty[t][4]) if t < len(ty) else (nm + 1, nf + 1)
+        if (hi_m > r[5] or hi_f > r[4]) and "<" not in n and ">" not in n and norm(n) not in have:
+            miss.append(n)
+    data = {"metadata": {"types": len(mt.types), "methods": nm, "fields": nf}, "outline_types": len(have), "metadata_types_missing_from_outline": len(miss)}
+    reasons = [f"net_members.outline_gap: {len(miss)} of {len(mt.types)} metadata types with members are absent from the decompiled outline (first: {', '.join(miss[:3])})"] if miss else []
+    return reasons, data, ["decompiled outline is cross-checked against metadata tables (data.metadata); use net_metadata for the complete type/method/field list"]
 
 
 def net_members(path, type=None, name=None, kind=None):
     srcs, cmd = _ilspy(path)
-    return _list_members("net_members", path, srcs, cmd, {"name": "ilspycmd", "version": _version("ilspycmd")}, type, name, kind)
+    reasons, data, lim = _outline_gap(path, srcs)
+    return _list_members("net_members", path, srcs, cmd, {"name": "ilspycmd", "version": _version("ilspycmd")}, type, name, kind, reasons, data, lim)
 
 
 def _select(srcs, type_q, member_q):
@@ -146,7 +167,7 @@ def user_strings(path):
 
 def classify_strings(strs, srcs):
     """SQL / connection-string extraction. Credentials are masked in the output."""
-    outl = {f: outline(t) for f, t in srcs.items()}
+    outl = {f: outline(t, f.endswith(".kt")) for f, t in srcs.items()}
     items = []
     for s in strs:
         v = s["value"]
@@ -187,7 +208,7 @@ def net_diff(a, b):
 
 
 def _diff_result(tool, a, b, sa, sb, engine, cmds, notes):
-    d = diff_outlines({f: outline(t) for f, t in sa.items()}, {f: outline(t) for f, t in sb.items()})
+    d = diff_outlines({f: outline(t, f.endswith(".kt")) for f, t in sa.items()}, {f: outline(t, f.endswith(".kt")) for f, t in sb.items()})
     ch = d["changes"]
     what = [f"{c['member'].split('::')[-1]}: {w['kind']} {w['old']} -> {w['new']}" for c in ch for w in c.get("what", [])
             if w["kind"] in ("constant", "string", "condition", "identifier")]
@@ -230,23 +251,98 @@ def _java_input(path):
     return str(d / "classes")
 
 
-def _vf(path, engine="vineflower", timeout=300):
+def _vf(path, engine="vineflower", timeout=None):
+    """Decompile (cached per input sha256). Never fails on a decompiler timeout: whatever the engine wrote before the wall-clock bound
+    (LITE_JAVA_TIMEOUT, default 300 s) is used and the result is marked partial (see _vf_partial). Scans .java AND .kt output (Vineflower writes .kt for Kotlin)."""
     if engine not in ("vineflower", "cfr"):
         raise ToolError("bad_param", "engine must be vineflower or cfr")
+    timeout = int(timeout or os.environ.get("LITE_JAVA_TIMEOUT", 300))
     src = _java_input(path)
     d = cache_dir("java", f"{sha256_file(path)}-{engine}")
-    if not (d / "meta.json").exists():
+    old = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else None
+    if not old or (old.get("partial") and old.get("timeout", 0) < timeout):
         out = reset_dir(d / "src")
         cmd = ([CFG["java"], "-Xmx2g", "-jar", CFG["cfr"], src, "--outputdir", out, "--silent", "true"] if engine == "cfr"
                else [CFG["java"], "-Xmx2g", "-jar", CFG["vineflower"], src, out])
         r = run_supervised(cmd, timeout=timeout, mem_mb=3500, watch=out)
-        require_ok(r, engine, timeout)
-        if not list(out.rglob("*.java")):
-            raise ToolError("decompile_empty", f"{engine} produced no .java files (malformed or unsupported class files?)",
-                            (r.stderr or r.stdout)[-300:])
-        (d / "meta.json").write_text(json.dumps({"command": " ".join(r.command)}))
-    srcs = {str(f.relative_to(d / "src")): f.read_text("utf-8", "replace") for f in sorted((d / "src").rglob("*.java"))}
-    return srcs, json.loads((d / "meta.json").read_text())["command"], {"name": engine, "version": _version(engine)}
+        got = [*out.rglob("*.java"), *out.rglob("*.kt")]
+        reasons = []
+        if r.killed and got:
+            reasons.append(f"{engine}.{r.killed}: killed after {r.elapsed:.0f}s (bound {timeout}s); {len(got)} source files were written before the stop")
+        else:
+            require_ok(r, engine, timeout)
+        if not got:
+            raise ToolError("decompile_empty", f"{engine} produced no .java/.kt files (no classes in the input, or malformed/unsupported class files?)", (r.stderr or r.stdout)[-300:])
+        old = {"command": " ".join(r.command), "partial": reasons, "timeout": timeout}
+        (d / "meta.json").write_text(json.dumps(old))
+    srcs = {str(f.relative_to(d / "src")): f.read_text("utf-8", "replace") for f in sorted([*(d / "src").rglob("*.java"), *(d / "src").rglob("*.kt")])}
+    return srcs, old["command"], {"name": engine, "version": _version(engine)}
+
+
+def _vf_partial(path, engine="vineflower"):
+    m = cache_dir("java", f"{sha256_file(path)}-{engine}") / "meta.json"
+    return json.loads(m.read_text()).get("partial", []) if m.exists() else []
+
+
+def _desc(d):
+    """JVM descriptor -> readable '(int, String[]) void' style text."""
+    P = {"B": "byte", "C": "char", "D": "double", "F": "float", "I": "int", "J": "long", "S": "short", "Z": "boolean", "V": "void"}
+    out, i = [], 0
+    while i < len(d):
+        n = 0
+        while d[i] == "[":
+            n, i = n + 1, i + 1
+        if d[i] == "L":
+            e = d.index(";", i)
+            t, i = d[i + 1:e].replace("/", "."), e + 1
+        elif d[i] in P:
+            t, i = P[d[i]], i + 1
+        else:
+            t, i = d[i], i + 1      # '(' or ')'
+        out.append(t + "[]" * n)
+    s = ", ".join(out)
+    return s
+
+
+def _class_members(b: bytes):
+    """(binary class name, [(kind, name, descriptor, access)]) from a class file: constant pool + field/method tables only (no decompiler)."""
+    pool = _const_pool(b)
+    i = pool[0][1]
+    acc, this, sup, ni = struct.unpack_from(">HHHH", b, i)
+    i += 8 + 2 * ni
+    out = []
+    for kind in ("field", "method"):
+        n, = struct.unpack_from(">H", b, i)
+        i += 2
+        for _ in range(n):
+            fa, nm, ds, na = struct.unpack_from(">HHHH", b, i)
+            i += 8
+            for _ in range(na):
+                i += 6 + struct.unpack_from(">I", b, i + 2)[0]
+            out.append((kind, pool.get(nm, ("", "?"))[1], pool.get(ds, ("", "?"))[1], fa))
+    return pool.get(pool[this][1], ("", "?"))[1], out
+
+
+def _classfile_fallback(path, have):
+    """Members (from class files) of top-level classes with no decompiled source -> (items, n_classes_missing)."""
+    top = lambda n: n.removesuffix(".class").split("$")[0]
+    miss = {}
+    for n, b in _class_entries(path):
+        t = top(n)
+        if t.rpartition("/")[2] in ("module-info", "package-info") or t.startswith("META-INF/") or t.replace("/", ".") in have or any(h.startswith(t.replace("/", ".") + ".") for h in have):
+            continue
+        miss.setdefault(t, []).append(b)
+    items = []
+    for t, bs in sorted(miss.items()):
+        for b in bs:
+            try:
+                cn, ms = _class_members(b)
+            except (ValueError, struct.error, IndexError, KeyError):
+                continue
+            for kind, nm, ds, fa in ms:
+                items.append({"type": cn.replace("/", "."), "kind": kind, "name": nm, "signature": (f"{_desc(ds.partition(')')[2])} {nm}({_desc(ds[1:ds.index(')')])})" if kind == "method" else f"{_desc(ds)} {nm}"),
+                              "lines": None, "source": "classfile"})
+    return items, len(miss)
 
 
 def _nested_classes(path):
@@ -282,7 +378,13 @@ def java_classes(path, filter=None):
 
 def java_members(path, cls=None, name=None, kind=None, engine="vineflower"):
     srcs, cmd, eng = _vf(path, engine)
-    return _list_members("java_members", path, srcs, cmd, eng, cls and cls.replace("/", "."), name, kind)
+    reasons, lim, extra = list(_vf_partial(path, engine)), [], []
+    if _need(path, "java")["format"] in ("JAR", "Java class") and not (cls or name or kind):   # classes the decompiler did not emit: list from the class files
+        extra, nmiss = _classfile_fallback(path, {m["type"] for m in _members(srcs)})
+        if nmiss:
+            reasons.append(f"java_members.no_source: {nmiss} top-level classes have no decompiled source; {len(extra)} members listed from class files (signatures only)")
+            lim.append("members marked source=classfile come from the class-file tables, not the decompiler")
+    return _list_members("java_members", path, srcs, cmd, eng, cls and cls.replace("/", "."), name, kind, reasons, extra_lim=lim, extra_items=extra)
 
 
 def java_decompile(path, cls, member=None, engine="vineflower"):

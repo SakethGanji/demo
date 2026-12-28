@@ -4,7 +4,7 @@ config keys/hosts/ports/databases, class names) against identifier tokens of eve
 from __future__ import annotations
 import re, zipfile
 from pathlib import Path
-from .common import sha256_file
+from .common import cap_list, sha256_file
 from .trackb_common import MAX_READ, blank, evidence, files_under, mask_text, read_text, rel
 from .trackb_config import CONF_EXT, CONF_NAMES, classify, parse_config
 from .trackb_sched import parse_cron, parse_jil, parse_xml
@@ -44,17 +44,17 @@ def sniff(f, head):
 def text_type(f, text):
     ext, n = f.suffix.lower(), f.name.lower()
     s = text.lstrip()[:600]
-    if ext in (".sql", ".prc", ".fnc", ".trg", ".pks", ".pkb", ".ddl", ".vw", ".pls", ".plsql", ".tab") or re.search(r"(?im)^\s*CREATE\s+(OR\s+REPLACE\s+)?(TABLE|VIEW|PROC|FUNCTION|TRIGGER|INDEX|PACKAGE)\b", text[:20000]):
+    if ext in (".sql", ".prc", ".fnc", ".trg", ".pks", ".pkb", ".ddl", ".vw", ".pls", ".plsql", ".tab") or re.search(r"(?im)^[ \t]*CREATE\s+(OR\s+REPLACE\s+)?(TABLE|VIEW|PROC|FUNCTION|TRIGGER|INDEX|PACKAGE)\b", text[:20000]):
         return "sql"
     if ext in (".bat", ".cmd"):
         return "batch"
     if ext in SCRIPT_EXT or s.startswith("#!"):
         return "shell"
-    if re.search(r"(?im)^\s*insert_job\s*:", text[:20000]):
+    if re.search(r"(?im)^[ \t]*insert_job\s*:", text[:20000]):
         return "sched:autosys"
     if s.startswith("<") and re.search(r"(?i)<(job|task)\b[^>]*(jobname|cmdline|command)", text[:200000]):
         return "sched:xml"
-    if n in ("crontab", "cron") or "cron" in f.parent.name.lower() and ext == "" or re.search(r"(?m)^\s*(?:@\w+|[\d*/,-]+\s+[\d*/,-]+\s+[\d*/,?-]+\s+[\w*/,?-]+\s+[\w*/,?-]+)\s+/\S+", text[:20000]):
+    if n in ("crontab", "cron") or "cron" in f.parent.name.lower() and ext == "" or re.search(r"(?m)^[ \t]*(?:@\w+|[\d*/,-]+\s+[\d*/,-]+\s+[\d*/,?-]+\s+[\w*/,?-]+\s+[\w*/,?-]+)\s+/\S+", text[:20000]):
         return "sched:cron"
     if ext in CONF_EXT or n in CONF_NAMES or n.startswith(".env"):
         return "config"
@@ -69,7 +69,7 @@ def bundle_map(path, max_refs=8, reveal=False):
     """Entry point for a delivered system: inventory of every file (relative path, type via identify for binaries / content sniffing for text, size, sha256) and a component map: for each defined symbol (SQL tables/views/procs/functions/triggers, scripts, scheduler jobs, config keys, hosts, ports, databases, class names incl. jar entries) the artifacts that reference it, with file:line evidence; plus a file->file reference graph. Simple string cross-reference, not data-flow."""
     fs, notes = files_under(path, None)
     inv, sym, toks, texts, unk = [], {}, {}, {}, []
-    partial = False
+    partial, caps = False, []     # caps: machine-readable record of every limit that cut data
 
     def define(kind, name, f, line):
         if not name or len(name) < 4 or name.lower() in GENERIC or kind == "host" and not re.search(r"[\d.]", name):
@@ -100,7 +100,7 @@ def bundle_map(path, max_refs=8, reveal=False):
             if t == "archive" and zipfile.is_zipfile(f):
                 try:
                     with zipfile.ZipFile(f) as z:
-                        for i, e in enumerate(z.infolist()[:3000]):
+                        for i, e in enumerate(cap_list(z.infolist(), 3000, f"{rf} archive entries scanned", caps)):
                             nm = e.filename
                             _tokens(nm.replace("/", " ").replace(".class", ""), idents, dotted, ports)
                             if nm.endswith(".class") and not nm.endswith("package-info.class"):
@@ -157,7 +157,7 @@ def bundle_map(path, max_refs=8, reveal=False):
                     row["detail"] = {"jobs": len(jobs)}
                 elif t == "config":
                     ents, fmt, _p = parse_config(f, text)
-                    for ln, k, v in ents[:5000]:
+                    for ln, k, v in cap_list(ents, 5000, f"{rf} config entries scanned", caps):
                         cl = classify(k, v)
                         last = re.split(r"[./@\[\]]+", k)[-1]
                         if "host" in cl and "url" not in cl:
@@ -230,4 +230,4 @@ def bundle_map(path, max_refs=8, reveal=False):
     return evidence("bundle_map", path, {"max_refs": max_refs, "reveal": reveal}, f"{len(inv)} artifacts ({', '.join(f'{v} {k}' for k, v in sorted(types.items()))}); {len(used)}/{len(comps)} symbols referenced across files", items,
                     [*notes, "matching is by identifier token (case-insensitive), so common words used as table/column/script names can produce false references",
                      "binaries/archives are matched by printable strings (archives: entry names + first 2 MB of each entry, 32 MB budget), not decompiled", f"symbols shorter than 4 chars or generic words are ignored"],
-                    partial or bool(unk), unk)
+                    partial or bool(unk), unk, partial_reasons=caps)

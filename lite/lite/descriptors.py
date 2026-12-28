@@ -377,6 +377,7 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
     for i in items:
         cnt[i["kind"]] = cnt.get(i["kind"], 0) + 1
     notes = (w.notes if w else [])
+    caps = [f"java_descriptors.{n}: scan stopped after {c} {what}" for n, c, what, v in (("classes", 4000, "non-library classes (annotation scan)", nclass), ("annotations", 300, "annotation records", len(avals)), ("xml", 800, "XML files", nxml), ("properties", 60, "properties files", nprops)) if v >= c]
     lim = ["annotation values are read for javax/jakarta annotations on classes, fields and methods of non-library classes (capped at 300); annotations of WEB-INF/lib jars and Spring annotations are listed by name only",
            "vendor descriptors (WebSphere/WebLogic/JBoss/Geronimo/OpenEJB/Tomcat context) are harvested generically as key/value records, not validated against a schema",
            "XML is parsed with entity declarations and external references refused and DTDs never loaded; files that trigger this are reported as 'unparsed' items",
@@ -388,4 +389,4 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
                          command=["zipfile (in memory)", "defusedxml.fromstring"], params={"kind": kind, "member": member, "include_libs": include_libs, "reveal_secrets": bool(reveal_secrets)},
                          summary=f"{head['modules'][0]['type'] if head['modules'] else 'file'} {p.name}: {len(head['modules'])} modules, descriptors parsed: "
                                  + (", ".join(f"{k} x{v}" for k, v in sorted(cnt.items())) or "none") + (" ; reveal_secrets ON: credentials in clear text" if reveal_secrets else " ; credentials masked" if mc else ""),
-                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors), unknown=[])
+                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors or caps), partial_reasons=caps, unknown=[])

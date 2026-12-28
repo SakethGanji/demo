@@ -90,13 +90,16 @@ def rel(f, root):
 _BLANK = {}
 
 
-def blank(text: str, comments=True, strings=False, line_comment="--"):
-    """Same length and line structure; comments (and optionally string-literal contents) replaced by spaces. Linear regex pass."""
-    key = (comments, strings, line_comment)
+def blank(text: str, comments=True, strings=False, line_comment="--", hash_comments=None):
+    """Same length and line structure; comments (and optionally string-literal contents) replaced by spaces. Linear regex pass.
+    hash_comments: None | "spaced" (a '#' at line start or followed by a blank is a comment) | "all" (MySQL: every '#' outside a string runs to end of line)."""
+    key = (comments, strings, line_comment, hash_comments)
     if key not in _BLANK:
         alts = []
         if comments:
             alts += [r"(?P<c>/\*.*?(?:\*/|\Z))", r"(?P<l>" + re.escape(line_comment) + r"[^\n]*)"]
+            if hash_comments:    # before the string alternative: a quote inside a '#' comment must not open a literal
+                alts.append(r"(?P<l2>#[^\n]*)" if hash_comments == "all" else r"(?P<l2>(?:(?<=\n)|(?<=^)|(?<=[ \t]))#(?=[ \t\n]|\Z|[^\w@#])[^\n]*)")
         alts.append(r"(?P<s>'(?:[^']|'')*(?:'|\Z))")
         _BLANK[key] = re.compile("|".join(alts), re.S)
     sp = lambda t: re.sub(r"[^\n]", " ", t)
@@ -144,7 +147,7 @@ def split_top(s: str, sep=","):
     return [p.strip() for p in parts if p.strip()]
 
 
-def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=(), budget=8192):
+def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=(), budget=8192, partial_reasons=()):
     p = Path(path)
     lim = ["static text analysis only; nothing executed", "regex/heuristic extraction beyond what the parser library handles: see partial/unknown",
            *limitations]
@@ -153,4 +156,4 @@ def evidence(tool, path, params, summary, items, limitations=(), partial=False, 
     partial = partial or any("truncated to first" in str(l) for l in limitations)
     return make_evidence(tool, engine=ENGINE, input_path=p if p.is_file() else None, command=["parse text"],
                          params={**params, "path": str(path)}, summary=summary, items=items, limitations=lim, partial=partial,
-                         unknown=unknown, budget=int(budget))
+                         unknown=unknown, budget=int(budget), partial_reasons=partial_reasons)
