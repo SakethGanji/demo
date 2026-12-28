@@ -2,7 +2,7 @@
 from __future__ import annotations
 import math, re, struct, zipfile
 from pathlib import Path
-from .archive import Walker
+from .archive import Walker, open_zip
 from .common import ToolError
 
 MAX_READ = 512 << 20
@@ -10,7 +10,7 @@ OBFUSCATORS = [b"ConfuserEx", b"Dotfuscator", b"SmartAssembly", b"Eazfuscator", 
 PACKERS = [b"UPX!", b"ASPack", b"Themida", b"VMProtect", b"PECompact", b"MPRESS", b"Enigma"]
 FRAMEWORK_RE = re.compile(rb"\.NET(?:CoreApp|Framework|Standard),Version=v[\d.]+")
 RUNTIME_DLL_HINTS = {"msvbvm60.dll": "Visual Basic 6", "msvbvm50.dll": "Visual Basic 5", "mfc42.dll": "MFC (C++)",
-                     "mscoree.dll": ".NET (CLR loader)", "msvcrt.dll": "MSVC CRT", "libcob": "GnuCOBOL (libcob)",
+                     "mscoree.dll": ".NET (CLR loader)", "msvcrt.dll": "imports msvcrt.dll (system C runtime DLL; used by MSVC-era AND MinGW builds, not proof of MSVC)", "libcob": "GnuCOBOL (libcob)",
                      "cobrun": "Micro Focus COBOL runtime", "borlndmm.dll": "Delphi/BC++ (Borland)", "python": "embedded Python"}
 
 
@@ -23,6 +23,22 @@ def entropy(b: bytes) -> float:
         cnt[x] += 1
     n = min(n, 1 << 20)
     return -sum(c / n * math.log2(c / n) for c in cnt if c)
+
+
+COMPILER_RES = [(re.compile(rb"GCC: \(([^)\n]{1,80})\) ([\w.+-]+)"), "GCC"), (re.compile(rb"clang version ([\d.]+)"), "clang")]
+
+
+def compiler_from_strings(d: bytes) -> str | None:
+    """Real compiler named by embedded strings, e.g. 'GCC 13-win32 (MinGW-w64)'; None when no marker. Heuristic, not proof."""
+    head = d[:16 << 20]
+    mingw = bool(re.search(rb"Mingw-w64 runtime failure|__mingw_|mingw-w64|libgcc_s_|MinGW", head))
+    m = COMPILER_RES[0][0].search(head)
+    if m:
+        return f"GCC {m.group(2).decode('latin1')} ({m.group(1).decode('latin1')})" + (" - MinGW-w64 toolchain" if mingw or b"mingw" in m.group(1).lower() else "")
+    if mingw:
+        return "MinGW-w64 (GCC) toolchain (runtime markers; version string not found)"
+    m = COMPILER_RES[1][0].search(head)
+    return f"clang {m.group(1).decode()}" if m else None
 
 
 def read_file(path) -> bytes:
@@ -200,6 +216,11 @@ def _pe(d: bytes, hints, lim):
         info.update(subsystem=pi["subsystem"], authenticode_present=pi["authenticode"]["present"], hardening=pi["hardening"], **({"packed": pi["packed"]} if "packed" in pi else {}))
         hints.extend(h for h in ph if h not in hints)
         lim.extend(pl)
+        cs = compiler_from_strings(d)
+        if cs:
+            info["compiler_from_strings"] = cs
+            if "mingw" in cs.lower():
+                hints[:] = [h for h in hints if not h.startswith("runtime hint: imports msvcrt")] + ["runtime hint: msvcrt.dll import is the MinGW default C runtime, not an MSVC build"]
     except (struct.error, ValueError, IndexError) as e:
         lim.append(f"PE headers truncated or malformed ({e}); partial identification only")
     return info
@@ -208,10 +229,14 @@ def _pe(d: bytes, hints, lim):
 def _zip(path, hints, lim):
     info = {"format": "ZIP", "runtime": "unknown"}
     try:
-        z = zipfile.ZipFile(path)
+        z = open_zip(str(path))
     except zipfile.BadZipFile as e:
         lim.append(f"bad zip: {e}")
         return info
+    if getattr(z, "recovered", False):
+        lim.append(f"RECOVERED: no usable central directory/EOCD; {len(z.infolist())} entries found by scanning local file headers"
+                   + (f" ({len(z.damaged)} truncated)" if z.damaged else ""))
+        info["recovered_without_central_directory"] = True
     names = z.namelist()
     infos = z.infolist()
     cls = [n for n in names if n.endswith(".class")]

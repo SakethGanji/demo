@@ -4,7 +4,7 @@
 Each suite is a script that ran in its spike; it is executed as a subprocess and its PASS/FAIL (or ok/FAIL, "N / M passed") lines are counted.
 Suites whose input data is not on this machine are SKIPPED with a message, never silently passed. Exit code 1 if any suite has a failure.
 Config: LITE_HOME (caches; default a fresh temp dir so runs do not share state), LITE_GHIDRA_DIR (the Ghidra install; the ONE variable to
-change when the self-built 12.2_DEV is replaced), LITE_PYG_PYTHON, LITE_PE_BIN (built PE test binaries), LITE_WRAP_HOME (installed wrapper tools).
+change to point at another Ghidra (default: the official ghidra-release/ghidra_12.2_PUBLIC)), LITE_PYG_PYTHON, LITE_PE_BIN (built PE test binaries), LITE_WRAP_HOME (installed wrapper tools).
 Suites marked slow need Ghidra (minutes). Use `--fast` to skip them."""
 import json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -55,6 +55,8 @@ SUITES = [
     ("wrappers_real_samples", lambda: [PY, T / "run_wrappers.py"], 1800, True, lambda: need(os.environ.get("LITE_WRAP_HOME", "/home/user/spikes-wr") + "/samples")),
     ("web_regression", lambda: ["node", T / "web/run.mjs"], 600, False, lambda: need(ROOT / "web/node_modules/acorn") and "run `npm ci` in lite/web"),
     ("web_eval_scores", lambda: [PY, T / "web_eval/check.py"], 900, True, lambda: need(SPIKES / "fresh")),
+    ("s1a_regression", lambda: [PY, T / "test_s1.py"], 900, False, lambda: need_module("defusedxml")),
+    ("s1a_native_strings_paging", lambda: [PY, T / "test_s1_native.py"], 900, True, lambda: None),
     ("web_selftest", lambda: ["sh", ROOT / "web/selftest.sh", str(SCRATCH / "web-store")], 600, False, lambda: need(EVAL / "web/app")),
 ]
 

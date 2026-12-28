@@ -10,6 +10,7 @@ EXPECT = {
                     "net_members net_decompile net_strings net_diff java_classes java_members java_decompile java_strings java_diff",
     "descriptors(3)": "java_descriptors net_assembly net_config",
     "native(1)": "pe_info",
+    "packers(1)": "unpack",
     "dossier(4)": "native_dossier native_match native_diff native_trace",
     "wrappers(14)": "diec capa floss yara ghidriff olevba oledir mdb_tables mdb_schema mdb_export jdeps msi_tables msi_table safe_extract",
     "web(13)": "web_identify web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",

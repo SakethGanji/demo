@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-bnd xmlns="http://websphere.ibm.com/xml/ns/javaee" version="1.0">
+  <virtual-host name="default_host"/>
+  <resource-ref name="jdbc/OrdersDS" binding-name="jdbc/orders_prod"/>
+  <security-role name="admin"><user name="alice"/><group name="cn=admins,o=acme"/></security-role>
+</web-bnd>

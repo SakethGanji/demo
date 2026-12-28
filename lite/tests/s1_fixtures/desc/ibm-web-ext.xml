@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-ext xmlns="http://websphere.ibm.com/xml/ns/javaee" version="1.0">
+  <context-root uri="/shop"/>
+  <session-management>
+    <cookie name="SHOPSESSION" domain=".acme.test" path="/" secure="true" http-only="true" maximum-age="1800"/>
+  </session-management>
+  <enable-serving-servlets-by-class-name value="false"/>
+</web-ext>

@@ -40,7 +40,22 @@ def _mask(t: str) -> str:
 
 
 def _strip_attrs(h: str) -> str:
-    h = re.sub(r"^\s*(\[[^\]]*\]\s*|@\w+(\([^)]*\))?\s*)+", "", h.strip())
+    h = h.strip()
+    while True:     # leading [C# attrs] and @Java annotations, whose (...) may nest and may contain { } array values
+        m = re.match(r"(\[[^\]]*\]|@[\w.]+)\s*", h)
+        if not m:
+            break
+        j = m.end()
+        if m.group(1).startswith("@") and h[j:j + 1] == "(":
+            d = 0
+            for k in range(j, len(h)):
+                d += (h[k] == "(") - (h[k] == ")")
+                if d == 0:
+                    j = k + 1
+                    break
+            else:
+                j = len(h)
+        h = h[j:].lstrip()
     return re.sub(r"\s+", " ", h).strip()
 
 
@@ -59,7 +74,7 @@ def outline(text: str) -> list[dict]:
             hdr_mask = _strip_attrs(m[last:i])
             parent_is_type = not stack or stack[-1][0] == "type"
             if c == "{":
-                is_init = bool(re.search(r"(?<![=!<>])=(?![=>])", hdr_mask)) or (init > 0)
+                is_init = bool(re.search(r"(?<![=!<>])=(?![=>])", hdr_mask)) or (init > 0) or m[last:i].count("(") > m[last:i].count(")")
                 if init or is_init:
                     init += 1
                     stack.append(["other", "", last, i, hdr]); i += 1

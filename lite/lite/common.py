@@ -8,7 +8,7 @@ HOME = Path(os.environ.get("LITE_HOME", Path.home() / ".cache" / "rea-lite"))
 TOOLS = Path(os.environ.get("LITE_TOOLS", "/home/user/tools"))
 EVAL = Path("/home/user/eval/managed/tools")
 CFG = {  # every external dependency is overridable by env var
-    "ghidra_dir": os.environ.get("LITE_GHIDRA_DIR", str(TOOLS / "ghidra/ghidra_12.2_DEV")),
+    "ghidra_dir": os.environ.get("LITE_GHIDRA_DIR", str(TOOLS / "ghidra-release/ghidra_12.2_PUBLIC")),
     "ghidra_java": os.environ.get("LITE_GHIDRA_JAVA", str(TOOLS / "jdk")),
     "pyg_python": os.environ.get("LITE_PYG_PYTHON", str(TOOLS / "pyg-venv/bin/python")),
     "java": os.environ.get("LITE_JAVA", "java"),

@@ -316,6 +316,7 @@ def _const_pool(b: bytes):
         else:
             raise ValueError(f"bad constant tag {t}")
         k += 1
+    pool[0] = ("end", i)    # offset just after the constant pool
     return pool
 
 
@@ -329,6 +330,8 @@ def java_strings(path, cls=None, sql_only=False, numbers=False):
             bad += 1
             continue
         for v in pool.values():
+            if v[0] == "end":
+                continue
             if v[0] == "s" and pool.get(v[1], ("",))[0] == "u":
                 strs.append({"class": n, "value": pool[v[1]][1]})
             elif numbers and v[0] in "ilfd":

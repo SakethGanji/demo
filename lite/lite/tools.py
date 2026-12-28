@@ -7,6 +7,7 @@ from .identify import identify_file
 from .descriptors import java_descriptors
 from .dotnet_meta import net_assembly, net_config
 from .pe import pe_info
+from .packers import unpack
 from .wrapper_tools import WRAPPERS
 from .web_tools import WEB
 
@@ -39,11 +40,12 @@ def _lazy_native(n):
 
 
 NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
-LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, **{n: getattr(managed, n) for n in
+LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, "unpack": unpack, **{n: getattr(managed, n) for n in
          ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
           "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS, **WEB}
 DOC = {
     "java_descriptors": "Java: deployment descriptors from EAR/WAR/JAR incl. nested modules: web.xml (servlets+URL maps, filters, security constraints, resource refs), ejb-jar.xml (bean types, tx), application.xml (modules, context roots), vendor bindings, persistence.xml, Spring/Hibernate/log4j/Struts. kind= and member= filter.",
+    "unpack": "Unpack UPX (upx -d when installed, else header-only: original size/method/sections, clearly marked NOT unpacked) and analyse NSIS installers (header, file list, recovered strings; the .nsi script itself is not recoverable). Returns the unpacked file path+sha256 to feed to native_* tools.",
     "net_assembly": ".NET: assembly name/version/public key token/target framework, referenced assemblies with versions, P/Invoke modules, resources, obfuscation indicators (metadata tables only).",
     "net_config": ".NET: app.config/web.config (or the .config next to a .dll/.exe): appSettings, connectionStrings (masked), WCF endpoints/bindings/behaviors/contracts, system.web, binding redirects.",
     "pe_info": "PE (EXE/DLL) structure from bytes, no Ghidra needed: sections+flags+entropy, imports per DLL, exports (names/ordinals), resources (version info, string table, RCDATA), Authenticode presence, hardening, packer/.NET/Delphi/VB/MFC hints. section=all|sections|imports|exports|version_info|resources.",

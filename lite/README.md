@@ -7,10 +7,10 @@ Report with every conflict and test result: `/home/user/demo/validation/31-merge
 ```
 PY=/home/user/tools/pyg-venv/bin/python        # needs: mcp, defusedxml (requirements.txt), pyghidra/jpype (Ghidra tools)
 export LITE_HOME=~/.cache/rea-lite             # caches: ghidra projects, decompiled sources, evidence JSON, runs registry
-export LITE_GHIDRA_DIR=/home/user/tools/ghidra/ghidra_12.2_DEV   # THE one variable to change when the self-built Ghidra is replaced
-$PY -m lite --list                             # 54 tools
+export LITE_GHIDRA_DIR=/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC   # THE one variable to change when the self-built Ghidra is replaced
+$PY -m lite --list                             # 55 tools
 $PY -m lite native_dossier /path/bin main      # CLI: tool, positional params, --param value
-$PY -m lite.mcp_server                         # the single MCP stdio server (same 54 tools)
+$PY -m lite.mcp_server                         # the single MCP stdio server (same 55 tools)
 $PY -m lite daemon-stop
 (cd web && npm ci)                             # once: acorn + prettier for the web_* tools (node 22)
 $PY tests/run_all.py [--fast] [--json out.json] [suite...]   # every suite, one command
@@ -23,6 +23,7 @@ Other env vars: `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VI
 |---|---|---|
 | `common.py` | base + all | config, hashing, `run_supervised` (delegates to `sup`), evidence records, budgeted paging, Ghidra-clean cache path |
 | `sup.py`, `daemon.py`, `worker.py` | supervision | guard process/token/pidfd supervision; front daemon + killable Ghidra worker |
+| `packers.py` | session 1a | `unpack`: UPX (`upx -d` or header-only) and NSIS header/file list; `appdesc.py`: WebSphere/WebLogic descriptors + Java annotation values |
 | `native.py`, `native_import.py`, `pe.py` | native | PyGhidra tools, any-address decompile, C++ names, main inference; PE reader (`pe_info`) |
 | `dossier.py`, `matching.py`, `nativediff.py`, `trace.py` | dossier | `native_dossier`, `native_match`, `native_diff`, `native_trace` |
 | `identify.py`, `archive.py`, `descriptors.py`, `dotnet_meta.py`, `xmlsafe.py` | descriptors (+native hook) | identify, nested EAR/WAR walker, `java_descriptors`, `net_assembly`, `net_config` |

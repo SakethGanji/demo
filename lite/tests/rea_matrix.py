@@ -4,7 +4,7 @@ from pathlib import Path
 sys.argv = [sys.argv[0]]
 from supervision_matrix import *   # noqa
 REA = "/home/user/morluto/rea-eval-native/scripts/rea.mjs"
-ENVX = {"JAVA_HOME": "/home/user/tools/jdk", "GHIDRA_INSTALL_DIR": "/home/user/tools/ghidra/ghidra_12.2_DEV", "PATH": "/home/user/tools/jdk/bin:" + os.environ["PATH"], "REA_VINEFLOWER_COMMAND": "/tmp/lt-bin/vineflower"}
+ENVX = {"JAVA_HOME": "/home/user/tools/jdk", "GHIDRA_INSTALL_DIR": "/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC", "PATH": "/home/user/tools/jdk/bin:" + os.environ["PATH"], "REA_VINEFLOWER_COMMAND": "/tmp/lt-bin/vineflower"}
 R = []
 
 

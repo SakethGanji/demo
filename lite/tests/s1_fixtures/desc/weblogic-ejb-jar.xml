@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<weblogic-ejb-jar xmlns="http://xmlns.oracle.com/weblogic/weblogic-ejb-jar">
+  <weblogic-enterprise-bean>
+    <ejb-name>OrderMDB</ejb-name>
+    <message-driven-descriptor>
+      <pool><max-beans-in-free-pool>16</max-beans-in-free-pool><initial-beans-in-free-pool>2</initial-beans-in-free-pool></pool>
+      <destination-jndi-name>jms/OrdersQueue</destination-jndi-name><connection-factory-jndi-name>jms/CF</connection-factory-jndi-name>
+    </message-driven-descriptor>
+  </weblogic-enterprise-bean>
+  <security-role-assignment><role-name>clerk</role-name><principal-name>dave</principal-name></security-role-assignment>
+</weblogic-ejb-jar>

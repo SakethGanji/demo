@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<ejb-jar xmlns="http://java.sun.com/xml/ns/javaee" version="3.0">
+  <enterprise-beans>
+    <session><ejb-name>QuoteBean</ejb-name><ejb-class>com.acme.QuoteBean</ejb-class><session-type>Stateless</session-type></session>
+  </enterprise-beans>
+</ejb-jar>

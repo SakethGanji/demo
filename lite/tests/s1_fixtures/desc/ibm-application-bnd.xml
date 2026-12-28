@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application-bnd xmlns="http://websphere.ibm.com/xml/ns/javaee" version="1.0">
+  <security-role name="admin"><user name="bob"/><special-subject type="ALL_AUTHENTICATED_USERS"/></security-role>
+  <security-role name="auditor"><group name="auditors"/></security-role>
+</application-bnd>

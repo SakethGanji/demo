@@ -1,9 +1,12 @@
 """java_descriptors: read Java EE / framework deployment descriptors out of EAR/WAR/JAR (nested, in memory, bounded)."""
 from __future__ import annotations
-import re, zipfile
+import re, struct, zipfile
 from pathlib import Path
 from .archive import Walker
 from .common import ToolError, canon, make_evidence
+from .managed import _const_pool
+from . import xmlsafe
+from .appdesc import p_appserver, read_annotations
 from .xmlsafe import MASKED, Refused, mask, params, parse_xml, rows, tx, txs
 
 JDBC_SEG = {"jdbc", "datasource", "driver", "drivername", "driverclassname", "url", "jndi", "jndiname", "host", "hostname", "port", "user", "username", "password", "pwd", "passwd", "ldap", "smtp", "dialect", "database", "db", "connection"}
@@ -190,15 +193,20 @@ def p_cdi(r):
     return {"discovery_mode": r.get("bean-discovery-mode"), "alternatives": txs(r, "alternatives/class"), "interceptors": txs(r, "interceptors/class")}
 
 
+def p_app(r):
+    d = {**p_appserver(r), "records": p_vendor(r)["records"]}
+    return d if d["records"] else {k: v for k, v in d.items() if k != "records"}
+
+
 ROOTS = {"web-app": ("web", p_web), "web-fragment": ("web-fragment", p_web), "ejb-jar": ("ejb", p_ejb), "application": ("ear", p_ear),
          "persistence": ("persistence", p_persistence), "hibernate-configuration": ("hibernate-cfg", p_hcfg), "hibernate-mapping": ("hibernate-hbm", p_hbm),
          "struts-config": ("struts1", p_struts), "struts": ("struts2", p_struts), "faces-config": ("jsf", p_faces),
-         "Configuration": ("log4j2", p_log), "weblogic-web-app": ("weblogic-web", p_vendor), "weblogic-ejb-jar": ("weblogic-ejb", p_vendor),
-         "weblogic-application": ("weblogic-app", p_vendor), "jboss-web": ("jboss-web", p_vendor), "jboss": ("jboss-ejb", p_vendor),
+         "Configuration": ("log4j2", p_log), "weblogic-web-app": ("weblogic-web", p_app), "weblogic-ejb-jar": ("weblogic-ejb", p_app),
+         "weblogic-application": ("weblogic-app", p_app), "web-ext": ("ibm-web-ext", p_app), "jboss-web": ("jboss-web", p_vendor), "jboss": ("jboss-ejb", p_vendor),
          "jboss-app": ("jboss-app", p_vendor), "jboss-deployment-structure": ("jboss-deployment", p_vendor), "jboss-ejb3": ("jboss-ejb3", p_vendor),
-         "web-bnd": ("ibm-web-bnd", p_vendor), "WebAppBinding": ("ibm-web-bnd", p_vendor), "WebAppExtension": ("ibm-web-ext", p_vendor),
-         "ejb-jar-bnd": ("ibm-ejb-bnd", p_vendor), "EJBJarBinding": ("ibm-ejb-bnd", p_vendor), "application-bnd": ("ibm-app-bnd", p_vendor),
-         "ApplicationBinding": ("ibm-app-bnd", p_vendor), "web-app-bnd": ("ibm-web-bnd", p_vendor), "Context": ("tomcat-context", p_vendor), "Server": ("tomcat-server", p_vendor),
+         "web-bnd": ("ibm-web-bnd", p_app), "WebAppBinding": ("ibm-web-bnd", p_app), "WebAppExtension": ("ibm-web-ext", p_app),
+         "ejb-jar-bnd": ("ibm-ejb-bnd", p_app), "EJBJarBinding": ("ibm-ejb-bnd", p_app), "application-bnd": ("ibm-app-bnd", p_app),
+         "ApplicationBinding": ("ibm-app-bnd", p_app), "web-app-bnd": ("ibm-web-bnd", p_app), "Context": ("tomcat-context", p_vendor), "Server": ("tomcat-server", p_vendor),
          "openejb-jar": ("openejb", p_vendor), "ejb-jar-ext": ("ibm-ejb-ext", p_vendor), "entity-mappings": ("jpa-orm", lambda r: {
              "entities": [{"class": e.get("class"), "table": e.find("table").get("name") if e.find("table") is not None else None} for e in r.findall("entity")]})}
 
@@ -213,9 +221,7 @@ def classify(root, info):
         if any("jakarta.apache.org/log4j" in u for u in info["namespaces"]) or root.find("appender") is not None or root.find("logger") is not None:
             return ("log4j-or-logback", p_log)
         return ("hibernate-cfg", p_hcfg) if root.find("session-factory") is not None else None
-    if t.endswith("web-app") and t != "web-app":
-        return ("vendor-web", p_vendor)
-    return ROOTS.get(t) or (("geronimo", p_vendor) if "geronimo" in "".join(info["namespaces"]) else None)
+    return ROOTS.get(t) or (("vendor-web", p_vendor) if t.endswith("web-app") and t != "web-app" else None) or (("geronimo", p_vendor) if "geronimo" in "".join(info["namespaces"]) else None)
 
 
 def scan_props(data, path):
@@ -257,17 +263,28 @@ def _mod_type(rel_names, container):
     return "JAR"
 
 
-def java_descriptors(path, kind=None, member=None, include_libs=False):
+def java_descriptors(path, kind=None, member=None, include_libs=False, reveal_secrets=False):
     """Java EE / framework descriptors from EAR/WAR/JAR (nested archives opened in memory under depth/size/entry limits): web.xml, ejb-jar.xml,
-    application.xml, vendor bindings (WebSphere/WebLogic/JBoss), persistence.xml, Spring, Hibernate, log4j, Struts. kind/member filter the output."""
+    application.xml, vendor bindings (WebSphere/WebLogic/JBoss), persistence.xml, Spring, Hibernate, log4j, Struts. kind/member filter the output.
+    WebSphere (ibm-web-ext/bnd, ibm-application-bnd; xml+xmi) and WebLogic (weblogic*.xml) descriptors yield context root, role->principal bindings, session cookie, resource bindings, pool settings.
+    javax/jakarta annotation values (@MessageDriven activationConfig, @Resource, @TransactionAttribute, @Schedule ...) are read from class files.
+    reveal_secrets=true is an explicit opt-in that returns masked passwords in clear text; the default masks them."""
+    xmlsafe.REVEAL[0] = bool(reveal_secrets)
+    try:
+        return _java_descriptors(path, kind, member, include_libs, reveal_secrets)
+    finally:
+        xmlsafe.REVEAL[0] = False
+
+
+def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
     p = Path(path)
     if not p.is_file():
         raise ToolError("input_not_found", f"{path} is not a readable file")
-    w = Walker(str(p)) if zipfile.is_zipfile(p) else None
+    w = Walker(str(p)) if (zipfile.is_zipfile(p) or p.read_bytes()[:4] == b"PK\x03\x04") else None
     if w is None and p.suffix.lower() != ".xml":
         raise ToolError("wrong_input_type", f"{path} is neither a zip-based archive nor an .xml descriptor")
     mods, items, annot, skipped, nxml, nprops, nclass = {}, [], {}, [], 0, 0, 0
-    errors, seen, dups = 0, set(), []
+    errors, seen, dups, avals = 0, set(), [], []
     before = MASKED[0]
 
     def handle(vpath, data):
@@ -307,6 +324,11 @@ def java_descriptors(path, kind=None, member=None, include_libs=False):
                 if not lib and nclass < 4000:
                     nclass += 1
                     data = w.read(zf, info, 1 << 20) or b""
+                    if (b"Ljavax/" in data or b"Ljakarta/" in data) and len(avals) < 300:
+                        try:
+                            avals += [{"class": vpath.rsplit("!/", 1)[-1], **a} for a in read_annotations(data, _const_pool(data))]
+                        except (ValueError, struct.error, IndexError):
+                            pass
                     for lbl, pats in ANNOT:
                         if any(x in data for x in pats):
                             annot.setdefault(lbl, []).append(vpath.rsplit("!/", 1)[-1])
@@ -333,6 +355,8 @@ def java_descriptors(path, kind=None, member=None, include_libs=False):
     items = [i for i in items if i["kind"] != "unparsed"]
     if dups:
         w.note(f"{len(dups)} duplicate zip entries ignored (only the first of each name is examined), e.g. {dups[0]}")
+    if avals:
+        items += _split({"file": p.name, "kind": "annotations", "annotated": avals[:300]})
     if kind:
         items = [i for i in items if kind.lower() in i["kind"].lower()]
     if bad:   # one grouped item: hostile/malformed/entity-bearing XML is reported, never expanded
@@ -353,7 +377,7 @@ def java_descriptors(path, kind=None, member=None, include_libs=False):
     for i in items:
         cnt[i["kind"]] = cnt.get(i["kind"], 0) + 1
     notes = (w.notes if w else [])
-    lim = ["annotation-configured servlets/EJBs/URL patterns/JNDI names are NOT read: annotated classes are listed under 'annotations' without attribute values (decompile to see them)",
+    lim = ["annotation values are read for javax/jakarta annotations on classes, fields and methods of non-library classes (capped at 300); annotations of WEB-INF/lib jars and Spring annotations are listed by name only",
            "vendor descriptors (WebSphere/WebLogic/JBoss/Geronimo/OpenEJB/Tomcat context) are harvested generically as key/value records, not validated against a schema",
            "XML is parsed with entity declarations and external references refused and DTDs never loaded; files that trigger this are reported as 'unparsed' items",
            "values of keys named like password/secret/token and password= inside URLs/connection strings are masked (***)",
@@ -361,7 +385,7 @@ def java_descriptors(path, kind=None, member=None, include_libs=False):
     items = [head, *items]
     mc = MASKED[0] > before
     return make_evidence("java_descriptors", engine={"name": "lite-descriptors", "version": "1", "xml": "defusedxml/expat"}, input_path=path,
-                         command=["zipfile (in memory)", "defusedxml.fromstring"], params={"kind": kind, "member": member, "include_libs": include_libs},
+                         command=["zipfile (in memory)", "defusedxml.fromstring"], params={"kind": kind, "member": member, "include_libs": include_libs, "reveal_secrets": bool(reveal_secrets)},
                          summary=f"{head['modules'][0]['type'] if head['modules'] else 'file'} {p.name}: {len(head['modules'])} modules, descriptors parsed: "
-                                 + (", ".join(f"{k} x{v}" for k, v in sorted(cnt.items())) or "none") + (" ; credentials masked" if mc else ""),
-                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors), unknown=["annotation values"] if annot else [])
+                                 + (", ".join(f"{k} x{v}" for k, v in sorted(cnt.items())) or "none") + (" ; reveal_secrets ON: credentials in clear text" if reveal_secrets else " ; credentials masked" if mc else ""),
+                         items=items, limitations=[x for x in lim if x], partial=bool(notes or errors), unknown=[])

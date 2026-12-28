@@ -15,6 +15,7 @@ XML_MAX = 4 << 20
 SECRET = re.compile(r"pass(word|wd|phrase)?\b|pwd|secret|(?<!publickey)token|api[-_.]?key|credential(?!type)|private[-_.]?key|shared[-_.]?access", re.I)
 PLACEHOLDER = re.compile(r"\$\{[^}]*\}|#\{[^}]*\}|%[A-Za-z_]+%|")
 MASKED = [0]   # count of values masked so far (callers diff it to set contains_credential)
+REVEAL = [False]   # explicit opt-in (java_descriptors reveal_secrets=true): secrets are returned in clear text; default masks them
 
 
 class Refused(Exception):
@@ -23,7 +24,7 @@ class Refused(Exception):
 
 def mask(key, val):
     """Mask secrets: by key name, plus password=... inside connection strings and user:pass@ in URLs."""
-    if not isinstance(val, str) or not val.strip():
+    if not isinstance(val, str) or not val.strip() or REVEAL[0]:
         return val
     if SECRET.search(key or "") and not PLACEHOLDER.fullmatch(val.strip()):
         MASKED[0] += 1

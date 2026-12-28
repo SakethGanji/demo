@@ -1,7 +1,7 @@
 """PE structure reader (bytes only, never executes or loads the target): sections, imports, exports, resources/version info,
 Authenticode presence, packer and compiler hints. Independent of Ghidra, so it is instant and works on packed or odd files."""
 from __future__ import annotations
-import re, struct
+import datetime, re, struct
 from .common import ToolError, make_evidence
 from .identify import entropy, read_file
 
@@ -135,7 +135,8 @@ def parse(path=None, d=None):
     p = PE(d)
     info = {"machine": {0x14c: "x86", 0x8664: "x86-64", 0x1c4: "ARMv7", 0xaa64: "ARM64"}.get(p.machine, hex(p.machine)), "bits": 64 if p.plus else 32,
             "dll": bool(p.chars & 0x2000), "subsystem": SUBSYS.get(p.subsystem, str(p.subsystem)), "entry_rva": f"0x{p.entry_rva:x}",
-            "image_base": hex(p.image_base), "timestamp": p.stamp, "hardening": [v for k, v in DLLCH.items() if p.dllch & k]}
+            "image_base": hex(p.image_base), "timestamp": p.stamp,
+            "timestamp_utc": (datetime.datetime.fromtimestamp(p.stamp, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if p.stamp else None), "hardening": [v for k, v in DLLCH.items() if p.dllch & k]}
     secs = [{"name": s["name"], "va": f"0x{s['va']:x}", "vsize": s["vsize"], "raw_size": s["rsize"],
              "flags": ("r" if s["ch"] & 0x40000000 else "-") + ("w" if s["ch"] & 0x80000000 else "-") + ("x" if s["ch"] & 0x20000000 else "-"),
              "entropy": round(entropy(d[s["raw"]:s["raw"] + s["rsize"]]), 2)} for s in p.secs]
@@ -218,6 +219,11 @@ def parse(path=None, d=None):
         hints.append("section with zero raw size but large virtual size: possible self-unpacking layout")
     if b"Rich" in d[:0x400]:
         hints.append("Rich header: Microsoft linker (MSVC/VB6/MASM)")
+    from .identify import compiler_from_strings
+    cs = compiler_from_strings(d)
+    if cs:
+        info["compiler_from_strings"] = cs
+        hints.append("compiler (from strings): " + cs)
     if re.search(rb"GCC: \(|__mingw|mingw-w64", d[:4 << 20]):
         hints.append("MinGW-w64 (GCC) CRT markers")
     if any(n in ("CODE", "DATA", "BSS") for n in names) or re.search(rb"Embarcadero Delphi|Borland (Delphi|C\+\+)|\x07TObject|Software\\Borland\\Delphi", d[:8 << 20]):
@@ -231,11 +237,23 @@ def parse(path=None, d=None):
 
 def pe_info(path, section="all"):
     """PE structure: sections (flags, entropy), imports (per DLL), exports (names/ordinals), resources (version info, string table, RCDATA),
-    Authenticode PRESENCE, hardening flags, packer/compiler/.NET hints. Reads bytes only; works without Ghidra and on packed files."""
+    Authenticode PRESENCE, hardening flags, entry point RVA, subsystem, build timestamp (COFF TimeDateStamp: can be forged or zeroed by reproducible builds), packer/compiler/.NET hints.
+    Reads bytes only; works without Ghidra and on packed files. section=all|sections|imports|exports|version_info|resources, or the NAME of one PE section (e.g. .text) to return only that section."""
     info, imps, hints, lim = parse(path)
     lim = lim + ["hints are heuristics from headers/strings, not proof", "Authenticode: presence/size only; signature and certificate chain are NOT verified"]
-    cat = {k: v for k, v in info.items() if k in ("machine", "bits", "dll", "subsystem", "entry_rva", "image_base", "hardening", "packed", "runtime", "pdb_path",
-                                                    "overlay_bytes", "authenticode")}
+    kinds = ("all", "sections", "imports", "exports", "version_info", "resources", "string_table")
+    one = None
+    if section not in kinds:
+        one = [s for s in info["sections"] if s["name"].lower() == section.lower()]
+        if not one:
+            raise ToolError("bad_param", f"section {section!r} is neither a kind ({', '.join(kinds)}) nor a section of this file", "sections: " + ", ".join(s["name"] for s in info["sections"]))
+    cat = {k: v for k, v in info.items() if k in ("machine", "bits", "dll", "subsystem", "entry_rva", "image_base", "timestamp", "timestamp_utc", "hardening", "packed", "runtime", "pdb_path",
+                                                    "overlay_bytes", "authenticode", "compiler_from_strings")}
+    if one:
+        data = {"section": one[0], "entry_rva": cat["entry_rva"], "image_base": cat["image_base"]}
+        return make_evidence("pe_info", engine={"name": "lite-pe-reader", "version": "1"}, input_path=path, command=["parse PE headers/tables"], params={"section": section},
+                             summary=f"PE section {one[0]['name']}: va {one[0]['va']}, vsize {one[0]['vsize']}, raw {one[0]['raw_size']}, flags {one[0]['flags']}, entropy {one[0]['entropy']}",
+                             data=data, limitations=lim)
     data = {**cat, "hints": hints}
     for k in ("sections", "exports", "version_info", "string_table", "resources"):
         if k in info and section in ("all", k):

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<applicationbnd:ApplicationBinding xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:applicationbnd="applicationbnd.xmi" xmi:id="ApplicationBinding_1">
+  <authorizationTable xmi:id="AuthorizationTable_1">
+    <authorizations xmi:id="RoleAssignment_1"><users xmi:id="User_1" name="xmiuser"/><groups xmi:id="Group_1" name="xmigroup"/><role href="META-INF/application.xml#SecurityRole_1"/></authorizations>
+  </authorizationTable>
+</applicationbnd:ApplicationBinding>

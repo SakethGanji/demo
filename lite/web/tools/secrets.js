@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { read } from '../lib/core.js';
 import { parse, walk, fold, render, keyName, line } from '../lib/ast.js';
-import { buildEnv } from '../lib/units.js';
+import { buildEnv, tooDeep } from '../lib/units.js';
 import { readMap } from '../lib/sources.js';
 
 const PAT = [
@@ -16,24 +16,34 @@ const PAT = [
   ['slack_webhook_url', /https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+/g, 'high'], ['discord_webhook_url', /discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+/g, 'high'],
   ['generic_webhook_url', /https?:\/\/[^\s"'`]*\/(?:webhooks?|hooks)\/[A-Za-z0-9_\/-]{16,}/g, 'medium'], ['mapbox_token', /\b[ps]k\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, 'medium'],
   ['gcp_oauth_client_secret', /\bGOCSPX-[\w-]{20,}/g, 'high'], ['gcp_access_token', /\bya29\.[\w-]{30,}/g, 'high'], ['npm_token', /\bnpm_[A-Za-z0-9]{36}\b/g, 'high'], ['twilio_api_key', /\bSK[0-9a-f]{32}\b/g, 'medium'],
+  ['stripe_test_publishable', /\bpk_test_[0-9A-Za-z]{10,}/g, 'low'], ['analytics_id_ga_universal', /\bUA-\d{4,10}-\d{1,4}\b/g, 'info'], ['analytics_id_ga4', /\bG-[A-Z0-9]{8,12}\b/g, 'info'], ['analytics_id_gtm', /\bGTM-[A-Z0-9]{4,8}\b/g, 'info'],
   ['azure_storage_key', /AccountKey=[A-Za-z0-9+\/=]{40,}/g, 'high'], ['basic_auth_literal', /\bBasic\s+[A-Za-z0-9+\/]{16,}={0,2}/g, 'medium'],
 ];
 // AWS secret access key is a bare 40-char string: report it when it sits within 400 chars after an AKIA/ASIA key id (same config block)
 const AWS_SECRET = /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b[\s\S]{0,400}?["'`]([A-Za-z0-9\/+=]{40})["'`]/g;
 const KEYW = /(secret|token|passw(or)?d|passwd|api[-_]?key|apikey|credential|private[-_]?key|auth[-_]?key|client[-_]?secret)/i;
+const KEYLIKE = /(?:[a-z0-9]Key|[a-z0-9]_key|^key|^apikey|^appkey|Token|^dsn)$/;
 const HDR = /^(authorization|proxy-authorization|x-[\w-]*(key|token|sig|signature|secret|auth|password)|[\w-]*(api[-_]?key|token))$/i;
 const mask = (s) => (s.length <= 12 ? s.slice(0, 3) + '***' : s.slice(0, 6) + '...' + s.slice(-3) + ` (len ${s.length})`);
 export const H = (s) => { const m = {}; for (const c of s) m[c] = (m[c] || 0) + 1; return -Object.values(m).reduce((a, n) => a + (n / s.length) * Math.log2(n / s.length), 0); };
 
 function scanText(text, rel, out, depSrc) {
-  for (const [kind, re, conf] of PAT) { re.lastIndex = 0; let m; while ((m = re.exec(text))) out.push({ kind, confidence: conf, value: mask(m[0]), file: rel, offset: m.index, method: 'pattern' }); }
+  for (const [kind, re, conf] of PAT) { re.lastIndex = 0; let m; while ((m = re.exec(text))) out.push({ kind, confidence: conf, value: conf === 'info' ? m[0] : mask(m[0]), file: rel, offset: m.index, method: 'pattern' }); }
   AWS_SECRET.lastIndex = 0; let w; while ((w = AWS_SECRET.exec(text))) out.push({ kind: 'aws_secret_access_key', confidence: 'high', value: mask(w[1]), file: rel, offset: w.index, method: 'pattern (40 chars adjacent to AWS key id)' });
   void depSrc;
 }
 function scanAst(text, rel, out, dep) {
   let ast; try { ast = parse(text); } catch (e) { return `AST scan skipped for ${rel}: ${e.message.split('\n')[0]} (regex scan still ran)`; }
+  if (tooDeep(ast)) return `AST scan skipped for ${rel}: expression nesting too deep to fold safely (regex scan still ran)`;
   const env = buildEnv([{ ast }]);
   walk(ast, (n) => {
+    if (n.type === 'BinaryExpression' && n.operator === '+' && !(n.__p.type === 'BinaryExpression' && n.__p.operator === '+')) { // split tokens: 'pk_test_' + 'abc...' -> value patterns run on the folded string
+      const f = fold(n, env); if (f && f.length && f.every((x) => x.s !== undefined)) { const v = render(f), k = out.length; scanText(v, rel, out); for (let i = k; i < out.length; i++) { out[i].loc = line(n); out[i].method = 'pattern on folded concatenation'; } }
+    }
+    if ((n.type === 'Property' || (n.type === 'AssignmentExpression' && n.operator === '=' && n.left.type === 'MemberExpression' && !n.left.computed)) && !dep) {
+      const k = n.type === 'Property' ? keyName(n) : n.left.property.name, val = n.type === 'Property' ? n.value : n.right;
+      if (k && KEYLIKE.test(k) && val.type === 'Literal' && typeof val.value === 'string') { const v = val.value; if (/^[\w.-]{10,80}$/.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v) && !/^(https?:|\/)/.test(v)) out.push({ kind: 'key_like_property', confidence: 'low', name: k, value: mask(v), file: rel, loc: line(n), method: 'property name looks like a key' }); }
+    }
     if (n.type === 'Property') { // header/credential keyed values
       const k = keyName(n);
       if (k && (HDR.test(k) || KEYW.test(k)) && !dep) { const f = fold(n.value, env); if (f && f.every((x) => x.s !== undefined)) { const v = render(f); if (v.length >= 6 && !/\s/.test(v.replace(/^Bearer /i, '')) && (HDR.test(k) || !/^[a-z-]+$/.test(v))) out.push({ kind: HDR.test(k) ? 'credential_in_header' : 'credential_named_property', confidence: HDR.test(k) ? 'high' : 'medium', name: k, value: mask(v), file: rel, loc: line(n), method: 'ast (resolved through constants)' }); } else if (f && HDR.test(k)) out.push({ kind: 'credential_header_runtime_value', confidence: 'info', name: k, value: render(f), file: rel, loc: line(n), method: 'ast' }); }

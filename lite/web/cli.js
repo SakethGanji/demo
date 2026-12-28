@@ -21,7 +21,7 @@ async function run(name, ins, extra = {}) {
   const ctx = t.noctx ? { inputs: ins, limitations: [], store } : buildContext(ins, store, { bundleOnly: !!flags['bundle-only'] });
   const params = { ...extra, bundle_only: !!flags['bundle-only'] || undefined, har: flags.har ? path.resolve(flags.har) : undefined };
   const res = await t.run(ctx, { ...flags, ...extra, store });
-  if (!t.noctx && !t.nocoverage) { const cv = coverage(ctx); res.limitations = [...(res.limitations || [])]; if (cv.reasons.length) { res.partial = true; res.limitations.unshift('PARTIAL: pattern classes this static analysis does not follow are present in the analysed code: ' + cv.reasons.join('; ')); } }
+  if (!t.noctx && !t.nocoverage) { const cv = coverage(ctx); res.limitations = [...(res.limitations || [])]; if (cv.errs.length) { res.partial = true; res.limitations.push(...cv.errs.filter((e) => !res.limitations.includes(e))); } if (cv.reasons.length) { res.partial = true; res.limitations.unshift('PARTIAL: pattern classes this static analysis does not follow are present in the analysed code: ' + cv.reasons.join('; ')); } }
   const rec = makeRecord({ tool: name, inputs: ins.concat(flags.har ? [flags.har] : []), params, result: res, store, command: 'lite-web ' + argv.join(' ') });
   rec.duration_ms = Date.now() - t0;
   return { rec, items: res.items };

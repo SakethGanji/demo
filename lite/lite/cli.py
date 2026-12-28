@@ -1,5 +1,5 @@
 """CLI: python -m lite <tool> <positional...> [--param value ...]   |  python -m lite --list"""
-import json, sys
+import json, os, sys
 from .tools import dispatch, spec
 
 
@@ -49,5 +49,19 @@ def main(argv=None):
     return 1 if "error" in res else 0
 
 
+def run():
+    """Entry point: a closed pipe (`... | head`) is a normal way to stop reading, not an error: exit quietly without a traceback."""
+    try:
+        rc = main()
+        sys.stdout.flush()
+        return rc
+    except BrokenPipeError:
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())   # the interpreter's exit-time flush must not raise again
+        except OSError:
+            pass
+        return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())

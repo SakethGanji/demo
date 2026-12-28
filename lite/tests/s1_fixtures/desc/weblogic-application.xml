@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<weblogic-application xmlns="http://xmlns.oracle.com/weblogic/weblogic-application">
+  <application-param><param-name>webapp.encoding.default</param-name><param-value>UTF-8</param-value></application-param>
+  <application-param><param-name>db.password</param-name><param-value>fixture-pw-2</param-value></application-param>
+  <security><realm-name>myrealm</realm-name></security>
+</weblogic-application>

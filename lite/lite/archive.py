@@ -1,10 +1,83 @@
 """Safe nested-archive walker (EAR > WAR/EJB jar > WEB-INF/lib jar). Nothing is ever extracted to disk or executed;
 members are read into memory under hard limits, and every limit that fires is recorded so callers can say so."""
 from __future__ import annotations
-import io, zipfile
+import io, struct, zipfile, zlib
 
 NESTED = (".jar", ".war", ".ear", ".rar", ".sar", ".zip", ".par", ".esb")
 LIMITS = {"depth": 4, "entries": 100000, "member": 128 << 20, "total": 768 << 20, "ratio": 500}
+
+
+class RecoveredZip:
+    """ZIP without a usable central directory / end-of-central-directory record (truncated download, damaged tail): entries are found by scanning
+    for local file headers. Same read interface as zipfile.ZipFile (infolist/namelist/open/read). Entries whose data is cut off are flagged in `damaged`."""
+    recovered = True
+
+    def __init__(self, data: bytes, cap=128 << 20, max_entries=100000):
+        self.data, self.cap, self._at, self.damaged, self._infos = data, cap, {}, [], []
+        pos = 0
+        while len(self._infos) < max_entries:
+            pos = data.find(b"PK\x03\x04", pos)
+            if pos < 0 or pos + 30 > len(data):
+                break
+            _, flags, method, _, _, crc, csz, usz, nl, el = struct.unpack_from("<HHHHHIIIHH", data, pos + 4)
+            name = data[pos + 30:pos + 30 + nl].decode("cp437" if not flags & 0x800 else "utf-8", "replace")
+            start = pos + 30 + nl + el
+            end, size = None, usz
+            if method == 8 and (flags & 8 or csz == 0):      # sizes in a data descriptor: inflate to find where the stream ends
+                d = zlib.decompressobj(-15)
+                try:
+                    out = d.decompress(data[start:], cap + 1)
+                    end, size = (len(data) - len(d.unused_data) if d.eof else None), len(out)
+                except zlib.error:
+                    pass
+            elif method == 0 and flags & 8 and csz == 0:
+                nxt = data.find(b"PK", start)
+                while nxt >= 0 and data[nxt:nxt + 4] not in (b"PK\x07\x08", b"PK\x03\x04", b"PK\x01\x02"):
+                    nxt = data.find(b"PK", nxt + 2)
+                end = nxt if nxt >= 0 else None
+                csz = size = (end - start) if end else 0
+            else:
+                end = start + csz if start + csz <= len(data) else None
+            if end is None:
+                self.damaged.append(name)
+                end = len(data)
+            zi = zipfile.ZipInfo(name)
+            zi.compress_type, zi.header_offset, zi.flag_bits = method, pos, flags
+            zi.compress_size, zi.file_size, zi.CRC = max(end - start, 0), size if size or method == 0 else usz, crc
+            self._infos.append(zi)
+            self._at[name] = start
+            pos = max(end, pos + 4)
+        if not self._infos:
+            raise zipfile.BadZipFile("no local file headers found")
+
+    def infolist(self):
+        return list(self._infos)
+
+    def namelist(self):
+        return [i.filename for i in self._infos]
+
+    def open(self, info):
+        info = info if isinstance(info, zipfile.ZipInfo) else next(i for i in self._infos if i.filename == info)
+        raw = self.data[self._at[info.filename]:self._at[info.filename] + info.compress_size]
+        if info.compress_type == 0:
+            return io.BytesIO(raw[:info.file_size or len(raw)])
+        if info.compress_type != 8:
+            raise NotImplementedError(f"compression method {info.compress_type}")
+        return io.BytesIO(zlib.decompressobj(-15).decompress(raw, self.cap + 1))
+
+    def read(self, name):
+        return self.open(name).read()
+
+
+def open_zip(src):
+    """zipfile.ZipFile when the central directory is intact, else a RecoveredZip scan of local headers (attribute `recovered` tells which)."""
+    try:
+        return zipfile.ZipFile(io.BytesIO(src) if isinstance(src, bytes) else src)
+    except (zipfile.BadZipFile, OSError):
+        data = src if isinstance(src, bytes) else open(src, "rb").read()
+        if data[:4] != b"PK\x03\x04":
+            raise zipfile.BadZipFile("not a zip (no local file header at offset 0)")
+        return RecoveredZip(data)
 
 
 class Walker:
@@ -31,7 +104,7 @@ class Walker:
         try:
             with zf.open(info) as f:
                 data = f.read(cap + 1)
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, ValueError) as e:
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, ValueError, zlib.error) as e:
             self.note(f"member {info.filename} unreadable ({type(e).__name__}: {e})")
             return None
         if len(data) > cap:
@@ -44,11 +117,18 @@ class Walker:
         """Yield (vpath, zipfile, ZipInfo, depth) for every file member, descending into nested archives.
         vpath looks like 'app.ear!/web.war!/WEB-INF/web.xml'."""
         try:
-            zf = zipfile.ZipFile(self.src if isinstance(self.src, str) else io.BytesIO(self.src))
+            zf = open_zip(self.src)
         except (zipfile.BadZipFile, OSError) as e:
             self.note(f"not a readable zip: {e}")
             return
+        self._note_recovered(zf, "input")
         yield from self._walk(zf, "", 1)
+
+    def _note_recovered(self, zf, label):
+        if getattr(zf, "recovered", False):
+            self.note(f"{label}: central directory / end-of-central-directory record missing or damaged: {len(zf.infolist())} entries RECOVERED by scanning local file headers"
+                      + (f"; {len(zf.damaged)} entr{'y' if len(zf.damaged) == 1 else 'ies'} truncated (e.g. {zf.damaged[0]})" if zf.damaged else "")
+                      + "; entry order/metadata may differ from the original archive")
 
     def _walk(self, zf, prefix, depth):
         for info in zf.infolist():
@@ -70,8 +150,9 @@ class Walker:
                 data = self.read(zf, info)
                 if data and data[:2] == b"PK":
                     try:
-                        sub = zipfile.ZipFile(io.BytesIO(data))
+                        sub = open_zip(data)
                     except zipfile.BadZipFile:
                         self.note(f"nested archive {prefix + name} is corrupt")
                         continue
+                    self._note_recovered(sub, prefix + name)
                     yield from self._walk(sub, prefix + name + "!/", depth + 1)

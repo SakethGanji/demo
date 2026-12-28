@@ -508,7 +508,7 @@ def native_xrefs(path, target, direction="to", kind="all", limit=500):
                items=items[:limit], limitations=lim, partial=part)
 
 
-def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000):
+def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000, offset=0):
     s = get_session(path)
     rx = re.compile(rf"[\x20-\x7e\t]{{{min_len},}}".encode())
     rx16 = re.compile(rb"(?:[\x20-\x7e]\x00){%d,}" % min_len)
@@ -525,10 +525,13 @@ def native_strings(path, pattern=None, min_len=5, include_utf16=True, limit=2000
                 refs = [r for r in s.refs.getReferencesTo(ad)]
                 items.append({"address": str(ad), "value": v[:300], "encoding": enc, "block": blk.getName(),
                               "refs": [{"from": str(r.getFromAddress()), "function": s.fn_name_at(r.getFromAddress())[0]} for r in refs][:6]})
-    if len(items) > limit:
-        lim.append(f"{len(items) - limit} more matches beyond limit={limit}")
-    return _ev(s, "native_strings", "memory scan", {"pattern": pattern, "min_len": min_len}, summary=f"{len(items)} strings"
-               + (f" matching /{pattern}/" if pattern else ""), items=items[:limit], limitations=lim)
+    offset, limit, total = max(int(offset), 0), max(int(limit), 1), len(items)
+    more = total > offset + limit
+    if more:
+        lim.append(f"PAGED: {total} matches in total, returning {offset}..{offset + limit - 1}; call again with offset={offset + limit} for the next page (nothing is dropped)")
+    return _ev(s, "native_strings", "memory scan", {"pattern": pattern, "min_len": min_len, "limit": limit, "offset": offset},
+               summary=f"{total} strings" + (f" matching /{pattern}/" if pattern else "") + (f"; returning {offset}..{min(total, offset + limit) - 1}, next offset={offset + limit}" if more else ""),
+               items=items[offset:offset + limit], limitations=lim, partial=more)
 
 
 def native_find_constant(path, value, max_seconds=30):

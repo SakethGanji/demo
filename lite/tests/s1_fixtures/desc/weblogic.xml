@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<weblogic-web-app xmlns="http://xmlns.oracle.com/weblogic/weblogic-web-app">
+  <context-root>/wl-shop</context-root>
+  <session-descriptor>
+    <cookie-name>WLSESSION</cookie-name><cookie-path>/wl-shop</cookie-path><cookie-secure>true</cookie-secure>
+    <cookie-http-only>true</cookie-http-only><timeout-secs>900</timeout-secs>
+  </session-descriptor>
+  <security-role-assignment><role-name>admin</role-name><principal-name>wl_admins</principal-name><principal-name>carol</principal-name></security-role-assignment>
+  <resource-description><res-ref-name>jdbc/OrdersDS</res-ref-name><jndi-name>jdbc/OrdersWL</jndi-name></resource-description>
+</weblogic-web-app>
