@@ -208,7 +208,7 @@ def guard(spec_file: str) -> None:
                 why[0] = "memory"
             elif sp["max_out"] and fo.tell() + fe.tell() > sp["max_out"]:
                 why[0] = "output_limit"
-            elif sp["watch"] and now - lastdir > 0.5 and (lastdir := now) and _dir_mb(sp["watch"]) > sp["max_dir_mb"]:
+            elif sp["watch"] and now - lastdir > 0.1 and (lastdir := now) and _dir_mb(sp["watch"]) > sp["max_dir_mb"]:
                 why[0] = "output_limit"
         time.sleep(0.03)
     # ---- cleanup: further cancel signals are ignored, the work is idempotent

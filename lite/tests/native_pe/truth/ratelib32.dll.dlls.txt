@@ -1,0 +1,5 @@
+MajorSubsystemVersion	4
+MinorSubsystemVersion	0
+Subsystem		00000003	(Windows CUI)
+	DLL Name: KERNEL32.dll
+	DLL Name: msvcrt.dll

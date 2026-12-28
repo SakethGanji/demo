@@ -22,3 +22,7 @@ lite-prototype-spikes/**/*.map
 lite-prototype-spikes/fresh/
 lite-prototype-spikes/fresh2/
 lite-prototype-spikes/eval/
+hs_err_pid*.log
+# web-eval ground truth with deliberately fake secret-shaped strings (push protection); local only
+lite/tests/web_eval/gt.json
+lite/tests/web_eval/gt-r2.json

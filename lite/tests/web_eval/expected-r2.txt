@@ -1,0 +1,2 @@
+class-api EP 9/9 path+0 fp 0/9 | all-items fp 0/9 | SEC 5/5 fp 0 lead 1 | RULES 5/5 6 | TBL 1/1 | partial true gt true
+legacy-plugin EP 5/10 path+1 fp 1/7 | all-items fp 2/9 | SEC 4/4 fp 0 lead 3 | RULES 2/4 2 | TBL 1/1 | partial true gt true

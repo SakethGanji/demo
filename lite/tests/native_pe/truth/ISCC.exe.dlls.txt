@@ -1,0 +1,10 @@
+MajorSubsystemVersion	6
+MinorSubsystemVersion	0
+Subsystem		00000003	(Windows CUI)
+	DLL Name: kernel32.dll
+	DLL Name: version.dll
+	DLL Name: user32.dll
+	DLL Name: oleaut32.dll
+	DLL Name: ISCmplr.dll
+	DLL Name: netapi32.dll
+	DLL Name: advapi32.dll

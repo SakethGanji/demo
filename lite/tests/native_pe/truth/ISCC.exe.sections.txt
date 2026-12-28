@@ -1,0 +1,25 @@
+
+bin/ISCC.exe:     file format pei-i386
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         000ba144  00401000  00401000  00000400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  1 .itext        00000f14  004bc000  004bc000  000ba600  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  2 .data         00003760  004bd000  004bd000  000bb600  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  3 .bss          00000000  004c1000  004c1000  00000000  2**2
+                  
+  4 .idata        00000dfc  004c8000  004c8000  000bee00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  5 .didata       000001a4  004c9000  004c9000  000bfc00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  6 .edata        00000096  004ca000  004ca000  000bfe00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  7 .tls          00000000  004cb000  004cb000  00000000  2**2
+                  
+  8 .rdata        0000005d  004cc000  004cc000  000c0000  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  9 .rsrc         00011200  004cd000  004cd000  000c0200  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA

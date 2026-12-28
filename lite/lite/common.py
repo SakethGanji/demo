@@ -15,6 +15,7 @@ CFG = {  # every external dependency is overridable by env var
     "ilspycmd": os.environ.get("LITE_ILSPYCMD", str(EVAL / "ilspy/ilspycmd")),
     "vineflower": os.environ.get("LITE_VINEFLOWER", str(EVAL / "vineflower-1.11.1.jar")),
     "cfr": os.environ.get("LITE_CFR", str(EVAL / "cfr-0.152.jar")),
+    "node": os.environ.get("LITE_NODE", "node"),
 }
 BUDGET = 8192
 EVID_DIR = HOME / "evidence"

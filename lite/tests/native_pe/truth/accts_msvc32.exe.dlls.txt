@@ -1,0 +1,3 @@
+MajorSubsystemVersion	6
+MinorSubsystemVersion	0
+Subsystem		00000003	(Windows CUI)

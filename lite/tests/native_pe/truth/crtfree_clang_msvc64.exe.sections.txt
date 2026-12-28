@@ -1,0 +1,9 @@
+
+../bin/crtfree_clang_msvc64.exe:     file format pei-x86-64
+
+Sections:
+Idx Name          Size      VMA               LMA               File off  Algn
+  0 .text         00000149  0000000140001000  0000000140001000  00000400  2**4
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  1 .rdata        000000cf  0000000140002000  0000000140002000  00000600  2**4
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA

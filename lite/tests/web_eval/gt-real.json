@@ -1,0 +1,14 @@
+{
+"_note": "Real-world targets. Ground truth derived by independent grep of the readable source/HTML shipped in the same npm packages BEFORE any tool run. Endpoint GT = requests made with literal/foldable URLs by the package's own code, plus HTML form actions that are not '#'. Variable-URL requests are 'unresolved sites' and must NOT appear as endpoints.",
+"swagger-ui": {"dir":"real/targets/swagger-ui",
+  "endpoints":[{"m":"GET","p":"https://petstore.swagger.io/v2/swagger.json"},{"m":"GET","p":"https://validator.swagger.io/validator"}],
+  "tolerated":["swagger.io","oauth2-redirect"], "unresolved_sites":">=1 (swagger-client fetch(url, ...) with caller-supplied URL)", "secrets":[], "rules":[], "partial":true},
+"gentelella": {"dir":"real/targets/gentelella",
+  "endpoints":[{"m":"GET","p":"/api/messages"},{"m":"GET","p":"/api/messages/{}"},{"m":"POST","p":"/api/messages"},{"m":"PATCH","p":"/api/messages/{}"},{"m":"DELETE","p":"/api/messages/{}"}],
+  "tolerated":[], "unresolved_sites":">=1 (data-adapter f(url) alias of fetch)", "secrets":[], "rules":[], "partial":true},
+"admin-lte": {"dir":"real/targets/admin-lte",
+  "endpoints":[{"m":"POST","p":"../../index.html"},{"m":"POST","p":"../../index3.html"},{"m":"GET","p":"enhanced-results.html"},{"m":"POST","p":"login.html"},{"m":"POST","p":"recover-password.html"},{"m":"GET","p":"simple-results.html"}],
+  "tolerated":["fonts.googleapis.com","adminlte.io","placehold","placeholder","youtube.com"], "unresolved_sites":"1 ($.get(this._settings.source) in CardRefresh)", "secrets":[], "rules":["password minlength 5 (jquery-validate config in pages/forms/validation.html)"], "partial":true},
+"pdfjs": {"dir":"real/targets/pdfjs",
+  "endpoints":[], "tolerated":["apache.org","adobe.com","xfa.org"], "unresolved_sites":">=1 (fetch/XHR with caller URL)", "secrets":[], "rules":[], "partial":true}
+}

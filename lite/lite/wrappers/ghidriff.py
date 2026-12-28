@@ -1,6 +1,7 @@
 """ghidriff: release-to-release function diff over headless Ghidra (needs GHIDRA_INSTALL_DIR + JDK 21+)."""
 import json, os
 from pathlib import Path
+from ..common import CFG
 from ..wrapfw import Spec, register
 from . import VBIN
 
@@ -17,5 +18,5 @@ def _parse(r, ctx):
 
 register(Spec("ghidriff", VBIN("ghidriff"), ["-o", "{out}/o", "-p", "{out}/proj", "--no-symbols", "{input}", "{b}"], _parse, kinds=("binary",),
               license="GPL-3.0 (PyPI metadata; doc 11 said Apache-2.0)", license_note="GPLv3: subprocess only, never import; drives Ghidra (Apache-2.0)", outdir=True, inputs2=("b",), timeout=900, mem_mb=8192,
-              version_cmd=(VBIN("python"), "-c", "import importlib.metadata as m;print(m.version('ghidriff'))"), version_re=r"(\d+(?:\.\d+)+)", env={"GHIDRA_INSTALL_DIR": os.environ.get("LITE_GHIDRA_DIR", "/home/user/tools/ghidra/ghidra_12.2_DEV"),
-              "JAVA_HOME": os.environ.get("LITE_GHIDRA_JAVA", "/home/user/tools/jdk")}, install_hint="pip install ghidriff"))
+              version_cmd=(VBIN("python"), "-c", "import importlib.metadata as m;print(m.version('ghidriff'))"), version_re=r"(\d+(?:\.\d+)+)", env={"GHIDRA_INSTALL_DIR": CFG["ghidra_dir"],
+              "JAVA_HOME": CFG["ghidra_java"]}, install_hint="pip install ghidriff"))

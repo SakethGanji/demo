@@ -1,0 +1,4 @@
+mcp>=2.4
+defusedxml==0.7.1
+# test-only oracle for tests/crosscheck_net.py (optional):
+# dnfile

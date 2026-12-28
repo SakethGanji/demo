@@ -8,6 +8,7 @@ from .descriptors import java_descriptors
 from .dotnet_meta import net_assembly, net_config
 from .pe import pe_info
 from .wrapper_tools import WRAPPERS
+from .web_tools import WEB
 
 
 def identify(path):
@@ -40,7 +41,7 @@ def _lazy_native(n):
 NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
 LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, **{n: getattr(managed, n) for n in
          ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
-          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS}
+          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "net_assembly": net_assembly, "net_config": net_config, **WRAPPERS, **WEB}
 DOC = {
     "java_descriptors": "Java: deployment descriptors from EAR/WAR/JAR incl. nested modules: web.xml (servlets+URL maps, filters, security constraints, resource refs), ejb-jar.xml (bean types, tx), application.xml (modules, context roots), vendor bindings, persistence.xml, Spring/Hibernate/log4j/Struts. kind= and member= filter.",
     "net_assembly": ".NET: assembly name/version/public key token/target framework, referenced assemblies with versions, P/Invoke modules, resources, obfuscation indicators (metadata tables only).",
@@ -68,7 +69,7 @@ DOC = {
     "java_strings": "Java: constant-pool string constants (numbers=true adds numerics); sql_only=true extracts SQL/JDBC strings with the members holding them.",
     "java_diff": "Java: member-level diff of two JAR/WAR files with WHAT changed (constants, strings, conditions).",
 }
-REQUIRED = {"path", "cursor", "a", "b", "type", "cls", "target", "value", "function", "seed", "rules", "table"}
+REQUIRED = {"path", "cursor", "a", "b", "type", "cls", "target", "value", "function", "seed", "rules", "table", "har", "evidence_id"}
 
 
 def _native_sig(n):

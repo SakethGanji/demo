@@ -1,0 +1,25 @@
+
+bin/Compil32.exe:     file format pei-i386
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         00239858  00401000  00401000  00000400  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  1 .itext        00002218  0063b000  0063b000  00239e00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  2 .data         00009610  0063e000  0063e000  0023c200  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  3 .bss          00000000  00648000  00648000  00000000  2**2
+                  
+  4 .idata        00003732  00650000  00650000  00245a00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  5 .didata       00000af6  00654000  00654000  00249200  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  6 .edata        0000009a  00655000  00655000  00249e00  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  7 .tls          00000000  00656000  00656000  00000000  2**2
+                  
+  8 .rdata        0000005d  00657000  00657000  0024a000  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  9 .rsrc         0006ea00  00658000  00658000  0024a200  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA

@@ -1,0 +1,6 @@
+LIBRARY ratelib
+EXPORTS
+  GetRateBps
+  CalcInterest
+  LibVersion
+  HiddenAudit @7 NONAME

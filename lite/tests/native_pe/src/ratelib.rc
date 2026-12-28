@@ -1,0 +1,23 @@
+#include <winver.h>
+1 VERSIONINFO
+FILEVERSION 2,0,7,0
+PRODUCTVERSION 2,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Acme Bank Ltd\0"
+      VALUE "FileDescription", "Rate Library\0"
+      VALUE "FileVersion", "2.0.7.0\0"
+      VALUE "OriginalFilename", "ratelib.dll\0"
+      VALUE "ProductName", "Acme Rate Library\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 0x04B0
+  END
+END

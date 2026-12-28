@@ -1,0 +1,6 @@
+MajorSubsystemVersion	4
+MinorSubsystemVersion	0
+Subsystem		00000003	(Windows CUI)
+	DLL Name: ADVAPI32.dll
+	DLL Name: KERNEL32.DLL
+	DLL Name: msvcrt.dll
