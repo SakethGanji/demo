@@ -41,9 +41,55 @@ def import_main(binary: str, projdir: str):
     with pyghidra.open_program(binary, project_location=projdir, project_name="p", program_name="bin", analyze=True) as api:
         prog = api.getCurrentProgram()
         recovered = recover_functions(api, prog)
-        meta = {"language": str(prog.getLanguageID()), "compiler": str(prog.getCompilerSpec().getCompilerSpecID()),
+        tx = prog.startTransaction("lite-varargs")
+        try:
+            varargs = mark_varargs(prog)
+        except Exception as e:  # noqa - heuristic only; never fail the import
+            varargs = [{"error": f"{type(e).__name__}: {e}"}]
+        finally:
+            prog.endTransaction(tx, True)
+        meta = {"varargs": varargs, "language": str(prog.getLanguageID()), "compiler": str(prog.getCompilerSpec().getCompilerSpecID()),
                 "analysis_seconds": round(time.time() - t0, 1), "recovered": recovered}
     Path(projdir, "meta.json").write_text(json.dumps(meta))
+
+
+_FMT = re.compile(r"%[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|z|j|t|I64|I32)?[diouxXeEfgGcsp]")
+
+
+def mark_varargs(prog):
+    """x86-64 only. Ghidra cannot know that an internal wrapper (statically linked MinGW/MSVC printf, a logger) is variadic, so a call like printf(fmt, a, b, c, d, e) is shown
+    with the register arguments only (Win64: the 5th+ argument lives on the stack and is dropped). A function that receives a constant printf-style format string in its FIRST
+    argument register (RCX Win64 / RDI SysV) at a call site is marked variadic; the decompiler then recovers the stack arguments. Recorded in meta['varargs'], never silent."""
+    if not str(prog.getLanguageID()).startswith("x86:LE:64"):
+        return []
+    reg = "RCX" if "windows" in str(prog.getCompilerSpec().getCompilerSpecID()).lower() else "RDI"
+    fm, listing, rm, hits = prog.getFunctionManager(), prog.getListing(), prog.getReferenceManager(), {}
+    for d in listing.getDefinedData(True):
+        v = d.getValue() if d.hasStringValue() else None
+        if not isinstance(v, str) and v is not None:
+            v = str(v)
+        if not v or not _FMT.search(v):
+            continue
+        for ref in rm.getReferencesTo(d.getAddress()):
+            ins = listing.getInstructionAt(ref.getFromAddress())
+            r0 = ins.getRegister(0) if ins is not None and ins.getNumOperands() else None
+            if r0 is None or r0.getBaseRegister().getName() != reg:
+                continue
+            for _ in range(12):      # the next call: the format string is its first argument
+                ins = ins.getNext()
+                if ins is None or ins.getFlowType().isJump() or ins.getFlowType().isTerminal():
+                    break
+                if ins.getFlowType().isCall():
+                    t = fm.getFunctionAt(ins.getFlows()[0]) if ins.getFlows() else None
+                    t = t.getThunkedFunction(True) if t is not None and t.isThunk() else t
+                    if t is not None and not t.isExternal() and not t.hasVarArgs():
+                        hits.setdefault(t, []).append(str(ref.getFromAddress()))
+                    break
+    out = []
+    for f, sites in hits.items():
+        f.setVarArgs(True)
+        out.append({"address": str(f.getEntryPoint()), "name": f.getName(), "call_sites_with_format_string": sites[:3], "count": len(sites)})
+    return out
 
 
 def recover_functions(api, prog):
@@ -370,6 +416,9 @@ class Session:
 
     def common_limits(self):
         lim = [f"input problem: {x}" for x in self.ident_lim]
+        va = [x for x in self.meta.get("varargs", []) if x.get("address")]
+        if va:
+            lim.append(f"{len(va)} internal function(s) were marked variadic because a printf-style format string is passed to them (so stack arguments beyond the 4 register arguments show in calls): {[x['address'] for x in va[:6]]}")
         if self.orphans:
             lim.append(f"{len(self.orphans)}+ disassembled instructions lie outside any function (first {self.orphans[:3]}): "
                        "caller / callee / call-graph results may be PARTIAL around them")

@@ -1,0 +1,38 @@
+Unicode false
+SetCompressor lzma
+Name "Test App"
+OutFile "ansi.exe"
+InstallDir "$PROGRAMFILES\TestApp"
+RequestExecutionLevel admin
+Section "Main" SEC1
+  SetOutPath "$INSTDIR"
+  File a.txt
+  File /oname=sub.txt b.txt
+  SetOutPath "$INSTDIR\bin"
+  CreateDirectory "$INSTDIR\logs"
+  WriteRegStr HKLM "Software\Test\App" "InstallPath" "$INSTDIR"
+  WriteRegDWORD HKLM "Software\Test\App" "MaxRetries" 5
+  WriteRegExpandStr HKCU "Software\Test\App" "Tmp" "%TEMP%\x"
+  WriteRegBin HKLM "Software\Test\App" "Blob" 0A0B0C
+  DeleteRegValue HKLM "Software\Test\App" "Old"
+  DeleteRegKey HKCU "Software\Test\Legacy"
+  nsExec::ExecToStack 'icacls "$INSTDIR\logs" /grant svc_test:(OI)(CI)M'
+  Pop $0
+  Exec '"$INSTDIR\a.txt" /silent'
+  ExecWait 'cmd /c echo hi'
+  ExecShell "open" "http://example.com/help"
+  CreateShortcut "$SMPROGRAMS\Test\Test App.lnk" "$INSTDIR\a.txt" "--x" "$INSTDIR\a.txt" 0
+  WriteINIStr "$INSTDIR\t.ini" "Sec" "Key" "Val"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Test" "UninstallString" "$INSTDIR\uninstall.exe"
+  Rename "$INSTDIR\a.txt" "$INSTDIR\c.txt"
+  Delete "$INSTDIR\zz.tmp"
+SectionEnd
+Section "Extra" SEC2
+  CopyFiles "$INSTDIR\a.txt" "$TEMP"
+SectionEnd
+Section "Uninstall"
+  Delete "$INSTDIR\a.txt"
+  RMDir /r "$INSTDIR"
+  DeleteRegKey HKLM "Software\Test"
+SectionEnd

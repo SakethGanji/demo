@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from .trackb_common import MASK, SECRET_KEY, evidence, files_under, mask_text, read_text, rel
 
-CONF_EXT = {".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props"}
+CONF_EXT = {".js", ".mjs", ".cjs", ".json", ".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props"}
 CONF_NAMES = {".env", "nginx.conf", "web.config", "app.config", "my.cnf", "php.ini"}
 MAX_ENTRIES = 20000
 CS_VAL = re.compile(r"(?i)\b(?:server|data source|host|provider|initial catalog|database|driver|uid|user id)\s*=[^;]+;|^(?:jdbc:|mongodb(?:\+srv)?://|redis://|rediss://|amqp://|postgres(?:ql)?://|mysql://|oracle:|odbc:|sqlserver://)")
@@ -151,15 +151,191 @@ def _nginx(text):
     return out
 
 
+_JS_TOK = re.compile(r"""\s+|//[^\n]*|/\*.*?\*/|(?P<s>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`$]*`)|(?P<n>-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+)|(?P<i>[A-Za-z_$][\w$]*)|(?P<p>[{}\[\]():,;=+.\-*/!?<>|&])""", re.S)
+_JS_ROOT = re.compile(r"(?:^|[;\s(,{}])(?:(?:var|let|const)\s+)?([A-Za-z_$][\w$.]*|module\.exports)\s*=\s*(?=\{|\[)|\bexport\s+default\s+(?=\{)|\.(?:constant|value)\(\s*['\"]([\w$]+)['\"]\s*,\s*(?=\{)")
+
+
+class _JS:
+    """Tolerant reader for JS object/array literals (JSON, `var CONFIG = {...}`, `window.x = {...}`, module.exports, angular .constant): strings, numbers, booleans, nested
+    objects/arrays, `+` concatenation, identifiers bound to earlier literals and `arr.join(sep)` are resolved; any other expression is kept as its source text (`expr` flag)."""
+
+    def __init__(self, text):
+        self.t = [(m.lastgroup, m.group(), m.start()) for m in _JS_TOK.finditer(text) if m.lastgroup]
+        self.text, self.i, self.env, self.flat = text, 0, {}, []
+
+    def line(self, off):
+        return self.text.count("\n", 0, off) + 1
+
+    def peek(self, n=0):
+        return self.t[self.i + n] if self.i + n < len(self.t) else (None, "", len(self.text))
+
+    def value(self, path, depth=0):
+        k, v, off = self.peek()
+        if depth > 40:
+            raise ValueError("nesting too deep")
+        if v == "{":
+            self.i += 1
+            while self.peek()[1] not in ("}", ""):
+                kk, kv, koff = self.peek()
+                if kk == "s":
+                    kv = kv[1:-1]
+                self.i += 1
+                if self.peek()[1] == ":":
+                    self.i += 1
+                    self.value(f"{path}.{kv}" if path else kv, depth + 1)
+                else:                                    # shorthand property / method / spread: skip to the next comma at this level
+                    self.skip_to_comma()
+                if self.peek()[1] == ",":
+                    self.i += 1
+            self.i += 1
+            return None
+        if v == "[":
+            self.i += 1
+            j = 0
+            vals = []
+            while self.peek()[1] not in ("]", ""):
+                r = self.value(f"{path}[{j}]", depth + 1)
+                vals.append(r)
+                j += 1
+                if self.peek()[1] == ",":
+                    self.i += 1
+            self.i += 1
+            return vals
+        start = self.i
+        val = self.expr()
+        if self.i == start:
+            self.skip_to_comma()
+        self.flat.append((self.line(off), path, val if isinstance(val, str) else json_dump(val), isinstance(val, _Expr)))
+        return val
+
+    def skip_to_comma(self):
+        d = 0
+        while self.i < len(self.t):
+            v = self.peek()[1]
+            if v in "([{":
+                d += 1
+            elif v in ")]}":
+                if d == 0:
+                    return
+                d -= 1
+            elif v == "," and d == 0:
+                return
+            self.i += 1
+
+    def atom(self):
+        k, v, off = self.peek()
+        if k == "s":
+            self.i += 1
+            return bytes(v[1:-1], "utf-8").decode("unicode_escape", "replace") if "\\" in v else v[1:-1]
+        if k == "n":
+            self.i += 1
+            return v
+        if k == "i":
+            self.i += 1
+            if v in ("true", "false", "null", "undefined"):
+                return v
+            r = self.env.get(v, _Expr(v))
+            while self.peek()[1] == "." and self.peek(1)[0] == "i":            # a.b.join("_")
+                name = self.peek(1)[1]
+                self.i += 2
+                if name == "join" and self.peek()[1] == "(" and isinstance(r, list):
+                    self.i += 1
+                    sep = self.atom() if self.peek()[1] != ")" else ","
+                    self.i += 1 if self.peek()[1] == ")" else 0
+                    r = str(sep).join(str(x) for x in r)
+                else:
+                    r = _Expr(f"{r}.{name}")
+            return r
+        raise ValueError("no atom")
+
+    def expr(self):
+        try:
+            a = self.atom()
+        except ValueError:
+            return _Expr(self.src_until_comma())
+        while self.peek()[1] == "+":
+            self.i += 1
+            try:
+                b = self.atom()
+            except ValueError:
+                return _Expr(f"{a} + {self.src_until_comma()}")
+            a = (str(a) + str(b)) if not isinstance(a, _Expr) and not isinstance(b, _Expr) else _Expr(f"{a} + {b}")
+        if self.peek()[1] not in (",", "}", "]", ";", ")", ""):
+            return _Expr(f"{a} {self.src_until_comma()}")
+        return a
+
+    def src_until_comma(self):
+        s0 = self.peek()[2]
+        self.skip_to_comma()
+        return " ".join(self.text[s0:self.peek()[2]].split())[:300]
+
+
+class _Expr(str):
+    pass
+
+
+def json_dump(v):
+    import json
+    return json.dumps(v)
+
+
+def _js(text):
+    """-> entries [(line, key, value)], partial. Roots: `NAME = {..}`, `window.x = {..}`, module.exports, export default, .constant('N', {..}); top-level `NAME = literal;` lines too."""
+    out, partial = [], False
+    clean_t = re.sub(r"/\*.*?\*/|^[ \t]*//[^\n]*$", lambda m: re.sub(r"[^\n]", " ", m.group()), text, flags=re.S | re.M)
+    env = {}
+    for m in re.finditer(r"(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*(\[[^\]\n]{0,400}\]|'[^'\n]*'|\"[^\"\n]*\"|-?\d+(?:\.\d+)?)\s*[;,\n]", clean_t):
+        p = _JS(m.group(2))
+        try:
+            env[m.group(1)] = p.value("") if m.group(2).startswith("[") else p.atom()
+        except ValueError:
+            pass
+    pos, spans = 0, []
+    for m in _JS_ROOT.finditer(clean_t):
+        if m.start() < pos:
+            continue
+        name = (m.group(1) or m.group(2) or "default").split(".")[-1] if (m.group(1) or m.group(2)) else "default"
+        if m.group(1) == "module.exports":
+            name = "module.exports"
+        p = _JS(clean_t[m.end():m.end() + 400000])
+        p.env = env
+        try:
+            p.value(name)
+        except (ValueError, RecursionError):
+            partial = True
+        out += [(l + clean_t.count("\n", 0, m.end()), k, v) for l, k, v, ex in p.flat]
+        partial = partial or any(ex for *_, ex in p.flat)
+        pos = m.end() + (p.t[p.i][2] if p.i < len(p.t) else 400000)
+        spans.append((m.start(), pos))
+    for m in re.finditer(r"(?m)^[ \t]*(?:(?:var|let|const)\s+)?((?:window|self|global|globalThis|this)\.[\w$.]+|[A-Z_$][\w$]*)\s*=\s*('(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|-?\d+(?:\.\d+)?|true|false)\s*;?[ \t]*$", clean_t):
+        if not any(a <= m.start() < b for a, b in spans):
+            out.append((clean_t.count("\n", 0, m.start(1)) + 1, re.sub(r"^(?:window|self|global|globalThis|this)\.", "", m.group(1)), m.group(2).strip("'\"")))
+    return sorted(set(out)), partial
+
+
+def _sniff_js(f, text):
+    ext = f.suffix.lower()
+    if ext in (".js", ".mjs", ".cjs"):
+        return True
+    return ext not in (".ini", ".cfg", ".conf", ".properties", ".env", ".yaml", ".yml", ".xml", ".config", ".toml") and re.search(
+        r"(?m)^\s*(?:(?:var|let|const)\s+[\w$]+\s*=\s*[{\[]|window\.[\w$.]+\s*=|module\.exports\s*=|export\s+default\s*\{|\(function\s*\()", text) is not None
+
+
 def parse_config(f, text):
     """-> (entries[(line,key,value)], format, partial)"""
     ext, name = f.suffix.lower(), f.name.lower()
     s = text.lstrip()
+    if ext == ".json" or s[:1] in "{[" and ext not in (".yaml", ".yml", ".conf") and re.match(r"\s*[{\[]\s*[\"'}\]]", text):
+        e, part = _js(("x = " if not re.match(r"(?:var|let|const)", s) else "") + text)
+        return [(ln, k[2:] if k.startswith("x.") else k, v) for ln, k, v in e], "json", part
+    if _sniff_js(f, text):
+        e, part = _js(text)
+        return e, "javascript", part
     if s.startswith("<"):
         fmt = "xml"
     elif ext in (".yaml", ".yml"):
         fmt = "yaml"
-    elif ext == ".env" or name.startswith(".env"):
+    elif ext == ".env" or name.startswith(".env") or name.endswith(".env"):
         fmt = "dotenv"
     elif ext == ".properties" or ext == ".props":
         fmt = "properties"
@@ -178,7 +354,10 @@ def parse_config(f, text):
         return e, fmt, part
     if fmt == "nginx":
         return _nginx(text), fmt, False
-    return _ini(text, sections=fmt == "ini"), fmt, False
+    ents = _ini(text, sections=fmt == "ini")
+    if fmt == "properties":      # \uXXXX escapes are part of the format
+        ents = [(ln, k, re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), v)) for ln, k, v in ents]
+    return ents, fmt, False
 
 
 def config_read(path, kind="", reveal=False):
@@ -187,6 +366,8 @@ def config_read(path, kind="", reveal=False):
     fs, notes = files_under(path, CONF_EXT, CONF_NAMES)
     items, partial, unk = [], False, []
     for f in fs:
+        if f.suffix.lower() in (".js", ".mjs", ".cjs", ".json") and not re.search(r"(?i)conf|setting|env|constant", f.name) and Path(path).is_dir():
+            continue      # in a directory scan only config-like scripts/JSON are read (a bundle's app.min.js is not a config file); pass the file itself to force
         text, nn = read_text(f)
         notes += nn
         if text is None:

@@ -7,7 +7,7 @@ from .common import ToolError, canon, make_evidence
 from .managed import _const_pool
 from . import xmlsafe
 from .appdesc import p_appserver, read_annotations
-from .xmlsafe import MASKED, Refused, mask, params, parse_xml, rows, tx, txs
+from .xmlsafe import MASKED, MASKED_KEYS, SECRET_RULE, Refused, mask, params, parse_xml, rows, tx, txs
 
 JDBC_SEG = {"jdbc", "datasource", "driver", "drivername", "driverclassname", "url", "jndi", "jndiname", "host", "hostname", "port", "user", "username", "password", "pwd", "passwd", "ldap", "smtp", "dialect", "database", "db", "connection"}
 I18N = re.compile(r"(messages|resources|labels|bundle|validationmessages)[_.]|_[a-z]{2}(_[A-Za-z]{2})?\.properties$", re.I)
@@ -285,7 +285,7 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
         raise ToolError("wrong_input_type", f"{path} is neither a zip-based archive nor an .xml descriptor")
     mods, items, annot, skipped, nxml, nprops, nclass = {}, [], {}, [], 0, 0, 0
     errors, seen, dups, avals = 0, set(), [], []
-    before = MASKED[0]
+    before, k0 = MASKED[0], len(MASKED_KEYS)
 
     def handle(vpath, data):
         nonlocal errors
@@ -380,7 +380,7 @@ def _java_descriptors(path, kind, member, include_libs, reveal_secrets):
     lim = ["annotation values are read for javax/jakarta annotations on classes, fields and methods of non-library classes (capped at 300); annotations of WEB-INF/lib jars and Spring annotations are listed by name only",
            "vendor descriptors (WebSphere/WebLogic/JBoss/Geronimo/OpenEJB/Tomcat context) are harvested generically as key/value records, not validated against a schema",
            "XML is parsed with entity declarations and external references refused and DTDs never loaded; files that trigger this are reported as 'unparsed' items",
-           "values of keys named like password/secret/token and password= inside URLs/connection strings are masked (***)",
+           ("MASKING RULE (reveal_secrets=false): " + SECRET_RULE + ". Masked in this run: " + (", ".join(sorted(set(MASKED_KEYS[k0:]))) or "nothing")) if not reveal_secrets else "reveal_secrets=true: no value masked",
            f"{errors} descriptor(s) could not be parsed" if errors else None, *notes]
     items = [head, *items]
     mc = MASKED[0] > before

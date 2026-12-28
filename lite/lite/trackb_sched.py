@@ -89,6 +89,30 @@ def _first(a, keys):
     return next((a[k] for k in keys if a.get(k)), None)
 
 
+def _sign(x):
+    return "delete" if (x or "").strip().upper() in ("-", "DEL", "DELETE", "REMOVE") else "add"
+
+
+JOB_ATTRS = ("timezone", "confirm", "maxrerun", "priority", "application", "group", "sub_application", "cyclic", "interval", "critical", "rerunmem", "description", "maxwait", "tasktype")
+FOLDER_ATTRS = ("datacenter", "active_from", "active_till", "folder_order_method", "tasktype", "application")
+
+
+def _on_actions(k, conds, shouts, others, forced):
+    """One <ON CODE=..> element: its DOACTION/DOCOND/DOSHOUT/DOFORCEJOB children -> conditional condition changes, shouts, other actions, forced jobs."""
+    code = _attrs(k).get("code") or _attrs(k).get("stmt")
+    for da in k:
+        t, a = da.tag.split("}")[-1].lower(), _attrs(da)
+        act = (a.get("action") or t[2:] if t.startswith("do") else "").upper()
+        if t == "docond" or act == "CONDITION":
+            conds.append({"name": a.get("name"), "sign": _sign(a.get("sign")), "odate": a.get("odate"), "on": code})
+        elif t == "doshout" or act == "SHOUT":
+            shouts.append({"on": code, "dest": a.get("dest"), "urgency": a.get("urgency"), "message": a.get("message")})
+        elif t == "doforcejob" or act == "FORCEJOB":
+            forced.append({"job": a.get("name") or a.get("jobname"), "on": code})
+        else:
+            others.append({"on": code, "action": act or t, **{x: y for x, y in a.items() if x in ("name", "dest", "message", "maxrerun")}})
+
+
 def parse_xml(text, fname):
     from defusedxml import ElementTree as ET
     from defusedxml.common import DefusedXmlException
@@ -99,13 +123,14 @@ def parse_xml(text, fname):
     lines = {}
     for m in re.finditer(r"<(?:JOB|job|TASK|task)\b[^>]*?\b(?:JOBNAME|jobname|name|NAME|id|ID)\s*=\s*\"([^\"]+)\"", text):
         lines.setdefault(m.group(1), text.count("\n", 0, m.start()) + 1)
-    jobs, stack = [], [(root, None)]
+    jobs, stack, fl = [], [(root, None)], []
     while stack:                                  # iterative walk: deeply nested XML cannot hit the recursion limit
         e, folder = stack.pop()
         tag = e.tag.split("}")[-1].lower() if isinstance(e.tag, str) else ""
         a = _attrs(e)
         if "folder" in tag:
             folder = a.get("folder_name") or a.get("name") or folder
+            fl.append({"kind": "folder", "name": folder, "file": fname, "attrs": {x: a[x] for x in FOLDER_ATTRS if x in a}})
         if tag in ("job", "task", "jobdef", "cron_job"):
             kids = list(e)
             ktag = lambda k: k.tag.split("}")[-1].lower()
@@ -116,12 +141,15 @@ def parse_xml(text, fname):
             if not cmd and a.get("memname"):
                 cmd = (a.get("mem_path") or a.get("memlib") or "") + "/" + a["memname"]
             preds, cin, cout, res = [], [], [], []
+            ccond, shouts, others, forced = [], [], [], []
             for k in kids:
                 ka, kt = _attrs(k), ktag(k)
                 if kt == "incond":
                     cin.append({"name": ka.get("name"), "odate": ka.get("odate"), "and_or": ka.get("and_or")})
                 elif kt == "outcond":
-                    cout.append({"name": ka.get("name"), "sign": (ka.get("sign") or "ADD").upper(), "odate": ka.get("odate")})
+                    cout.append({"name": ka.get("name"), "sign": _sign(ka.get("sign")), "odate": ka.get("odate")})
+                elif kt == "on":
+                    _on_actions(k, ccond, shouts, others, forced)
                 elif kt in ("quantitative", "control", "resource"):
                     res.append({"type": kt, **{x: y for x, y in ka.items() if x in ("name", "quant", "onfail", "type")}})
                 elif kt in DEP_TAGS:
@@ -135,10 +163,11 @@ def parse_xml(text, fname):
             jobs.append({"kind": "job", "source": "controlm" if cin or cout or "jobname" in a else "xml", "file": fname, "line": lines.get(name, 0), "name": name or f"(unnamed:{len(jobs)})",
                          "command": mask_text(cmd or "")[:300] or None, "folder": folder, "host": _first(a, ALIASES["host"]), "user": _first(a, ALIASES["user"]),
                          "schedule": {k: a[k] for k in SCHED_ATTRS if k in a} or None, "predecessors": preds, "conditions_in": cin, "conditions_out": cout,
-                         "resources": res or None, "task_type": a.get("tasktype")})
+                         "resources": res or None, "task_type": a.get("tasktype"), "attrs": {x: a[x] for x in JOB_ATTRS if x in a and x != "tasktype"} or None,
+                         "conditional_conditions": ccond or None, "shouts": shouts or None, "other_actions": others or None, "forces_jobs": forced or None})
         for k in reversed(list(e)):
             stack.append((k, folder))
-    return jobs, []
+    return jobs, fl
 
 
 _COND = re.compile(r"\b(s|success|f|failure|d|done|t|terminated|n|notrunning|e|exitcode|v)\(\s*([\w.\-$]+)", re.I)
@@ -239,39 +268,67 @@ def sched_jobs(path, system=False, reveal=False):
         if j["name"] in by_name and j["source"] != "cron":
             flags_g.append({"kind": "flag", "type": "duplicate_job", "job": j["name"], "file": j["file"], "line": j["line"], "also": by_name[j["name"]]["file"]})
         by_name.setdefault(j["name"], j)
-    providers = {}
+    providers, deleters = {}, {}          # condition name -> [(job, conditional, on_code)] / [job]
     for j in jobs:
-        for c in j.get("conditions_out", []):
-            if c.get("sign") != "DEL" and c.get("name"):
-                providers.setdefault(c["name"], []).append(j["name"])
+        for c in j.get("conditions_out") or []:
+            if c.get("name"):
+                (providers if c["sign"] == "add" else deleters).setdefault(c["name"], []).append((j["name"], False, None) if c["sign"] == "add" else j["name"])
+        for c in j.get("conditional_conditions") or []:     # <ON CODE=..><DOACTION ACTION=CONDITION ..>: a fallback/branch condition, only set when that code happens
+            if c.get("name"):
+                (providers if c["sign"] == "add" else deleters).setdefault(c["name"], []).append((j["name"], True, c["on"]) if c["sign"] == "add" else j["name"])
     for j in jobs:
-        for c in j.get("conditions_in", []):
-            if c["name"] in providers:
-                edges += [{"from": p, "to": j["name"], "via": f"condition {c['name']}"} for p in providers[c["name"]]]
-                j["predecessors"].extend({"job": p, "via": f"condition {c['name']}"} for p in providers[c["name"]])
-            else:
+        mine = {c["name"] for c in j.get("conditions_out") or [] if c["sign"] == "delete"}
+        for c in j.get("conditions_in") or []:
+            provs = [p for p in providers.get(c["name"], []) if p[0] != j["name"]]
+            cross = (c.get("odate") or "").upper() in ("PREV", "NEXT")
+            if c["name"] in mine:
+                c["consume_and_reset"] = True        # INCOND + OUTCOND(-) on the same name: consumes the condition, it is not a dependency on itself
+            if provs:
+                for p, cond, on in provs:
+                    e = {"from": p, "to": j["name"], "via": f"condition {c['name']}"}
+                    if cond:
+                        e.update(label="conditional", on=on)
+                    if cross:
+                        e["cross_day"] = c.get("odate").upper()
+                    edges.append(e)
+                    j["predecessors"].append({k: v for k, v in e.items() if k not in ("from", "to")} | {"job": p})
+            elif not providers.get(c["name"]):
                 flags_g.append({"kind": "flag", "type": "dangling_condition", "job": j["name"], "condition": c["name"], "file": j["file"], "line": j["line"],
-                                "note": "no job in the scanned files adds this condition (may be external/manual)"})
+                                "note": "no job in the scanned files adds this condition (not even conditionally via ON/DO); may be external/manual"})
+        for fj in j.get("forces_jobs") or []:
+            if fj["job"]:
+                edges.append({"from": j["name"], "to": fj["job"], "via": "force job", "label": "conditional", "on": fj["on"]})
         for p in j["predecessors"]:
-            if p.get("via", "").startswith("condition "):      # Control-M conditions were already resolved to edges above
-                continue
+            if (p.get("via") or "").startswith("condition"):      # conditions were already resolved to edges above (Autosys keeps via='condition' with a state)
+                if "state" not in p:
+                    continue
             if p["job"] in by_name:
-                edges.append({"from": p["job"], "to": j["name"], "via": p.get("via")})
+                e = {"from": p["job"], "to": j["name"], "via": p.get("via")}
+                if p.get("state") and p["state"] not in ("success", "done"):
+                    e.update(label="conditional", on=p["state"])
+                edges.append(e)
             else:
                 flags_g.append({"kind": "flag", "type": "dangling_dependency", "job": j["name"], "missing": p["job"], "file": j["file"], "line": j["line"]})
         if j.get("box") and j["box"] not in by_name:
             flags_g.append({"kind": "flag", "type": "dangling_dependency", "job": j["name"], "missing": j["box"], "file": j["file"], "line": j["line"], "note": "box_name"})
-    for comp in _cycles(by_name, [(e["from"], e["to"]) for e in edges]):
-        flags_g.append({"kind": "flag", "type": "cycle", "jobs": comp})
+    have = {(e["from"], e["to"]) for e in edges if e["via"] != "force job"}
+    edges = [e for e in edges if e["via"] != "force job" or (e["from"], e["to"]) not in have]     # a forced job that is also reached via its condition is one edge
+    for comp in _cycles(by_name, [(e["from"], e["to"]) for e in edges if not e.get("label") and not e.get("cross_day")]):
+        flags_g.append({"kind": "flag", "type": "cycle", "jobs": comp, "note": "unconditional same-day edges only; conditional (ON/DO) and ODATE PREV/NEXT edges are not part of a cycle"})
+    names = sorted(set(providers) | set(deleters) | {c["name"] for j in jobs for c in j.get("conditions_in") or []})
+    conds = {"kind": "conditions", "note": "add/delete semantics per condition name", "conditions": [
+        {"name": n, "added_by": sorted({p[0] for p in providers.get(n, []) if not p[1]}) or None, "conditionally_added_by": sorted({f"{p[0]} (on {p[2]})" for p in providers.get(n, []) if p[1]}) or None,
+         "deleted_by": sorted(set(deleters.get(n, []))) or None, "consumed_by": sorted({j["name"] for j in jobs for c in j.get("conditions_in") or [] if c["name"] == n}) or None} for n in names]} if names else None
     tos, froms = {e["to"] for e in edges}, {e["from"] for e in edges}
     graph = {"kind": "graph", "jobs": len(jobs), "edges": edges, "roots": sorted(set(by_name) - tos), "leaves": sorted(set(by_name) - froms)}
-    items = [*jobs, *flags, *flags_g, graph]
+    items = [*jobs, *flags, *flags_g, *([conds] if conds else []), graph]
     if not reveal:
         for j in jobs:
             j["env"] = {k: mask_text(v) if not re.search(r"(?i)pass|secret|token|key", k) else "****" for k, v in (j.get("env") or {}).items()} or None
     kinds = {}
     for x in flags + flags_g:
-        kinds[x["type"]] = kinds.get(x["type"], 0) + 1
+        if x["kind"] == "flag":
+            kinds[x["type"]] = kinds.get(x["type"], 0) + 1
     return evidence("sched_jobs", path, {"system": system, "reveal": reveal}, f"{len(jobs)} jobs, {len(edges)} dependency edges, flags: {kinds or 'none'}", items,
                     [*notes, "dependencies come from explicit conditions/dependency elements only; cron jobs have no declared dependencies",
-                     "Control-M ODATE/calendars, Autosys lookbacks and group/box semantics are listed, not evaluated"], bool(unk) or any(f["type"] in ("xml_unparsed", "unparsed_line") for f in flags), unk)
+                     "conditions: INCOND/OUTCOND sign + (add) / - (delete); ON/DOACTION CONDITION edges carry label=conditional (+ the ON code) and never count toward cycles; ODATE PREV/NEXT edges carry cross_day; calendars, Autosys lookbacks and box semantics are listed, not evaluated"], bool(unk) or any(f.get("type") in ("xml_unparsed", "unparsed_line") for f in flags), unk)

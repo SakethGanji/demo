@@ -15,7 +15,7 @@ EXPECT = {
     "wrappers(14)": "diec capa floss yara ghidriff olevba oledir mdb_tables mdb_schema mdb_export jdeps msi_tables msi_table safe_extract",
     "session2_bulk_write(7)": "native_decompile_all native_decompile_batch native_rename native_set_comment native_define_type native_set_signature native_changes",
     "session4_trackb(7)": "sql_outline sql_deps sql_rules script_outline sched_jobs config_read bundle_map",
-    "web(13)": "web_identify web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",
+    "web(14)": "web_identify web_templates web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",
 }
 bad = 0
 def check(name, ok, note=""):

@@ -1,0 +1,7 @@
+# harbor utility jobs (user: harbor)
+SHELL=/bin/bash
+MAILTO=ops-alerts@harbor.invalid
+*/5 * * * *   /opt/harbor/bin/health_check.sh
+15 3 * * 0    /usr/bin/sqlcmd -S HBR-SQL01 -d HarborCore -U svc_harbor_batch -P demo-only-not-real -Q "EXEC dbo.sp_purge_audit 400"
+0 4 * * *     /opt/harbor/bin/cleanup_archive.sh
+30 2 1 * *    /opt/harbor/bin/rotate_logs.sh

@@ -1,0 +1,15 @@
+<!-- sample: validation attributes, Knockout, Backbone/Underscore templates, API URLs -->
+<div ng-controller="TransferCtrl">
+<form name="xfer" action="/harbor/api/transfer" method="post" ng-submit="send()" novalidate>
+  <input type="text" name="amount" ng-model="t.amount" required pattern="^\d{1,9}(\.\d{1,2})?$" maxlength="12" placeholder="0.00">
+  <select name="acct" ng-model="t.to" ng-options="a.id as a.name for a in accounts"><option value="CHK">Checking</option><option value="SAV">Savings</option></select>
+  <textarea name="memo" ng-model="t.memo" ng-maxlength="80"></textarea>
+  <button type="submit" ng-disabled="xfer.$invalid">Send</button>
+</form>
+<a href="#/accounts/1" ng-click="log()">Back</a>
+<div ng-repeat="r in rows" ng-if="r.visible">{{r.name | uppercase}}</div>
+</div>
+<span data-bind="text: balance, visible: showBalance"></span>
+<script type="text/template" id="row-tpl"><tr><td><%= name %></td><td><%- amount %></td></tr></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/backbone.js/1.4.0/backbone-min.js"></script>
+<script src="js/app.min.js"></script>

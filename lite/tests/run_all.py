@@ -60,6 +60,8 @@ SUITES = [
     ("web_selftest", lambda: ["sh", ROOT / "web/selftest.sh", str(SCRATCH / "web-store")], 600, False, lambda: need(EVAL / "web/app")),
     ("s2_bulk_write", lambda: [PY, T / "s2_bulk_write.py"], 900, False, lambda: None if shutil.which("gcc") else "gcc not installed"),
     ("s2_resume_kill", lambda: [PY, T / "s2_resume_kill.py"], 900, False, lambda: None if shutil.which("gcc") else "gcc not installed"),
+    ("fix2_regression", lambda: [PY, T / "test_fix2.py"], 600, False, lambda: need_module("defusedxml") or need_module("yaml") or need_module("sqlglot") or need(ROOT / "web/node_modules/acorn")),
+    ("fix2_native_varargs", lambda: [PY, T / "test_fix2.py", "--native"], 900, True, lambda: None),
     ("s4_trackb", lambda: [PY, T / "s4_trackb.py"], 600, False, lambda: need_module("sqlglot") or need_module("yaml") or need_module("defusedxml")),
 ]
 

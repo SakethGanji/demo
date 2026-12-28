@@ -12,9 +12,26 @@ except ImportError:   # never fall back to the stdlib parser: report the missing
     DefusedXmlException = ()
 
 XML_MAX = 4 << 20
-SECRET = re.compile(r"pass(word|wd|phrase)?\b|pwd|secret|(?<!publickey)token|api[-_.]?key|credential(?!type)|private[-_.]?key|shared[-_.]?access", re.I)
+_WORDS = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
+_LAST = {"password", "passwd", "pwd", "passphrase", "pass", "secret", "token", "credential", "credentials", "apikey", "secretkey", "privatekey", "accesskey", "passcode", "pin"}
+_KEYQ = {"api", "private", "secret", "access", "signing", "encryption", "shared", "master", "client", "auth"}
+_VALW = {"encrypted", "value", "hash", "text", "plain", "cleartext", "string", "data", "bytes"}
+_ROOT = {"password", "passwd", "pwd", "passphrase", "secret", "token", "credential", "credentials", "apikey"}
+SHAPES = re.compile(r"eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*|(?i:bearer)\s+[\w.~+/=-]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[\w-]{10,}")
+SECRET_RULE = ("a key is secret when its LAST word (camelCase/snake/kebab split) is password|passwd|pwd|passphrase|pass|secret|token|credential(s)|apikey|pin, or ends in api|private|secret|access|signing|encryption|shared|master|client|auth + key, "
+               "or contains password|secret|token|credential and ends in encrypted|value|hash|text|plain|string|data (e.g. tokenValue, password-encrypted); a value is secret by shape when it is a JWT, Bearer credential, AWS/GitHub/Slack token or private-key block; "
+               "names and other words never are (tokenHeader, tokenName, secretRef, passwordPolicy stay readable); password=/user:pass@ inside strings is masked in place")
+
+
+def is_secret_key(key) -> bool:
+    w = [x.lower() for x in _WORDS.findall(key or "")]
+    if not w:
+        return False
+    last = w[-1]
+    return last in _LAST or (last == "key" and len(w) > 1 and w[-2] in _KEYQ) or (last in _VALW and any(x in _ROOT for x in w[:-1])) or "".join(w[-2:]) in _LAST
 PLACEHOLDER = re.compile(r"\$\{[^}]*\}|#\{[^}]*\}|%[A-Za-z_]+%|")
-MASKED = [0]   # count of values masked so far (callers diff it to set contains_credential)
+MASKED = [0]
+MASKED_KEYS: list = []   # names (never values) of the keys masked so far; java_descriptors reports them   # count of values masked so far (callers diff it to set contains_credential)
 REVEAL = [False]   # explicit opt-in (java_descriptors reveal_secrets=true): secrets are returned in clear text; default masks them
 
 
@@ -26,12 +43,15 @@ def mask(key, val):
     """Mask secrets: by key name, plus password=... inside connection strings and user:pass@ in URLs."""
     if not isinstance(val, str) or not val.strip() or REVEAL[0]:
         return val
-    if SECRET.search(key or "") and not PLACEHOLDER.fullmatch(val.strip()):
+    if (is_secret_key(key) or SHAPES.fullmatch(val.strip())) and not PLACEHOLDER.fullmatch(val.strip()):
         MASKED[0] += 1
+        MASKED_KEYS.append(key or "(shape)")
         return "***"
     new = re.sub(r"(?i)((?:password|pwd|passwd|sharedaccesskey|accountkey|secret|apikey|client_secret)\s*=)[^;&\s\"']+", r"\1***", val)
     new = re.sub(r"(//[^/:@\s]+:)[^@/\s]+@", r"\1***@", new)
-    MASKED[0] += new != val
+    if new != val:
+        MASKED[0] += 1
+        MASKED_KEYS.append((key or "(value)") + " [inline password=/user:pass@]")
     return new
 
 

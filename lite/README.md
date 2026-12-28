@@ -8,9 +8,9 @@ Report with every conflict and test result: `/home/user/demo/validation/31-merge
 PY=/home/user/tools/pyg-venv/bin/python        # needs: mcp, defusedxml (requirements.txt), pyghidra/jpype (Ghidra tools)
 export LITE_HOME=~/.cache/rea-lite             # caches: ghidra projects, decompiled sources, evidence JSON, runs registry
 export LITE_GHIDRA_DIR=/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC   # THE one variable to change when the self-built Ghidra is replaced
-$PY -m lite --list                             # 55 tools
+$PY -m lite --list                             # 70 tools
 $PY -m lite native_dossier /path/bin main      # CLI: tool, positional params, --param value
-$PY -m lite.mcp_server                         # the single MCP stdio server (same 55 tools)
+$PY -m lite.mcp_server                         # the single MCP stdio server (same 70 tools)
 $PY -m lite daemon-stop
 (cd web && npm ci)                             # once: acorn + prettier for the web_* tools (node 22)
 $PY tests/run_all.py [--fast] [--json out.json] [suite...]   # every suite, one command
@@ -23,13 +23,13 @@ Other env vars: `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VI
 |---|---|---|
 | `common.py` | base + all | config, hashing, `run_supervised` (delegates to `sup`), evidence records, budgeted paging, Ghidra-clean cache path |
 | `sup.py`, `daemon.py`, `worker.py` | supervision | guard process/token/pidfd supervision; front daemon + killable Ghidra worker |
-| `packers.py` | session 1a | `unpack`: UPX (`upx -d` or header-only) and NSIS header/file list; `appdesc.py`: WebSphere/WebLogic descriptors + Java annotation values |
+| `packers.py`, `nsis.py` | session 1a + fix round 2 | `unpack`: UPX (`upx -d` or header-only) and NSIS installers decoded into install-operation records (files, registry, exec, shortcuts, uninstaller, sections, all header strings; stored/zlib/bzip2/LZMA, solid or not); `appdesc.py`: WebSphere/WebLogic descriptors + Java annotation values |
 | `native.py`, `native_import.py`, `pe.py` | native | PyGhidra tools, any-address decompile, C++ names, main inference; PE reader (`pe_info`) |
 | `dossier.py`, `matching.py`, `nativediff.py`, `trace.py` | dossier | `native_dossier`, `native_match`, `native_diff`, `native_trace` |
 | `identify.py`, `archive.py`, `descriptors.py`, `dotnet_meta.py`, `xmlsafe.py` | descriptors (+native hook) | identify, nested EAR/WAR walker, `java_descriptors`, `net_assembly`, `net_config` |
 | `managed.py`, `outline.py` | base + descriptors + supervision | .NET / Java decompile, members, strings, diff |
 | `wrapfw.py`, `safeext.py`, `wrappers/*.py`, `wrapper_tools.py` | wrappers | declarative wrapper framework, safe extraction, 14 registered tools |
-| `web_tools.py` + `web/` (Node) | web | 13 `web_*` tools via `node web/cli.js` under `run_supervised` |
+| `web_tools.py` + `web/` (Node) | web | 14 `web_*` tools via `node web/cli.js` under `run_supervised` |
 | `tools.py`, `cli.py`, `mcp_server.py` | base | registry (single source), CLI, MCP server |
 
 Behaviour contract (evidence record, 8 KB budget, paging, never executing targets) is unchanged from the prototype; see `README` of the baseline in `lite-prototype/native_managed/README.md`.

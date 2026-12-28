@@ -1,6 +1,6 @@
 """unpack: UPX (header read + `upx -d` when installed) and NSIS installers (header parse + file list). Nothing from the target is executed."""
 from __future__ import annotations
-import bz2, lzma, re, shutil, struct, zlib
+import re, shutil, struct
 from pathlib import Path
 from .common import ToolError, cache_dir, make_evidence, run_supervised, sha256_file
 from .identify import read_file
@@ -35,65 +35,52 @@ def upx_header(d: bytes):
 
 
 def _nsis(d: bytes):
-    i = d.find(b"\xef\xbe\xad\xdeNullsoftInst")
-    if i < 4:
+    """Header facts + decompressed header (None when not NSIS). Decompression lives in nsis.py (stored/deflate/bzip2/LZMA, solid or not)."""
+    from .nsis import decompress_header
+    r = decompress_header(d)
+    if not r:
         return None
-    flags, _, _, hlen, total = struct.unpack_from("<I4s12sII", d, i - 4)
-    p = i + 24
-    def lz(blob):
-        props = blob[0]
-        lc, rem = props % 9, props // 9
-        f = [{"id": lzma.FILTER_LZMA1, "dict_size": struct.unpack_from("<I", blob, 1)[0], "lc": lc, "lp": rem % 5, "pb": rem // 5}]
-        return lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=f).decompress(blob[5:], max(hlen, 1))
+    method, solid, header, p, hlen = r
+    i = d.find(b"\xef\xbe\xad\xdeNullsoftInst")
+    flags, _, _, _, total = struct.unpack_from("<I4s12sII", d, i - 4)
+    return {"flags": flags, "declared_header_size": hlen, "installer_data_size": total, "header_compression": method, "solid": solid, "header": header}
 
-    method, out = "none", None
-    try:
-        if d[p] == 0x5D and d[p + 1:p + 5] != b"\0\0\0\0":      # solid LZMA: the stream starts right after the first header (its props byte collides with the size/flag word)
-            try:
-                out, method = lz(d[p:p + (8 << 20)]), "lzma (solid)"
-            except (lzma.LZMAError, ValueError, struct.error):
-                out = None
-        if out is None:
-            raw = struct.unpack_from("<I", d, p)[0]
-            comp, n = bool(raw & 0x80000000), raw & 0x7FFFFFFF
-            blob = d[p + 4:p + 4 + (n if not comp else min(len(d) - p - 4, 8 << 20))]
-            if not comp:
-                out, method = blob, "none"
-            elif blob[:1] == b"\x5d":
-                out, method = lz(blob), "lzma"
-            elif blob[:1] == b"1":
-                out, method = bz2.BZ2Decompressor().decompress(b"BZh" + blob, 8 << 20), "bzip2"
-            else:
-                out, method = zlib.decompressobj(-15).decompress(blob, 8 << 20), "deflate"
-    except (lzma.LZMAError, OSError, ValueError, zlib.error, struct.error, IndexError) as e:
-        method = f"unknown (header decompression failed: {e})"
-    out = out[:hlen] if out else out
-    return {"flags": flags, "declared_header_size": hlen, "installer_data_size": total, "header_compression": method, "header": out}
+
+def _nsis_report(d: bytes, path):
+    """-> (summary dict, list of install-script records). Records: sections, then every decoded operation in script order, then the full string table."""
+    from .nsis import decode
+    n = _nsis(d)
+    if not n:
+        return None
+    out = {"installer": "NSIS", **{k: v for k, v in n.items() if k != "header"}, "script_recovered": False}
+    recs, h = [], n["header"]
+    if h:
+        out["header_decompressed_bytes"] = len(h)
+        try:
+            dec = decode(h)
+            out.update({k: v for k, v in dec["info"].items()}, op_counts=dec["op_counts"], decoded_operations=len(dec["ops"]), operations_note="install operations are decoded as structured records (items); the original .nsi source (comments, macros, labels) is not recoverable")
+            recs = [{"kind": "section", **s} for s in dec["sections"]] + dec["ops"]
+            ss = dec["strings"]
+            recs += [{"kind": "strings", "first_index": k, "strings": ss[k:k + 25]} for k in range(0, len(ss), 25)]
+            pick = lambda rx: [x for x in ss if re.search(rx, x)][:15]
+            out["recovered_strings"] = {"paths_and_variables": pick(r"\$[A-Z_]+|\\\w+\\|^[A-Za-z]:\\"), "registry": pick(r"^(HK[A-Z_]+|Software\\|SOFTWARE\\)"), "other": [x for x in ss if len(x) > 6][:15],
+                                        "note": f"{len(ss)} strings in total: all are in the items (kind=strings)"}
+        except (ValueError, struct.error, IndexError) as e:
+            out["decode_error"] = f"{type(e).__name__}: {e}; falling back to raw string scan"
+            ss = list(dict.fromkeys(_strings(h, True) + _strings(h, False)))
+            recs = [{"kind": "strings", "first_index": k, "strings": ss[k:k + 25]} for k in range(0, len(ss), 25)]
+    exe = shutil.which("7z") or shutil.which("7zz")
+    if exe:
+        r = run_supervised([exe, "l", "-slt", "-ba", "-sccUTF-8", str(path)], timeout=60, mem_mb=1024, no_net=False)
+        fl = [x.split("Path = ", 1)[1] for x in r.stdout.splitlines() if x.startswith("Path = ")][:200]
+        out["files"] = fl
+        recs += [{"kind": "archive_files", "listed_by": "7z (contents not extracted here: use safe_extract)", "files": fl[k:k + 25]} for k in range(0, len(fl), 25)]
+    return out, recs
 
 
 def _strings(h: bytes, uni: bool):
     rx = re.compile(rb"(?:[\x20-\x7e]\x00){5,}" if uni else rb"[\x20-\x7e]{5,}")
     return [m.group().decode("utf-16-le" if uni else "ascii") for m in rx.finditer(h)]
-
-
-def _nsis_report(d: bytes, path):
-    n = _nsis(d)
-    if not n:
-        return None
-    out = {"installer": "NSIS", **{k: v for k, v in n.items() if k != "header"}, "script_recovered": False}
-    h = n["header"]
-    if h:
-        ss = list(dict.fromkeys(_strings(h, True) + _strings(h, False)))
-        pick = lambda rx: [s for s in ss if re.search(rx, s)][:40]
-        out["header_decompressed_bytes"] = len(h)
-        out["recovered_strings"] = {"paths_and_variables": pick(r"\$[A-Z_]+|\\\w+\\|^[A-Za-z]:\\"), "registry": pick(r"^(HK[A-Z_]+|Software\\|SOFTWARE\\)"),
-                                    "urls": pick(r"https?://"), "files_and_misc": [s for s in ss if re.search(r"\.\w{2,4}$", s)][:40], "total_strings": len(ss)}
-    exe = shutil.which("7z") or shutil.which("7zz")
-    if exe:
-        r = run_supervised([exe, "l", "-slt", "-ba", "-sccUTF-8", str(path)], timeout=60, mem_mb=1024, no_net=False)
-        out["files"] = [x.split("Path = ", 1)[1] for x in r.stdout.splitlines() if x.startswith("Path = ")][:200]
-        out["files_listed_by"] = "7z (archive handler; file contents not extracted by this tool: use safe_extract)"
-    return out
 
 
 def unpack(path, out=None):
@@ -103,7 +90,7 @@ def unpack(path, out=None):
     d = read_file(path)
     lim, data, unpacked = [], {}, None
     up = upx_header(d) if d[:2] == b"MZ" or d[:4] == b"\x7fELF" else None
-    ns = _nsis_report(d, path) if d[:2] == b"MZ" else None
+    ns, recs = _nsis_report(d, path) or (None, []) if d[:2] == b"MZ" else (None, [])
     if not up and not ns:
         raise ToolError("nothing_to_unpack", f"{path}: no UPX pack header/sections and no NSIS installer header found", "run `identify` / `pe_info` to see packer hints; other packers are detected, not unpacked")
     if up:
@@ -125,7 +112,8 @@ def unpack(path, out=None):
                 lim.append(f"NOT UNPACKED: upx -d failed (rc={r.rc}): {(r.stderr or r.stdout).strip()[-200:]}; the file may be a modified/custom UPX build or damaged")
     if ns:
         data["nsis"] = ns
-        lim.append("NSIS: the original .nsi script is not stored in the installer (compiled to bytecode); it cannot be reproduced. Recovered: header facts, file list, strings")
-    parts = [("UPX unpacked to " + unpacked["path"]) if unpacked else "UPX NOT unpacked" if up else "", "NSIS installer (script not recoverable; strings+files reported)" if ns else ""]
+        lim.append("NSIS: the original .nsi script is not stored in the installer (compiled to bytecode); it cannot be reproduced. Reported are the decoded install operations (files, registry, exec, shortcuts, uninstaller), sections and the full header string table. "
+                   "Uninstall-section code lives in the generated uninstaller, not in this header; file CONTENTS are not extracted (safe_extract); `out` only applies to UPX")
+    parts = [("UPX unpacked to " + unpacked["path"]) if unpacked else "UPX NOT unpacked" if up else "", f"NSIS installer ({ns.get('header_compression')}): {ns.get('decoded_operations', 0)} install operations decoded" if ns else ""]
     return make_evidence("unpack", engine={"name": "lite-packers", "version": "1", "upx": shutil.which("upx") or "not installed"}, input_path=path, command=["header parse"] + (["upx -d"] if unpacked else []),
-                         params={"out": out}, summary="; ".join(x for x in parts if x), data=data, limitations=lim, partial=bool(up and not unpacked))
+                         params={"out": out}, summary="; ".join(x for x in parts if x), data=data, items=recs or None, limitations=lim, partial=bool(up and not unpacked))

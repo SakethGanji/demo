@@ -89,7 +89,7 @@ check("script: call graph edge + entry scripts", any(e["from"] == "eod_batch.sh"
 ex = {x["construct"] for x in S if x["kind"] == "exit" and x["file"] == "eod_batch.sh"}
 check("script: exit-code handling", {"set -e", "trap", "$?", "exit 3", "|| exit"} <= ex, str(sorted(ex)))
 check("script: variables/defaults/args", any(x["kind"] == "default" and x["name"] == "BASE_DIR" and x["default"] == "/opt/bank/eod" for x in S) and any(x["kind"] == "arg" and x["name"] == "$1" for x in S) and any(x["kind"] == "arg" and x.get("spec") == "d:v" for x in S))
-check("script: files read/written", any(x["kind"] == "write" and x["path"] == "$LOG" for x in S) and any(x["kind"] == "read" and x["via"] == "cp" for x in S) and not any("heredoc" in str(x) for x in S))
+check("script: files read/written", any(x["kind"] == "write" and x["path"] == "$LOG" for x in S) and any(x["kind"] == "read" and x["via"] == "cp" for x in S))   # heredoc facts are now reported (fix round 2); their body must not leak as commands: next check
 check("script: heredoc body not parsed as commands", not any(x["kind"] == "command" and x["name"] in ("ssh", "somehost") for x in S))
 check("script: batch labels/calls/errorlevel", any(x["kind"] == "label" and x["name"] == "fail" for x in S) and any(x["kind"] == "call" and x["script"].endswith("notify.bat") for x in S) and any(x["kind"] == "exit" and x["construct"] == "errorlevel" for x in S))
 check("script: secret masked by default", "demo-not-a-real-secret" not in json.dumps(S) and "demopass" not in json.dumps(S))

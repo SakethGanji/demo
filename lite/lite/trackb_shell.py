@@ -22,7 +22,7 @@ IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 USERHOST = re.compile(r"\b[\w.-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}|\d{1,3}(?:\.\d{1,3}){3}|[A-Za-z][\w-]{2,}(?=[:\s/]|$))")
 ASSIGN = re.compile(r"^\s*(?:(export|readonly|declare|typeset)\s+(?:-\w+\s+)?)?([A-Za-z_]\w*)=(.*)$")
 DEFAULTS = re.compile(r"\$\{([A-Za-z_]\w*|[0-9])(?::?[-=])([^}]*)\}")
-EXIT_RX = re.compile(r"\bexit\s+(?:/b\s+)?(-?\w+)|\breturn\s+(\d+)|\$\?|\$\{\?\}|\bset\s+-[a-zA-Z]*[eu][a-zA-Z]*\b|\bset\s+-o\s+(?:errexit|pipefail|nounset)|\btrap\b|\|\|\s*(?:exit|return|die)\b|\berrorlevel\b|\bgoto\s+:?eof\b", re.I)
+EXIT_RX = re.compile(r"\bexit\s+(?:/b\s+)?([-\w%!]+)|\breturn\s+(\d+)|\$\?|\$\{\?\}|\bset\s+-[a-zA-Z]*[eu][a-zA-Z]*\b|\bset\s+-o\s+(?:errexit|pipefail|nounset)|\btrap\b|\|\|\s*(?:exit|return|die)\b(?:\s+/b)?(?:\s+[-\w%!]+)?|\berrorlevel\b|\bgoto\s+:?eof\b", re.I)
 HINT = re.compile(r"\b(flock|lockfile|mail|mailx|sendmail|logger|nohup|crontab|sleep)\b|\.lock\b|\.pid\b|/dev/null|\$\(date[^)]*\)|`date[^`]*`", re.I)
 
 
@@ -31,28 +31,36 @@ def _is_batch(f, text):
 
 
 def _logical(text, batch):
-    """-> [(start_line, text)] with backslash/^ continuations joined and heredoc bodies dropped."""
-    out, buf, start, hd, ln = [], "", 0, None, 0
+    """-> ([(start_line, text)], [heredoc]) with backslash/^ continuations (and lines ending in | && ||) joined; heredoc bodies are returned, not dropped:
+    {line, header (the logical line holding <<DELIM), delim, body:[(line, text)]}."""
+    out, hds, buf, start, hd, ln = [], [], "", 0, None, 0
     cont = "^" if batch else "\\"
     for ln, raw in enumerate(text.split("\n"), 1):
         raw = raw.rstrip("\r")
         if hd:
-            if raw.strip() == hd or raw.strip("\t") == hd:
+            if raw.strip() == hd["delim"] or raw.strip("\t") == hd["delim"]:
                 hd = None
+            else:
+                hd["body"].append((ln, raw))
             continue
         if not buf:
             start = ln
         buf += raw
-        if raw.endswith(cont):
+        if raw.endswith(cont) and (batch or len(raw) - len(raw.rstrip("\\")) & 1):
             buf = buf[:-1] + " "
             continue
-        m = None if batch else re.search(r"<<-?\s*['\"]?(\w+)['\"]?", buf)
-        hd = m.group(1) if m else None
+        if not batch and re.search(r"(\|\||&&|\|)\s*$", raw) and not raw.lstrip().startswith("#"):
+            buf += " "
+            continue
+        m = None if batch else re.search(r"(?<!<)<<(?!<)-?\s*['\"]?(\w+)['\"]?", buf)
+        if m:
+            hd = {"line": start, "header": buf, "delim": m.group(1), "body": []}
+            hds.append(hd)
         out.append((start, buf))
         buf = ""
     if buf:
         out.append((start, buf))
-    return out
+    return out, hds
 
 
 def _unq(v):
@@ -88,13 +96,26 @@ def _scan_unix(lines, add):
         if ln == 1 and line.startswith("#!"):
             continue
         m = ASSIGN.match(line)
-        if m and not re.match(r"\s*\w+=[^\s\"'$`(){}]*\s+[^\s=]", line):
+        top = None
+        if m and not re.match(r"\s*\w+=[^\s\"'$`(){}]*\s+[^\s=]", line) and ";" not in line.split("#")[0]:
             add("variable", ln, name=m.group(2), value=_unq(m.group(3)), exported=bool(m.group(1) == "export"))
+        if "((" in line or line.lstrip().startswith("let "):       # arithmetic assignments: n=$((n+1)), (( n++ )), let n=n+1
+            for am in re.finditer(r"(?:^|[\s;&|(])(?:let\s+|\(\(\s*)?([A-Za-z_]\w*)\s*(?:\+\+|--|[-+*/]?=)(?=[^=]|$)", line):
+                add("variable", ln, name=am.group(1), value="<arithmetic>", exported=False)
         for d in DEFAULTS.finditer(line):
             add("default", ln, name=d.group(1), default=d.group(2))
         for cmd in _simple_commands(line):
+            if cmd[0] in ("for", "select") and len(cmd) > 1:
+                add("variable", ln, name=cmd[1], value="<loop variable>", exported=False)
+                continue
+            if cmd[0] == "while" and len(cmd) > 2 and cmd[1] == "read":
+                for v in [a for a in cmd[2:] if re.fullmatch(r"[A-Za-z_]\w*", a)]:
+                    add("variable", ln, name=v, value="<read from input>", exported=False)
             i = 0
             while i < len(cmd) and (cmd[i] in KW and cmd[i] not in ("exit", "return", "test") or re.match(r"[A-Za-z_]\w*=", cmd[i])):
+                am = re.match(r"([A-Za-z_]\w*)=(.*)$", cmd[i])
+                if am and ";" in line:      # `A=1; B=$(x)`: assignments after a ';' (the first-in-line form is handled above)
+                    add("variable", ln, name=am.group(1), value=am.group(2), exported=False)
                 i += 1
             if i >= len(cmd) or any(k in ("[", "[[", "test") for k in cmd[:i]) or not re.fullmatch(r"[A-Za-z_./][\w./+@-]*", cmd[i]):
                 continue
@@ -140,12 +161,23 @@ def _scan_unix(lines, add):
             for a in args:
                 if a.startswith("@") and len(a) > 1 and base in ("sqlplus", "sqlcl"):
                     add("call", ln, script=a[1:], via=base)
+            for j, a in enumerate(args[:-1]):    # SQL passed on the command line: full text, handed to sql_* style reading
+                if (base == "sqlcmd" and a in ("-Q", "-q")) or (base == "psql" and a in ("-c", "--command")) or (base == "mysql" and a in ("-e", "--execute")) or (base == "isql" and a == "-q"):
+                    add("sql", ln, via=base, text=args[j + 1])
+            if base in ("sftp", "ftp", "lftp", "ssh", "scp"):
+                for hv in re.finditer(r"(?:[\w.$\{\}-]+@)(\$\{?\w+\}?|[\w.-]+)", " ".join(args)):
+                    add("net", ln, type="host_var" if hv.group(1).startswith("$") else "host", value=hv.group(1), via=base)
+                for j, a in enumerate(args[:-1]):
+                    if a in ("-b", "-B"):
+                        add("read", ln, path=args[j + 1], via=base + " batch file")
+                    if a == "-P" and base in ("sftp", "scp"):
+                        add("net", ln, type="port", value=args[j + 1], via=base)
             if base in ("psql", "sqlcmd", "isql", "mysql", "bcp"):
                 for j, a in enumerate(args[:-1]):
                     if a in ("-f", "-i", "--file", "-I"):
                         add("call", ln, script=args[j + 1], via=base)
             if base not in KW:
-                add("command", ln, name=base if not base.startswith(".") else c, args=" ".join(args)[:120], builtin=base in BUILTIN)
+                add("command", ln, name=base if not base.startswith(".") else c, args=" ".join(args), builtin=base in BUILTIN)
         for m in re.finditer(r"\$(?:\{(\d+|[#@*?])|(\d|[#@*]))", line):
             p = m.group(1) or m.group(2)
             if p.isdigit() and p != "0":
@@ -169,6 +201,9 @@ def _scan_batch(lines, add):
             add("variable", ln, name=m.group(1), value=m.group(2), exported=False)
         s = re.sub(r"(?i)^if\s+(?:/i\s+)?(?:not\s+)?(?:exist\s+\S+|defined\s+\S+|errorlevel\s+\d+|\S+\s*(?:==|equ|neq|lss|leq|gtr|geq)\s*\S+)\s*", "", s)
         s = re.sub(r"(?i)^for\s+.*?\bdo\s+", "", s).strip("() ")
+        m = re.match(r"(?i)set\s+(?:/[ap]\s+)?\"?([\w.]+)=(.*?)\"?$", s)
+        if m:
+            add("variable", ln, name=m.group(1), value=m.group(2), exported=False)
         t = s.split()
         if not t:
             continue
@@ -193,21 +228,64 @@ def _scan_batch(lines, add):
             elif tg:
                 add("call", ln, script=tg, via="call (internal label)")
         if c == "goto":
-            add("exit", ln, construct="goto", text=s[:80]) if args and args[0].lower().lstrip(":") == "eof" else None
+            add("exit", ln, construct="goto", text=s) if args and args[0].lower().lstrip(":") == "eof" else None
         if c not in ("set", "setlocal", "endlocal", "echo", "goto", "rem", "if", "else", "pause", "cls", "title", "exit", "shift") or c == "set" and False:
-            add("command", ln, name=c, args=" ".join(args)[:120], builtin=False)
+            add("command", ln, name=c, args=" ".join(args), builtin=False)
         for p in re.finditer(r"%(\d|\*)", line):
             add("arg", ln, name="%" + p.group(1))
         if c == "shift":
             add("arg", ln, name="shift")
         if re.search(r"(?i)%errorlevel%|\berrorlevel\b", s):
-            add("exit", ln, construct="errorlevel", text=s[:80])
+            add("exit", ln, construct="errorlevel", text=s)
+
+
+FTP_VERB = re.compile(r"^(cd|lcd|put|get|mput|mget|rm|rmdir|rename|mkdir|ls|dir|pwd|lpwd|bye|quit|exit|open|user|binary|ascii|prompt|chmod|ln|reget|reput|progress|passive|lls)\b", re.I)
+SQL_CONSUMERS = {"sqlplus", "sqlcmd", "psql", "mysql", "isql", "sqlcl", "sqlite3", "bteq"}
+
+
+def _heredocs(hds, facts, add):
+    """Heredoc bodies as facts: the whole body (full text), its consumer command and target file; sftp/ftp batch verbs become `transfer` facts with
+    the remote directory in effect (from cd) and the hosts of the sftp/ftp/ssh command lines of the same script; SQL bodies become `sql` facts."""
+    hosts = list(dict.fromkeys(x["value"] for x in facts if x["kind"] == "net" and x.get("via") in ("sftp", "ftp", "lftp", "ssh", "scp") and x["type"] in ("host", "host_var")))
+    for h in hds:
+        hdr = h["header"]
+        toks = re.findall(r"[\w./$-]+", hdr.split("<<")[0])
+        cons = next((t.rsplit("/", 1)[-1] for t in toks if t.rsplit("/", 1)[-1] in SQL_CONSUMERS | {"sftp", "ftp", "lftp", "ssh", "cat", "tee", "sh", "bash", "python", "python3", "mail", "mailx", "sendmail"}), None)
+        tm = re.search(r">>?\s*(\S+)", hdr.split("<<")[0] + " " + hdr.split("<<", 1)[1].split(None, 1)[-1] if "<<" in hdr else hdr)
+        body = [t for _, t in h["body"]]
+        lines = [t.strip() for t in body if t.strip() and not t.strip().startswith("#")]
+        verbs = [t for t in lines if FTP_VERB.match(t)]
+        kind = "ftp_batch" if lines and len(verbs) >= max(1, int(0.6 * len(lines))) and any(re.match(r"(?i)(put|get|mput|mget|cd|open|ls)\b", t) for t in verbs) else \
+            "sql" if cons in SQL_CONSUMERS else "remote_commands" if cons == "ssh" else "text"
+        add("heredoc", h["line"], delimiter=h["delim"], consumer=cons, target=tm.group(1) if tm else None, purpose=kind, body_lines=len(body), text="\n".join(body))
+        if kind == "sql":
+            add("sql", h["line"], via=cons, text="\n".join(body))
+        if kind == "ftp_batch":
+            rdir, ldir = None, None
+            via = [m for m in re.findall(r"@([\w.$\{\}-]+)", hdr)] or hosts
+            for (ln, t) in h["body"]:
+                m = FTP_VERB.match(t.strip())
+                if not m:
+                    continue
+                v, rest = m.group(1).lower(), t.strip()[m.end():].strip()
+                a = rest.split()
+                if v == "cd":
+                    rdir = rest
+                elif v == "lcd":
+                    ldir = rest
+                elif v in ("put", "mput", "reput", "get", "mget", "reget", "rm", "rename", "mkdir", "rmdir", "ls", "dir", "chmod", "open", "user"):
+                    d = {"action": v, "line": ln, "remote_dir": rdir, "local_dir": ldir, "hosts": via or None, "batch_of": h["line"], "args": rest if v != "user" else a[0] if a else ""}
+                    if v in ("put", "mput", "reput") and a:
+                        d.update(direction="upload", local=a[0], remote=a[1] if len(a) > 1 else a[0].rsplit("/", 1)[-1])
+                    elif v in ("get", "mget", "reget") and a:
+                        d.update(direction="download", remote=a[0], local=a[1] if len(a) > 1 else ldir or ".")
+                    add("transfer", ln, **{k: x for k, x in d.items() if k != "line" and x is not None})
 
 
 def analyse_script(f, text, reveal=False):
     """-> list of fact dicts {kind,line,...}"""
     batch = _is_batch(f, text)
-    lines = _logical(text, batch)
+    lines, hds = _logical(text, batch)
     facts, seen = [], set()
 
     def add(kind, ln, **kw):
@@ -218,6 +296,7 @@ def analyse_script(f, text, reveal=False):
     cut = len(lines) > MAX_LINES
     lines = lines[:MAX_LINES]
     (_scan_batch if batch else _scan_unix)(lines, add)
+    _heredocs(hds, facts, add)
     assigned = {x["name"] for x in facts if x["kind"] == "variable"}
     used = {}
     for ln, line in lines:
@@ -241,13 +320,21 @@ def analyse_script(f, text, reveal=False):
                 add("net", ln, type="port", value=p.group(1))
             for p in re.finditer(r"(?:\s-S\s?|--server[ =])([\w.\\-]+)(?:[,:](\d{2,5}))?", line):
                 add("net", ln, type="host:port" if p.group(2) else "host", value=p.group(1) + (":" + p.group(2) if p.group(2) else ""))
-            for p in re.finditer(r"(?:\s-h|--host)[ =]([\w.-]+)", line):
-                add("net", ln, type="host", value=p.group(1))
+            for p in re.finditer(r"(?:\s-h|--host)[ =]([A-Za-z][\w.-]+)", line):
+                if "sqlcmd" not in words or p.group(0).strip().startswith("--"):
+                    add("net", ln, type="host", value=p.group(1))
         for e in EXIT_RX.finditer(line):
             if not batch or e.group().lower() != "$?":
-                add("exit", ln, construct=" ".join(e.group().split())[:40], text=" ".join(line.split())[:100])
+                cm = re.search(r"(?:exit|return|die)\s+(?:/b\s+)?(-?\w+|%\w+%)\s*$", e.group())
+                code = cm.group(1) if cm else None
+                add("exit", ln, construct=(re.sub(r"(\|\|\s*(?:exit|return|die)(?:\s+/b)?)\s+[-\w%!]+$", r"\1", " ".join(e.group().split())) if e.group().startswith("||") else " ".join(e.group().split()))[:40], text=" ".join(line.split()), **({"code": code} if code else {}))
+        if batch:
+            for t in re.finditer(r"(?i)\bif\s+(?:/i\s+)?(%\w*(?:rc|err\w*|level)\w*%|errorlevel)\s*(geq|gtr|equ|neq|lss|leq|==)\s*(\d+)", line):
+                add("exit", ln, construct="threshold", text=" ".join(line.split()), var=t.group(1), op=t.group(2).upper(), value=int(t.group(3)))
+            for t in re.finditer(r"(?i)\bif\s+errorlevel\s+(\d+)", line):
+                add("exit", ln, construct="threshold", text=" ".join(line.split()), var="errorlevel", op="GEQ", value=int(t.group(1)))
         for h in HINT.finditer(line):
-            add("hint", ln, name=h.group().lower()[:30])
+            add("hint", ln, name=h.group() if "date" in h.group().lower() else h.group().lower())
     for x in [x for x in facts if x["kind"] == "variable"]:
         v = str(x["value"]).strip()
         if re.fullmatch(r"(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}|\d{1,3}(?:\.\d{1,3}){3}", v) or re.search(r"(?i)host|server|addr", x["name"]) and re.fullmatch(r"[\w.-]+", v):
@@ -265,8 +352,8 @@ def analyse_script(f, text, reveal=False):
     return {"kind": "batch" if batch else "shell", "shebang": first if first.startswith("#!") else None, "facts": facts, "truncated": cut, "lines": text.count("\n") + 1}
 
 
-def script_outline(path, section="", reveal=False):
-    """Shell (sh/bash/ksh) and Windows batch scripts: one item per fact with file:line: commands invoked (aggregated), variables with defaults, env vars read but not set, files read/written (redirects and common commands), URLs/hosts/ports, called scripts (call graph across a directory), exit-code handling (exit/return/$?/set -e/trap/errorlevel), positional args/getopts and cron-relevant hints (locks, mail, sleep, /dev/null). section= comma list of command,variable,default,env_var,read,write,net,call,exit,arg,hint,label,graph."""
+def script_outline(path, section="", reveal=False, budget=8192):
+    """Shell (sh/bash/ksh) and Windows batch scripts: one item per fact with file:line: commands invoked (aggregated), variables with defaults, env vars read but not set, files read/written (redirects and common commands), URLs/hosts/ports, called scripts (call graph across a directory), exit-code handling (exit/return/$?/set -e/trap/errorlevel), positional args/getopts and cron-relevant hints (locks, mail, sleep, /dev/null). budget=N raises the response size (bytes, default 8192) for directory-level calls; nothing is truncated either way (page for the rest). section= comma list of command,variable,default,env_var,read,write,net,call,exit,arg,hint,label,graph."""
     want = {s.strip() for s in section.split(",") if s.strip()}
     fs, notes = files_under(path, SCRIPT_EXT)
     if not fs:
@@ -291,18 +378,28 @@ def script_outline(path, section="", reveal=False):
                 c = cmds.setdefault(x["name"], {"kind": "command", "file": rf, "name": x["name"], "count": 0, "lines": [], "builtin": x["builtin"], "example": x["args"]})
                 c["count"] += 1
                 c["lines"] = (c["lines"] + [x["line"]])[:8]
+                if c["count"] > 1 and x["args"] != c["example"] and len(c.setdefault("other_invocations", [])) < 20:
+                    c["other_invocations"].append({"line": x["line"], "args": x["args"]})
         head = {"kind": "file", "file": rf, "script_type": a["kind"], "shebang": a["shebang"], "lines": a["lines"],
                 "counts": {k: sum(1 for x in a["facts"] if x["kind"] == k) for k in sorted({x["kind"] for x in a["facts"]})}}
         items.append(head)
         allcalls += [{**x, "file": rf} for x in a["facts"] if x["kind"] == "call"]
         items += [x for x in (*cmds.values(), *({**x, "file": rf} for x in a["facts"] if x["kind"] != "command")) if not want or x["kind"] in want]
+    script_rels = set(files.values())
+    try:
+        from pathlib import Path as _P
+        for q in (list(_P(path).rglob("*"))[:4000] if _P(path).is_dir() else []):
+            if q.is_file():
+                files.setdefault(q.name.lower(), rel(q, path))      # include config/env files that scripts source (batch.env), not only scripts
+    except OSError:
+        pass
     edges, unresolved = [], []
     for x in allcalls:
         if True:
             tgt = re.split(r"[\\/]", x["script"])[-1].lower()
             (edges if tgt in files else unresolved).append({"from": x["file"], "to": files.get(tgt, x["script"]), "line": x["line"], "via": x["via"]})
     called = {e["to"] for e in edges}
-    items.append({"kind": "graph", "edges": edges, "unresolved_calls": unresolved, "entry_scripts": sorted(set(files.values()) - called)})
+    items.append({"kind": "graph", "edges": edges, "unresolved_calls": unresolved, "entry_scripts": sorted(script_rels - called)})
     return evidence("script_outline", path, {"section": section, "reveal": reveal}, f"{len(fs)} scripts, {len(items) - len(fs) - 1} facts, {len(edges)} resolved call edges", items,
                     [*notes, "$(...) command substitutions, eval and computed names are not resolved; 'read'/'write' come from redirects and a fixed list of common commands",
-                     "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk), unk)
+                     "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk), unk, budget=budget)

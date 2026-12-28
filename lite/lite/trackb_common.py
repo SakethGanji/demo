@@ -1,6 +1,7 @@
 """Track B shared helpers: bounded text reading, comment/string blanking, secret masking, evidence wrapper. Static text analysis only; nothing is executed."""
 from __future__ import annotations
 import re
+from .xmlsafe import is_secret_key
 from pathlib import Path
 from .common import ToolError, make_evidence
 
@@ -21,7 +22,14 @@ def mask_text(s: str, reveal: bool = False) -> str:
     s = _CS_SECRET.sub(lambda m: m.group(1) + MASK, s)
     s = _URL_USER.sub(lambda m: m.group(1) + MASK + m.group(3), s)
     s = _SLASH_AT.sub(lambda m: m.group(1) + MASK + m.group(3), s)
-    return _FLAG_PW.sub(lambda m: m.group(1) + MASK, s)
+    net = re.search(r"\b(sftp|scp|ssh|nc|ncat|telnet|rsync)\b", s) is not None
+    def flag(m):
+        v = m.group(2).strip("\"'")
+        ref = re.fullmatch(r"\$\{?(\w+)\}?", v)
+        if (net and m.group(1).strip().upper() == "-P" and (v.isdigit() or ref and re.search(r"(?i)port", ref.group(1)))) or (ref and not is_secret_key(ref.group(1)) and not re.search(r"(?i)(pw|pass|pwd)$", ref.group(1))):
+            return m.group(0)       # a port, or a reference to a variable that is not named like a secret
+        return m.group(1) + MASK
+    return _FLAG_PW.sub(flag, s)
 
 
 def mask_kv(key: str, value, reveal: bool = False):
@@ -136,7 +144,7 @@ def split_top(s: str, sep=","):
     return [p.strip() for p in parts if p.strip()]
 
 
-def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=()):
+def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=(), budget=8192):
     p = Path(path)
     lim = ["static text analysis only; nothing executed", "regex/heuristic extraction beyond what the parser library handles: see partial/unknown",
            *limitations]
@@ -145,4 +153,4 @@ def evidence(tool, path, params, summary, items, limitations=(), partial=False, 
     partial = partial or any("truncated to first" in str(l) for l in limitations)
     return make_evidence(tool, engine=ENGINE, input_path=p if p.is_file() else None, command=["parse text"],
                          params={**params, "path": str(path)}, summary=summary, items=items, limitations=lim, partial=partial,
-                         unknown=unknown)
+                         unknown=unknown, budget=int(budget))

@@ -48,7 +48,7 @@ def _param(s):
     return {"name": name, "mode": mode, "type": " ".join(d[0].split()), **({"default": d[1].strip()} if len(d) > 1 else {})}
 
 
-def _routine_header(ns, m, end):
+def _routine_header(ns, m, end, kind=None):
     """parameters / return type / trigger info from the text right after the object name."""
     i, n = m.end(), min(end, m.end() + 6000)
     j = i
@@ -63,7 +63,7 @@ def _routine_header(ns, m, end):
         k = mm.start() if mm else j
         params = ns[j:k] if "@" in ns[j:k] else ""
     info["parameters"] = [_param(p) for p in split_top(params)]
-    r = re.compile(r"\bRETURNS?\s+(TABLE|[\w.@\[\]]+(?:\s*\([^)]*\))?)", re.I).search(ns, k, min(n, k + 300))
+    r = re.compile(r"\bRETURNS?\s+(TABLE|[\w.@\[\]%]+(?:\s*\([^)]*\))?)", re.I).search(ns, k, min(n, k + 300)) if (kind or m.group(2).upper()) == "FUNCTION" else None
     if r:
         info["returns"] = r.group(1)
     return info, k
@@ -113,6 +113,55 @@ def _table_sg(stmt, dialect):
     return cols, cons
 
 
+_STOP = r"NOT\s+NULL|NULL|CONSTRAINT|PRIMARY|UNIQUE|CHECK|REFERENCES|ENABLE|DISABLE|COLLATE|IDENTITY|GENERATED|AUTO_INCREMENT|ROWGUIDCOL"
+
+
+def _col_attrs(seg, oracle=False):
+    """Nullability, default (with the constraint name split off), identity/sequence attributes, key/unique/reference/check flags from ONE raw column definition."""
+    a = {}
+    dm = re.search(r"(?:\bCONSTRAINT\s+([\w\[\]\"]+)\s+)?\bDEFAULT\s+(?:ON\s+NULL\s+)?(.+?)(?=\s+(?:" + _STOP + r")\b|\s*$)", seg, re.I | re.S)
+    rest = seg
+    if dm:
+        a["default"] = " ".join(dm.group(2).split())
+        if dm.group(1):
+            a["default_constraint"] = clean(dm.group(1))
+        rest = seg[:dm.start()] + " " + seg[dm.end():]
+    pk = bool(re.search(r"\bPRIMARY\s+KEY\b", rest, re.I))
+    im = re.search(r"\bIDENTITY\s*(?:\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\))?|\bGENERATED\s+(?:ALWAYS|BY\s+DEFAULT)(?:\s+ON\s+NULL)?\s+AS\s+IDENTITY\s*(?:\(([^)]*)\))?|\bAUTO_INCREMENT\b|\bSERIAL\b", rest, re.I)
+    if im:
+        a["identity"] = {"seed": int(im.group(1)) if im.group(1) else None, "increment": int(im.group(2)) if im.group(2) else None, **({"options": " ".join(im.group(3).split())} if im.group(3) else {})}
+        a["identity"] = {k: v for k, v in a["identity"].items() if v is not None} or True
+    a["nullable"] = not (re.search(r"\bNOT\s+NULL\b", rest, re.I) or pk or im and "SERIAL" not in im.group(0).upper() and "IDENTITY" in im.group(0).upper())
+    if pk:
+        a["primary_key"] = True
+    if re.search(r"(?<!NOT\s)\bUNIQUE\b", rest, re.I):
+        a["unique"] = True
+    rf = re.search(r"\bREFERENCES\s+([\w.\[\]\"]+)\s*(\([^)]*\))?", rest, re.I)
+    if rf:
+        a["references"] = clean(rf.group(1)) + (rf.group(2) or "")
+    ck = re.search(r"\bCHECK\s*(\(.*)", rest, re.I | re.S)
+    if ck:
+        e = balanced(rest, ck.start(1))
+        a["check"] = " ".join(rest[ck.start(1):e if e > 0 else None].split())
+    return a
+
+
+def _enrich_columns(cols, stmt):
+    b = stmt.find("(")
+    e = balanced(stmt, b) if b >= 0 else -1
+    segs = {}
+    for part in split_top(stmt[b + 1:(e - 1 if e > 0 else len(stmt))]) if b >= 0 else []:
+        w = part.split(None, 1)
+        if len(w) > 1:
+            segs[clean(w[0]).lower()] = w[1]
+    for c in cols:
+        seg = segs.get(c["name"].lower())
+        if seg is not None:
+            for k in ("default", "identity", "primary_key", "unique", "references", "check", "default_constraint"):
+                c.pop(k, None)
+            c.update(_col_attrs(seg))
+
+
 def _table_rx(body):
     b = body.find("(")
     e = balanced(body, b) if b >= 0 else -1
@@ -124,6 +173,43 @@ def _table_rx(body):
         elif len(w) > 1:
             cols.append({"name": clean(w[0]), "type": " ".join(w[1].split())[:80]})
     return cols, cons
+
+
+class _End:
+    def __init__(self, e):
+        self.e = e
+
+    def end(self):
+        return self.e
+
+
+def _plsql(ns, text, lo, hi, spec=False):
+    """PL/SQL facts of one package/routine region: cursors (params, query), %TYPE/%ROWTYPE anchored variables, constants, declared exceptions, TYPE declarations,
+    exception-block handlers (WHEN x THEN + what the handler does) and RAISE_APPLICATION_ERROR codes. `unparsed` names constructs that are not interpreted."""
+    seg, out, unp = ns[lo:hi], {}, []
+    cur = [{"name": m.group(1), "parameters": [_param(p) for p in split_top(m.group(2) or "")], "query": " ".join(text[lo + m.end():lo + seg.find(";", m.end())].split())}
+           for m in re.finditer(r"\bCURSOR\s+(\w+)\s*(?:\(((?:[^()]|\([^()]*\))*)\))?\s*IS\b", seg, re.I)]
+    anch = [{"name": m.group(1), "anchored_to": m.group(2)} for m in re.finditer(r"^[ \t]*(\w+)\s+([\w.]+%(?:ROW)?TYPE)\b", seg, re.I | re.M)]
+    consts = [{"name": m.group(1), "type": m.group(2).strip(), "value": " ".join(text[lo + m.end():lo + seg.find(";", m.end())].split())} for m in re.finditer(r"\b(\w+)\s+CONSTANT\s+([\w.%() ,]+?)\s*:=", seg, re.I)]
+    exc = re.findall(r"^[ \t]*(\w+)\s+EXCEPTION\s*;", seg, re.I | re.M)
+    types = [{"name": m.group(1), "def": " ".join(m.group(2).split())} for m in re.finditer(r"\bTYPE\s+(\w+)\s+IS\s+([^;]+);", seg, re.I)]
+    eb = re.search(r"^[ \t]*EXCEPTION[ \t]*$", seg, re.I | re.M)
+    handlers = []
+    if eb:
+        parts = re.split(r"\bWHEN\s+([A-Za-z_][\w. |]*?)\s+THEN\b", seg[eb.end():])
+        for j in range(1, len(parts) - 1, 2):
+            act = re.sub(r"\bEND\b.*$", "", parts[j + 1], flags=re.I | re.S)
+            handlers.append({"when": " ".join(parts[j].split()), "action": " ".join(act.split())})
+    for k, v in (("cursors", cur), ("anchored_variables", anch), ("constants", consts), ("exceptions_declared", exc), ("types", types), ("exception_handlers", handlers)):
+        if v:
+            out[k] = v
+    codes = re.findall(r"RAISE_APPLICATION_ERROR\s*\(\s*(-?\d+)", seg, re.I)
+    if codes:
+        out["raise_application_error_codes"] = sorted(set(codes))
+    if re.search(r"\$IF\b|\$\$\w+|\bWRAPPED\b|\bPIPE\s+ROW\b|\bBULK\s+COLLECT\b|\bFORALL\b", seg, re.I):
+        unp = sorted({x.upper() for x in re.findall(r"\$IF\b|\$\$\w+|\bWRAPPED\b|\bPIPE\s+ROW\b|\bBULK\s+COLLECT\b|\bFORALL\b", seg, re.I)})
+        out["unparsed"] = unp
+    return out
 
 
 def parse_sql(path, dialect="auto"):
@@ -175,18 +261,38 @@ def parse_sql(path, dialect="auto"):
                 except Exception:      # noqa - RecursionError, ParseError, unsupported dialect syntax: fall back to the regex splitter
                     o["columns"], o["constraints"] = _table_rx(ns[m.end():end])
                     o["partial"] = True
+                _enrich_columns(o["columns"], stmt)
                 o["primary_key"] = [c["name"] for c in o["columns"] if c.get("primary_key")] or [
                     x for k in o["constraints"] if k["kind"] == "primary_key" for x in re.findall(r"PRIMARY KEY[^(]*\(([^)]*)\)", k["text"], re.I)[:1]]
+            elif kind == "SEQUENCE":
+                for k, rx in (("start_with", r"START\s+WITH\s+(-?\d+)"), ("increment_by", r"INCREMENT\s+BY\s+(-?\d+)"), ("min_value", r"MINVALUE\s+(-?\d+)"), ("max_value", r"MAXVALUE\s+(-?\d+)"), ("cache", r"\bCACHE\s+(\d+)"), ("as_type", r"\bAS\s+(\w+)")):
+                    mm = re.search(rx, stmt, re.I)
+                    if mm:
+                        o[k] = int(mm.group(1)) if k != "as_type" else mm.group(1).upper()
+                o["cycle"] = bool(re.search(r"(?<!NO)\bCYCLE\b", stmt, re.I))
             elif kind == "INDEX":
                 ix = re.compile(r"\bON\s+(" + NAME + r")\s*\(", re.I).search(ns, m.end(), end)
                 o["table"] = clean(ix.group(1)) if ix else None
                 e = balanced(ns, ix.end() - 1) if ix else -1
                 o["columns"] = split_top(text[ix.end():e - 1]) if e > 0 else []
+                tail = text[e:end] if e > 0 else ""
+                inc = re.search(r"\bINCLUDE\s*\(([^)]*)\)", tail, re.I)
+                if inc:
+                    o["included_columns"] = split_top(inc.group(1))
+                fw = re.search(r"\bWHERE\s+(.+?)(?=\s+WITH\s*\(|\s+ON\s+\[?\w+\]?\s*$|\s*$)", tail, re.I | re.S)
+                if fw:
+                    o["filter"] = " ".join(fw.group(1).split())
+                wo = re.search(r"\bWITH\s*\(([^)]*)\)", tail, re.I)
+                if wo:
+                    o["options"] = " ".join(wo.group(1).split())
+                o["descending"] = [clean(c.rsplit(None, 1)[0]) for c in o["columns"] if re.search(r"\sDESC$", c, re.I)] or None
+                o["columns"] = [re.sub(r"\s+(?:ASC|DESC)$", "", c, flags=re.I) for c in o["columns"]]
+                o["bitmap"] = bool(re.search(r"\bBITMAP\b", m.group(0), re.I)) or None
                 o["unique"] = bool(re.match(r"CREATE\s+UNIQUE", m.group(0), re.I))
                 o["clustered"] = "NONCLUSTERED" if re.search(r"NONCLUSTERED", m.group(0), re.I) else "CLUSTERED" if re.search(r"CLUSTERED", m.group(0), re.I) else None
                 o["partial"] = ix is None
             elif kind in ("PROC", "FUNCTION", "TRIGGER", "PACKAGE", "PACKAGE BODY"):
-                info, k = _routine_header(ns, m, end)
+                info, k = _routine_header(ns, m, end, kind)
                 if kind == "TRIGGER":
                     t, k = _trigger(ns, m.end(), end)
                     info.update(t)
@@ -205,14 +311,25 @@ def parse_sql(path, dialect="auto"):
                     o["partial"] = True
         except Exception as ex:        # noqa - hostile input must not crash the tool
             o["partial"], o["error"] = True, f"{type(ex).__name__}: {str(ex)[:100]}"
+        if dia == "oracle" and kind in ("PACKAGE", "PACKAGE BODY", "PROC", "FUNCTION"):
+            o.update(_plsql(ns, text, o["body_start"], end))
+            if "unparsed" in o:
+                o["partial"] = True
+        if kind == "PACKAGE":      # spec: declared procedures/functions with their signatures
+            o["members"] = []
+            for mm in re.finditer(r"^[ \t]*(PROCEDURE|FUNCTION)\s+(\w+)", ns[o["body_start"]:end], re.I | re.M):
+                info, _ = _routine_header(ns, _End(o["body_start"] + mm.end()), end, mm.group(1).upper())
+                o["members"].append({"kind": mm.group(1).upper().replace("PROCEDURE", "PROC"), "name": mm.group(2), **info})
         if kind == "PACKAGE BODY":
             mem = list(re.finditer(r"^[ \t]*(PROCEDURE|FUNCTION)\s+(\w+)", ns[o["body_start"]:end], re.I | re.M))
             for j, mm in enumerate(mem):
                 s = o["body_start"] + mm.start()
                 e = o["body_start"] + (mem[j + 1].start() if j + 1 < len(mem) else end - o["body_start"])
-                objs.append({"kind": mm.group(1).upper().replace("PROCEDURE", "PROC"), "name": f"{name}.{mm.group(2)}", "schema": None, "start": s, "end": e,
-                             "line": L(s), "end_line": L(e), "alter": False, "partial": False,
-                             "body_start": s + len(mm.group(0)), "package": name})
+                info, k2 = _routine_header(ns, _End(o["body_start"] + mm.end()), e, mm.group(1).upper())
+                mo = {"kind": mm.group(1).upper().replace("PROCEDURE", "PROC"), "name": f"{name}.{mm.group(2)}", "schema": None, "start": s, "end": e,
+                      "line": L(s), "end_line": L(e), "alter": False, "partial": False, "body_start": k2, "package": name, **info}
+                mo.update(_plsql(ns, text, k2, e))
+                objs.append(mo)
         objs.append(o)
     if not objs and re.search(r"\S", ns):
         notes.append(f"{path.name if hasattr(path, 'name') else path}: no CREATE TABLE/INDEX/VIEW/PROC/FUNCTION/TRIGGER found")
@@ -265,10 +382,15 @@ def analyse_body(ns, lo, hi, starts, known=frozenset()):
     ctes = {x.lower() for x in _CTE.findall(seg)}
     reads, writes, calls, temps = {}, {}, {}, set()
     ln = lambda off: bisect.bisect_right(starts, lo + off)
+    cursors = {c.lower() for c in re.findall(r"\bDECLARE\s+(\w+)\s+(?:\w+\s+)*CURSOR\b|\bCURSOR\s+(\w+)", seg, re.I) for c in (c if isinstance(c, tuple) else (c,)) if c}
+    alias = {}      # UPDATE a SET .. FROM dbo.ACCOUNT a JOIN ..: the write target `a` is the table behind the alias
+    for am in re.finditer(r"\b(?:FROM|JOIN)\s+(" + NAME + r")\s+(?:AS\s+)?(?!(?:WHERE|ON|SET|INNER|LEFT|RIGHT|FULL|CROSS|JOIN|GROUP|ORDER|HAVING|UNION|WITH|OUTER|FOR|INTO|VALUES|SELECT|USING)\b)(\w+)\b", seg, re.I):
+        alias[am.group(2).lower()] = clean(am.group(1))
     wspans = []
     for m in _W.finditer(seg):
         n = clean(m.group(1))
         wspans.append((m.start(1), m.end(1)))
+        n = alias.get(n.lower(), n)
         if n.startswith("@") or n.lower() in _SKIP:
             continue
         if n.startswith("#"):
@@ -282,7 +404,7 @@ def analyse_body(ns, lo, hi, starts, known=frozenset()):
                 continue
             n = clean(tok.group(1))
             off = m.start(1) + m.group(1).find(tok.group(1))
-            if any(a <= off < b for a, b in wspans) or n.lower() in _SKIP or n.lower() in ctes or re.fullmatch(r"\d+", n):
+            if any(a <= off < b for a, b in wspans) or n.lower() in _SKIP or n.lower() in ctes or n.lower() in cursors or re.fullmatch(r"\d+", n):
                 continue
             if n.startswith("#") or n.startswith("@"):
                 temps.add(n)
@@ -355,13 +477,18 @@ R_CASE = re.compile(r"\bWHEN\s+(?P<c>.{1,200}?)\s+THEN\s+(?P<v>.{1,120}?)(?=\s*(
 R_ROUND = re.compile(r"\b(ROUND|TRUNC|FLOOR|CEILING|CEIL)\s*\(|\bCAST\s*\((?=[^;]{1,120}?\bAS\s+(?:DECIMAL|NUMERIC|NUMBER)\s*\(\s*\d+\s*,\s*\d+\s*\))", re.I)
 R_ARITH = re.compile(r"(?<![\w.])(?P<a>[\w.@:\]\)]{1,100})\s*(?P<op>[*/])\s*(?P<n>\d+(?:\.\d+)?)(?![\w.])|(?<![\w.])(?P<n2>\d+(?:\.\d+)?)\s*(?P<op2>[*/])\s*(?P<b>[@:\w.\[]{1,100})|\b1\s*[+-]\s*(?P<m>\d*\.\d+)")
 R_DATE = re.compile(r"\b(DATEADD|DATEDIFF|DATEPART|DATENAME|EOMONTH|ADD_MONTHS|MONTHS_BETWEEN|LAST_DAY|NEXT_DAY|TO_DATE|TO_CHAR|EXTRACT|DATE_ADD|DATE_TRUNC|SYSDATE|GETDATE|SYSDATETIME|CURRENT_DATE|CURRENT_TIMESTAMP|SYSTIMESTAMP)\b|\bINTERVAL\s+'[^']*'\s*\w*", re.I)
-R_ERR = re.compile(r"\b(RAISERROR|RAISE_APPLICATION_ERROR|THROW|SIGNAL\s+SQLSTATE)\b|\bRETURN\s+(?:-\d+|[1-9]\d*)\b|\bRAISE\s+(?:EXCEPTION|\w+)|\bSQLCODE\b|\bERROR_NUMBER\(\)", re.I)
+R_ERR = re.compile(r"\b(RAISERROR|RAISE_APPLICATION_ERROR|THROW|SIGNAL\s+SQLSTATE)\b|\bRETURN\s+-\d+\b|\bRAISE\s+(?:EXCEPTION|\w+)|\bSQLCODE\b|\bERROR_NUMBER\(\)", re.I)
 _CTX = re.compile(r"\b(IF|WHEN|WHERE|AND|OR|ELSIF|ELSEIF|HAVING|ON|WHILE|UNTIL|CASE|SET)\b", re.I)
-RULE_KINDS = ("comparison", "between", "case_when", "rounding", "arithmetic", "date", "error")
+R_RET = re.compile(r"\bRETURN\s+(?P<v>\d+(?:\.\d+)?)\b")
+R_IN = re.compile(r"(?<![\w.@:#$\[\]])(?P<l>" + _ID + r")\s+(?P<n>NOT\s+)?IN\s*\((?P<v>(?:\s*(?:'[^']*'|-?\d+(?:\.\d+)?)\s*,?)+)\)", re.I)
+R_FN = re.compile(r"\b(?P<f>DECODE|NVL2?|COALESCE|ISNULL|NULLIF)\s*\(", re.I)
+R_BIAS = re.compile(r"\+\s*(\d+)\s*\)\s*/\s*(\d+)")
+_TOK = re.compile(r"\b(CASE|BEGIN|END(?:\s+(?:IF|LOOP|CASE|WHILE))?|ELSE)\b", re.I)
+RULE_KINDS = ("comparison", "between", "case_when", "case_else", "in_list", "decode", "nvl", "rounding", "arithmetic", "date", "error", "return_code")
 
 
 def _expr(s):
-    return " ".join(s.split()).rstrip(";").strip()[:300]
+    return " ".join(s.split()).rstrip(";").strip()      # full text: nothing is cut (the evidence budget pages long items)
 
 
 def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
@@ -369,10 +496,15 @@ def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
     ln = lambda off: bisect.bisect_right(starts, off)
     out = []
 
+    def stmt(off, end):      # the enclosing statement: from the previous ';' / line start to the next ';' / line end (control-flow context of a rule)
+        a = max(nc.rfind(";", lo, off), nc.rfind("\n", lo, off)) + 1
+        b = min([x for x in (nc.find(";", end, hi), nc.find("\n", end, hi)) if x >= 0] or [hi])
+        return _expr(text[max(a, lo):b])
+
     def add(kind, off, end, **kw):
         if kinds and kind not in kinds:
             return
-        out.append({"file": f, "line": ln(off), "object": obj, "kind": kind, "expr": _expr(text[off:end]), **kw})
+        out.append({"file": f, "line": ln(off), "object": obj, "kind": kind, "expr": _expr(text[off:end]), **kw, "statement": stmt(off, end)})
 
     def call(m):         # whole function-call text
         e = balanced(nc, m.end() - 1)
@@ -407,6 +539,34 @@ def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
         c = _expr(m.group("c"))
         add("error_handler" if re.fullmatch(r"[A-Z_ ]+(OR [A-Z_]+)*", c) and "OTHERS" in c.upper() or c.upper() in ("NO_DATA_FOUND", "TOO_MANY_ROWS", "MATCHED", "NOT MATCHED") else "case_when",
             m.start(), m.end(), condition=c, then=_expr(m.group("v")))
+    stack = []
+    for m in _TOK.finditer(nc, lo, hi):          # ELSE belongs to a CASE expression only when the innermost open block is a CASE (not IF/ELSE statements)
+        t = m.group(1).upper().split()
+        if t[0] == "CASE" or t[0] == "BEGIN":
+            stack.append(t[0])
+        elif t[0] == "END":
+            if len(t) == 1 and stack or len(t) > 1 and t[1] == "CASE" and stack:
+                stack.pop()
+        elif stack and stack[-1] == "CASE":
+            e = re.compile(r"(?=\s*(?:\bEND\b|;|\Z))", re.I).search(nc, m.end(), hi)
+            nest = re.compile(r"\bCASE\b", re.I).search(nc, m.end(), e.start() if e else hi)
+            e2 = re.compile(r"\bEND\b", re.I).search(nc, nest.end() if nest else m.end(), hi)
+            end = (e2.start() if nest and e2 else e.start() if e else hi)
+            add("case_else", m.start(), end, then=_expr(text[m.end():end]))
+    for m in R_IN.finditer(nc, lo, hi):
+        add("in_list", m.start(), m.end(), left=m.group("l"), negated=bool(m.group("n")), values=[v.strip() for v in split_top(m.group("v"))])
+    for m in R_FN.finditer(nc, lo, hi):
+        k = nc.find("(", m.start())
+        e = balanced(nc, k)
+        if e > 0:
+            args = split_top(text[k + 1:e - 1])
+            add("decode" if m.group("f").upper() == "DECODE" else "nvl", m.start(), e, func=m.group("f").upper(), args=[_expr(a) for a in args],
+                **({"default": _expr(args[-1])} if m.group("f").upper() != "DECODE" and len(args) > 1 else {"else": _expr(args[-1])} if len(args) % 2 == 0 else {}))
+    for m in R_RET.finditer(nc, lo, hi):
+        add("return_code", m.start(), m.end(), value=m.group("v"))
+    for m in R_BIAS.finditer(nc, lo, hi):
+        if int(m.group(2)) == 2 * int(m.group(1)):
+            add("rounding", m.start(), m.end(), func="BIAS", style=f"round half up by adding {m.group(1)} (half of the divisor {m.group(2)}) before integer division")
     for m in R_ROUND.finditer(nc, lo, hi):
         fn = (m.group(1) or "CAST").upper()
         e = call(m) if m.group(1) else m.end() + 120
@@ -419,11 +579,19 @@ def extract_rules(text, nc, lo, hi, obj, f, kinds, starts):
             add("date", m.start(), e, func="TRUNC", note="date truncation")
             continue
         add("rounding", m.start(), e if m.group(1) else min(e, hi), func=fn, digits=args[1] if len(args) > 1 else None, style=style)
+    ar = {}
     for m in R_ARITH.finditer(nc, lo, hi):
         n = m.group("n") or m.group("n2") or m.group("m")
         if n in ("0", "1", "0.0", "1.0"):
             continue
-        add("arithmetic", m.start(), m.end(), constant=n, op=m.group("op") or m.group("op2") or "1+r")
+        a = max(nc.rfind(";", lo, m.start()), nc.rfind("\n", lo, m.start())) + 1
+        ar.setdefault(a, [m.start(), m.end(), []])[2].append(f"{m.group('op') or m.group('op2') or '1+r'}{n}")
+        ar[a][1] = m.end()
+    for a, (st, en, consts) in ar.items():         # one item per statement: the whole expression, every constant/operator in it
+        en = min([x for x in (nc.find(";", en, hi), nc.find("\n", en, hi)) if x >= 0] or [hi])
+        st = a + len(nc[a:st]) - len(nc[a:st].lstrip())
+        consts = [f"{o}{n}" for o, n in re.findall(r"([*/])\s*(\d+(?:\.\d+)?)(?![\w.])", nc[a:en]) if n not in ("0", "1", "0.0", "1.0")] or consts
+        add("arithmetic", st if st < en else a, en, constants=consts, constant=consts[0][1:], op=consts[0][0])
     for m in R_DATE.finditer(nc, lo, hi):
         e = m.end()
         if nc[e:e + 1] == "(" and balanced(nc, e) > 0:

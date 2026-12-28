@@ -1,0 +1,23 @@
+/* Autosys */
+insert_job: LOAD_A   job_type: c
+command: /opt/load_a.sh
+machine: app01
+owner: batch
+date_conditions: 1
+days_of_week: mo-fr
+start_times: "22:00"
+
+insert_job: LOAD_B   job_type: c
+command: /opt/load_b.sh
+machine: app01
+condition: success(LOAD_A)
+
+insert_job: LOAD_B_FIX   job_type: c
+command: /opt/fix_b.sh
+machine: app01
+condition: failure(LOAD_B)
+
+insert_job: REPORT   job_type: c
+command: /opt/report.sh
+machine: app01
+condition: success(LOAD_B) or success(LOAD_B_FIX)

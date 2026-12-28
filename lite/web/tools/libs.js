@@ -19,6 +19,26 @@ export const libs = { run(ctx) {
     const re5 = /^[ \t]*\/\/[ \t]+([A-Z][A-Za-z0-9]{2,30}(?:\.js)?)[ \t]+v?(\d+\.\d+\.\d+)[ \t]*$/gm; while ((m = re5.exec(t))) { const l = get(norm(m[1])); addV(l, m[2], 2); l.evidence.push(`${f.rel}: comment banner ${m[1]} ${m[2]}`); }
     const re3 = /\/\*[*!]?\s*\n?\s*\*?\s*(?:@license\s+)?([A-Za-z][\w.-]{2,30})\s+v?(\d+\.\d+\.\d+)/g; while ((m = re3.exec(t))) { const l = get(norm(m[1])); addV(l, m[2], 2); l.evidence.push(`${f.rel}: license banner ${m[1]} ${m[2]}`); }
   }
+  // <script src> includes in HTML (CDN paths, file names) and framework fingerprints: a bundle whose libraries are loaded from a CDN has no version string in its own code
+  const LIBN = { angularjs: 'angular', 'angular.js': 'angular', 'jquery.min': 'jquery', 'jquery-ui': 'jquery-ui', 'backbone-min': 'backbone', 'underscore-min': 'underscore', 'lodash.min': 'lodash', 'moment.min': 'moment' };
+  const lname = (n) => { n = n.toLowerCase().replace(/\.min$/, '').replace(/\.js$/, ''); return LIBN[n] || n; };
+  for (const f of ctx.files.filter((x) => /\.(html?|tpl|hbs|ejs|jsp|cshtml|vue)$/i.test(x.path))) {
+    const t = read(f);
+    for (const sm of t.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) {
+      const u = sm[1], base = u.split(/[?#]/)[0], file = base.split('/').pop();
+      let nm = null, ver = null, mm;
+      if ((mm = /\/(?:ajax\/libs|libs|npm|gh)\/([\w.@-]+?)\/v?(\d+\.\d+(?:\.\d+)?(?:[-.][\w.]+)?)\//i.exec(base))) [, nm, ver] = mm;
+      else if ((mm = /\/(?:npm\/)?((?:@[\w.-]+\/)?[\w.-]+)@v?(\d+\.\d+(?:\.\d+)?[\w.-]*)(?:\/|$)/i.exec(base))) [, nm, ver] = mm;
+      else if ((mm = /^([A-Za-z][\w.]*?)[-.]v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)(?:\.min)?\.js$/i.exec(file))) [, nm, ver] = mm;
+      else if (/^(angular|jquery|bootstrap|backbone|underscore|lodash|moment|react|react-dom|vue|knockout|ember|handlebars|d3|require|axios)(?:[-.]min)?\.js$/i.test(file)) nm = file.replace(/(?:[-.]min)?\.js$/i, '');
+      if (!nm) continue;
+      const dirn = /\/(angularjs|angular\.js)\/\d/i.test(base) ? 'angular' : lname(nm), l = get(/^angular-/.test(file.toLowerCase()) ? file.toLowerCase().replace(/(?:[-.]min)?\.js$/, '') : dirn);
+      if (ver) addV(l, ver, 2);
+      l.evidence.push(`${f.rel}:${t.slice(0, sm.index).split('\n').length}: <script src="${u}">${ver ? '' : ' (no version in the URL)'}`);
+    }
+    if (/\bng-app\b|data-ng-app|\bng-view\b/.test(t)) { const l = get('angular'); if (!l.evidence.some((e) => e.includes('ng-app'))) l.evidence.push(`${f.rel}: ng-app/ng-view directive (AngularJS in use)`); }
+  }
+  for (const f of ctx.jsFiles) { const t = read(f); const fp = [['angular', /\bangular\.module\s*\(/], ['jquery', /\bjQuery\b|\$\(document\)\.ready/], ['backbone', /\bBackbone\.(?:View|Model|Router)\b/], ['react', /React\.createElement|createRoot\(/], ['vue', /new Vue\(|createApp\(/], ['knockout', /\bko\.(?:observable|applyBindings)\b/]]; for (const [n, re] of fp) if (re.test(t)) { const l = get(n); if (!l.evidence.some((e) => e.startsWith(f.rel + ':') && e.includes('API call'))) l.evidence.push(`${f.rel}: ${n} API call in code (framework in use; version only from the CDN URL or a banner)`); } }
   for (const f of ctx.files.filter((x) => /LICENSE|\.txt$/i.test(x.path) && x.size < 5e6)) { const t = read(f); for (const m of t.matchAll(/(?:^|\n)\s*\*?\s*(?:@license\s*\n?\s*\*?\s*)?([A-Z][\w.-]{2,30}) <https?:\/\/\S+>/g)) get(m[1].toLowerCase()).evidence.push(`${f.rel}: license text names ${m[1]}`); }
   for (const r of ctx.recovered) { const m = /node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(r.source); if (!m) continue; const l = get(m[1]); l.bytes += r.bytes || 0; l.modules = (l.modules || 0) + 1; if (!l.evidence.includes('source map: node_modules path')) l.evidence.push('source map: node_modules path'); }
   const items = [...lib.values()].map((l) => {
