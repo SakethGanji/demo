@@ -40,7 +40,7 @@ def import_main(binary: str, projdir: str):
     t0 = time.time()
     with pyghidra.open_program(binary, project_location=projdir, project_name="p", program_name="bin", analyze=True) as api:
         prog = api.getCurrentProgram()
-        recovered = recover_functions(api, prog)
+        recovered = recover_functions(api, prog, symtab_functions(binary))
         tx = prog.startTransaction("lite-varargs")
         try:
             varargs = mark_varargs(prog)
@@ -92,10 +92,40 @@ def mark_varargs(prog):
     return out
 
 
-def recover_functions(api, prog):
+def symtab_functions(binary):
+    """ELF .symtab FUNC symbols -> (sorted [(start, end)], is_pie). Authoritative function extents of an unstripped binary (Go, C): used to REJECT heuristic function starts that fall
+    strictly inside a known function body. [] for stripped files and non-ELF input."""
+    try:
+        from .elfinfo import Elf
+        d = Path(binary).read_bytes()
+        el = Elf(d)
+        st = next((x for x in el.sections if x["type"] == "SYMTAB"), None)
+        if st is None or st["link"] >= len(el.sections):
+            return [], False
+        ent = 24 if el.b64 else 16
+        out = []
+        for o in range(st["offset"], min(st["offset"] + st["size"], len(d) - ent + 1), ent):
+            nm, info, oth, shn, val, sz = (struct.unpack_from(el.e + "IBBHQQ", d, o) if el.b64 else
+                                           (lambda r: (r[0], r[3], r[4], r[5], r[1], r[2]))(struct.unpack_from(el.e + "IIIBBH", d, o)))
+            if info & 15 == 2 and shn and sz:
+                out.append((val, val + sz))
+        return sorted(out), el.type == 3
+    except Exception:  # noqa - a helper for a heuristic filter: never fail the import
+        return [], False
+
+
+def recover_functions(api, prog, known=None):
     """Ghidra sometimes leaves reachable code without a function (e.g. `main` of stripped PIE -O2, which REA reported as a
     silent hole). 1) turn disassembled runs that lie outside every function into functions; 2) infer main (see infer_main: any ISA / libc / PE CRT). Everything recovered is recorded and reported, never silent."""
     fm, listing, rec = prog.getFunctionManager(), prog.getListing(), []
+    ranges, pie = known or ([], False)
+    base = prog.getImageBase().getOffset() if pie else 0
+
+    def inside_symbol(a):
+        v, i = a.getOffset() - base, 0
+        import bisect
+        i = bisect.bisect_right(ranges, (v, float("inf"))) - 1
+        return i >= 0 and ranges[i][0] < v < ranges[i][1]
     tx = prog.startTransaction("lite-recover")
     try:
         body = _J["AddressSet"]()
@@ -109,13 +139,13 @@ def recover_functions(api, prog):
                     a = ins.getAddress()
                     if prev is None or not prev.getMaxAddress().next() == a:
                         if run_start is not None and n >= 3:
-                            _mk(api, fm, run_start, rec)
+                            _mk(api, fm, run_start, rec, inside_symbol)
                         run_start, n = a, 0
                     if ins.getMnemonicString() not in ("NOP", "INT3", "ENDBR64", "ENDBR32"):
                         n += 1
                     prev = ins
                 if run_start is not None and n >= 3:
-                    _mk(api, fm, run_start, rec)
+                    _mk(api, fm, run_start, rec, inside_symbol)
         try:   # after orphan promotion: a one-jump `main` stub then already has its thunk target
             infer_main(api, prog, fm, listing, rec)
         except Exception as e:  # noqa - heuristic only; never fail the import
@@ -254,7 +284,10 @@ def infer_main(api, prog, fm, listing, rec):
         rec.append({"address": str(f.getEntryPoint()), "name": name, "how": how, "kind": kind})
 
 
-def _mk(api, fm, addr, rec):
+def _mk(api, fm, addr, rec, reject=None):
+    if reject is not None and reject(addr):     # the symbol table says this address is the MIDDLE of a known function: not a function start
+        rec.append({"address": None, "name": None, "how": "rejected", "rejected_address": str(addr), "reason": "inside a function of the symbol table"})
+        return
     if fm.getFunctionAt(addr) is None:
         try:
             if api.createFunction(addr, None):
@@ -282,6 +315,7 @@ class Session:
         self.dec.openProgram(self.prog)
         _, self.hints, self.ident_lim = identify_file(path)
         self.recovered = {r["address"] for r in self.meta["recovered"] if r.get("address")}
+        self.heuristic = {r["address"] for r in self.meta["recovered"] if r.get("address") and str(r.get("how", "")).startswith("disassembled code outside")}   # orphan-run promotion
         self.orphans = self._orphans()
         self.created = set()      # functions created on demand by function_at_any (not persisted)
 
@@ -414,6 +448,16 @@ class Session:
                 blk.getBytes(blk.getStart(), buf)
                 yield blk, bytes(buf)
 
+    def fn_source(self, f):
+        """-> (source, confidence). symbol: has a real name (symbol table / debug info / import); ghidra_analysed: found by Ghidra's analysers (auto-named FUN_);
+        inferred_main: Lite's startup-code inference (checked against __libc_start_main / CRT call shape); heuristic_recovered: Lite promoted orphan disassembly to a function."""
+        a = str(f.getEntryPoint())
+        if a in self.heuristic:
+            return "heuristic_recovered", "low"
+        if a in self.recovered:
+            return "inferred_main", "medium"
+        return ("ghidra_analysed", "medium") if re.match(r"(FUN|UndefinedFunction)_", f.getName()) else ("symbol", "high")
+
     def common_limits(self):
         lim = [f"input problem: {x}" for x in self.ident_lim]
         va = [x for x in self.meta.get("varargs", []) if x.get("address")]
@@ -427,7 +471,7 @@ class Session:
         if self.created:
             lim.append(f"{len(self.created)} function(s) were created on demand by Lite with INFERRED boundaries: {sorted(self.created)[:6]}")
         if self.recovered:
-            lim.append(f"{len(self.recovered)} functions were recovered by Lite heuristics (not by Ghidra analysis): {sorted(self.recovered)[:6]}")
+            lim.append(f"{len(self.recovered)} functions were recovered by Lite heuristics (not by Ghidra analysis; {len(self.heuristic)} of them low-confidence orphan-code promotions, NOT counted in headline function counts): {sorted(self.recovered)[:6]}")
         return lim
 
 
@@ -462,17 +506,27 @@ def native_info(path):
     ext = [f for f in fs if f.isExternal() or f.isThunk()]
     fun = [f for f in fs if re.match(r"(FUN|UndefinedFunction)_", f.getName())]
     prog = s.prog
+    src = {}
+    for f in fs:
+        k = "thunk_or_external" if f.isExternal() or f.isThunk() else s.fn_source(f)[0]
+        src[k] = src.get(k, 0) + 1
+    heur = src.get("heuristic_recovered", 0)
+    fs_n, fun_n = len(fs) - heur, len([f for f in fun if str(f.getEntryPoint()) not in s.heuristic])
     data = {"language": s.meta["language"], "compiler": s.meta["compiler"], "image_base": str(prog.getImageBase()),
-            "functions": len(fs), "thunk_or_external": len(ext), "auto_named_FUN_": len(fun),
+            "functions": fs_n, "functions_including_heuristic": len(fs), "functions_by_source": src,
+            "functions_note": "headline `functions` = symbol-backed + Ghidra-analysed (+ inferred main) + thunks/externals; heuristic_recovered (low confidence) are counted separately",
+            "thunk_or_external": len(ext), "auto_named_FUN_": fun_n,
             "blocks": [{"name": b.getName(), "start": str(b.getStart()), "size": int(b.getSize()),
                         "perm": ("r" if b.isRead() else "-") + ("w" if b.isWrite() else "-") + ("x" if b.isExecute() else "-")}
                        for b in prog.getMemory().getBlocks()],
             "analysis_seconds": s.meta["analysis_seconds"], "recovered_functions": s.meta["recovered"],
             "orphan_code_instructions": len(s.orphans)}
     lim = []
+    if heur:
+        lim.append(f"{heur} functions were promoted by a Lite heuristic from orphan disassembly (low confidence; on Go binaries most such starts fall inside real functions); not in `functions`, listed in native_functions with confidence=low")
     if len(fun) > 0.8 * max(1, len(fs) - len(ext)):
         lim.append("binary appears stripped: most function names are synthetic FUN_<addr>")
-    return _ev(s, "native_info", "Program metadata", {}, summary=f"{data['language']}, {len(fs)} functions ({len(fun)} auto-named)", data=data, limitations=lim)
+    return _ev(s, "native_info", "Program metadata", {}, summary=f"{data['language']}, {fs_n} functions ({fun_n} auto-named)" + (f" + {heur} low-confidence heuristic-recovered (not counted)" if heur else ""), data=data, limitations=lim)
 
 
 def native_functions(path, filter=None, min_size=0, include_library=False, sort="address"):
@@ -487,12 +541,16 @@ def native_functions(path, filter=None, min_size=0, include_library=False, sort=
             continue
         q = f.getName(True)
         items.append({"name": nm, **({"qualified": q} if q != nm else {}), "address": str(f.getEntryPoint()), "size": size, "named": not re.match(r"(FUN|UndefinedFunction)_", nm),
+                      "source": s.fn_source(f)[0], "confidence": s.fn_source(f)[1],
                       "recovered": str(f.getEntryPoint()) in s.recovered or None})
     if sort == "size":
         items.sort(key=lambda x: -x["size"])
     items = [{k: v for k, v in i.items() if v is not None} for i in items]
+    heur = sum(i["source"] == "heuristic_recovered" for i in items)
     return _ev(s, "native_functions", "FunctionManager.getFunctions", {"filter": filter, "min_size": min_size, "include_library": include_library, "sort": sort},
-               summary=f"{len(items)} functions ({skipped} thunk/external hidden); {sum(i['named'] for i in items)} user-named", items=items)
+               summary=f"{len(items) - heur} functions ({skipped} thunk/external hidden); {sum(i['named'] for i in items)} user-named"
+               + (f"; plus {heur} low-confidence heuristic-recovered (source=heuristic_recovered, not counted)" if heur else ""), items=items,
+               limitations=["each item has source (symbol | ghidra_analysed | inferred_main | heuristic_recovered) and confidence (high | medium | low)"])
 
 
 def native_decompile(path, target, timeout=30):

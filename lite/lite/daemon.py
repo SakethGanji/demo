@@ -10,11 +10,22 @@ from .common import CFG, HOME, ToolError
 SOCK = HOME / "daemon.sock"
 WSOCK = HOME / "worker.sock"
 IDLE_EXIT = 1800
-DEFAULT_DEADLINE = 1500
+def _call_timeout():
+    """Per-call wall-clock limit for Ghidra-backed operations: LITE_CALL_TIMEOUT seconds (default 600). Read at call time so tests/clients can change it."""
+    try:
+        return max(1.0, float(os.environ.get("LITE_CALL_TIMEOUT") or 600))
+    except ValueError:
+        return 600.0
+
+
+DEFAULT_DEADLINE = _call_timeout()
 
 
 def _err(code, msg, hint=""):
-    return {"ok": True, "result": ToolError(code, msg, hint).to_dict()}
+    r = ToolError(code, msg, hint).to_dict()
+    if code == "call_timeout":      # a clean, machine-readable partial result: the call produced nothing, the worker was killed
+        r.update(partial=True, partial_reasons=[f"native.call_timeout: {msg[:160]}"], limitations=["no result: the analysis worker was killed at the per-call limit (LITE_CALL_TIMEOUT)"])
+    return {"ok": True, "result": r}
 
 
 def _eof(c) -> bool:
@@ -65,7 +76,7 @@ class Worker:
         return _err("worker_unavailable", "Ghidra worker did not start in time")
 
     def call(self, req, csock):
-        t_end = time.time() + float(req.get("deadline_s") or DEFAULT_DEADLINE)
+        t_end = time.time() + float(req.get("deadline_s") or _call_timeout())
         while not self.lock.acquire(timeout=0.1):                   # one in-flight call; queued calls can still be abandoned
             if _eof(csock):
                 return None
@@ -95,8 +106,8 @@ class Worker:
                     return None
                 elif time.time() > t_end:
                     res = self.stop("call_deadline")
-                    return _err("call_timeout", f"call exceeded its {req.get('deadline_s') or DEFAULT_DEADLINE}s deadline; worker killed "
-                                f"(clean={not res.left}, {res.cleanup_s}s) and restarts on the next call", "work in the JVM was abandoned, not resumed")
+                    return _err("call_timeout", f"call exceeded its {req.get('deadline_s') or _call_timeout():g}s limit; worker killed "
+                                f"(clean={not res.left}, {res.cleanup_s}s) and restarts on the next call", "work in the JVM was abandoned, not resumed; raise LITE_CALL_TIMEOUT (seconds) for large binaries")
                 elif not self.run or not self.run.alive():
                     self.stop("worker_died_mid_call")
                     return _err("worker_died", "the analysis worker died during the call; it restarts on the next call")
@@ -179,7 +190,8 @@ def ensure_daemon(wait=30):
     raise ToolError("daemon_unavailable", f"front daemon did not start within {wait}s", f"see {HOME / 'daemon.log'}")
 
 
-def call(tool: str, params: dict, timeout=DEFAULT_DEADLINE):
+def call(tool: str, params: dict, timeout=None):
+    timeout = timeout or _call_timeout()
     ensure_daemon()
     try:
         s = _connect()

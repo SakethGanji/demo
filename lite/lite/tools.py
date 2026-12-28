@@ -14,6 +14,7 @@ from .archive_resources import archive_resources
 from .msi_raw import msi_dump
 from .netmeta import net_metadata
 from .elfinfo import elf_info, strings_scan
+from .archive import archive_list
 
 
 def identify(path):
@@ -49,7 +50,7 @@ def _lazy_native(n):
 NATIVE_TOOLS = {n: _lazy_native(n) for n in NATIVE_NAMES}   # used by the daemon
 LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, "unpack": unpack, **{n: getattr(managed, n) for n in
          ("net_members", "net_decompile", "net_strings", "net_diff", "java_classes", "java_members", "java_decompile",
-          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "archive_resources": archive_resources, "msi_dump": msi_dump, "net_assembly": net_assembly, "net_config": net_config, "net_metadata": net_metadata, "elf_info": elf_info, "strings_scan": strings_scan, **WRAPPERS, **WEB}
+          "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "archive_resources": archive_resources, "msi_dump": msi_dump, "net_assembly": net_assembly, "net_config": net_config, "net_metadata": net_metadata, "elf_info": elf_info, "strings_scan": strings_scan, "archive_list": archive_list, **WRAPPERS, **WEB}
 from .nativewrite import native_changes   # Session 2: ledger reader (no Ghidra)
 LOCAL["native_changes"] = native_changes
 from .trackb_tools import TRACKB   # Session 4 / Track B: text-artifact comprehension (SQL, scripts, schedulers, configs, bundle map)
@@ -130,4 +131,5 @@ def dispatch(name, params):
     except ToolError as e:
         return e.to_dict()
     except Exception as e:  # noqa - malformed input must produce a clear error, never a traceback or hang
-        return {"error": {"code": "internal_error", "message": f"{type(e).__name__}: {e}", "hint": "input may be malformed"}}
+        return {"error": {"code": "internal_error", "message": f"{type(e).__name__}: {e}", "hint": "input may be malformed or the file damaged; the tool failed soft (no traceback)"},
+                "tool": name, "partial": True, "partial_reasons": [f"{name}.internal_error: {type(e).__name__}: {str(e)[:120]}"]}

@@ -8,14 +8,14 @@ Report with every conflict and test result: `/home/user/demo/validation/31-merge
 PY=/home/user/tools/pyg-venv/bin/python        # needs: mcp, defusedxml (requirements.txt), pyghidra/jpype (Ghidra tools)
 export LITE_HOME=~/.cache/rea-lite             # caches: ghidra projects, decompiled sources, evidence JSON, runs registry
 export LITE_GHIDRA_DIR=/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC   # THE one variable to change when the self-built Ghidra is replaced
-$PY -m lite --list                             # 76 tools
+$PY -m lite --list                             # 77 tools
 $PY -m lite native_dossier /path/bin main      # CLI: tool, positional params, --param value
-$PY -m lite.mcp_server                         # the single MCP stdio server (same 76 tools)
+$PY -m lite.mcp_server                         # the single MCP stdio server (same 77 tools)
 $PY -m lite daemon-stop
 (cd web && npm ci)                             # once: acorn + prettier for the web_* tools (node 22)
 $PY tests/run_all.py [--fast] [--json out.json] [suite...]   # every suite, one command
 ```
-Other env vars: `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VINEFLOWER`, `LITE_CFR`, `LITE_JAVA`, `LITE_NODE`, `LITE_WRAP_HOME`
+Other env vars: `LITE_CALL_TIMEOUT` (seconds per Ghidra-backed call, default 600; on expiry the worker is killed and a `call_timeout` partial result returned), `LITE_JAVA_TIMEOUT` (decompiler bound, 300), `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VINEFLOWER`, `LITE_CFR`, `LITE_JAVA`, `LITE_NODE`, `LITE_WRAP_HOME`
 (where the wrapper tools are installed; per-tool `LITE_CAPA`, `LITE_FLOSS`, `LITE_OLEVBA`, ... override), `LITE_TOOLS` (tools root).
 
 ## Layout (`lite/`)
@@ -32,6 +32,7 @@ Other env vars: `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VI
 | `web_tools.py` + `web/` (Node) | web | 14 `web_*` tools via `node web/cli.js` under `run_supervised` |
 | `trackb_perlps.py`, `archive_resources.py`, `trackb_plsql.py`, `msi_raw.py` | fix round 3 | Perl/PowerShell facts for `script_outline`; `archive_resources` (WAR/EAR/JAR resource files, bean XML, placeholders, effective values); PL/SQL/T-SQL control flow + `sql_seed`; `msi_dump` (raw OLE MSI reader) |
 | `netmeta.py`, `elfinfo.py` | fix round 4 | `net_metadata` (ECMA-335 types/methods/fields/assembly refs, no decompiler, no cap), `elf_info` (sections incl. NOBITS, segments, DT_NEEDED/SONAME/RUNPATH, dynsym exports/imports), `strings_scan` (ASCII/UTF-16 strings with offsets + ELF/PE section, paged); every tool reports truncation/caps/damage as `partial=true` + machine-readable `partial_reasons` |
+| `javaprops.py`, `archive.py` (`archive_list`) | fix round 5 | full `java.util.Properties` parser shared by `config_read` and `archive_resources` (continuations, escapes, separators, comments; unsure parses give `partial_reasons`); `archive_list`: recursive zip/jar/war/ear listing (`outer!/inner!/entry`, depth/size/ratio/entry guards, cursor paging, partial when cut); `native_info`/`native_functions` separate symbol-backed / Ghidra-analysed / inferred-main from low-confidence heuristic-recovered functions (headline counts exclude the latter; symbol-table check rejects starts inside known functions); `java_members` completed from class-file tables + Kotlin facade attribution; `net_strings` reads `#US` directly (no decompiler); `LITE_CALL_TIMEOUT` (default 600 s) per Ghidra call; PE machine OS-XOR (ReadyToRun) decoded with `machine_raw` kept; `elf_info` header sanity; `archive_resources include_all` + skipped counts |
 | `tools.py`, `cli.py`, `mcp_server.py` | base | registry (single source), CLI, MCP server |
 
 Behaviour contract (evidence record, 8 KB budget, paging, never executing targets) is unchanged from the prototype; see `README` of the baseline in `lite-prototype/native_managed/README.md`.

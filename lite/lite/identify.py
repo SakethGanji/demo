@@ -14,6 +14,22 @@ RUNTIME_DLL_HINTS = {"msvbvm60.dll": "Visual Basic 6", "msvbvm50.dll": "Visual B
                      "cobrun": "Micro Focus COBOL runtime", "borlndmm.dll": "Delphi/BC++ (Borland)", "python": "embedded Python"}
 
 
+PE_MACHINES = {0x14c: "x86", 0x8664: "x86-64", 0x1c4: "ARM", 0xaa64: "AArch64", 0x1c0: "ARM", 0x1c2: "ARM (Thumb)", 0x5064: "RISC-V64", 0x6264: "LoongArch64"}
+OS_XOR = {0x7B79: "Linux", 0x4644: "macOS", 0xADC4: "FreeBSD", 0x1993: "NetBSD", 0x1992: "illumos"}    # ReadyToRun/crossgen XORs the COFF Machine with the target OS
+
+
+def decode_machine(raw, names=None):
+    """COFF Machine -> {machine, machine_raw, machine_os?, machine_note?}. ReadyToRun images store machine ^ OS marker (0xFD1D = 0x8664 ^ 0x7B79: x86-64, Linux): decoded, raw kept."""
+    names = names or PE_MACHINES
+    out = {"machine_raw": f"0x{raw:04x}"}
+    if raw in names:
+        return {**out, "machine": names[raw]}
+    for x, osn in OS_XOR.items():
+        if raw ^ x in names:
+            return {**out, "machine": names[raw ^ x], "machine_os": osn, "machine_note": f"raw 0x{raw:04x} = 0x{raw ^ x:04x} XOR 0x{x:04x} ({osn} ReadyToRun OS marker)"}
+    return {**out, "machine": hex(raw)}
+
+
 def entropy(b: bytes) -> float:
     if not b:
         return 0.0
@@ -185,7 +201,7 @@ def _pe(d: bytes, hints, lim):
         mach, nsec, _, _, _, optsz, chars = struct.unpack_from("<HHIIIHH", d, pe + 4)
         opt = pe + 24
         magic = struct.unpack_from("<H", d, opt)[0]
-        info.update(machine={0x14c: "x86", 0x8664: "x86-64", 0x1c4: "ARM", 0xaa64: "AArch64"}.get(mach, hex(mach)),
+        info.update(**decode_machine(mach),
                     bits=64 if magic == 0x20B else 32, dll=bool(chars & 0x2000), runtime="native",
                     linker_version=f"{d[opt + 2]}.{d[opt + 3]}")
         st = opt + optsz

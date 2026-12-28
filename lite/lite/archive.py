@@ -83,7 +83,7 @@ def open_zip(src):
 class Walker:
     def __init__(self, path_or_bytes, **limits):
         self.lim = {**LIMITS, **limits}
-        self.src, self.notes, self.entries, self.read_bytes = path_or_bytes, [], 0, 0
+        self.src, self.notes, self.entries, self.read_bytes, self.opened = path_or_bytes, [], 0, 0, set()
 
     def note(self, msg):
         if msg not in self.notes and len(self.notes) < 20:
@@ -143,7 +143,7 @@ class Walker:
                 self.note(f"unsafe member name {name!r} skipped (path traversal; nothing is extracted anyway)")
                 continue
             yield prefix + name, zf, info, depth
-            if name.lower().endswith(NESTED):
+            if name.lower().endswith(self.lim.get("ext") or NESTED):
                 if depth >= self.lim["depth"]:
                     self.note(f"nesting depth limit {self.lim['depth']}: {prefix + name} not opened")
                     continue
@@ -154,5 +154,61 @@ class Walker:
                     except zipfile.BadZipFile:
                         self.note(f"nested archive {prefix + name} is corrupt")
                         continue
+                    self.opened.add(prefix + name)
                     self._note_recovered(sub, prefix + name)
                     yield from self._walk(sub, prefix + name + "!/", depth + 1)
+
+
+# ----------------------------------------------------------------------------- archive_list tool
+LIST_EXT = NESTED + (".aar", ".apk", ".nupkg", ".whl", ".vsix", ".egg", ".xpi", ".kar", ".hpi", ".jpi", ".jmod", ".sublime-package")
+OTHER_ARCH = (".tar", ".tgz", ".tar.gz", ".tar.bz2", ".tar.xz", ".7z", ".cab", ".gz", ".msi", ".rpm", ".deb")
+
+
+def archive_list(path, depth=3, max_entries=100000, max_total_mb=4096, filter=""):
+    """List EVERY member of a zip-family archive (zip/jar/war/ear/aar/apk/nupkg/whl...) and, recursively, of archives inside it, in memory (nothing extracted, nothing executed).
+    Paths read outer.ear!/inner.war!/WEB-INF/lib/x.jar!/pkg/A.class. depth = how many levels of nested archives to open (0 = top level only, max 8). Guards: max_entries listed,
+    max_total_mb declared uncompressed bytes, per-member 128 MB, 500x ratio (zip bomb), 768 MB read budget for opening nested archives; any guard or depth limit that cuts the
+    listing sets partial=true with partial_reasons and per-archive `opened=false`. Corrupt central directories are recovered by scanning local headers (flagged). Non-zip nested
+    archives (tar/7z/cab...) are listed with nested_archive=true, opened=false. filter= substring restricts the listed items (counts are of the whole archive). Paged with next_cursor."""
+    from pathlib import Path
+    from .common import ToolError, make_evidence
+    p = Path(path)
+    if not p.is_file():
+        raise ToolError("input_not_found", f"{path} is not a readable file")
+    depth, max_entries = max(0, min(int(depth), 8)), max(1, int(max_entries))
+    w = Walker(str(p), depth=depth + 1, entries=max_entries, ext=LIST_EXT)
+    items, arch, declared, reasons, stopped = [], [], 0, [], False
+    for vp, zf, info, d in w.walk():
+        declared += info.file_size
+        if declared > int(max_total_mb) << 20:
+            reasons.append(f"archive_list.size_guard: declared uncompressed total passed {max_total_mb} MB after {len(items)} entries; listing stopped")
+            stopped = True
+            break
+        low = vp.lower()
+        nested = low.endswith(LIST_EXT + OTHER_ARCH)
+        it = {"path": vp, "depth": d - 1, "size": info.file_size, "compressed": info.compress_size, **({"encrypted": True} if info.flag_bits & 1 else {}), **({"nested_archive": True} if nested else {})}
+        if nested:
+            arch.append(it)
+        if not filter or filter in vp:
+            items.append(it)
+    for it in arch:
+        it["opened"] = it["path"] in w.opened
+    unopened = [a for a in arch if not a["opened"]]
+    lim_hit = [a for a in unopened if a["path"].lower().endswith(LIST_EXT) and a["depth"] >= depth]
+    other = [a for a in unopened if a not in lim_hit and not a["path"].lower().endswith(LIST_EXT)]
+    if lim_hit:
+        reasons.append(f"archive_list.depth_limit: {len(lim_hit)} nested archive(s) not opened at depth={depth} (first: {lim_hit[0]['path']}); raise depth")
+    if other:
+        reasons.append(f"archive_list.unsupported_nested: {len(other)} nested non-zip archive(s) (tar/7z/cab/...) listed but not opened (first: {other[0]['path']}); use safe_extract")
+    rest = [a for a in unopened if a not in lim_hit and a not in other]
+    if rest:
+        reasons.append(f"archive_list.nested_unreadable: {len(rest)} nested zip archive(s) not opened (corrupt, over a size/ratio guard or read budget; see limitations)")
+    if w.entries > max_entries:
+        reasons.append(f"archive_list.entry_limit: stopped at max_entries={max_entries}; more members exist")
+    if not w.entries and w.notes:
+        raise ToolError("wrong_input_type", f"{path}: {w.notes[0]}", "archive_list reads zip-family archives; use safe_extract list_only for other formats")
+    summ = f"{w.entries} members listed (nested depth limit {depth}); {len(arch) - len(unopened)} nested archive(s) opened, {len(unopened)} not opened" + (f"; {len(items)} match filter" if filter else "")
+    return make_evidence("archive_list", engine={"name": "lite-archive-walker", "version": "1"}, input_path=path, command=["zipfile (in memory)"],
+                         params={"depth": depth, "max_entries": max_entries, "max_total_mb": max_total_mb, "filter": filter}, summary=summ, items=items,
+                         limitations=["nothing was extracted or executed; nested archives are read into memory under member/ratio/total guards", *w.notes],
+                         partial_reasons=reasons, data_inline=None)

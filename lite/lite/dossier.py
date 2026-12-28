@@ -126,7 +126,7 @@ def fragments(s):
     if "_frag" not in s.__dict__:
         s._frag = {}
         for r in s.meta["recovered"]:
-            if r["name"] is None:
+            if r["name"] is None and r.get("address") and str(r.get("how", "")).startswith("disassembled code outside"):
                 f = s.fm.getFunctionAt(s.addr("0x" + r["address"]))
                 h = next((g for g in s.fm.getFunctions(f.getEntryPoint(), False) if g != f), None)
                 if h is not None and f.getEntryPoint().subtract(h.getBody().getMaxAddress()) <= 16 and any(

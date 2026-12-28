@@ -68,10 +68,19 @@ def outline(text: str, kotlin: bool = False) -> list[dict]:
     if kotlin:      # Kotlin has no ';' after `package x.y`
         pm = re.search(r"(?m)^[ \t]*package[ \t]+([\w.]+)", m)
         prefix = pm.group(1) if pm else ""
+    skips = {}
+    if kotlin:      # `package x` / `import y` have no ';': without this the first declaration's header swallows them (and that member is mis-named after its first annotation)
+        for sm in re.finditer(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.`*]+(?:[ \t]+as[ \t]+\w+)?[ \t]*$", m):
+            skips[sm.start()] = sm.end()
     # stack entries: [kind('type'|'other'), name, header_start_pos, open_pos, header]
     i, n = 0, len(m)
     while i < n:
         c = m[i]
+        if kotlin and not stack and not init:
+            j = m.rfind("\n", 0, i) + 1
+            if j in skips and i == j + len(m[j:skips[j]]) - len(m[j:skips[j]].lstrip()) and (not m[last:j].strip() or m[last:j].lstrip().startswith("@file")):
+                i = last = skips[j]
+                continue
         if c in "{};":
             hdr_raw = text[last:i]
             hdr = _strip_attrs("\n".join(l for l in hdr_raw.splitlines() if not l.strip().startswith("#")))
@@ -84,6 +93,8 @@ def outline(text: str, kotlin: bool = False) -> list[dict]:
                     stack.append(["other", "", last, i, hdr]); i += 1
                     continue
                 tm = (TYPE_KW_KT if kotlin else TYPE_KW).search(hdr_mask) if parent_is_type else None
+                if kotlin and parent_is_type and not tm and (cm := re.search(r"\bcompanion\s+object\b(?:\s+([A-Za-z_]\w*))?", hdr_mask)):
+                    tm = _Fake(cm.group(0), "object", cm.group(1) or "Companion")
                 kind = "type" if tm and not re.search(r"\(", hdr_mask.split(tm.group(0))[0]) else "other"
                 stack.append([kind, tm.group(2) if tm else "", last, i, hdr, tm.group(1) if tm else ""])
                 last = i + 1
@@ -112,6 +123,15 @@ def outline(text: str, kotlin: bool = False) -> list[dict]:
                 last = i + 1
         i += 1
     return [mm for mm in members if mm["name"]]
+
+
+class _Fake:
+    """stand-in for a regex match: (whole text, keyword, name)"""
+    def __init__(self, *g):
+        self.g = g
+
+    def group(self, n=0):
+        return self.g[n]
 
 
 def _tname(stack, prefix, extra):

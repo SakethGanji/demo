@@ -115,12 +115,15 @@ def make_pre(list_argv, parser):
                              "long name" * (len(e["name"]) > lim["max_name"])) if x]
             if f:
                 flags[e["name"][:80]] = f
-            items.append({"path": e["name"][:200], "declared_size": e["size"], **({"flags": f} if f else {})})
+            items.append({"path": e["name"][:200], "declared_size": e["size"], **({"flags": f} if f else {}),
+                          **({"nested_archive": True} if re.search(r"(?i)\.(jar|war|ear|zip|aar|apk|7z|rar|cab|tar|tgz|tar\.gz|nupkg|whl|msi)$", e["name"]) else {})})
         bad = {k: v for k, v in flags.items() if set(v) - {"encrypted"}}
         if bad:
             probs.append(f"{len(bad)} unsafe member(s), e.g. {next(iter(bad))!r}: {'/'.join(next(iter(bad.values())))}")
         if ctx.get("list_only"):
-            return {"refuse": "list only requested", "items": items, "partial": False, "limitations": probs}
+            nn = sum(1 for i in items if i.get("nested_archive"))
+            return {"refuse": "list only requested", "items": items, "partial": False,
+                    "limitations": probs + ([f"{nn} nested archive(s) are listed (nested_archive=true) but not opened: their members are absent from this list; use archive_list for zip/jar/war/ear"] if nn else [])}
         return {"refuse": "; ".join(probs), "items": items, "limitations": probs} if probs else {"limitations": (
             ["declared member sizes unavailable from this lister: only the disk/size watchers bound expansion"] if not sized else [])}
     return pre

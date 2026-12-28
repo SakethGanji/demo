@@ -18,6 +18,19 @@ def main(argv=None):
     if name not in S:
         print(f"unknown tool {name!r}; try --list", file=sys.stderr)
         return 2
+    try:
+        params = _parse(name, S, rest)
+    except (ValueError, IndexError) as e:      # bad CLI arguments: a structured error, not a traceback
+        print(json.dumps({"error": {"code": "bad_params", "message": f"{type(e).__name__}: {e}", "hint": f"see `--list` for {name}'s parameters"}}))
+        return 2
+    res = dispatch(name, params)
+    print(json.dumps(res, indent=1, ensure_ascii=False))
+    if "bytes_returned" in res:
+        print(f"[bytes_returned={res['bytes_returned']} evidence={res['id'][:12]}]", file=sys.stderr)
+    return 1 if "error" in res else 0
+
+
+def _parse(name, S, rest):
     ps = [p for p, _ in S[name][1]]
     params, pos, i = {}, 0, 0
     while i < len(rest):
@@ -42,11 +55,7 @@ def main(argv=None):
             params[k] = v.lower() in ("1", "true", "yes")
         elif isinstance(d, int):
             params[k] = int(v, 0)
-    res = dispatch(name, params)
-    print(json.dumps(res, indent=1, ensure_ascii=False))
-    if "bytes_returned" in res:
-        print(f"[bytes_returned={res['bytes_returned']} evidence={res['id'][:12]}]", file=sys.stderr)
-    return 1 if "error" in res else 0
+    return params
 
 
 def run():

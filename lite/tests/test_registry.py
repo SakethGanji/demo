@@ -17,6 +17,7 @@ EXPECT = {
     "session4_trackb(7)": "sql_outline sql_deps sql_rules script_outline sched_jobs config_read bundle_map",
     "fix3(3)": "sql_seed archive_resources msi_dump",
     "fix4(3)": "net_metadata elf_info strings_scan",
+    "fix5(1)": "archive_list",
     "web(14)": "web_identify web_templates web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",
 }
 bad = 0

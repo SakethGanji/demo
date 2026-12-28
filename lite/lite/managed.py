@@ -70,8 +70,8 @@ def _members(srcs, type_q=None, name_q=None):
     return [m for m in _mcache[1] if (not type_q or type_q in m["type"]) and (not name_q or name_q.lower() in m["name"].lower())]
 
 
-def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, reasons=(), data=None, extra_lim=(), extra_items=()):
-    ms = _members(srcs, type_q, name_q)
+def _list_members(tool, path, srcs, cmd, engine, type_q, name_q, kind, reasons=(), data=None, extra_lim=(), extra_items=(), fixup=None):
+    ms = _members(srcs, type_q, name_q) if not fixup else [m for m in fixup(_members(srcs)) if (not type_q or type_q in m["type"]) and (not name_q or name_q.lower() in m["name"].lower())]
     if kind:
         ms = [m for m in ms if m["kind"] == kind]
     types = {}
@@ -142,7 +142,7 @@ def net_decompile(path, type, member=None):
                text=text, limitations=["C# is decompiler inference; local names and compiler-generated constructs may differ from source"])
 
 
-def user_strings(path):
+def user_strings(path, issues=None):
     data = read_file(path)
     ds = dotnet_streams(data)
     if not ds:
@@ -151,14 +151,24 @@ def user_strings(path):
         return []   # a valid assembly whose literals were removed, encrypted or moved to resources (obfuscators do this)
     off, size = ds[1]["#US"]
     heap, i, out = data[off:off + size], 1, []
+    if off + size > len(data) and issues is not None:
+        issues.append(f"net_strings.heap_truncated: #US heap declared {size} bytes, {max(len(data) - off, 0)} present")
     while i < len(heap):
         b = heap[i]
-        if b < 0x80:
-            ln, hl = b, 1
-        elif b < 0xC0:
-            ln, hl = ((b & 0x3F) << 8) | heap[i + 1], 2
-        else:
-            ln, hl = struct.unpack(">I", heap[i:i + 4])[0] & 0x1FFFFFFF, 4
+        try:
+            if b < 0x80:
+                ln, hl = b, 1
+            elif b < 0xC0:
+                ln, hl = ((b & 0x3F) << 8) | heap[i + 1], 2
+            else:
+                ln, hl = struct.unpack(">I", heap[i:i + 4])[0] & 0x1FFFFFFF, 4
+        except (IndexError, struct.error):
+            if issues is not None:
+                issues.append(f"net_strings.heap_damaged: unreadable string length at heap offset {i}; remaining {len(heap) - i} bytes not decoded")
+            break
+        if ln and i + hl + ln > len(heap) + 1 and issues is not None:
+            issues.append(f"net_strings.heap_damaged: string at heap offset {i} claims {ln} bytes past the heap end; scan stopped")
+            break
         if ln:
             out.append({"token": f"0x70{i:06x}", "value": heap[i + hl:i + hl + ln - 1].decode("utf-16-le", "replace")})
         i += hl + ln
@@ -183,8 +193,16 @@ def classify_strings(strs, srcs):
 
 
 def net_strings(path, pattern=None, sql_only=False):
-    strs = user_strings(path)
-    srcs, cmd = _ilspy(path)
+    """.NET: user strings (#US heap) read directly from the metadata (no decompiler needed). sql_only=true extracts SQL and connection strings (passwords masked) and, when the
+    decompiler can run, the members containing them (a decompiler failure only drops `found_in`, never the strings)."""
+    issues = []
+    strs = user_strings(path, issues)
+    srcs, cmd, soft = {}, "parse #US heap (ECMA-335 II.24.2.4)", []
+    if sql_only:
+        try:
+            srcs, cmd = _ilspy(path)
+        except ToolError as e:        # the strings do not depend on the decompiler: report them, say what is missing
+            soft.append(f"net_strings.decompiler_failed: {e.code}: {e.message[:160]}; `found_in` (member attribution) is unavailable")
     lim = ["only ldstr user strings (#US heap); resource strings, identifiers and runtime-built strings are not included"]
     if len(strs) < 2:
         lim.append(f"HONEST LIMITATION: this IS a .NET assembly but its #US heap holds {len(strs)} string(s). Literals are likely encrypted/removed by an obfuscator "
@@ -196,9 +214,9 @@ def net_strings(path, pattern=None, sql_only=False):
         items, tool = [{"token": s["token"], "value": s["value"]} for s in strs], "net_strings"
         if pattern:
             items = [i for i in items if re.search(pattern, i["value"], re.I)]
-    return _ev(tool, path, {"name": "lite-us-heap-parser+ilspycmd", "version": _version("ilspycmd")}, [cmd],
+    return _ev(tool, path, {"name": "lite-us-heap-parser" + ("+ilspycmd" if sql_only else ""), "version": _version("ilspycmd") if sql_only else "1"}, [cmd],
                {"pattern": pattern, "sql_only": sql_only}, summary=f"{len(items)} {'SQL/connection strings' if sql_only else 'user strings'} "
-               f"of {len(strs)} in #US heap", items=items, limitations=lim)
+               f"of {len(strs)} in #US heap", items=items, limitations=lim, partial_reasons=[*issues, *soft])
 
 
 def net_diff(a, b):
@@ -323,26 +341,91 @@ def _class_members(b: bytes):
     return pool.get(pool[this][1], ("", "?"))[1], out
 
 
-def _classfile_fallback(path, have):
-    """Members (from class files) of top-level classes with no decompiled source -> (items, n_classes_missing)."""
-    top = lambda n: n.removesuffix(".class").split("$")[0]
-    miss = {}
+_ANON = re.compile(r"\$(?=[A-Za-z_])")
+
+
+def _dotted(cn):
+    return _ANON.sub(".", cn.replace("/", "."))      # Outer$Inner -> Outer.Inner; anonymous Outer$1 stays
+
+
+def _nparams(sig):
+    inner = sig[sig.find("(") + 1:sig.rfind(")")] if "(" in sig else ""
+    d, n, cur = 0, 0, ""
+    for ch in inner:
+        d += (ch in "<([") - (ch in ">)]")
+        if ch == "," and d == 0:
+            n, cur = n + 1, ""
+        else:
+            cur += ch
+    return n + 1 if inner.strip() else 0
+
+
+def _class_index(path):
+    out = {}
     for n, b in _class_entries(path):
-        t = top(n)
-        if t.rpartition("/")[2] in ("module-info", "package-info") or t.startswith("META-INF/") or t.replace("/", ".") in have or any(h.startswith(t.replace("/", ".") + ".") for h in have):
-            continue
-        miss.setdefault(t, []).append(b)
-    items = []
-    for t, bs in sorted(miss.items()):
-        for b in bs:
+        if n.endswith(".class"):
             try:
                 cn, ms = _class_members(b)
             except (ValueError, struct.error, IndexError, KeyError):
                 continue
-            for kind, nm, ds, fa in ms:
-                items.append({"type": cn.replace("/", "."), "kind": kind, "name": nm, "signature": (f"{_desc(ds.partition(')')[2])} {nm}({_desc(ds[1:ds.index(')')])})" if kind == "method" else f"{_desc(ds)} {nm}"),
+            out[_dotted(cn)] = ms
+    return out
+
+
+def _fix_members(ms, srcs, cidx):
+    """Outline members -> corrected copies: Kotlin top-level functions (decompiled .kt with no enclosing class) belong to the file-facade class `<pkg>.<File>Kt`, not to the package."""
+    out, pk = [], {}
+    for m in ms:
+        f = m["file"]
+        if f.endswith(".kt"):
+            pkg = pk.setdefault(f, (re.search(r"(?m)^[ \t]*package[ \t]+([\w.]+)", srcs.get(f, "")) or [0, ""])[1])
+            if m["type"] == pkg:
+                stem = f.rsplit("/", 1)[-1][:-3]
+                t = f"{pkg}.{stem}" if pkg else stem
+                m = {**m, "type": t, "key": m["key"].replace(pkg + "::", t + "::", 1) if pkg else t + "::" + m["key"], "attribution": "kotlin_file_facade" if t in cidx else "kotlin_file_facade_inferred"}
+        out.append(m)
+    return out
+
+
+def _classfile_extra(cidx, ms):
+    """Members present in the class-file tables but absent from the decompiler outline -> (items, omitted counts, classes_without_source). Synthetic, bridge, lambda and <clinit> are omitted on purpose."""
+    have, om = {}, {"synthetic": 0, "bridge": 0, "lambda": 0, "clinit": 0}
+    for m in ms:
+        have.setdefault((m["type"], m["name"]), set()).add(_nparams(m["header"]) if m["kind"] == "method" else -1)
+    nosrc = {t for t in cidx if not any(h[0] == t or h[0].startswith(t + ".") for h in have)}
+    items = []
+    for t, cms in sorted(cidx.items()):
+        simple = re.split(r"[.$]", t)[-1]
+        for kind, nm, ds, fa in cms:
+            if nm == "<clinit>":
+                om["clinit"] += 1
+            elif fa & 0x1000:
+                om["synthetic"] += 1
+            elif kind == "method" and fa & 0x40:
+                om["bridge"] += 1
+            elif "lambda$" in nm or nm.startswith("$"):
+                om["lambda"] += 1
+            else:
+                nm = simple if nm == "<init>" and not simple.isdigit() else nm
+                np_ = len(_split_desc(ds[1:ds.index(")")])) if kind == "method" else -1
+                if np_ in have.get((t, nm), ()):
+                    continue
+                items.append({"type": t, "kind": kind, "name": nm, "signature": (f"{_desc(ds.partition(')')[2])} {nm}({_desc(ds[1:ds.index(')')])})" if kind == "method" else f"{_desc(ds)} {nm}"),
                               "lines": None, "source": "classfile"})
-    return items, len(miss)
+    return items, om, len(nosrc)
+
+
+def _split_desc(d):
+    """JVM parameter descriptor -> list of parameter types"""
+    out, i = [], 0
+    while i < len(d):
+        j = i
+        while d[j] == "[":
+            j += 1
+        j = d.index(";", j) if d[j] == "L" else j
+        out.append(d[i:j + 1])
+        i = j + 1
+    return out
 
 
 def _nested_classes(path):
@@ -377,14 +460,26 @@ def java_classes(path, filter=None):
 
 
 def java_members(path, cls=None, name=None, kind=None, engine="vineflower"):
+    """Java/Kotlin: classes and members. Outline of the decompiled source (with line ranges) completed from the class-file member tables: members the decompiler outline misses (inner/anonymous
+    classes, constructors, Kotlin properties and companion members) are added with source=classfile. Kotlin top-level functions are attributed to their file-facade class (FooKt), not the
+    package. Omitted on purpose and counted in data.omitted: synthetic, bridge, lambda$ and <clinit> members. The decompiler run is bounded (LITE_JAVA_TIMEOUT, 300 s): a cut is partial=true."""
     srcs, cmd, eng = _vf(path, engine)
-    reasons, lim, extra = list(_vf_partial(path, engine)), [], []
-    if _need(path, "java")["format"] in ("JAR", "Java class") and not (cls or name or kind):   # classes the decompiler did not emit: list from the class files
-        extra, nmiss = _classfile_fallback(path, {m["type"] for m in _members(srcs)})
-        if nmiss:
-            reasons.append(f"java_members.no_source: {nmiss} top-level classes have no decompiled source; {len(extra)} members listed from class files (signatures only)")
-            lim.append("members marked source=classfile come from the class-file tables, not the decompiler")
-    return _list_members("java_members", path, srcs, cmd, eng, cls and cls.replace("/", "."), name, kind, reasons, extra_lim=lim, extra_items=extra)
+    reasons, lim = list(_vf_partial(path, engine)), []
+    cidx = _class_index(path)
+    fix = lambda ms: _fix_members(ms, srcs, cidx)
+    q = cls.replace("/", ".") if cls else None
+    allm = fix(_members(srcs))
+    extra, om, nosrc = _classfile_extra(cidx, allm)
+    extra = [x for x in extra if (not q or q in x["type"]) and (not name or name.lower() in x["name"].lower()) and (not kind or x["kind"] == kind)]
+    if nosrc:
+        reasons.append(f"java_members.no_source: {nosrc} classes have no decompiled source; their members are listed from class files (signatures only)")
+    lim += ["members marked source=classfile come from the class-file tables, not the decompiler (no line ranges)",
+            f"omitted on purpose (not listed): {om['synthetic']} synthetic, {om['bridge']} bridge, {om['lambda']} lambda$/$-prefixed members, {om['clinit']} <clinit> initialisers"]
+    dropped = sum(1 for m in allm if m["name"] == "SourceDebugExtension" and m["kind"] == "method")
+    fixup = lambda ms: [m for m in fix(ms) if not (m["name"] == "SourceDebugExtension" and m["kind"] == "method")]     # annotation text, never a member
+    r = _list_members("java_members", path, srcs, cmd, eng, q, name, kind, reasons, extra_lim=lim, extra_items=extra, fixup=fixup,
+                      data={"members_from_classfile_only": len(extra), "omitted": om, "classes": len(cidx)})
+    return r
 
 
 def java_decompile(path, cls, member=None, engine="vineflower"):

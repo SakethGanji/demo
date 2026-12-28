@@ -3,6 +3,7 @@ Self-contained per file: no cross-file linking (bundle_map does that)."""
 from __future__ import annotations
 import re
 from pathlib import Path
+from .javaprops import parse_properties
 from .trackb_common import MASK, SECRET_KEY, evidence, files_under, mask_text, read_text, rel
 
 CONF_EXT = {".js", ".mjs", ".cjs", ".json", ".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props"}
@@ -35,16 +36,21 @@ def classify(key, value):
     return c
 
 
-def _ini(text, sections=True):
-    sec, out, pending = "", [], None
-    for ln, raw in enumerate(text.split("\n"), 1):
-        line = raw.strip().rstrip("\r")
-        if pending and raw[:1] in " \t" and line:
-            pending[2] += " " + line
-            continue
-        if pending:
-            out.append(tuple(pending))
-            pending = None
+def _odd_bs(v):
+    return (len(v) - len(v.rstrip("\\"))) & 1
+
+
+def _ini(text, sections=True, reasons=None):
+    """INI / fallback key-value reader. Trailing-backslash continuation (next line's leading whitespace dropped, as java.util.Properties) and, in INI files, indented
+    continuation lines (configparser). A value that ends in a backslash but is followed by a new key / section / blank line is a path-like value, not a continuation."""
+    reasons = reasons if reasons is not None else []
+    sec, out, lines = "", [], re.split(r"\r\n|\r|\n", text)
+    i, n = 0, len(lines)
+    keyish = re.compile(r"(?:export\s+)?[^\s=:#;\[][^=:]*[=:]|\[[^\]]+\]")
+    while i < n:
+        raw = lines[i]
+        line = raw.strip()
+        i += 1
         if not line or line[0] in "#;!":
             continue
         m = re.match(r"\[([^\]]+)\]", line) if sections else None
@@ -52,23 +58,76 @@ def _ini(text, sections=True):
             sec = m.group(1).strip()
             continue
         m = re.match(r"(?:export\s+)?([^=:\s][^=:]*?)\s*[=:]\s*(.*)$", line) or re.match(r"([^\s=:]+)\s+(.+)$", line)
-        if m:
-            v = m.group(2).strip()
-            if v.endswith("\\"):
-                pending = [ln, (sec + "." if sec else "") + m.group(1).strip(), v[:-1].rstrip()]
-                continue
-            if len(v) > 1 and v[0] == v[-1] and v[0] in "'\"":
-                v = v[1:-1]
-            elif re.search(r"\s[#;]\s", v) and not sections:
-                v = re.split(r"\s#\s", v)[0]
-            out.append((ln, (sec + "." if sec else "") + m.group(1).strip(), v))
-    if pending:
-        out.append(tuple(pending))
+        if not m:
+            continue
+        start, key, v = i, (sec + "." if sec else "") + m.group(1).strip(), m.group(2)
+        while _odd_bs(v):
+            nxt = lines[i] if i < n else None
+            if nxt is None:
+                if not re.match(r"(?:[A-Za-z]:)?[\\/]", v.strip()):
+                    v = v[:-1]
+                reasons.append(f"config.dangling_continuation: line {start} ends with a backslash at end of file")
+                break
+            if not nxt.strip() or (not nxt[:1].isspace() and keyish.match(nxt.strip())):
+                reasons.append(f"config.trailing_backslash_kept: line {start} ends with a backslash followed by a blank line or a new entry: kept literally, not a continuation")
+                break
+            v = v[:-1] + nxt.lstrip()
+            i += 1
+        v = v.strip()
+        if sections and not raw[:1].isspace():           # configparser: indented lines after a non-indented key extend its value
+            while i < n and lines[i][:1] in (" ", "\t") and lines[i].strip() and lines[i].strip()[0] not in "#;":
+                if re.match(r"\s+[^=:\s][^=:]*[=:]", lines[i]):
+                    reasons.append(f"config.ambiguous_indented_line: line {i + 1} is an indented key=value under a non-indented key (configparser would append it to line {start}'s value); read as a separate key")
+                    break
+                v += "\n" + lines[i].strip()
+                i += 1
+        if len(v) > 1 and v[0] == v[-1] and v[0] in "'\"":
+            v = v[1:-1]
+        elif re.search(r"\s[#;]\s", v) and not sections:
+            v = re.split(r"\s#\s", v)[0]
+        out.append((start, key, v))
     return out
 
 
-def _yaml(text):
+def _dotenv(text, reasons):
+    """.env: KEY=value, `export`, 'single' (literal) and "double" (escapes) quotes that may span lines, ` #` inline comments, trailing-backslash joins."""
+    out, lines, i, n = [], re.split(r"\r\n|\r|\n", text), 0, 0
+    n = len(lines)
+    while i < n:
+        raw = lines[i].strip()
+        i += 1
+        m = re.match(r"(?:export\s+)?([A-Za-z_][\w.-]*)\s*=\s*(.*)$", raw)
+        if not raw or raw[0] == "#" or not m:
+            if raw and raw[0] != "#":
+                reasons.append(f"dotenv.unparsed_line: line {i} is not KEY=value and was skipped")
+            continue
+        start, v = i, m.group(2)
+        if v[:1] in ("'", '"'):
+            q, body, k = v[0], v[1:], 0
+            while True:
+                j = next((x for x in range(len(body)) if body[x] == q and (q == "'" or len(body[:x]) - len(body[:x].rstrip("\\")) & 1 == 0)), -1)
+                if j >= 0:
+                    body = body[:j]
+                    break
+                if i >= n:
+                    reasons.append(f"dotenv.unterminated_quote: line {start} opens {q} that is never closed; rest of file taken as the value")
+                    break
+                body += "\n" + lines[i]
+                i += 1
+            v = re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t", "r": "\r"}.get(e.group(1), e.group(1)), body) if q == '"' else body
+        else:
+            v = re.split(r"\s+#", v, 1)[0].rstrip()
+            while _odd_bs(v) and i < n:
+                reasons.append(f"dotenv.backslash_continuation: line {i} joined with the next line (not part of every dotenv dialect)")
+                v = v[:-1] + re.split(r"\s+#", lines[i].strip(), 1)[0]
+                i += 1
+        out.append((start, m.group(1), v))
+    return out
+
+
+def _yaml(text, reasons=None):
     import yaml
+    reasons = reasons if reasons is not None else []
     out, seen, partial = [], set(), False
     for doc in yaml.compose_all(text, Loader=yaml.SafeLoader):
         stack = [(doc, "")]
@@ -78,9 +137,13 @@ def _yaml(text):
                 continue
             if id(n) in seen and not isinstance(n, yaml.ScalarNode):
                 partial = True            # anchor/alias reuse: expanded once only (alias bombs cannot blow up)
+                reasons.append(f"yaml.alias_not_expanded: {path} reuses an anchor already listed; values appear once")
                 continue
             seen.add(id(n))
             if isinstance(n, yaml.MappingNode):
+                ks = [k.value for k, _ in n.value if isinstance(k, yaml.ScalarNode)]
+                if len(set(ks)) < len(ks):
+                    reasons.append(f"yaml.duplicate_key: {path or '(root)'} defines {sorted({k for k in ks if ks.count(k) > 1})[:3]} more than once (a loader keeps the last; all are listed)")
                 for k, v in reversed(n.value):
                     stack.append((v, f"{path}.{k.value}" if path else str(k.value)))
             elif isinstance(n, yaml.SequenceNode):
@@ -326,8 +389,9 @@ def _sniff_js(f, text):
         r"(?m)^[ \t]*(?:(?:var|let|const)\s+[\w$]+\s*=\s*[{\[]|window\.[\w$.]+\s*=|module\.exports\s*=|export\s+default\s*\{|\(function\s*\()", text) is not None
 
 
-def parse_config(f, text):
-    """-> (entries[(line,key,value)], format, partial)"""
+def parse_config(f, text, reasons=None):
+    """-> (entries[(line,key,value)], format, partial); `reasons` (list) collects machine-readable partial_reasons."""
+    reasons = reasons if reasons is not None else []
     ext, name = f.suffix.lower(), f.name.lower()
     s = text.lstrip()
     if ext == ".json" or s[:1] in "{[" and ext not in (".yaml", ".yml", ".conf") and re.match(r"\s*[{\[]\s*[\"'}\]]", text):
@@ -355,21 +419,25 @@ def parse_config(f, text):
     if fmt == "xml":
         return _xml(text), fmt, False
     if fmt == "yaml":
-        e, part = _yaml(text)
+        e, part = _yaml(text, reasons)
         return e, fmt, part
     if fmt == "nginx":
         return _nginx(text), fmt, False
-    ents = _ini(text, sections=fmt == "ini")
-    if fmt == "properties":      # \uXXXX escapes are part of the format
-        ents = [(ln, k, re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), v)) for ln, k, v in ents]
-    return ents, fmt, False
+    if fmt == "dotenv":
+        return _dotenv(text, reasons), fmt, bool(reasons)
+    if fmt == "properties" and (ext in (".properties", ".props")):
+        ents, iss = parse_properties(text)          # full java.util.Properties format
+        reasons += iss
+        return ents, fmt, bool(iss)
+    ents = _ini(text, sections=fmt == "ini", reasons=reasons)
+    return ents, fmt, bool(reasons)
 
 
 def config_read(path, kind="", reveal=False):
     """Config files (INI/properties/YAML/XML incl. web.config/app.config/nginx/.env/TOML-ish) -> flat key/value list with file:line and key classes: connection_string, url, host, port, credential (masked unless reveal=true), path, timeout, feature_flag. kind= comma list restricts to those classes. Each file is read in isolation."""
     want = {k.strip() for k in kind.split(",") if k.strip()}
     fs, notes = files_under(path, CONF_EXT, CONF_NAMES)
-    items, partial, unk = [], False, []
+    items, partial, unk, reasons, trunc = [], False, [], [], 0
     for f in fs:
         if f.suffix.lower() in (".js", ".mjs", ".cjs", ".json") and not re.search(r"(?i)conf|setting|env|constant", f.name) and Path(path).is_dir():
             continue      # in a directory scan only config-like scripts/JSON are read (a bundle's app.min.js is not a config file); pass the file itself to force
@@ -379,7 +447,9 @@ def config_read(path, kind="", reveal=False):
             unk.append(rel(f, path))
             continue
         try:
-            ents, fmt, part = parse_config(f, text)
+            fr = []
+            ents, fmt, part = parse_config(f, text, fr)
+            reasons += [f"{rel(f, path)}: {r}" for r in fr[:5]] + ([f"{rel(f, path)}: {len(fr) - 5} more parse reasons"] if len(fr) > 5 else [])
         except Exception as e:      # noqa - malformed input: report, keep going
             notes.append(f"{rel(f, path)}: parse error {type(e).__name__}: {str(e)[:80]}")
             partial = True
@@ -390,6 +460,7 @@ def config_read(path, kind="", reveal=False):
             if want and not want & set(cl):
                 continue
             val = MASK if not reveal and "credential" in cl and v else mask_text(v, reveal)
+            trunc += len(val) > 300
             items.append({"file": rel(f, path), "line": ln, "key": k, "value": val[:300], "format": fmt, "classes": cl})
             if len(items) >= MAX_ENTRIES:
                 partial = True
@@ -397,6 +468,8 @@ def config_read(path, kind="", reveal=False):
                 break
         if len(items) >= MAX_ENTRIES:
             break
+    if trunc:
+        reasons.append(f"config_read.value_truncated: {trunc} value(s) longer than 300 chars were cut in the listing")
     return evidence("config_read", path, {"kind": kind, "reveal": reveal}, f"{len(items)} keys from {len(fs)} files", items,
                     [*notes, "classes are heuristics on key names and value shapes", "YAML anchors/aliases are expanded once; XML DTD entity declarations are refused",
-                     "nginx include/map/if blocks are flattened by block-name path, not evaluated"], partial or bool(unk), unk)
+                     "nginx include/map/if blocks are flattened by block-name path, not evaluated"], partial or bool(unk), unk, partial_reasons=reasons)

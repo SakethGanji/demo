@@ -3,7 +3,7 @@ Authenticode presence, packer and compiler hints. Independent of Ghidra, so it i
 from __future__ import annotations
 import datetime, re, struct
 from .common import ToolError, make_evidence
-from .identify import entropy, read_file
+from .identify import decode_machine, entropy, read_file
 
 SUBSYS = {1: "native", 2: "windows-gui", 3: "windows-console", 5: "os2-console", 7: "posix-console", 9: "windows-ce-gui", 10: "efi-app"}
 RT = {1: "CURSOR", 2: "BITMAP", 3: "ICON", 4: "MENU", 5: "DIALOG", 6: "STRING", 9: "ACCELERATOR", 10: "RCDATA", 11: "MESSAGETABLE", 12: "GROUP_CURSOR",
@@ -175,7 +175,7 @@ def _ver_strings(b: bytes):
 def parse(path=None, d=None):
     d = d if d is not None else read_file(path)
     p = PE(d)
-    info = {"machine": {0x14c: "x86", 0x8664: "x86-64", 0x1c4: "ARMv7", 0xaa64: "ARM64"}.get(p.machine, hex(p.machine)), "bits": 64 if p.plus else 32,
+    info = {**decode_machine(p.machine, {0x14c: "x86", 0x8664: "x86-64", 0x1c4: "ARMv7", 0xaa64: "ARM64", 0x1c0: "ARMv7", 0x1c2: "ARMv7 (Thumb)", 0x5064: "RISC-V64", 0x6264: "LoongArch64"}), "bits": 64 if p.plus else 32,
             "dll": bool(p.chars & 0x2000), "subsystem": SUBSYS.get(p.subsystem, str(p.subsystem)), "entry_rva": f"0x{p.entry_rva:x}",
             "image_base": hex(p.image_base), "timestamp": p.stamp,
             "timestamp_utc": (datetime.datetime.fromtimestamp(p.stamp, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if p.stamp else None), "hardening": [v for k, v in DLLCH.items() if p.dllch & k]}
@@ -306,7 +306,7 @@ def pe_info(path, section="all"):
         one = [s for s in info["sections"] if s["name"].lower() == section.lower()]
         if not one:
             raise ToolError("bad_param", f"section {section!r} is neither a kind ({', '.join(kinds)}) nor a section of this file", "sections: " + ", ".join(s["name"] for s in info["sections"]))
-    cat = {k: v for k, v in info.items() if k in ("machine", "bits", "dll", "subsystem", "entry_rva", "image_base", "timestamp", "timestamp_utc", "hardening", "packed", "runtime", "pdb_path",
+    cat = {k: v for k, v in info.items() if k in ("machine", "machine_raw", "machine_os", "machine_note", "bits", "dll", "subsystem", "entry_rva", "image_base", "timestamp", "timestamp_utc", "hardening", "packed", "runtime", "pdb_path",
                                                     "overlay_bytes", "authenticode", "compiler_from_strings")}
     if one:
         data = {"section": one[0], "entry_rva": cat["entry_rva"], "image_base": cat["image_base"]}

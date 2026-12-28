@@ -30,6 +30,30 @@ class Elf:
             raise ToolError("bad_elf", "ELF header truncated")
         self.type, self.machine, _, self.entry, self.phoff, self.shoff, _, _, self.phentsize, self.phnum, self.shentsize, self.shnum, self.shstrndx = h
         self.sections, self.segments = self._shdrs(), self._phdrs()
+        self._sanity()
+
+    def _sanity(self):
+        """Header counts/offsets must be plausible for this file; a damaged header is reported, never presented as fact. Content cut off at the end of the file is always reported."""
+        n, ph, sh = len(self.d), (56, 32)[not self.b64], (64, 40)[not self.b64]
+        if self.phnum and not self.phoff:
+            self.issues.append(f"elf.header.phnum_without_phoff: e_phnum={self.phnum} but e_phoff=0 (header damaged?)")
+        if self.shnum and not self.shoff:
+            self.issues.append(f"elf.header.shnum_without_shoff: e_shnum={self.shnum} but e_shoff=0 (header damaged?)")
+        if self.phnum and self.phentsize != ph:
+            self.issues.append(f"elf.header.phentsize_invalid: e_phentsize={self.phentsize}, expected {ph}")
+        if self.shnum and self.shentsize != sh:
+            self.issues.append(f"elf.header.shentsize_invalid: e_shentsize={self.shentsize}, expected {sh}")
+        for what, off, cnt, es in (("phoff", self.phoff, self.phnum, ph), ("shoff", self.shoff, self.shnum, sh)):
+            if off and (off >= n or cnt * es > n):
+                self.issues.append(f"elf.header.{what}_beyond_file: offset {off}, {cnt} entries need {cnt * es} bytes, file has {n}")
+        if self.shnum and self.shoff and self.shstrndx >= self.shnum:
+            self.issues.append(f"elf.header.shstrndx_invalid: e_shstrndx={self.shstrndx} >= e_shnum={self.shnum}")
+        if self.type == 1 and self.phnum:
+            self.issues.append(f"elf.header.relocatable_with_segments: ET_REL file declares {self.phnum} program headers")
+        cut = [s["name"] or str(s["index"]) for s in self.sections if s["type"] != "NOBITS" and s["offset"] + s["size"] > n]
+        cut += [f"segment:{s['type']}" for s in self.segments if s["offset"] + s["filesz"] > n]
+        if cut:
+            self.issues.append(f"elf.content.truncated: {len(cut)} section(s)/segment(s) extend past the end of the file (first: {cut[0]}); file is cut off or damaged")
 
     def _table(self, off, n, size, fmt, what):
         out, bad = [], 0
@@ -121,7 +145,7 @@ def elf_info(path, section="all"):
     hdr = {"bits": 64 if el.b64 else 32, "endian": "little" if el.e == "<" else "big", "machine": MACH.get(el.machine, str(el.machine)), "type": ETYPE.get(el.type, str(el.type)),
            "entry": hex(el.entry), "interpreter": interp, "soname": soname[0] if soname else None, "needed": needed, "rpath": rpath, "runpath": runpath,
            "dynamic_present": bool(tags), "stripped": not any(s["type"] == "SYMTAB" for s in el.sections) if el.sections else None,
-           "counts": {"sections": len(el.sections), "declared_sections": el.shnum, "segments": len(el.segments), "declared_segments": el.phnum, "dynamic_symbols": len(syms),
+           "counts": {"sections": len(el.sections), "declared_sections": el.shnum, "segments": len(el.segments), "declared_segments": el.phnum, "header_plausible": not any(x.startswith("elf.header.") for x in el.issues), "dynamic_symbols": len(syms),
                       "exports": len(exports), "imports": len(imports), "needed": len(needed)}}
     if el.b64 and el.e == "<":
         from .identify import _elf_hardening

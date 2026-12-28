@@ -1,0 +1,1 @@
+namespace Fix5 { public class Q { public string A() { return "SELECT id, name FROM accounts WHERE owner = 'x'"; } public string B() { return "Server=db1;Database=bank;User Id=sa;Password=hunter2;"; } public string C() { return "hello fix5"; } } }
