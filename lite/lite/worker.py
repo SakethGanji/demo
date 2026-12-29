@@ -26,6 +26,8 @@ def serve():
                 req = json.loads(c.makefile().readline())
                 if req["tool"] == "__jvm_hang__" and os.environ.get("LITE_TEST"):   # test hook: an uncancellable JVM call
                     native._J["jpype"].JClass("java.lang.Thread").sleep(600000)
+                from .masking import clear_secrets
+                clear_secrets(req["params"])        # same per-call secret set / reveal flag as tools.dispatch (the output scrub runs in make_evidence)
                 res = {"ok": True, "result": NATIVE_TOOLS[req["tool"]](**req["params"])}
             except ToolError as e:
                 res = {"ok": True, "result": e.to_dict()}

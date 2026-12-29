@@ -34,6 +34,17 @@ def _fam(n):
 
 
 def decode_text(raw: bytes, name: str = "", truncated: bool = False):
+    """Decoded text + info; the decoded text also goes through the masking document pass (secrets spanning lines are collected for the output scrub)."""
+    text, info = _decode_text(raw, name, truncated)
+    try:
+        from .masking import prime
+        prime(text)
+    except Exception:       # noqa - the document pass is defence in depth; a failure must never break decoding
+        pass
+    return text, info
+
+
+def _decode_text(raw: bytes, name: str = "", truncated: bool = False):
     """_decode + XML prolog handling: the declared encoding is honoured (EUC-KR, ISO-8859-1, UTF-16 with or without BOM ...); a prolog that disagrees with the bytes is a `decode.prolog_mismatch` reason."""
     import codecs
     decl, c16 = xml_prolog(raw)
@@ -139,6 +150,10 @@ def _fin(enc, conf, text, reasons, note=None):
     n = text.count("\ufffd")
     if n and not any(r.startswith("decode.replacement_chars") for r in reasons):
         reasons.append(f"decode.replacement_chars: {n} U+FFFD character(s) in the decoded text (undecodable or literally present in the file)")
+    ctl = re.search(r"[\x00-\x08\x0b\x0e-\x1a\x1c-\x1f\x7f]", text)       # tab, LF, CR, FF and ESC (ANSI colours) are normal in text
+    if ctl and not any(r.startswith("decode.control_bytes") for r in reasons):
+        k = len(re.findall(r"[\x00-\x08\x0b\x0e-\x1a\x1c-\x1f\x7f]", text))
+        reasons.append(f"decode.control_bytes: {k} stray control character(s) (first U+{ord(ctl.group()):04X} at line {text.count(chr(10), 0, ctl.start()) + 1}) inside the text: a value may be damaged (flipped bytes) or the file is not plain text")
     info = {"encoding": enc, "confidence": conf, "replacement_chars": n, "reasons": reasons}
     if note:
         info["note"] = note

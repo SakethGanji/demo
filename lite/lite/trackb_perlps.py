@@ -138,8 +138,10 @@ def analyse_perl(text: str) -> dict:
         add("module", ln(m.start()), name=m.group(1), imports=m.group(2).strip()[:80] or None, network=bool(NETMOD.match(m.group(1))))
     for m in re.finditer(r"(?m)^[ \t]*package\s+([A-Za-z_][\w:']*)(?:\s+v?[\d._]+)?\s*[;{]", code):
         add("package", ln(m.start()), name=m.group(1))
-    for m in re.finditer(r"(?m)^[ \t]*sub\s+(\w+)\s*(?:\(([^)]*)\))?\s*\{?([^\n]*(?:\n[^\n]*){0,3})", code):
-        pm = re.search(r"my\s*\(([^)]*)\)\s*=\s*@_|my\s+(\$\w+)\s*=\s*shift", m.group(3))
+    for m in re.finditer(r"(?m)^[ \t]*sub\s+(\w+(?:::\w+)*)\s*(?:\(([^)]*)\))?(?:\s*:\s*\w+(?:\([^)]*\))?)*\s*\{?", code):      # header only: the match never reaches into the next sub (attributes, prototypes allowed)
+        look = re.split(r"\n[ \t]*sub\s+\w", code[m.end():m.end() + 600], 1)[0]
+        look = "\n".join(look.split("\n")[:4])
+        pm = re.search(r"my\s*\(([^)]*)\)\s*=\s*@_|my\s+(\$\w+)\s*=\s*shift", look)
         add("sub", ln(m.start()), name=m.group(1), params=[p.strip() for p in (pm.group(1) or pm.group(2)).split(",")] if pm else (m.group(2) or None))
     for m in re.finditer(r"GetOptions\s*\(", code):
         e = balanced(code, m.end() - 1, 3000)

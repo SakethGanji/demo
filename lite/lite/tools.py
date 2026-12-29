@@ -121,8 +121,9 @@ def spec():
 def dispatch(name, params):
     from .textdecode import take_log
     take_log()      # drop stale decode events from a failed earlier call
-    from .masking import take_masked
+    from .masking import take_masked, clear_secrets
     take_masked()
+    clear_secrets(params)
     try:
         if name in NATIVE_NAMES:
             from .daemon import call
@@ -137,3 +138,5 @@ def dispatch(name, params):
     except Exception as e:  # noqa - malformed input must produce a clear error, never a traceback or hang
         return {"error": {"code": "internal_error", "message": f"{type(e).__name__}: {e}", "hint": "input may be malformed or the file damaged; the tool failed soft (no traceback)"},
                 "tool": name, "partial": True, "partial_reasons": [f"{name}.internal_error: {type(e).__name__}: {str(e)[:120]}"]}
+    finally:
+        clear_secrets()

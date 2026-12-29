@@ -4,19 +4,23 @@ a path, a flag or a boolean; descriptive suffix words (file, path, header, polic
 (3) URL / DSN credentials (scheme://user:pass@host, user/pass@db, Password=...); (4) header forms (Authorization/Bearer/Basic, X-Api-Key); (5) in-text name=value / "name": "value" pairs (also XML <entry key="password">v</entry> via the key).
 A masked value is MASK; its stable fingerprint (length class + sha256 prefix) is returned by fingerprint() and listed per call in data.masked. reveal stays opt-in per call; reveal_keys= reveals only the named keys."""
 from __future__ import annotations
-import hashlib, re
+import functools, hashlib, json, os, re
+from xml.sax.saxutils import escape as xml_escape
 from .xmlsafe import is_secret_key
 
 MASK = "****"
 _LOG: list = []
 _RK = [frozenset()]
-_REF1 = r"\$\{\{.*?\}\}|\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_]\w*|%[A-Za-z_]\w*%|%\(\w+\)s|\{\{.*?\}\}|#\{[^}]*\}|<%.*?%>|@[\w.]+@"
+_BR = r"\$\{(?:[^{}]|\$\{[^{}]*\})*\}"          # ${VAR}, ${VAR:-default}, one level of nesting: never cut at the first closing brace
+_REF1 = r"\$\{\{.*?\}\}|" + _BR + r"|\$\([^)]*\)|\$[A-Za-z_]\w*|\$\d+|\$[@*#?!$]|%[A-Za-z_]\w*%|%\(\w+\)s|\{\{.*?\}\}|#\{[^}]*\}|<%.*?%>|@[\w.]+@"
 REF = re.compile(rf"\s*(?:{_REF1})+\s*", re.S)
-_STRONG = re.compile(r"password|passwd|passphrase|passcode|secret(?!ar)|privatekey|accesskey|signingkey|secretkey")
-_WEAK = re.compile(r"(?<![a-z])(?:tokens?|api_?keys?|apikeys?|credentials?|pwd|pass|pin|auth|bearer|cookie)(?![a-z])|(?:auth|access|refresh|bearer|session|api)tokens?(?![a-z])")
+_STRONG = re.compile(r"password|passwd|passphrase|passcode|secret(?!ar)|privatekey|accesskey|signingkey|secretkey|licen[cs]ekey|serialkey|activationkey")
+_WEAK = re.compile(r"(?<![a-z])(?:tokens?|api_?keys?|apikeys?|credentials?|pwd|pw|pass|pin|auth|bearer|cookie)(?![a-z])|(?:auth|access|refresh|bearer|session|api)tokens?(?![a-z])")
 _BENIGN = {"file", "files", "path", "dir", "directory", "expiry", "expires", "expiration", "expire", "timeout", "ttl", "enabled", "enable", "policy", "url", "uri", "type", "name", "header", "headers", "age",
            "lifetime", "ref", "length", "size", "count", "min", "max", "class", "provider", "endpoint", "location", "algorithm", "alg", "format", "required", "mode", "interval", "limit", "attempts", "retries",
-           "prefix", "suffix", "label", "description", "passthrough", "proxy", "param", "field", "regex", "pattern", "store", "life", "duration", "seconds", "minutes", "id"}
+           "prefix", "suffix", "iterations", "iteration", "rounds", "cost", "salt_length", "history", "complexity", "strength", "rotation", "retention", "validity", "sources", "source", "command", "cmd", "prompt", "message", "hint", "question", "uuid", "guid", "version", "scheme", "realm", "claim", "claims", "scope", "scopes", "audience", "issuer", "flag", "flags", "option", "options", "arg", "args", "env", "var", "variable", "label", "description", "passthrough", "proxy", "param", "field", "regex", "pattern", "store", "life", "duration", "seconds", "minutes", "id"}
+_SUFFIX = re.compile(r"(?<=[a-z]{2})(?:passwd|passphrase|pwd|apikey|secret|token|pass)$")
+_NOT_SUFFIX = {"bypass", "compass", "overpass", "underpass", "trespass", "surpass", "encompass", "impasse", "mypass", "passthrough", "cwd", "secrets", "tokens"}
 _GENERIC = {"value", "val", "text", "data", "entry", "content", "string", "item", "cdata"}
 _SEG = re.compile(r"[^.\[\]/@:\\]+")
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -28,8 +32,24 @@ _URL_USER = re.compile(r"(\b[a-z][a-z0-9+.-]*://)([^\s/:@'\"]{20,})(@)", re.I)
 _SLASH_AT = re.compile(r"(?<![\w/.\\-])(\w+/)([^\s/@'\"]{3,})(@)(?![vV]\d|[0-9a-f]{40}\b)")
 _HDR = re.compile(r"(?i)(\b(?:proxy-)?authorization[\"']?\s*[:=]\s*[\"']?(?:(?:bearer|basic|token|digest|negotiate|apikey)\s+)?|\b(?:x-[\w-]*(?:key|token|secret|auth|password)[\w-]*|[\w-]*api[-_]?key)[\"']?\s*:\s*[\"']?)([^\s\"',;]{4,})")
 _BEARER = re.compile(r"(?i)(\bbearer\s+)([A-Za-z0-9._~+/=-]{8,})|(\bbasic\s+)((?=[A-Za-z0-9+/]*[\dA-Z=])[A-Za-z0-9+/]{8,}={0,2})(?![\w])")
-_KV = re.compile(r"(?i)\b([\w.-]*(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|apikey|credential|private[_-]?key|access[_-]?key)[\w.-]*)([\"']?\s*[:=]\s*)(?:([\"'])((?:(?!\3).)*)\3|([^\s\"'&;,}\]]+))")
-_USER = re.compile(r"((?:^|\s)(?:-u|--user|--proxy-user)[ =]\s*[^\s:'\"]+:)([^\s'\"]+)")
+_VAL_UQ = r"(?:\$\{\{.*?\}\}|" + _BR + r"|\$\([^)]*\)|[^\s\"'&;,}\]])+"
+_KV = re.compile(r"""(?<![\w.-])(\.?[A-Za-z_][\w.-]*)(["']?\s*(?::=|=>|[:=])(?!=)\s*)(?:(["'])((?:(?!\3).)*)\3|(["'])([^"'\n]+)$|(""" + _VAL_UQ + r"))", re.M)
+_KV_LINE = re.compile(r"""^([ \t]*(?:export[ \t]+|set[ \t]+|ENV[ \t]+)?)([A-Za-z_][\w.-]*)([ \t]*(?::=|=|:(?!:))[ \t]*)(?![\"'])(\S[^\n]*?)[ \t]*$""", re.M)
+_XML_ATTRS = re.compile(r"<[\w:.-]+\s([^<>]*?)/?>")
+_PLSQL_DECL = re.compile(r"(?i)\b([A-Za-z_]\w*)(\s+(?:constant\s+)?[\w.%]+(?:\s*\([\d,\s]*\))?\s*:=\s*)('(?:[^']|'')*')")
+_XML_NV = re.compile(r"(<([\w:.-]*(?:name|key))>[^<>]+</\2>\s*<([\w:.-]*value)>(?:<!\[CDATA\[)?)([^<>]+?)(\]\]>)?(</\3>)")
+_XML_ATTR = re.compile(r"""([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+_XML_TEXT = re.compile(r"(<([\w:.-]+)(?:\s[^<>]*?)?>)(\s*(?:<!\[CDATA\[)?)([^<>]+?)((?:\]\]>)?\s*</\2\s*>)")
+_NAMEVAL = re.compile(r"""["']?(?:name|key)["']?\s*[:=]\s*["']?([\w.\-]+)["']?\s*[,;]?\s*["']?value["']?\s*[:=]\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s,}\]]+))""")
+_FLAG_LONG = re.compile(r"""((?:^|\s)--?([A-Za-z][\w-]*)(?:[ =]))(?!-)(["']?)([^\s"']+)\3""")
+_OPENSSL = re.compile(r"(\s-pass(?:in|out)?[ =]pass:)([^\s'\"]+)")
+_URLTOK = re.compile(r"(\bhttps?://[^\s/'\"?#]+/(?:[^\s'\"?#]*/)?)([A-Za-z0-9_-]{20,})(?=[/?#\s'\"<\]]|$)")
+_URLQ = re.compile(r"(?i)([?&;](?:sig|signature|sas|hmac|jwt|token|access_token|id_token|auth|key|api_?key|secret|password|pwd|x-amz-signature|x-amz-credential|x-amz-security-token|x-goog-signature)=)([^&\s'\"#;]+)")
+_CALLARGS = re.compile(r"(?i)\b([\w.]*(?:set_?authentication|authenticate|login|connect|get_?connection|create_?credential|set_?password|basic_?auth)\w*)\s*\(([^()]*)\)")
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_BARE = {"password", "passwd", "pwd", "pw", "pass", "pin", "passcode", "passphrase", "secret", "token", "credential", "credentials", "apikey", "key"}
+_SECRETS: set = set()                        # values found secret during this call (Layer 1 + shape rules): scrubbed everywhere in the output (Layer 2)
+_USER = re.compile(r"((?:^|\s)(?:-u|--user|--proxy-user)[ =]\s*[\"']?[^\s:'\"]+:)([^\s'\"]+)")
 _SQLPW = re.compile(r"(?i)(\bidentified\s+by\s+|\bpassword\s+)(?!\$|:|\?)(\"[^\"]*\"|'[^']*'|[^\s;,)]+)")
 _FLAG_PW = re.compile(r"((?:^|\s)(?:-p|--password|-P|/p)[ =]?)(\S{3,})")
 _FLAG_WORD = re.compile(r"-p[a-z][a-z0-9]*(?:[:=\-][\w./:=\-]*)?")     # -processorpath, -proc:none, -prefix=/x, -print0 : option syntax, not a password argument
@@ -39,9 +59,12 @@ _CTX = re.compile(r"key|salt|sign|hmac|seed|auth|cert|private|cipher|crypt|nonce
 _OPAQUE = re.compile(r"[A-Fa-f0-9]{32,}|(?=[A-Za-z0-9+/_-]*\d)(?=[A-Za-z0-9+/_-]*[A-Za-z])[A-Za-z0-9+/_-]{32,}={0,2}")
 
 
+_SALT = os.urandom(6).hex()                    # per process: a masked-value fingerprint cannot be confirmed offline against a guessed password
+
+
 def fingerprint(v) -> str:
     n = len(str(v))
-    return f"len{'<8' if n < 8 else '8-15' if n < 16 else '16-31' if n < 32 else '32+'}:{hashlib.sha256(('lite-mask:' + str(v)).encode('utf-8', 'replace')).hexdigest()[:8]}"
+    return f"len{'<8' if n < 8 else '8-15' if n < 16 else '16-31' if n < 32 else '32+'}:{hashlib.sha256((_SALT + str(v)).encode('utf-8', 'replace')).hexdigest()[:8]}"
 
 
 def set_reveal_keys(names):
@@ -61,8 +84,26 @@ def take_masked():
     return v
 
 
+def note_secret(v):
+    """Layer 2 input: remember a value that was found secret, so every occurrence in the call's output is scrubbed (also in fields no rule looked at)."""
+    if isinstance(v, str) and len(_SECRETS) < 6000:
+        v = v.strip()
+        if len(v) >= 4 and MASK not in v:
+            _SECRETS.add(v)
+
+
+_REVEAL = [False]
+
+
+def clear_secrets(params=None):
+    """start of a call: forget the previous call's secret set; remember whether this call asked for reveal (strings_scan and others do not echo it in their params)"""
+    _SECRETS.clear()
+    _REVEAL[0] = any(str((params or {}).get(k, "")).lower() in ("1", "true", "yes") for k in ("reveal", "reveal_secrets"))
+
+
 def _hit(key, value, out=MASK):
     _LOG.append({"key": key or "(value)", "fp": fingerprint(value)})
+    note_secret(value)
     return out
 
 
@@ -70,23 +111,56 @@ def is_ref(v) -> bool:
     return bool(REF.fullmatch(v or ""))
 
 
+_DEFAULT = re.compile(r"\$\{[\w.]+:?[-=]([^{}]*)\}")
+
+
+def _secret_defaults(v):
+    """defaults of ${VAR:-default} references that are literal text (not another reference, number, boolean, flag or path)"""
+    return [d for d in _DEFAULT.findall(v or "") if len(d.strip()) >= 4 and not is_ref(d) and not _literal_ok(d) and not d.strip().isdigit() and MASK not in d]
+
+
+def _mask_defaults(value, key=None):
+    """`${VAR:-literal}` under a secret-named key: the reference stays, the literal default is masked"""
+    if _revealed(key) or (key is not None and not key_secret(key)) or not _secret_defaults(value):
+        return value
+
+    def rep(m):
+        d = m.group(1)
+        return m.group(0) if d not in _secret_defaults(m.group(0)) else m.group(0)[:m.start(1) - m.start(0)] + _hit(key, d) + "}"
+    return _DEFAULT.sub(rep, value)
+
+
 def clearly_not_secret(value: str) -> bool:
-    """Boolean, option flag, filesystem path or reference: a key named like a secret can still hold these (`password.file=/etc/x`, `token.required=true`, `password=${DB_PASS}`). Plain numbers are NOT exempt (a PIN is a number)."""
-    return _literal_ok(value) or is_ref(value.strip())
+    """Boolean, option flag, filesystem path or reference: a key named like a secret can still hold these (`password.file=/etc/x`, `token.required=true`, `password=${DB_PASS}`). A reference whose
+    `:-default` is literal text is not exempt. Plain numbers are NOT exempt for a bare secret name (a PIN is a number; see _numeric_param)."""
+    v = value.strip()
+    return _literal_ok(v) or (is_ref(v) and not _secret_defaults(v))
 
 
 def _literal_ok(value: str) -> bool:
     v = value.strip()
     return bool(re.fullmatch(r"(?i)true|false|yes|no|on|off", v) or re.fullmatch(r"--?[A-Za-z][\w-]*", v)
-                or re.fullmatch(r"(?:/|~/|\./|\.\./|[A-Za-z]:\\)[\w./\\${}-]*", v) and len(v) > 2)
+                or re.fullmatch(r"(?:/|~/|\./|\.\./|[A-Za-z]:\\|\$\{?\w+\}?/)[\w./\\${}-]*", v) and len(v) > 2)
 
 
+def _numeric_param(key, v) -> bool:
+    """`PasswordHashIterations=10000`, `tokenTtl=3600`: a number under a compound name is a parameter; under a bare secret name (`pin=1234`, `password=123456`) it stays secret"""
+    if not re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip()):
+        return False
+    segs = [s for s in _SEG.findall(key or "") if not s.isdigit()]
+    w = [x for x in _CAMEL.sub("_", segs[-1]).lower().replace("-", "_").split("_") if x] if segs else []
+    return len(w) > 1 and w[-1] not in _BARE and not (w[-1] in _GENERIC and w[-2:-1] and w[-2] in _BARE)
+
+
+@functools.lru_cache(maxsize=50000)
 def key_secret(key) -> bool:
     """True when the key NAME says secret (fail closed); descriptive suffix words (file/path/header/policy/length/...) do not."""
     segs = [s for s in _SEG.findall(key or "") if not s.isdigit()]
     if not segs:
         return False
     cand = [segs[-1]]
+    if len(segs) > 1 and segs[-1].lower() == "key":
+        cand.append(segs[-2] + "_key")                      # license.key, serial.key, private.key
     words = lambda s: [w for w in _CAMEL.sub("_", s).lower().replace("-", "_").split("_") if w]
     if words(segs[-1])[-1:] and words(segs[-1])[-1] in _GENERIC and len(segs) > 1:
         cand.append(segs[-2])
@@ -95,18 +169,76 @@ def key_secret(key) -> bool:
         if not w or w[-1] in _BENIGN or w[-2:-1] and w[-2] in ("proxy", "fastcgi", "uwsgi", "scgi", "grpc", "memcached") and w[-1] == "pass":      # nginx proxy_pass etc.
             continue
         low = "_".join(w)
+        if len(w) == 1 and _SUFFIX.search(w[0]) and w[0] not in _NOT_SUFFIX:       # KEYSTOREPASS, dbpass, authtoken: one word, secret word at the end
+            return True
         if _STRONG.search(low.replace("_", "")) or _WEAK.search(low) or is_secret_key(s):
             return True
     return False
 
 
 def _kv_cb(m):
-    v = m.group(4) if m.group(3) else m.group(5)
-    if not v or is_ref(v) or not key_secret(m.group(1)) or clearly_not_secret(v) or _revealed(m.group(1)):
+    q = m.group(3) or m.group(5) or ""
+    v = m.group(4) if m.group(3) else m.group(6) if m.group(5) else m.group(7)
+    k = m.group(1)
+    if not v or v == MASK or _revealed(k):
         return m.group(0)
-    _LOG.append({"key": m.group(1), "fp": fingerprint(v)})
-    q = m.group(3) or ""
-    return f"{m.group(1)}{m.group(2)}{q}{MASK}{q}"
+    secret = key_secret(k) or (bool(_CTX.search(k)) and _opaque_ctx(k, v))
+    if not secret:
+        return m.group(0)
+    if is_ref(v):
+        nv = _mask_defaults(v, k)
+        return m.group(0) if nv == v else f"{k}{m.group(2)}{q}{nv}{q if m.group(3) else ''}"
+    if clearly_not_secret(v) or _numeric_param(k, v) or not v.strip(".*"):
+        return m.group(0)
+    _hit(k, v)
+    return f"{k}{m.group(2)}{q}{MASK}{q if m.group(3) else ''}"
+
+
+def _kvline_cb(m):
+    """key at the start of a line: the unquoted value is the REST of the line (`db.password=ab;cd,ef` keeps its tail inside the value)"""
+    k, v = m.group(2), m.group(4)
+    if v == MASK or _revealed(k) or not key_secret(k) or (v.endswith((";", "{")) and not re.search(r"[;,]\S", v)):
+        return m.group(0)                                 # code-like line (`token = f(x);`): the general pass decides
+    if is_ref(v):
+        return m.group(1) + k + m.group(3) + _mask_defaults(v, k)
+    if clearly_not_secret(v) or _numeric_param(k, v) or not v.strip(".*"):
+        return m.group(0)
+    _hit(k, v)
+    return m.group(1) + k + m.group(3) + MASK
+
+
+def _opaque_ctx(k, v) -> bool:
+    return bool(_OPAQUE.fullmatch(v)) and not _UUID.fullmatch(v) and not re.search(r"(?i)pub|fingerprint|thumbprint|checksum|sha|(?:^|[^a-z])ids?$|uuid|guid", k or "")
+
+
+def _xml_pairs(s):
+    """<add key="Password" value="x"/>, <entry key="smtp.password">x</entry>, <password>x</password>, <name>K</name><value>x</value> in one text"""
+    def attrs(m):
+        a = {x.group(1).lower(): x.group(2) if x.group(2) is not None else x.group(3) for x in _XML_ATTR.finditer(m.group(1))}
+        kk = a.get("key") or a.get("name")
+        vv = a.get("value")
+        if kk and vv and _secretish(kk, vv) and not _revealed(kk) and vv != MASK and not clearly_not_secret(vv) and not _numeric_param(kk, vv):
+            _hit(kk, vv)
+            return m.group(0).replace(vv, MASK, 1) if vv in m.group(0) else m.group(0)
+        return m.group(0)
+
+    def text(m):
+        tag, body = m.group(2), m.group(4)
+        a = {x.group(1).lower(): x.group(2) if x.group(2) is not None else x.group(3) for x in _XML_ATTR.finditer(m.group(1))}
+        kk = a.get("key") or a.get("name") or tag
+        if not (_secretish(kk, body.strip()) or key_secret(tag) and tag.lower() not in ("value", "entry", "string")) or _revealed(kk) or body.strip() == MASK or clearly_not_secret(body.strip()) or _numeric_param(kk, body.strip()):
+            return m.group(0)
+        _hit(kk, body.strip())
+        return m.group(1) + m.group(3) + MASK + m.group(5)
+    def nv(m):
+        kk = re.search(r">([^<>]+)</", m.group(0)).group(1).strip()
+        if not key_secret(kk) or _revealed(kk) or m.group(4).strip() == MASK or clearly_not_secret(m.group(4).strip()) or _numeric_param(kk, m.group(4).strip()):
+            return m.group(0)
+        _hit(kk, m.group(4).strip())
+        return m.group(1) + MASK + (m.group(5) or "") + m.group(6)
+    s = _XML_NV.sub(nv, s) if "</" in s else s
+    s = _XML_ATTRS.sub(attrs, s) if "=" in s and "<" in s else s
+    return _XML_TEXT.sub(text, s) if "</" in s else s
 
 
 def _flag_word(tok: str) -> bool:
@@ -119,27 +251,98 @@ def _flag_word(tok: str) -> bool:
 
 def mask_pem(text: str) -> str:
     """Multi-line private-key blocks (needed before text is split into lines)."""
-    return _PEM.sub(lambda m: _hit("(pem)", m.group()) + "\n" * m.group().count("\n"), text)       # line numbers stay right
+    def rep(m):
+        for ln in m.group().splitlines()[1:-1]:
+            note_secret(ln.strip()) if len(ln.strip()) >= 16 else None       # the body lines, so line-by-line outputs are scrubbed too
+        return _hit("(pem)", m.group()) + "\n" * m.group().count("\n")       # line numbers stay right
+    return _PEM.sub(rep, text)
 
 
 def mask_creds(s: str) -> str:
-    """Everything but the `-pPASSWORD` flag heuristic: PEM, URL/DSN credentials, headers, shapes, in-text name=value pairs."""
-    def sub(rx, fn):
+    """Everything but the `-pPASSWORD` flag heuristic: PEM, URL/DSN credentials, headers, shapes, in-text name=value pairs (any key `key_secret()` knows, `:=` and `=>` too), XML name/value pairs,
+    name/value pairs, long CLI flags (--token V, -u "user:pw", -pass pass:V), credential-call arguments, URL path/query tokens."""
+    def sub(rx, fn, need=True):
         nonlocal s
-        s = rx.sub(fn, s)
+        if need:
+            s = rx.sub(fn, s)
     ok = lambda v: not is_ref(v) and not clearly_not_secret(v)
-    sub(_PEM, lambda m: _hit("(pem)", m.group(), MASK))
-    sub(_URL, lambda m: m.group(0) if not ok(m.group(2)) else m.group(1) + _hit("(url)", m.group(2)) + m.group(3))
-    sub(_URL_USER, lambda m: m.group(1) + _hit("(url)", m.group(2)) + m.group(3) if ok(m.group(2)) else m.group(0))
-    sub(_HDR, lambda m: m.group(0) if not ok(m.group(2)) else m.group(1) + _hit("(header)", m.group(2)))
-    sub(_BEARER, lambda m: m.group(0) if not ok(m.group(2) or m.group(4)) else (m.group(1) or m.group(3)) + _hit("(bearer)", m.group(2) or m.group(4)))
-    sub(_USER, lambda m: m.group(0) if not ok(m.group(2)) else m.group(1) + _hit("(user:pass)", m.group(2)))
-    sub(_KV, _kv_cb)
-    sub(_SQLPW, lambda m: m.group(1) + _hit("(sql)", m.group(2)) if ok(m.group(2).strip("'\"")) else m.group(0))
-    sub(_SHAPE, lambda m: _hit("(shape)", m.group()))
+    low = s.lower()
+    colon, eq, lt, dash, paren, url = ":" in s, "=" in s, "<" in s, "-" in s, "(" in s, "://" in s
+    sub(_PEM, lambda m: mask_pem(m.group()), "-----" in s)
+    sub(_URL, lambda m: m.group(0) if not ok(m.group(2)) or m.group(2) == MASK else m.group(1) + _hit("(url)", m.group(2)) + m.group(3), url)
+    sub(_URL_USER, lambda m: m.group(1) + _hit("(url)", m.group(2)) + m.group(3) if ok(m.group(2)) and m.group(2) != MASK else m.group(0), url)
+    sub(_HDR, lambda m: m.group(0) if not ok(m.group(2)) or m.group(2) == MASK else m.group(1) + _hit("(header)", m.group(2)), (colon or eq) and ("auth" in low or "key" in low or "token" in low or "secret" in low or "password" in low))
+    sub(_BEARER, lambda m: m.group(0) if not ok(m.group(2) or m.group(4)) or MASK in (m.group(2) or m.group(4)) else (m.group(1) or m.group(3)) + _hit("(bearer)", m.group(2) or m.group(4)), "bearer" in low or "basic" in low)
+    sub(_USER, lambda m: m.group(0) if not ok(m.group(2)) or m.group(2) == MASK else m.group(1) + _hit("(user:pass)", m.group(2)), dash and ("-u" in s or "--user" in s or "--proxy-user" in s))
+    sub(_OPENSSL, lambda m: m.group(0) if not ok(m.group(2)) or m.group(2) == MASK else m.group(1) + _hit("(pass)", m.group(2)), "-pass" in s)
+    if lt:
+        s = _xml_pairs(s)
+    sub(_NAMEVAL, _nameval_cb, "value" in low and (colon or eq))
+    sub(_PLSQL_DECL, _plsql_cb, ":=" in s)
+    sub(_KV_LINE, _kvline_cb, colon or eq)
+    sub(_KV, _kv_cb, colon or eq)
+    sub(_FLAG_LONG, _flag_long_cb, dash)
+    sub(_CALLARGS, _callargs_cb, paren)
+    sub(_SQLPW, lambda m: m.group(1) + _hit("(sql)", m.group(2)) if ok(m.group(2).strip("'\"")) and MASK not in m.group(2) else m.group(0), "identified" in low or "password" in low)
+    sub(_URLQ, lambda m: m.group(0) if not ok(m.group(2)) or m.group(2) == MASK or m.group(2).isdigit() else m.group(1) + _hit("(url-param)", m.group(2)), eq and ("?" in s or "&" in s or ";" in s))
+    sub(_URLTOK, _urltok_cb, url)
+    sub(_SHAPE, lambda m: _hit("(shape)", m.group()), True)
     if "@" in s and not re.search(r"(?i)\buses\s*:", s):
         sub(_SLASH_AT, lambda m: m.group(1) + _hit("(user/pass@db)", m.group(2)) + m.group(3))
     return s
+
+
+def _plsql_cb(m):
+    k, lit = m.group(1), m.group(3)
+    v = lit[1:-1]
+    if not _secretish(k, v) or _revealed(k) or v == MASK or not v:
+        return m.group(0)
+    if is_ref(v):
+        nv = _mask_defaults(v, k)
+        return m.group(0) if nv == v else f"{k}{m.group(2)}'{nv}'"
+    if clearly_not_secret(v) or _numeric_param(k, v):
+        return m.group(0)
+    _hit(k, v)
+    return f"{k}{m.group(2)}'{MASK}'"
+
+
+def _secretish(k, v) -> bool:
+    return key_secret(k) or (bool(_CTX.search(k)) and _opaque_ctx(k, v))
+
+
+def _nameval_cb(m):
+    k = m.group(1)
+    v = m.group(2) if m.group(2) is not None else m.group(3) if m.group(3) is not None else m.group(4)
+    if not key_secret(k) or _revealed(k) or v == MASK or clearly_not_secret(v) or _numeric_param(k, v):
+        return m.group(0)
+    return m.group(0).replace(v, MASK, 1) if _hit(k, v) else m.group(0)
+
+
+def _flag_long_cb(m):
+    name, v = m.group(2), m.group(4)
+    if not key_secret(name) or _revealed(name) or v == MASK or clearly_not_secret(v) or _numeric_param(name, v) or v.startswith("-"):
+        return m.group(0)
+    return m.group(1) + m.group(3) + _hit("--" + name, v) + m.group(3)
+
+
+def _callargs_cb(m):
+    lits = re.findall(r"""(?:"[^"]*"|'[^']*')""", m.group(2))
+    if len(lits) < (3 if re.search(r"(?i)connect$", m.group(1)) else 2):
+        return m.group(0)
+    last = lits[-1]
+    v = last[1:-1]
+    if not v or v == MASK or clearly_not_secret(v) or v.isdigit() or re.fullmatch(r"[\w.-]+", v) and len(v) < 4:
+        return m.group(0)
+    i = m.group(0).rfind(last)
+    _hit(m.group(1), v)
+    return m.group(0)[:i] + last[0] + MASK + last[0] + m.group(0)[i + len(last):]
+
+
+def _urltok_cb(m):
+    t = m.group(2)
+    if _UUID.fullmatch(t) or re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", t) or not re.search(r"\d", t) or not re.search(r"[A-Za-z]", t) or t == MASK:
+        return m.group(0)
+    return m.group(1) + _hit("(url-token)", t)
 
 
 def mask_text(s: str, reveal: bool = False, flags: bool = True) -> str:
@@ -152,6 +355,8 @@ def mask_text(s: str, reveal: bool = False, flags: bool = True) -> str:
 
     def flag(m):
         v = m.group(2).strip("\"'")
+        if m.group(1).strip() == "--password" and not m.group(1).endswith((" ", "=")):
+            return m.group(0)       # --password-file, --password-stdin: one long option name
         if m.group(1).strip() == "-p" and not m.group(1).endswith((" ", "=")) and _flag_word("-p" + v):
             return m.group(0)       # glued -pXXX that is option syntax (javac -processorpath, -proc:none)
         if m.group(1).endswith(" ") and (v.startswith("-") or _literal_ok(v)) or MASK in v:
@@ -159,7 +364,8 @@ def mask_text(s: str, reveal: bool = False, flags: bool = True) -> str:
         ref = re.fullmatch(r"\$\{?(\w+)\}?", v)
         if (net and m.group(1).strip().upper() == "-P" and (v.isdigit() or ref and re.search(r"(?i)port", ref.group(1)))) or (ref and not key_secret(ref.group(1)) and not re.search(r"(?i)(pw|pass|pwd)$", ref.group(1))):
             return m.group(0)       # a port, or a reference to a variable that is not named like a secret
-        return m.group(1) + _hit("(flag)", v)
+        _LOG.append({"key": "(flag)", "fp": fingerprint(v)})          # low-confidence heuristic (`mkdir -p dir`): masked here, but NOT added to the call-wide secret set
+        return m.group(1) + MASK
     return _FLAG_PW.sub(flag, s)
 
 
@@ -175,11 +381,11 @@ def mask_value(key, value, reveal: bool = False, flags: bool = True):
     if reveal or not isinstance(value, str) or not value.strip() or _revealed(key):
         return value
     v = value.strip()
-    if key_secret(key) and not clearly_not_secret(v):
-        return _hit(key, value)
     if is_ref(v):
-        return value
-    if _CTX.search(key or "") and not re.search(r"(?i)pub|fingerprint|thumbprint|checksum|sha", key or "") and _OPAQUE.fullmatch(v):
+        return _mask_defaults(value, key) if key_secret(key) else value
+    if key_secret(key) and not _literal_ok(v) and not _numeric_param(key, v):
+        return _hit(key, value)
+    if _CTX.search(key or "") and _opaque_ctx(key, v):
         return _hit(key, value)
     n = len(_LOG)
     out = mask_text(value, flags=flags)
@@ -253,3 +459,148 @@ def mask_deep(obj, reveal: bool = False, key=None, skip=()):
     if isinstance(obj, str):
         return mask_value(key, obj)
     return obj
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Layer 1b: document pass (structure that spans lines) and Layer 2: the output scrub at the emit boundary (common.make_evidence)
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+_NAME_L = re.compile(r"""^\s*(?:-\s*)?["']?(?:name|key)["']?\s*[:=]\s*["']?([\w.\-]+)["']?\s*,?\s*$""")
+_VALUE_L = re.compile(r"""^\s*(?:-\s*)?["']?value["']?\s*[:=]\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S.*?))\s*,?\s*$""")
+_KEY_L = re.compile(r"""^(\s*)(?:-\s+)?(?:export\s+)?([\w.-]+)\s*(?:=|:(?!:))\s*(.*?)\s*$""")
+_BLOCK = re.compile(r"[|>][+-]?\d?(?:\s+#.*)?")
+_OPQ_LINE = re.compile(r"(?=\S*\d)(?=\S*[A-Za-z])[A-Za-z0-9+/_=.~-]{20,}")
+_TRIG = re.compile(r"[:=@(<]|(?i:bearer|basic|identified)|eyJ|AKIA|xox|gh[pousr]_|github_pat_|sk_|-p|--|\s-u\b")
+PRIME_MAX = 6 << 20
+
+
+def prime(text):
+    """Document pass, run when a tool decodes a text file: finds the secrets that line-by-line masking cannot see (PEM bodies, name:/value: pairs on separate lines, continuation lines, block
+    scalars, values on the next line) and runs the in-text rules over every line, recording the values in the per-call SET that scrub_output removes from the whole result."""
+    if not isinstance(text, str) or len(text) < 4:
+        return
+    n0 = len(_LOG)
+    try:
+        text = text[:PRIME_MAX]
+        if "-----BEGIN" in text:
+            mask_pem(text)
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if 3 <= len(line) <= 20000 and _TRIG.search(line):
+                mask_text(line)
+        for i, line in enumerate(lines):
+            if len(line) > 4000:
+                continue
+            m = _NAME_L.match(line)
+            if m and key_secret(m.group(1)) and not _revealed(m.group(1)):          # `- name: SMTP_PASSWORD` / `value: x` on another line
+                for j in [*range(i + 1, min(len(lines), i + 3)), *range(max(0, i - 2), i)]:
+                    v = _VALUE_L.match(lines[j])
+                    if v:
+                        val = next(x for x in v.groups() if x is not None)
+                        if val and not clearly_not_secret(val) and not _numeric_param(m.group(1), val):
+                            _hit(m.group(1), val)
+                        break
+            m = _KEY_L.match(line)
+            if not m:
+                continue
+            ind, k, rest = len(m.group(1)), m.group(2), m.group(3)
+            sk = key_secret(k) and not _revealed(k)
+            if _revealed(k):
+                continue
+            if rest.endswith("\\") and (len(rest) - len(rest.rstrip("\\"))) & 1 and (sk or key_secret(k)):       # k=part\  +  indented next line(s)
+                parts, j = [rest[:-1].strip()], i + 1
+                while j < len(lines):
+                    nl = lines[j].strip()
+                    parts.append(nl[:-1].strip() if nl.endswith("\\") else nl)
+                    if not nl.endswith("\\") or not nl:
+                        break
+                    j += 1
+                if sk:
+                    _hit(k, "".join(parts))
+                    for part in parts:
+                        note_secret(part)
+                continue
+            block = bool(_BLOCK.fullmatch(rest)) or (rest == "" and i + 1 < len(lines) and lines[i + 1].strip() and len(lines[i + 1]) - len(lines[i + 1].lstrip()) > ind)
+            if block:
+                for j in range(i + 1, min(len(lines), i + 40)):
+                    c = lines[j]
+                    if c.strip() and len(c) - len(c.lstrip()) <= ind:
+                        break
+                    c = c.strip()
+                    if c and (sk and not clearly_not_secret(c) or _OPQ_LINE.fullmatch(c) and not _UUID.fullmatch(c)):
+                        _hit(k, c)
+    finally:
+        del _LOG[n0:]
+
+
+_SKIP = {"id", "input", "params", "raw_output", "command", "engine", "tool", "file", "path", "member", "files", "sha256", "masked", "fp", "next_cursor"}
+_SHAPE_ONLY = {"items", "data", "data_inline", "text"}
+
+
+def mask_shapes(s):
+    """Last-resort value-shape rules for any string: PEM, URL/DSN credentials, Authorization/Bearer/Basic, JWT/AWS/GitHub/Slack/Stripe shapes, URL path/query tokens, and a long opaque token
+    next to a secret-named key. No key vocabulary and no flag heuristics: these never alter code, prose or paths."""
+    if not isinstance(s, str) or len(s) < 8:
+        return s
+    ok = lambda v: not is_ref(v) and not clearly_not_secret(v) and v != MASK and MASK not in v
+    s = _PEM.sub(lambda m: mask_pem(m.group()), s) if "-----BEGIN" in s else s
+    s = _URL.sub(lambda m: m.group(1) + _hit("(url)", m.group(2)) + m.group(3) if ok(m.group(2)) else m.group(0), s) if "://" in s else s
+    s = _URL_USER.sub(lambda m: m.group(1) + _hit("(url)", m.group(2)) + m.group(3) if ok(m.group(2)) else m.group(0), s) if "://" in s else s
+    s = _HDR.sub(lambda m: m.group(1) + _hit("(header)", m.group(2)) if ok(m.group(2)) else m.group(0), s)
+    s = _BEARER.sub(lambda m: (m.group(1) or m.group(3)) + _hit("(bearer)", m.group(2) or m.group(4)) if ok(m.group(2) or m.group(4)) else m.group(0), s)
+    s = _URLQ.sub(lambda m: m.group(1) + _hit("(url-param)", m.group(2)) if ok(m.group(2)) and not m.group(2).isdigit() else m.group(0), s) if "=" in s else s
+    s = _URLTOK.sub(_urltok_cb, s) if "://" in s else s
+    s = _SHAPE.sub(lambda m: _hit("(shape)", m.group()), s)
+    return _OPQ_KV.sub(lambda m: m.group(1) + m.group(2) + _hit(m.group(1), m.group(3)) if key_secret(m.group(1)) and ok(m.group(3)) and not _revealed(m.group(1)) else m.group(0), s) if "=" in s or ":" in s else s
+
+
+_OPQ_KV = re.compile(r"""(?<![\w.-])(\.?[A-Za-z_][\w.-]*)(["']?\s*[:=]\s*["']?)((?=[A-Za-z0-9+/_=.~-]*\d)(?=[A-Za-z0-9+/_=.~-]*[A-Za-z])[A-Za-z0-9+/_=.~-]{24,})(?=["'\s,;&}\]]|$)""")
+
+
+def _scrubber(vals):
+    esc = set()
+    for v in vals:
+        for x in (v, json.dumps(v, ensure_ascii=False)[1:-1], json.dumps(v)[1:-1], xml_escape(v), xml_escape(v, {'"': "&quot;"})):
+            esc.add(x)
+    long_ = sorted((x for x in esc if len(x) >= 8), key=len, reverse=True)
+    short = sorted((x for x in esc if len(x) < 8), key=len, reverse=True)
+    parts = []
+    if long_:
+        parts.append("|".join(re.escape(x) for x in long_))
+    if short:
+        parts.append(r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(x) for x in short) + r")(?![A-Za-z0-9])")
+    return re.compile("|".join(parts)) if parts else None
+
+
+def secret_scrubber():
+    """f(str) -> str removing every value collected so far in this call (identity when there is none or the call asked for reveal)"""
+    rx = None if _REVEAL[0] or not _SECRETS else _scrubber(sorted(_SECRETS, key=len, reverse=True)[:3000])
+    return (lambda t: rx.sub(MASK, t)) if rx else (lambda t: t)
+
+
+def _walk(o, fn, key=None):
+    if isinstance(o, dict):
+        return {k: (v if k in _SKIP else _walk(v, fn, k)) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_walk(v, fn, key) for v in o]
+    if isinstance(o, tuple):
+        return tuple(_walk(v, fn, key) for v in o)
+    return fn(o) if isinstance(o, str) else o
+
+
+def scrub_output(env, params=None):
+    """Layer 2, called by make_evidence for every tool result: (a) value-shape rules over items/data/text (last resort), then (b) every occurrence of every value found secret during this call
+    (Layer 1 rules, the document pass, the shape rules) is replaced in EVERY field (summary, limitations, partial reasons, excerpts, statements...). Not applied when the call asked for reveal=true."""
+    p = params or {}
+    try:
+        if _REVEAL[0] or p.get("reveal") or p.get("reveal_secrets") or not isinstance(env, dict):
+            return env
+        if not _RK[0]:                       # reveal_keys: those values are meant to be seen, the shape pass could re-mask them
+            n0 = len(_LOG)
+            env = {k: (_walk(v, mask_shapes) if k in _SHAPE_ONLY else v) for k, v in env.items()}
+            del _LOG[n0:]
+        rx = _scrubber(sorted(_SECRETS, key=len, reverse=True)[:3000]) if _SECRETS else None
+        if rx is None:
+            return env
+        return {k: (v if k in _SKIP else _walk(v, lambda s: rx.sub(MASK, s))) for k, v in env.items()}
+    finally:
+        _SECRETS.clear()

@@ -180,6 +180,23 @@ def _section_map(d: bytes):
     return sorted(spans)
 
 
+def _document_secrets(d: bytes):
+    """Document pass over the whole file (text decoded as UTF-8, else Latin-1 / UTF-16 by BOM): collects secrets spanning lines or split by non-ASCII bytes, plus the ASCII fragments
+    of those that contain non-ASCII characters (the ASCII-run extraction cuts a value at such a byte). Returns f(text) that removes all of them from a string."""
+    from . import masking
+    body = d[:masking.PRIME_MAX]
+    try:
+        text = body.decode("utf-16") if body[:2] in (b"\xff\xfe", b"\xfe\xff") else body.decode("utf-8")
+    except UnicodeDecodeError:
+        text = body.decode("latin1")
+    masking.prime(text)
+    for v in list(masking._SECRETS):
+        if not v.isascii():
+            for frag in re.findall(r"[\x20-\x7e]{3,}", v):
+                masking.note_secret(frag)
+    return masking.secret_scrubber()
+
+
 def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, max_items=200000, reveal=False, reveal_keys=None):
     """Printable strings of ANY file without Ghidra: ASCII and/or UTF-16LE (encoding=ascii|utf16|both), min_len characters, optional regex `pattern`, byte range start..end
     (0 = to the end). Each item has file offset, encoding and, for ELF/PE, the containing section. Items are paged with next_cursor. At most max_items are stored: a larger
@@ -191,6 +208,7 @@ def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, m
     d = read_file(path)
     min_len, end = max(1, int(min_len)), int(end) or len(d)
     rx = re.compile(pattern, re.I) if pattern else None
+    scrub = _document_secrets(d) if not reveal else (lambda t: t)
     spans = _section_map(d)
     starts, pmax = [s[0] for s in spans], []
     for sp in spans:
@@ -204,17 +222,18 @@ def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, m
     for enc, r, step in rxs:
         for m in r.finditer(d, int(start), end):
             txt = m.group().decode("latin1" if step == 1 else "utf-16-le")
-            if rx and not rx.search(txt):
+            shown = scrub(mask_text(txt[:20000], reveal))      # masked FIRST: the pattern filter and the counts only ever see masked text (no prefix oracle on a hidden value)
+            if rx and not rx.search(shown):
                 continue
             total += 1
             if len(items) < max_items:
                 i = bisect.bisect_right(starts, m.start()) - 1
                 sec = spans[i][2] if i >= 0 and m.start() < pmax[i] else None
-                items.append({"offset": m.start(), "encoding": enc, "text": mask_text(txt[:2000], reveal), **({"section": sec} if sec else {})})
+                items.append({"offset": m.start(), "encoding": enc, "text": shown[:2000], **({"section": sec} if sec else {})})
     items.sort(key=lambda i: i["offset"])
     reasons = [f"strings.capped: {total} strings found, {len(items)} stored (max_items={max_items}); narrow with pattern/start/end"] if total > len(items) else []
     return make_evidence("strings_scan", engine={"name": "lite-strings", "version": "1"}, input_path=path, command=["regex scan"],
                          params={"min_len": min_len, "encoding": encoding, "pattern": pattern, "start": start, "end": end, "max_items": max_items},
                          summary=f"{total} strings ({encoding}, min {min_len}); {len(items)} stored" + ("; sections mapped" if spans else ""), items=items, partial_reasons=reasons, data=with_masked(None),
                          limitations=["printable ASCII (0x20-0x7e, tab) and UTF-16LE only; other encodings (UTF-8 multibyte, UTF-16BE, code pages) are not extracted", "section is the file-offset container, not the loaded address",
-                                                   "secret-shaped text (password=..., URL credentials, Bearer/JWT/cloud-key shapes, PEM keys) is masked in the listing (reveal=true shows it); the regex pattern filter runs on the raw strings"])
+                                                   "secret-shaped text (password=..., URL credentials, Bearer/JWT/cloud-key shapes, PEM keys) is masked in the listing (reveal=true shows it); the regex pattern filter and the match counts use the masked text, so a hidden value cannot be probed with a pattern; every value found secret anywhere in the file (also across lines or around non-ASCII bytes) is removed from all strings"])

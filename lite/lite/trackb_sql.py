@@ -219,6 +219,9 @@ def parse_sql(path, dialect="auto"):
     st = os.stat(path)
     key = (str(path), st.st_mtime_ns, st.st_size, dialect)
     if key in _CACHE:
+        if _CACHE[key].get("text"):
+            from .masking import prime      # a cached parse still feeds the secret set of THIS call (output scrub)
+            prime(_CACHE[key]["text"])
         return _CACHE[key]
     text, notes = read_text(path)
     if text is None:
@@ -659,7 +662,7 @@ def sql_rules(path, dialect="auto", kinds="", object=""):
                 k = (r["line"], r["kind"], r["expr"])
                 if k not in seen:
                     seen.add(k)
-                    items.append({**r, "expr": mask_text(r["expr"])})
+                    items.append({**r, "expr": mask_text(r["expr"]), **({"statement": mask_text(r["statement"])} if r.get("statement") else {})})      # every text field of the item, not a chosen one
         if len(items) > 20000:
             partial = True
             notes.append("rule list capped at 20000")

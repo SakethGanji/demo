@@ -124,6 +124,9 @@ def make_evidence(tool, *, engine, input_path=None, command=(), params=None, sum
     inp = None
     if input_path:
         inp = {"path": str(input_path), "sha256": sha256_file(input_path), "size": Path(input_path).stat().st_size}
+    from .masking import scrub_output       # Layer 2: one scrub at the emit boundary, before the record is hashed, persisted or viewed
+    sc = scrub_output({"summary": summary, "items": items, "text": text, "data": data, "data_inline": data_inline, "limitations": list(limitations), "partial_reasons": reasons, "unknown": list(unknown)}, params)
+    summary, items, text, data, data_inline, limitations, reasons, unknown = (sc[k] for k in ("summary", "items", "text", "data", "data_inline", "limitations", "partial_reasons", "unknown"))
     body = {"summary": summary, "items": items, "text": text, "data": data, "data_inline": data_inline}
     body = {k: v for k, v in body.items() if v is not None}
     eid = sha256_bytes(canon({"tool": tool, "engine": engine, "input": inp and inp["sha256"], "command": list(command),

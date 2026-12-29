@@ -119,7 +119,7 @@ def split_top(s: str, sep=","):
     return [p.strip() for p in parts if p.strip()]
 
 
-def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=(), budget=8192, partial_reasons=()):
+def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=(), budget=8192, partial_reasons=(), data_extra=None):
     p = Path(path)
     dec, dlim, dreasons = textdecode.summarize(textdecode.take_log())
     partial_reasons = [*partial_reasons, *dreasons]
@@ -131,4 +131,4 @@ def evidence(tool, path, params, summary, items, limitations=(), partial=False, 
     partial = partial or any("truncated to first" in str(l) for l in limitations)
     return make_evidence(tool, engine=ENGINE, input_path=p if p.is_file() else None, command=["parse text"],
                          params={**params, "path": str(path)}, summary=summary, items=items, limitations=lim, partial=partial,
-                         unknown=unknown, budget=int(budget), partial_reasons=partial_reasons, data=with_masked(dec))
+                         unknown=unknown, budget=int(budget), partial_reasons=partial_reasons, data=with_masked({**(dec or {}), **(data_extra or {})} or None))

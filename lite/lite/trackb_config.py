@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from .javaprops import parse_properties
-from .masking import fingerprint, key_secret, mask_value, set_reveal_keys
+from .masking import fingerprint, key_secret, mask_shapes, mask_value, set_reveal_keys
 from .trackb_common import evidence, files_under, read_text, rel
 
 CONF_EXT = {".js", ".mjs", ".cjs", ".json", ".ini", ".cfg", ".conf", ".cnf", ".properties", ".yaml", ".yml", ".xml", ".config", ".env", ".toml", ".inf", ".settings", ".props", ".security"}
@@ -164,13 +164,17 @@ def _xml(text, reasons=None):
     the entries read so far and adds `xml.parse_error` (truncated / malformed documents are never silently complete)."""
     from xml.parsers import expat
     reasons = reasons if reasons is not None else []
-    out, stack, buf, ekeys, sibs = [], [], [], [], [{}]
+    out, stack, buf, ekeys, sibs, full, kids = [], [], [], [], [{}], [], []     # full/kids: text of the whole subtree in document order (mixed content: text, child text, tails)
     p = expat.ParserCreate("utf-8")
 
     def start(tag, attrs):
         path = "/".join([*stack, tag])
         stack.append(tag)
         buf.append("")
+        if kids:
+            kids[-1] = True
+        kids.append(False)
+        full.append("")
         a = {k.lower(): v for k, v in attrs.items()}
         kk = a.get("key") or a.get("name") or a.get("id")
         vk = next((x for x in ("value", "connectionstring", "url", "uri", "path") if x in a), None)
@@ -188,6 +192,11 @@ def _xml(text, reasons=None):
     def end(tag):
         t, ek = buf.pop().strip(), ekeys.pop()
         sibs.pop()
+        sub, had = full.pop(), kids.pop()
+        if full:
+            full[-1] += sub
+        if had and t:
+            t = " ".join(sub.split())[:4096]            # mixed content: the element's text is text + child text + tails in order, not only its direct text nodes
         if t and tag in ("param-name", "property-name", "env-entry-name", "name", "key"):
             sibs[-1]["n"] = t
         elif t and not ek and sibs[-1].get("n") and (tag.endswith("-value") or tag in ("value", "string")):
@@ -199,7 +208,12 @@ def _xml(text, reasons=None):
     def bad_entity(*a):
         raise ValueError("DTD entity declarations are refused")
     p.StartElementHandler, p.EndElementHandler = start, end
-    p.CharacterDataHandler = lambda d: buf.__setitem__(-1, buf[-1] + d) if buf and len(buf[-1]) < 4096 else None
+    def chars(d):
+        if buf and len(buf[-1]) < 4096:
+            buf[-1] += d
+        if full and len(full[-1]) < 8192:
+            full[-1] += d
+    p.CharacterDataHandler = chars
     p.EntityDeclHandler = bad_entity
     p.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
     try:
@@ -585,12 +599,18 @@ def _config_read(path, kind, reveal, format, reveal_keys, lim, want, fs, notes, 
             partial = True
             continue
         partial = partial or part or bool(nn)
+        names = {}
+        for _, k, v in ents:                       # name:/value: and key:/value: pairs (k8s env, helm, JSON lists): the value belongs to the NAMED key
+            m = re.match(r"(.*[./])(?:name|key)$", k)
+            if m and isinstance(v, str) and v:
+                names[m.group(1)] = v
         for ln, k, v in ents:
             cl = classify(k, v)
             if want and not want & set(cl):
                 continue
-            val = mask_value(k, v, reveal)
-            it = {"file": rel(f, path), "line": ln, "key": k, "value": val[:lim], "format": fmt, "classes": cl}
+            pk = k[:-5] if k.endswith("value") and k[:-5] in names else None
+            val = mask_value(names[pk] if pk is not None and key_secret(names[pk]) else k, v, reveal)
+            it = {"file": rel(f, path), "line": ln, "key": k if reveal else mask_shapes(k), "value": val[:lim], "format": fmt, "classes": cl}
             if val != v and not reveal:
                 it["masked"] = fingerprint(v)
             if len(val) > lim:
@@ -604,10 +624,11 @@ def _config_read(path, kind, reveal, format, reveal_keys, lim, want, fs, notes, 
         if len(items) >= MAX_ENTRIES:
             break
     if cut:
-        reasons.append(f"config_read.value_truncated: {len(cut)} value(s) longer than max_value_chars={lim} were cut: " + ", ".join(cut[:8]) + (f", +{len(cut) - 8} more (items[].truncated_from)" if len(cut) > 8 else "") + "; raise max_value_chars")
+        reasons.append(f"config_read.value_truncated: {len(cut)} value(s) longer than max_value_chars={lim} were cut: " + ", ".join(cut[:8]) + (f", +{len(cut) - 8} more (items[].truncated_from; all in data.cut_keys)" if len(cut) > 8 else "") + f"; cut_count={len(cut)}; raise max_value_chars")
     return evidence("config_read", path, {"kind": kind, "reveal": reveal, "reveal_keys": reveal_keys, "max_value_chars": lim}, f"{len(items)} keys from {len(fs)} files", items,
                     [*notes, "classes are heuristics on key names and value shapes", "YAML: all documents listed (docN. prefix), anchors/aliases expanded within a node budget; XML DTD entity declarations are refused; TOML read with tomllib",
-                     "nginx include/map/if blocks are flattened by block-name path, not evaluated"], partial or bool(unk) or bool(cut), unk, partial_reasons=reasons)
+                     "nginx include/map/if blocks are flattened by block-name path, not evaluated"], partial or bool(unk) or bool(cut), unk, partial_reasons=reasons,
+                    data_extra={"cut_count": len(cut), "cut_keys": cut} if cut else None)
 
 
 def _unbalanced(text):

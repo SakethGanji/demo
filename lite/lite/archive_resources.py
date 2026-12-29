@@ -205,7 +205,7 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
                 ents = []
                 for e in root.iter():
                     if e.tag in ("Resource", "Environment", "Parameter", "ResourceLink", "Manager", "Valve"):
-                        a = {k: mask(k, v) for k, v in e.attrib.items()}
+                        a = {k: mask(e.attrib.get("name") or e.attrib.get("key") if k == "value" else k, v) for k, v in e.attrib.items()}     # `value` is masked by the NAME beside it
                         ents.append({"element": e.tag, "line": ln.get(id(e)), **a})
                         if e.tag in ("Environment", "Parameter") and "name" in e.attrib:
                             src(e.attrib["name"], e.attrib.get("value", ""), vpath, ln.get(id(e)), "context.xml " + e.tag)
