@@ -92,7 +92,7 @@ DOC = {
     "java_classes": "Java: list classes in a JAR/WAR/EAR/.class with size and class-file version.",
     "java_members": "Java: list classes and members (signatures) from Vineflower/CFR output. WAR/EAR WEB-INF/classes supported.",
     "java_decompile": "Java: decompile a class (or one member) via Vineflower (engine=cfr alternative).",
-    "java_strings": "Java: constant-pool string constants (numbers=true adds numerics); sql_only=true extracts SQL/JDBC strings with the members holding them.",
+    "java_strings": "Java: constant-pool string constants (numbers=true adds numerics); sql_only=true extracts SQL/JDBC strings with the members holding them. Nested archives are walked with archive_list's guards (depth/size/ratio/entry limits, each cut is a partial reason); classes in lib/ or WEB-INF/lib jars are counted and reported as partial unless include_libs=true; a base64 user:password constant (Basic credential) is masked even when split from its 'Basic ' prefix.",
     "java_diff": "Java: member-level diff of two JAR/WAR files with WHAT changed (constants, strings, conditions).",
 }
 REQUIRED = {"path", "cursor", "a", "b", "type", "cls", "target", "value", "function", "seed", "rules", "table", "har", "evidence_id", "new_name", "declaration", "signature", "targets"}
@@ -123,6 +123,8 @@ def spec():
 def dispatch(name, params):
     from .textdecode import take_log
     take_log()      # drop stale decode events from a failed earlier call
+    from .textdecode import take_np
+    take_np()
     from .masking import take_masked, clear_secrets, POLICIES
     take_masked()
     clear_secrets(params)

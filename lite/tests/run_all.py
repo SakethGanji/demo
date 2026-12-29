@@ -68,6 +68,7 @@ SUITES = [
     ("fix8_literals", lambda: [PY, T / "test_fix8.py"], 900, False, lambda: need_module("defusedxml")),
     ("fix9_leak_matrix", lambda: [PY, T / "test_fix9.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix10_strict_policy", lambda: [PY, T / "test_fix10.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
+    ("fix11_secrets_strict_keys", lambda: [PY, T / "test_fix11.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix7_regression", lambda: [PY, T / "test_fix7.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix5_native", lambda: [PY, T / "test_fix5.py", "--native"], 1800, True, lambda: None if shutil.which("gcc") else "gcc not installed"),
     ("fix2_native_varargs", lambda: [PY, T / "test_fix2.py", "--native"], 900, True, lambda: None),

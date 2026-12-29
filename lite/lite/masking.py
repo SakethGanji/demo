@@ -130,7 +130,11 @@ def clear_secrets(params=None):
     _REVEAL[0] = any(str((params or {}).get(k, "")).lower() in ("1", "true", "yes") for k in ("reveal", "reveal_secrets"))
 
 
+_KEYLOG_OK = re.compile(r"[\w.\-/:@\[\]$]{1,80}")
+
+
 def _hit(key, value, out=MASK):
+    key = key if isinstance(key, str) and _KEYLOG_OK.fullmatch(key) and value not in key else None       # a "key" holding spaces/quotes/commas (CSV rows read as properties) is data, never logged
     _LOG.append({"key": key or "(value)", "fp": fingerprint(value)})
     note_secret(value)
     return out
@@ -490,6 +494,8 @@ def mask_literal(v, reveal: bool = False) -> str:
     if reveal or not isinstance(v, str) or not v.strip():
         return v
     out = mask_text(v, flags=False)
+    if out == v and _B64TOK.fullmatch(v.strip()) and b64_cred(v.strip()):
+        return _hit("(basic)", v, MASK)
     if out == v and strict():
         return strict_text(v)
     if out == v and _OPQ_LIT.fullmatch(v.strip()) and not v.strip().startswith(("/", "http", "java", "System.", "com.", "org.", "net.")) and not re.fullmatch(r"[A-Za-z]+(?:\.[A-Za-z]+)+", v.strip()):
@@ -661,6 +667,8 @@ def benign_value(v, key=None) -> bool:
     v = v.strip().strip("`,;")
     if len(v) <= 3 or MASK in v or v in _UNSET:
         return True
+    if _B64TOK.fullmatch(v) and b64_cred(v):
+        return False
     if v[-1] in "=:" and v.rstrip("=:") != v and benign_value(v.rstrip("=:"), key):
         return True
     if key:
@@ -778,8 +786,28 @@ def strict_extra(s, reveal=False):
     return s if reveal or not strict() else strict_text(s, wholevalue=False)
 
 
-_SKIP = {"id", "input", "params", "raw_output", "command", "engine", "tool", "file", "path", "member", "files", "sha256", "masked", "fp", "next_cursor"}
+_SKIP = {"id", "input", "params", "raw_output", "command", "engine", "tool", "file", "path", "member", "files", "sha256", "masked", "fp", "finding_id", "next_cursor"}
 _SHAPE_ONLY = {"items", "data", "data_inline", "text"}
+
+
+_B64TOK = re.compile(r"(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{10,}={0,2}(?![A-Za-z0-9+/=_-])")
+
+
+def b64_cred(tok: str) -> bool:
+    """a base64 token that decodes to printable `user:password` text (an HTTP Basic credential, also as a lone constant split from its "Basic " prefix)"""
+    import base64, binascii
+    t = tok.strip()
+    if len(t) < 10 or len(t) % 4 == 1:
+        return False
+    try:
+        raw = base64.b64decode(t + "=" * (-len(t) % 4), validate=True).decode("ascii")
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        return False
+    return bool(re.fullmatch(r"[\w.@+\\-]{1,64}:[\x21-\x7e]{3,}", raw)) and not raw.endswith(":") and not re.search(r"://|^\w{1,5}:\d+$", raw)
+
+
+def _b64_sub(s):
+    return _B64TOK.sub(lambda m: _hit("(basic)", m.group()) if b64_cred(m.group()) else m.group(), s)
 
 
 def mask_shapes(s):
@@ -796,6 +824,7 @@ def mask_shapes(s):
     s = _URLQ.sub(lambda m: m.group(1) + _hit("(url-param)", m.group(2)) if ok(m.group(2)) and not m.group(2).isdigit() else m.group(0), s) if "=" in s else s
     s = _URLTOK.sub(_urltok_cb, s) if "://" in s else s
     s = _SHAPE.sub(lambda m: _hit("(shape)", m.group()), s)
+    s = _b64_sub(s)
     return _OPQ_KV.sub(lambda m: m.group(1) + m.group(2) + _hit(m.group(1), m.group(3)) if key_secret(m.group(1)) and ok(m.group(3)) and not _revealed(m.group(1)) else m.group(0), s) if "=" in s or ":" in s else s
 
 
@@ -823,13 +852,16 @@ def secret_scrubber():
     return (lambda t: rx.sub(MASK, t)) if rx else (lambda t: t)
 
 
-def _walk(o, fn, key=None):
+_SKIP2 = _SKIP - {"file", "path", "member", "files"}        # nested file/path/member values (a redirect target, a member name) are scrubbed of values found secret in this call
+
+
+def _walk(o, fn, key=None, skip=_SKIP):
     if isinstance(o, dict):
-        return {k: (v if k in _SKIP else _walk(v, fn, k)) for k, v in o.items()}
+        return {k: (v if k in skip else _walk(v, fn, k, skip)) for k, v in o.items()}
     if isinstance(o, list):
-        return [_walk(v, fn, key) for v in o]
+        return [_walk(v, fn, key, skip) for v in o]
     if isinstance(o, tuple):
-        return tuple(_walk(v, fn, key) for v in o)
+        return tuple(_walk(v, fn, key, skip) for v in o)
     return fn(o) if isinstance(o, str) else o
 
 
@@ -859,6 +891,7 @@ def scrub_output(env, params=None):
         rx = _scrubber(sorted(_SECRETS, key=len, reverse=True)[:3000]) if _SECRETS else None
         if rx is None:
             return env
-        return {k: (v if k in _SKIP else _walk(v, lambda s: rx.sub(MASK, s))) for k, v in env.items()}
+        sub = lambda s: rx.sub(MASK, s)
+        return {k: (v if k in _SKIP else _walk(v, sub, None, _SKIP2)) for k, v in env.items()}
     finally:
         _SECRETS.clear()

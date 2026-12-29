@@ -49,5 +49,27 @@ A session is one working block: parallel agents, a commit, and a gate checked be
 - Linux analysis host only; Windows is out of the ten sessions.
 - Mock bank is entirely synthetic.
 
-## Status
-- Session 1: started 2026-12-28.
+## Status (updated 2026-12-29)
+
+Honest account of what the ten sessions became. Session numbers follow the table above; "done" means the gate in the table was met, per the cited report.
+
+| # | Session | Status | Evidence |
+|---|---|---|---|
+| 1 | Fix defects + build mock A | Done (1a fixes) | validation/40 |
+| 2 | Bulk native + write path | Done | validation/41 (38 + 10 checks) |
+| 3 | Reconstruction verification | **Not built** (no code, no report) | validation/30 items 1, 6 |
+| 4 | Track B v1 | Done (ran before session 5, as planned) | validation/42 |
+| 5 | Agent surface and safety | **Partly**: prompt-injection guard reduced to `untrusted_content` marking (round 10); red team run (validation/74); no hot/cold tool catalogue; masking built over rounds 7-11 | validation/73, 74, 75 |
+| 6 | Process capture and compare | **Deferred, not built** | none |
+| 7 | First conversion run | Done: recall 92.6% | validation/50 |
+| 8 | Fix round + held-out set 3 | **Reordered**: fix round 2 after run 1 (51); run 2 (session 9) came next; fix round 3 (53); held-out 3 scored afterwards: Gate 0 rule not triggered | validation/51, 53, 54 |
+| 9 | Second conversion run, mock B | Done (before held-out 3): recall 93.0% | validation/52 |
+| 10 | Hardening and handoff | Docs written 2026-12-29: size audit, security design, known limits, runbook, licences, evidence summary, draft final verdict. **No CI** (none found); size target exceeded | docs/ |
+
+**Added, not in the original ten:**
+- Gate 0 on held-out set 2 failed (validation/32, PLAN-LITE 9) and drove the choice to fix and re-test.
+- Merge of the six spike copies (validation/31).
+- Differential test against REA plus independent oracles (DIFFTEST-PLAN), six slices (validation/60, 61, 63, 65, 67, 70, 72), each followed by a fix round: round 4 (62), 5 (64), 6 (66), 7 (68), 8 (69, string literals and raw text masking), 9 (71, two-layer masking), 10 (73, strict policy, labels, allowlist, 0700/0600 caches, `cache_purge`, untrusted marking), 11 (75, `script_secrets`, four strict leaks).
+- Prompt-injection red team (validation/74).
+
+**Deviations:** line-budget stop lines were exceeded in several rounds (SIZE-AUDIT); no third conversion run was done after round 3; sessions 3 and 6 were not built; the 9,000-line target is not met (12,729 Python lines).

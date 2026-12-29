@@ -382,7 +382,7 @@ def script_outline(path, section="", reveal=False, budget=8192):
     fs, notes = files_under(path, SCRIPT_EXT)
     if not fs:
         notes.append("no script files found (.sh/.bash/.ksh/.bat/.cmd/.pl/.pm/.ps1/.psm1)")
-    items, partial, unk, files, allcalls, unsup, reasons = [], False, [], {}, [], [], []
+    items, partial, unk, files, allcalls, unsup, reasons, sec = [], False, [], {}, [], [], [], []
     for f in fs:
         text, nn = read_text(f)
         notes += nn
@@ -392,6 +392,13 @@ def script_outline(path, section="", reveal=False, budget=8192):
         partial = partial or bool(nn)
         rf = rel(f, path)
         reasons += [f"script_outline.{rf}: {x}" for x in nn]
+        try:
+            from .trackb_secrets import scan
+            for x in scan(text, f.name):
+                if x["kind"] == "secret":
+                    sec.append({"file": rf, "line": x["line"], "name": x["name"], "confidence": x["confidence"]})
+        except Exception as ex:      # noqa - the secret count must never block the outline
+            reasons.append(f"script_outline.{rf}: secrets scan failed ({type(ex).__name__})")
         if f.suffix.lower() in UNSUPPORTED:
             unsup.append(rf)
             reasons.append(f"script_outline.{rf}: unsupported script type {f.suffix.lower()} (not analysed)")
@@ -434,7 +441,10 @@ def script_outline(path, section="", reveal=False, budget=8192):
             tgt = re.split(r"[\\/]", x["script"])[-1].lower()
             (edges if tgt in files else unresolved).append({"from": x["file"], "to": files.get(tgt, x["script"]), "line": x["line"], "via": x["via"]})
     called = {e["to"] for e in edges}
+    # section= filter: the secrets item is only listed for section=secrets (the summary line always carries secrets_found)
+    items += [] if want and "secrets" not in want else [{"kind": "secrets", "secrets_found": len(sec), "locations": sec[:50], **({"locations_truncated": len(sec) - 50} if len(sec) > 50 else {}),
+                  "next": "run script_secrets on the same path for masked values, fingerprints, columns and call sites" if sec else "script_secrets found nothing hard-coded (it also scans .py/.rb/.sql/cron/Dockerfile text)"}]
     items.append({"kind": "graph", "edges": edges, "unresolved_calls": unresolved, "entry_scripts": sorted(script_rels - called)})
-    return evidence("script_outline", path, {"section": section, "reveal": reveal}, f"{len(fs)} scripts ({len(unsup)} unsupported), {len(items) - len(fs) - 1} facts, {len(edges)} resolved call edges", items,
+    return evidence("script_outline", path, {"section": section, "reveal": reveal}, f"{len(fs)} scripts ({len(unsup)} unsupported), {len([i for i in items if i['kind'] not in ('file', 'graph', 'secrets')])} facts, {len(edges)} resolved call edges; secrets_found: {len(sec)} (see script_secrets)", items,
                     [*notes, "$(...) command substitutions, eval and computed names are not resolved; 'read'/'write' come from redirects and a fixed list of common commands",
                      "commands called through variables (e.g. $CMD args) appear as unresolved text only"], partial or bool(unk) or bool(unsup), [*unk, *(u + " (unsupported type)" for u in unsup)], budget=budget, partial_reasons=reasons + [f"script_outline.{u}: unreadable" for u in unk])

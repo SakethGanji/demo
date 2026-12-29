@@ -63,7 +63,7 @@ r, I = run("archive_resources", path=str(FX / "mcgate.war"))
 by = {i.get("file"): i for i in I}
 bean = by["WEB-INF/beans.xml"]["beans"][0]
 check("archive_resources: bean id/class/properties incl. list+map values, line numbers", bean["id"] == "fraudPolicy" and bean["properties"]["blockedCountries"] == ["KP", "IR", "SY"] and bean["properties"]["countryRisk"]["NG"] == "25" and bean["line"] == 4)
-check("archive_resources: custom XML rule file as path->value", {"path": "/authRules/limit[1]/@single", "value": "500000", "line": 3} in by["WEB-INF/auth-rules.xml"]["entries"])
+check("archive_resources: custom XML rule file as path->value", any({"path": "/authRules/limit[1]/@single", "value": "500000", "line": 3}.items() <= e.items() for e in by["WEB-INF/auth-rules.xml"]["entries"]))      # fix 11: entries also carry `key` (config_read key path)
 check("archive_resources: properties keys + context.xml Resource attrs (maxIdle, validationQuery), password masked", any(e["key"] == "fraud.review.threshold" and e["value"] == "35" for e in by["WEB-INF/mcgate.properties"]["entries"])
       and by["META-INF/context.xml"]["entries"][0]["maxIdle"] == "4" and by["META-INF/context.xml"]["entries"][0]["password"] == "****")
 z = TMP / "spring.war"

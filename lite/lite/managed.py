@@ -441,23 +441,36 @@ def _split_desc(d):
     return out
 
 
-def _nested_classes(path):
-    """[(virtual path, bytes)] for .class members of the archive and of nested modules (EAR > WAR/EJB jar); WEB-INF/lib jars are skipped."""
-    w, out = Walker(str(path)), []
+def _nested_classes(path, include_libs=False):
+    """[(virtual path, bytes)] for .class members of the archive and of nested archives (archive_list's Walker: depth/size/ratio/entry guards, every cut is noted); classes of
+    WEB-INF/lib / lib jars are skipped unless include_libs (their number is kept in _class_entries.libs_skipped, so callers report partial)."""
+    w, out, libs = Walker(str(path)), [], 0
     for vp, zf, inf, _ in w.walk():
-        if vp.endswith(".class") and not re.search(r"(^|/)(WEB-INF/lib|lib)/[^!]*!/", vp):
+        if vp.endswith(".class"):
+            if not include_libs and re.search(r"(^|/)(WEB-INF/lib|lib)/[^!]*!/", vp):
+                libs += 1
+                continue
             data = w.read(zf, inf, 16 << 20)
             if data:
                 out.append((vp, data))
-    _class_entries.notes = w.notes
+    _class_entries.notes, _class_entries.libs_skipped = w.notes, libs
     return out
 
 
-def _class_entries(path):
-    info = _need(path, "java")
+def _class_entries(path, include_libs=False):
+    _class_entries.libs_skipped = 0
+    try:
+        info = _need(path, "java")
+    except ToolError:
+        if not zipfile.is_zipfile(path):
+            raise
+        out = [(n.replace("WEB-INF/classes/", ""), b) for n, b in _nested_classes(path, include_libs)]      # a zip that only holds jars: look inside (guarded walk)
+        if not out and not _class_entries.libs_skipped:
+            raise
+        return out
     if info["format"] == "Java class":
         return [(Path(path).name, read_file(path))]
-    return [(n.replace("WEB-INF/classes/", ""), b) for n, b in _nested_classes(path)]
+    return [(n.replace("WEB-INF/classes/", ""), b) for n, b in _nested_classes(path, include_libs)]
 
 
 def java_classes(path, filter=None):
@@ -532,9 +545,11 @@ def _const_pool(b: bytes):
     return pool
 
 
-def java_strings(path, cls=None, sql_only=False, numbers=False, reveal=False, reveal_keys=None):
+def java_strings(path, cls=None, sql_only=False, numbers=False, reveal=False, reveal_keys=None, include_libs=False):
     set_reveal_keys(reveal_keys)
-    entries = [(n, b) for n, b in _class_entries(path) if not cls or cls.replace(".", "/") in n]
+    entries = [(n, b) for n, b in _class_entries(path, bool(include_libs)) if not cls or cls.replace(".", "/") in n]
+    skipped, anotes = getattr(_class_entries, "libs_skipped", 0), list(getattr(_class_entries, "notes", []))
+    pr = ([f"java_strings.library_jars_skipped: {skipped} class file(s) inside lib/ or WEB-INF/lib jars were not read; pass include_libs=true"] if skipped else []) + [f"java_strings.archive: {x}" for x in anotes]
     strs, bad = [], 0
     for n, b in entries:
         try:
@@ -561,7 +576,7 @@ def java_strings(path, cls=None, sql_only=False, numbers=False, reveal=False, re
         items, eng, cmds = [{**x, "value": mask_literal(x["value"], reveal) if not x.get("numeric") else x["value"]} for x in strs], {"name": "lite-classfile-parser", "version": "1"}, ["constant-pool parse"]
     return _ev("java_sql" if sql_only else "java_strings", path, eng, cmds, {"class": cls, "sql_only": sql_only, "numbers": numbers},
                summary=f"{len(items)} {'SQL/connection strings' if sql_only else 'string constants'} from {len(entries)} classes",
-               items=items, limitations=lim, data=with_masked(None))
+               items=items, limitations=lim, data=with_masked(None), partial_reasons=pr)
 
 
 def java_diff(a, b, engine="vineflower", reveal=False, reveal_keys=None):

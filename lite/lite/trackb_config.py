@@ -483,6 +483,31 @@ def _toml_ok(text):
     return re.search(r"(?m)^\s*\[\[|^\s*[\w.\"-]+\s*=\s*[\"'\[{]", text) is not None
 
 
+def _csv_like(body):
+    if len(body) < 2 or any("=" in l.split(",")[0] for l in body[:5]):
+        return False
+    n = body[0].count(",")
+    return n >= 2 and all(abs(l.count(",") - n) <= 1 for l in body[:20])
+
+
+def _csv(text, delim=","):
+    """quoted cells (commas, doubled quotes, line breaks inside quotes) read with the csv module; header-aware: key `rowN.<header>` so a cell under a secret-named column is a secret value"""
+    import csv, io
+    rd = csv.reader(io.StringIO(text), delimiter=delim)
+    out, head, n = [], None, 0
+    try:
+        for row in rd:
+            if head is None:
+                head = [h.strip() or f"col{i}" for i, h in enumerate(row)]
+                continue
+            n += 1
+            ln = rd.line_num
+            out += [(ln, f"row{n}." + (head[i] if i < len(head) else f"col{i}"), c) for i, c in enumerate(row) if c.strip()]
+    except csv.Error as e:
+        out.append((rd.line_num, "csv.parse_error", str(e)[:80]))
+    return out
+
+
 def parse_config(f, text, reasons=None, force=""):
     """-> (entries[(line,key,value)], format, partial); `reasons` (list) collects machine-readable partial_reasons."""
     reasons = reasons if reasons is not None else []
@@ -495,13 +520,15 @@ def parse_config(f, text, reasons=None, force=""):
         e, part = _js(text)
         return e, "javascript", part
     if force:             # caller named the format: no guessing
-        f = Path(f.name + {"properties": ".properties", "ini": ".ini", "yaml": ".yaml", "xml": ".xml", "toml": ".toml", "nginx": ".conf", "dotenv": ".env"}.get(force, "")) if force != "nginx" else Path("nginx.conf")
+        f = Path(f.name + {"properties": ".properties", "ini": ".ini", "yaml": ".yaml", "xml": ".xml", "toml": ".toml", "nginx": ".conf", "dotenv": ".env", "csv": ".csv"}.get(force, "")) if force != "nginx" else Path("nginx.conf")
         ext, name = f.suffix.lower(), f.name.lower()
     guess = None          # why the type is a content guess (None: decided by file name/extension)
     if ext in (".properties", ".props", ".security"):
         fmt = "properties"
     elif ext in (".yaml", ".yml"):
         fmt = "yaml"
+    elif ext in (".csv", ".tsv"):
+        fmt = "csv"
     elif ext == ".env" or name.startswith(".env") or name.endswith(".env"):
         fmt = "dotenv"
     elif name == "nginx.conf":
@@ -518,7 +545,9 @@ def parse_config(f, text, reasons=None, force=""):
         body = [l.strip() for l in text.splitlines() if l.strip() and l.strip()[0] not in "#;!"]
         kvs = sum(1 for l in body if re.match(r"[\w.\-/\[\]*]+\s*[=:]", l) and not l.endswith(";"))
         semi = sum(1 for l in body if l.endswith((";", "{", "}")))
-        if s.startswith("<"):
+        if _csv_like(body):
+            fmt, guess = "csv", "consistent delimiter-separated rows without key=value lines"
+        elif s.startswith("<"):
             fmt, guess = "xml", "content starts with '<'"
         elif re.search(r"(?m)^[ \t]*\[\[?[^\]\n]+\]\]?\s*$", text) and _toml_ok(text):
             fmt, guess = "toml", "valid TOML with [tables] and quoted/array/inline values"
@@ -539,6 +568,8 @@ def parse_config(f, text, reasons=None, force=""):
         reasons.append("format apache: directives listed flat as properties, <Block> nesting is not tracked")
     if guess:
         reasons.append(f"type guessed: {fmt} from {guess} (file name/extension '{f.name}' does not say; pass format= to force)")
+    if fmt == "csv":
+        return _csv(text, "\t" if ext == ".tsv" or text.split("\n", 1)[0].count("\t") > text.split("\n", 1)[0].count(",") else ","), fmt, bool(guess)
     if fmt == "toml":
         try:
             return _toml(text), fmt, bool(guess)

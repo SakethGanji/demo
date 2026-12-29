@@ -182,3 +182,32 @@ def summarize(entries):
         lims.append(f"text decoding: {len(entries) - 10} more file(s), see data.text_decoding")
     reasons = [f"{e['file']}: {r}" for e in entries for r in e["reasons"]][:20]
     return {"text_decoding": entries[:500]}, lims, reasons
+
+
+# ---- fix round 11: stretches of non-printable bytes in files that are otherwise text are reported, never silently ignored
+_NP_RX = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1a\x1c-\x1f\x7f]+")
+_NP_LOG: list = []
+
+
+def non_printable_runs(raw: bytes, min_run: int = 1, base: int = 0):
+    """-> [(offset, length)] of runs of control bytes (not tab/CR/LF/ESC); offsets are file offsets (base added)"""
+    return [(base + m.start(), m.end() - m.start()) for m in _NP_RX.finditer(raw) if m.end() - m.start() >= min_run]
+
+
+def np_summary(runs, cap=100):
+    """machine-readable form of non-printable runs: counts, first `cap` ranges with offsets, and a partial reason string"""
+    if not runs:
+        return None, None
+    tot = sum(n for _, n in runs)
+    data = {"count": len(runs), "bytes": tot, "ranges": [{"offset": o, "length": n} for o, n in runs[:cap]], **({"ranges_truncated": len(runs) - cap} if len(runs) > cap else {})}
+    return data, f"non_printable_ranges: {len(runs)} stretch(es), {tot} byte(s) of non-printable control data were not read as text (first at offset {runs[0][0]}, length {runs[0][1]}); text around them is complete"
+
+
+def np_log(name, runs):
+    if runs:
+        _NP_LOG.append((name, runs))
+
+
+def take_np():
+    v, _NP_LOG[:] = list(_NP_LOG), []
+    return v

@@ -1,3 +1,5 @@
+> **Update 2026-12-29:** the current status and recommendation are in `docs/FINAL-VERDICT.md` (draft, pending owner review), supported by `docs/EVIDENCE-SUMMARY.md`. The text below is the 2026-12-21 verdict and is kept for history.
+
 > **Update 2026-12-21:** the six feasibility spikes (`validation/20`–`25`) changed the recommendation to **Lite-first**; see `PLAN-LITE.md`. The "run both side by side" verdict below is superseded pending Gate 0 in that plan.
 
 # Verdict: does doing it our way keep REA's power?

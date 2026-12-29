@@ -24,8 +24,16 @@ def read_text(path, limit=MAX_READ):
     if len(raw) > limit:
         raw = raw[:limit]
         notes.append(f"{p.name}: truncated to first {limit >> 20} MB")
-    if not raw.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")) and not textdecode.xml_prolog(raw[:900])[1] and (b"\x00" in raw[:4096] or (raw and sum(b < 9 or 13 < b < 32 for b in raw[:4096]) > len(raw[:4096]) * 0.1)):
-        return None, [f"{p.name}: binary, not parsed as text"]
+    if not raw.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")) and not textdecode.xml_prolog(raw[:900])[1]:
+        runs = textdecode.non_printable_runs(raw)
+        if raw and (sum(n for _, n in runs) > len(raw) * 0.3 or sum(n for _, n in runs) > len(raw) * 0.1 and len(runs) > 50 or len(raw) < 64 and runs and runs[0][1] > 4 or runs and sum(b > 127 for b in raw[:4096]) > len(raw[:4096]) * 0.3):
+            return None, [f"{p.name}: binary, not parsed as text"]
+        if runs:        # text with stretches of junk bytes: read the text, report where the junk was (offsets), never ignore it silently
+            textdecode.np_log(p.name, runs)
+            b = bytearray(raw)
+            for o, n in [r for r in runs if r[1] >= 4]:
+                b[o:o + n] = (b"\n" if n >= 8 else b" ") * n
+            raw = bytes(b)
     txt, info = decode_text(raw, p.name, truncated=len(notes) > 0)
     textdecode.log(p.name, info)
     return txt, notes
@@ -122,7 +130,12 @@ def split_top(s: str, sep=","):
 def evidence(tool, path, params, summary, items, limitations=(), partial=False, unknown=(), budget=8192, partial_reasons=(), data_extra=None):
     p = Path(path)
     dec, dlim, dreasons = textdecode.summarize(textdecode.take_log())
-    partial_reasons = [*partial_reasons, *dreasons]
+    npd, npr = {}, []
+    for nm, runs in textdecode.take_np():
+        d_, r_ = textdecode.np_summary(runs)
+        npd[nm] = d_
+        npr.append(f"{nm}: {r_}")
+    partial_reasons = [*partial_reasons, *dreasons, *npr]
     limitations = [*limitations, *dlim]
     lim = ["static text analysis only; nothing executed", "regex/heuristic extraction beyond what the parser library handles: see partial/unknown",
            *limitations]
@@ -131,4 +144,4 @@ def evidence(tool, path, params, summary, items, limitations=(), partial=False, 
     partial = partial or any("truncated to first" in str(l) for l in limitations)
     return make_evidence(tool, engine=ENGINE, input_path=p if p.is_file() else None, command=["parse text"],
                          params={**params, "path": str(path)}, summary=summary, items=items, limitations=lim, partial=partial,
-                         unknown=unknown, budget=int(budget), partial_reasons=partial_reasons, data=with_masked({**(dec or {}), **(data_extra or {})} or None))
+                         unknown=unknown, budget=int(budget), partial_reasons=partial_reasons, data=with_masked({**(dec or {}), **(data_extra or {}), **({"non_printable_ranges": npd} if npd else {})} or None))

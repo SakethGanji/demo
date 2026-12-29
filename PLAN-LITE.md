@@ -182,3 +182,14 @@ Primary credits only answers produced by the tool's own commands; secondary also
 **The decision this leaves (needs the user):**
 1. Follow the gate as written: vendor REA's platform (about 905,000 lines to understand) and stop the Lite route.
 2. Treat the failures as a defect list: fix the items above, then re-test only the three failing areas on a new question set written by a different author. This departs from the pre-registered rule and is only acceptable if the user explicitly chooses it.
+
+## 10. Gate 0 second result and final status (2026-12-29)
+
+**Second Gate 0 (held-out set 3, 48 questions, different author; validation/54):** the pre-registered rule ("stop and vendor REA if Lite trails REA by more than one question in any area") was **not triggered under either measure**. Secondary: Lite 45.0, REA 45.0 (margin 0 in B1, B2, B3). Primary: Lite 26.5, REA 9.0 (margins +8.5, +2.0, +7.0). Caveat from the same report: the primary gap partly reflects how much each side's answers relied on helper reads, and assisted labels were self-reported. This is the "fix the defects, then re-test on a new set by a different author" path chosen after section 9 failed; it was a departure from the written rule that the user approved.
+
+**Final status (see docs/FINAL-VERDICT.md, docs/EVIDENCE-SUMMARY.md):**
+- Conversion runs 1 and 2 passed their bars (recall 92.6% and 93.0%, spot checks 20/20; validation/50, 52).
+- Six difftest slices found and fixed defects in rounds 4-11 (validation/60-75); masking leak rates were measured and are not zero (best effort).
+- Size: 12,729 Python and 1,143 Node production lines against the 9,000 target (docs/SIZE-AUDIT.md); 79 tools.
+- Not built: reconstruction verification, evidence ledger, process capture (32 of the 38 not-covered parity-matrix tools).
+- Not tested: any real bank application.

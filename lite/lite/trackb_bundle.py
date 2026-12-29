@@ -65,6 +65,16 @@ def text_type(f, text):
     return "text"
 
 
+RECOMMEND = {"shell": ["script_outline", "script_secrets", "sched_jobs"], "batch": ["script_outline", "script_secrets"], "sql": ["sql_outline", "sql_deps", "sql_rules", "sql_seed", "script_secrets"],
+             "config": ["config_read", "script_secrets"], "json": ["config_read"], "source": ["strings_scan", "script_secrets"], "text": ["strings_scan", "script_secrets"],
+             "archive": ["archive_list", "archive_resources", "java_strings", "strings_scan"], "binary": ["identify", "strings_scan", "elf_info", "pe_info", "native_info"],
+             "sched": ["sched_jobs", "script_secrets"], "binary-unknown": ["strings_scan"]}
+
+
+def _rec(t):
+    return RECOMMEND.get(t) or (RECOMMEND["sched"] if str(t).startswith("sched") else ["strings_scan"])
+
+
 def bundle_map(path, max_refs=8, reveal=False, reveal_keys=""):
     """Entry point for a delivered system: inventory of every file (relative path, type via identify for binaries / content sniffing for text, size, sha256) and a component map: for each defined symbol (SQL tables/views/procs/functions/triggers, scripts, scheduler jobs, config keys, hosts, ports, databases, class names incl. jar entries) the artifacts that reference it, with file:line evidence; plus a file->file reference graph. Simple string cross-reference, not data-flow."""
     from .masking import set_reveal_keys
@@ -225,10 +235,11 @@ def bundle_map(path, max_refs=8, reveal=False, reveal_keys=""):
     for r in inv:
         types[r["type"]] = types.get(r["type"], 0) + 1
     items = [{"kind": "summary", "files": len(inv), "types": types, "symbols_defined": len(comps), "symbols_cross_referenced": len(used)},
+             {"kind": "recommendations", "by_type": {t: _rec(t) for t in sorted(types)}, "note": "next tools per artifact type; script_secrets lists hard-coded credentials in any script-like or text file"},
              {"kind": "file_graph", "edges": [{"from": a, "to": b, "via": sorted(v)[:12]} for (a, b), v in sorted(edges.items())]},
              *({"kind": "component", **s} for s in used),
              {"kind": "unreferenced_symbols", "by_kind": {k: sorted(set(v))[:100] for k, v in unref.items()}},
-             *inv]
+             *({**r, "recommended_tools": _rec(r["type"])} for r in inv)]
     return evidence("bundle_map", path, {"max_refs": max_refs, "reveal": reveal, "reveal_keys": reveal_keys}, f"{len(inv)} artifacts ({', '.join(f'{v} {k}' for k, v in sorted(types.items()))}); {len(used)}/{len(comps)} symbols referenced across files", items,
                     [*notes, "matching is by identifier token (case-insensitive), so common words used as table/column/script names can produce false references",
                      "binaries/archives are matched by printable strings (archives: entry names + first 2 MB of each entry, 32 MB budget), not decompiled", f"symbols shorter than 4 chars or generic words are ignored"],

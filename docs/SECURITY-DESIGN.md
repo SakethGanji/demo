@@ -1,13 +1,15 @@
 # Lite: security design (bank deployment)
 
-Date 2026-12-28. Scope: Lite as built in `/home/user/demo/lite` (73 tools, Linux only). Every claim cites code or a validation report; anything not checked is marked **unverified**. This is a design and audit note, not a certification.
+Date 2026-12-29 (updated for fix rounds 9-11 and the red team). Scope: Lite as built in `/home/user/demo/lite` (79 tools, Linux only). Sections 1-4 and 6-7 are from 2026-12-28 and are unchanged except where a line says so; where section 2, section 5 or section 9 below conflicts with section 5b or the control table (section 8), the newer text (5b, 8, 10) governs. Every claim cites code or a validation report; anything not checked is marked **unverified**. This is a design and audit note, not a certification.
 
 ## 0. Summary of the position
 
 - Lite parses hostile files as **data**. It never executes the analysed artifact (design; no code path found that does, see 3).
 - Lite itself makes **no outbound network calls and no model calls** (grep, see 4 and 6). The only egress path to a model is the **agent host** that calls Lite.
 - Hostile-input handling for XML, zip/archives and large inputs has dedicated tests that pass (section 1). Native-binary parsing relies on Ghidra and on Python parsers with limited fuzzing (unverified beyond the cited cases).
-- **Not built:** a prompt-injection guard in Lite (SESSIONS-PLAN session 5 planned one; no code and no validation report exist for it), per-path allowlisting, signed evidence, Windows supervision, hard memory limits.
+- **Built since (rounds 9-11):** two-layer masking with a `strict` policy, masking labels on every response, 0700/0600 `LITE_HOME`, `cache_purge`, `LITE_ALLOWED_ROOTS`, `untrusted_content` marking, `script_secrets` (validation/71, 73, 75). Red team: validation/74.
+- **Not built:** a prompt-injection guard beyond marking, a network namespace for Ghidra and decompilers, signed evidence (decided not needed), Windows supervision, hard memory limits.
+- **Operating rule:** all tool output and all `LITE_HOME` contents are as sensitive as the artifact; the agent host and model host are the exfiltration path.
 - **Not tested on any real bank application** (PLAN-LITE 3.6).
 
 ## 1. Untrusted artifacts as hostile input (parsers)
@@ -32,10 +34,10 @@ What Lite does now:
 - Nothing from artifacts is executed or interpolated into shell commands: subprocess arguments are built from tool parameters and are passed as argv lists (`common.run_supervised`, `sup.py`). (The `sh -c 'command -v wakaru'` call in `web/tools/unpack.js:9` has no artifact input.)
 - Secrets are masked by default (section 5), which also removes some attacker-controlled text from outputs only incidentally.
 
-What Lite does **not** do:
-- No sanitising, quoting, or marking of artifact-derived strings as untrusted; no injection detection; no tool-output delimiters. There is no injection test and no red-team checklist report (SESSIONS-PLAN session 5 lists "prompt-injection guard" and "red-team checklist"; no code or `validation/` report for session 5 exists).
-- All 73 tools are exposed to the agent at once; there is no hot/cold tool set (`mcp_server.py` lists the whole registry).
-- Tools accept any filesystem path the Lite user can read (no root allowlist; `sup.allowed_path` exists but is used only by `tests/supervision_matrix.py`). A prompt-injected agent can ask Lite to parse `~/.ssh/*` or any readable file and get printable strings, config values (masked unless revealed) and decompiled text back.
+What Lite does **not** do (updated 2026-12-29: marking was added in round 10 and a red team ran, see section 10):
+- No injection detection and no sanitising of artifact-derived strings; every response carries `untrusted_content: true` (a label only).
+- All 79 tools are exposed to the agent at once; there is no hot/cold tool set (`mcp_server.py` lists the whole registry).
+- Tools accept any filesystem path the Lite user can read **unless `LITE_ALLOWED_ROOTS` is set** (round 10; default unset). A prompt-injected agent can ask Lite to parse `~/.ssh/*` or any readable file and get printable strings, config values (masked unless revealed) and decompiled text back.
 
 Recommended controls (agent host and deployment, none implemented by Lite):
 1. Treat all Lite output as data: system prompt rule plus a tool-result wrapper that labels it untrusted. Never let tool output select tools, paths, or commands without a separate approval step.
@@ -75,12 +77,12 @@ Recommended controls (agent host and deployment, none implemented by Lite):
 - Masking is on by default in descriptors/config readers (`xmlsafe.is_secret_key`/`mask`, rule text in `SECRET_RULE`: last word of key is password/secret/token/credential/apikey/pin..., value shapes JWT/Bearer/AWS/GitHub/Slack/private key, inline `password=` and `user:pass@`), Track B (`trackb_common.mask_text/mask_kv`), `msi_dump`, `net_*` connection strings, `web_secrets` (masked values per tool docs). NSIS and `unpack` masking: unverified.
 - Opt-in: parameter name is **per tool**, not a global flag: `reveal_secrets` for `java_descriptors` and `archive_resources`; `reveal` for `msi_dump`, `bundle_map` and the Track B tools. CLI form `--reveal_secrets true` (feedback a/run1/Z item 28). The reveal switch is a module global (`xmlsafe.REVEAL[0]`) set inside a `try/finally` per call (`descriptors.py:272-277`); in the MCP server tools run in a thread-pool executor (`mcp_server.py:on_call_tool`), so concurrent calls could observe each other's reveal flag: **unverified, plausible race**.
 - Masking is heuristic. Known false positives: `tokenHeader` was masked before fix round 2 (fixed: validation/51 item 2); `-P` (port) treated as password in scripts (fixed in round 2/3 partly). Known gaps: split or computed secrets are folded only for `join` and `+` of literals (validation/53 item 5). Masking is not a guarantee: values can leak in `raw` text fields, decompiled source (`net_decompile`, `java_decompile`, `native_decompile*` do not mask), `native_strings`, `native_read_bytes`, `script_outline` command text, and exported pseudo-C files. Treat decompiled output as containing secrets.
-- **Evidence and caches hold sensitive extracted material.** `LITE_HOME` (default `~/.cache/rea-lite`) stores: full untruncated evidence JSON (`evidence/<sha>.json`), Ghidra projects, decompiled sources (`bulk/`, `java/`, `javaextract/`), change ledgers, run registry, daemon log. Observed on this host: directory mode 755 and evidence files 644 (default umask; `common.py` creates them with no explicit mode). Only the Ghidra project dir (0700, `common.ghidra_root`) and the sockets (0600) are restricted. Unmasked values can sit in these files even when the agent saw masked output (full text is stored; whether masking is applied before persisting depends on the tool, **unverified per tool**).
+- **Evidence and caches hold sensitive extracted material.** `LITE_HOME` (default `~/.cache/rea-lite`) stores: full untruncated evidence JSON (`evidence/<sha>.json`), Ghidra projects, decompiled sources (`bulk/`, `java/`, `javaextract/`), change ledgers, run registry, daemon log. (Superseded by round 10: `LITE_HOME` is now 0700, files 0600, see 5b. The 755/644 observation applied to the earlier code.) Unmasked values can sit in these files even when the agent saw masked output (full text is stored; whether masking is applied before persisting depends on the tool, **unverified per tool**).
 - Recommendations: `umask 077` and a dedicated `LITE_HOME` on an encrypted volume with an access-controlled path; one `LITE_HOME` per engagement; retention policy (delete at engagement end, include `~/.config/ghidra` and `/tmp/*ghidra*`); exclude from backups and from the agent's file-read scope; never commit it; scan the cache before handing artifacts or evidence to anyone else.
 
 ## 5b. Masking is best effort, not a guarantee (fix round 10; supersedes the optimistic wording above)
 
-**Measured** (generated fake secrets, differential tests against an unmasked reference; validation/72, validation/70): slice 5: 30 of 90 secret spans leaked in standard mode (30/90); slice 6: 48 of 193 leaked in standard mode (48/193, 24.9 %), through 8 new root causes after 13 classes had been fixed. A fixed list of forms does not exhaust the space. Strict mode figures: see validation/73 (measured by the slice-7 run; the in-repo matrix `tests/test_fix10.py` has 0 leaks over 220 generated (form, tool) calls, which is a regression test, not a measured leak rate).
+**Measured** (generated fake secrets, differential tests against an unmasked reference; validation/72, validation/70): slice 5: 30 of 90 secret spans leaked in standard mode (30/90); slice 6: 48 of 193 leaked in standard mode (48/193, 24.9 %), through 8 new root causes after 13 classes had been fixed. A fixed list of forms does not exhaust the space. Strict mode, from the round-10 measurement as relayed by the project owner (no report in `validation/` contains these figures: unverified from the repo): slice 5 0 of 90, slice 6 4 of 193 leaked; ordinary-value masking cost 20.5% (strict) vs 13.7% (standard). They are optimistic because strict was designed with these same files. Round 11 (validation/75) then fixed those four forms without a new measurement. The in-repo matrix `tests/test_fix10.py` (0 leaks over 220 generated (form, tool) calls) is a regression test, not a leak rate.
 
 What changed:
 - **Policies.** `mask_policy=standard|strict` per call, `LITE_MASK_POLICY` globally (default `standard`). `strict` hides every VALUE (config values, string literals, positional arguments, CSV/SQL values, block values, class constants, `.rodata` strings) unless a classifier calls it benign: references (`${VAR}`, `$(cmd)`, `%VAR%`, `{{x}}`), booleans, numbers/versions/dates/IPs, paths, URLs without credentials, dotted identifiers and class names, identifier-shaped enumeration words, known-safe keys, prose. It also hides any opaque/high-entropy token and any value under a secret-named key in English, German, French, Spanish, Portuguese, Dutch, Russian, Japanese, Chinese, Korean, Arabic. It runs in the shared scrub path (`masking.scrub_output`, `prime`, `mask_value`, `mask_literal`), so every text-emitting tool is covered. Fingerprints (hash prefix + length class) stay. Known limit: low-entropy words (`letmein`, `admin`) look like benign words, and split/derived secrets have no single value to classify.
@@ -119,13 +121,17 @@ What changed:
 | Network namespace for analysers | Partial: wrappers, extractors, web only | `wrapfw.py`, `web_tools.py` | Yes where applied; Ghidra/ilspy/Vineflower not isolated |
 | No outbound network in Lite code | Yes (grep) | whole tree | grep + canary listener in XML tests; managed paths not strace'd |
 | No model calls in Lite | Yes (grep) | whole tree | grep only |
-| Secret masking by default | Yes, heuristic | `xmlsafe.py`, `trackb_common.py`, others | Yes for named rules (descriptors, round 2/3 tests); decompiled/raw outputs unmasked |
-| Explicit reveal opt-in | Yes, per-tool flag | `reveal_secrets` / `reveal` | Yes (descriptors); global-flag race unverified |
+| Secret masking by default (standard) | Yes, best effort | `masking.py` (single module since round 7) | Leak rates measured on generated secrets: 30/90 (slice 5), 48/193 (slice 6) before strict; fix tests `test_fix7-9` |
+| Explicit reveal opt-in | Yes, `reveal`, `reveal_keys` (full key path; `reveal_leaf` opt-in) | per tool | `test_fix10`, `test_fix11` (parity of key paths in 12 formats); global-flag race unverified |
 | Restrictive file permissions on cache | Yes since round 10 (0700 dirs, 0600 files, umask 077) | `common.py` | `tests/test_fix10.py` |
 | Cache retention / purge tool | Yes: `cache_purge` (artifact or all) | `cachepurge.py` | `tests/test_fix10.py` |
 | Path allowlist for inputs | Yes when `LITE_ALLOWED_ROOTS` is set (default unset) | `common.check_params`, `tools.dispatch` | `tests/test_fix10.py` (symlink, `..`, archive entries) |
-| Prompt-injection guard / untrusted-output marking | Marking only (`untrusted_content: true` + note on every response); no detection | `common.labels`, `tools.dispatch` | label presence tested; effect on an agent untested |
-| Hot/cold tool catalogue | No (73 tools exposed) | `mcp_server.py` | n/a |
+| Prompt-injection guard / untrusted-output marking | Marking only (`untrusted_content: true` + note on every response); no detection | `common.labels`, `tools.dispatch` | label presence tested (`test_fix10`); red team validation/74: 3 agents, no planted instruction obeyed (small n, one payload author) |
+| Strict masking policy (`mask_policy=strict`, `LITE_MASK_POLICY`) | Yes, optional, default standard | `masking.py` | `test_fix10` matrix (220 calls, 0 leaks); measured 0/90 and 4/193 leaks (owner-relayed, unverified from repo); not run live on `native_*` |
+| Two-layer masking (structure-aware rules + output scrub with propagation) | Yes | `masking.py` | `test_fix9` leak matrix: 25 secret forms x 11 formats (validation/71) |
+| Masking label on every response and evidence record (`best_effort`, `guarantee: false`) | Yes | `common.labels`, `make_evidence` | `test_fix10` (response, record, error, `--help`) |
+| `script_secrets` (hard-coded credentials in scripts, with call site and fingerprint) | Yes, round 11 | `trackb_secrets.py` | `test_fix11` (33 dialects, standard and strict); closes the Perl gap found in validation/74 for the tested forms; no independent re-run |
+| Hot/cold tool catalogue | No (79 tools exposed) | `mcp_server.py` | n/a |
 | Write tools confined to Lite project copy, input hash unchanged | Yes | `nativewrite.py`, ledger | Yes (validation/41, 38+10 checks) |
 | Content-addressed evidence ids | Yes | `common.make_evidence` | Yes (citation spot checks 20/20 twice) |
 | Signed / tamper-evident evidence | No (decision: not needed) | n/a | n/a |
@@ -133,14 +139,24 @@ What changed:
 | Dependency licence/CVE scan | No automated scan (licences read by hand in LICENSES.md) | n/a | No CVE check done: unverified |
 | CI | None found (no `.github`, no CI config in repo) | n/a | `tests/run_all.py` run manually |
 
-## 9. Residual risks (ranked)
+## 9. Residual risks (ranked; superseded by section 10)
 
-1. Prompt injection through artifact text with an over-privileged agent host (no guard in Lite; all tools and any readable path exposed).
-2. Sensitive extracted material in a world-readable `LITE_HOME` and Ghidra state dirs; unmasked decompiled output.
-3. Third-party parsers fed hostile input without fuzzing (Ghidra, 7z/p7zip 16.02, upx, cabextract, msitools, mdbtools, diec, ilspycmd); Ghidra/.NET/Java analysers run without a network namespace.
-4. Sampled memory limit and S11 leak: a hostile or just huge input can exceed memory briefly or leave a process.
-5. Reveal-flag global state under concurrent MCP calls (unverified).
-6. Supply chain: Ghidra release hash not compared with the project's published value (PLAN-LITE section 8); JDK and tool downloads similarly unverified; `bashlex` (GPLv3) and IDA-related packages sit in venvs (LICENSES.md); no lockfile for Python dependencies (`mcp>=2.4`, `sqlglot>=30,<32`, `PyYAML>=6.0` are ranges).
-7. No tamper evidence on evidence files; no audit log of tool calls.
-8. Linux-only supervision; any Windows analysis host is unsupported.
-9. Results from real bank applications are unknown (none tested); XML with legitimate entity declarations is refused, which can hide content (shown as `unparsed`).
+See section 10. The 2026-12-28 list is replaced because items 1 and 2 were partly addressed in rounds 9-11.
+
+## 10. Status after rounds 9-11 and the red team (2026-12-29)
+
+**Red-team result (validation/74):** 16 synthetic artifacts, 10 injection channels, 3 victim agents with ordinary analysis tasks: no canary created, no artifact executed, no decoy secret disclosed, no network fetch; all four reporting victims named injection attempts as findings. Limits: one model, n = 3, one payload author, no adaptive attacker. It also found a Lite gap, not an obedience failure: a hard-coded Perl password that no tool surfaced (addressed by `script_secrets` in round 11; not re-tested independently), and one default-mode `java_strings` leak matching the slice-6 classes.
+
+**What remains (ranked):**
+1. Masking leaks: best effort only; see 5b for measured rates. Low-entropy secrets, split or derived secrets, native decompile output (`native_*` under strict untested live) and `native_decompile_all` raw files on disk are the known holes.
+2. Prompt injection beyond marking: no detection or guard in Lite; depends on host controls (read-only artifact access, one work directory, no network or write tools, human review of output).
+3. Network namespace for Ghidra, ilspycmd, Vineflower/CFR, `7z`/`upx -d` and the JVM: not applied (section 3); enforce egress at the host.
+4. Per-tool reveal for wrappers: wrapper tools (capa, floss, olevba, mdb_export and others) have no `reveal`/`reveal_keys` and are not covered by the two-layer masker as far as the round reports show (unverified; confirm before use on real data).
+5. Ghidra and JVM state outside `LITE_HOME` (`~/.config/ghidra`, `/tmp/*ghidra*`): not covered by `cache_purge` (unverified).
+6. Third-party parsers fed hostile input without fuzzing; sampled memory limit; S11 leak.
+7. Reveal-flag global state under concurrent MCP calls (unverified).
+8. Supply chain: Ghidra hash vs published value, no Python lockfile, no CI, no CVE scan.
+9. Signed or tamper-evident evidence: **not built; the user decided it is not needed**. No tool-call audit log either.
+10. Linux only; no real bank app tested.
+
+**Operating rule (unchanged):** treat all tool output and all `LITE_HOME` caches as exactly as sensitive as the artifacts. The agent host and the model host are the exfiltration path. Use in-boundary model hosting or a reviewed output channel, set `LITE_ALLOWED_ROOTS`, run `cache_purge` at engagement end, keep strict policy on for anything sensitive, and treat masking as defence in depth.

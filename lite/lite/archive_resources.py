@@ -15,7 +15,8 @@ from .masking import set_reveal_keys, with_masked
 from .xmlsafe import Refused, mask, parse_xml
 
 SKIP_DIR = re.compile(r"META-INF/maven/|(^|/)node_modules/")
-TEXT_EXT = (".xml", ".xmi", ".properties", ".yml", ".yaml", ".conf", ".cfg", ".ini", ".json", ".txt", ".tld", ".xsd", ".wsdl", ".sql", ".csv", ".env")
+TEXT_EXT = (".xml", ".xmi", ".properties", ".yml", ".yaml", ".conf", ".cfg", ".ini", ".json", ".txt", ".tld", ".xsd", ".wsdl", ".sql", ".csv", ".env", ".toml")
+CONF_TEXT = (".yml", ".yaml", ".json", ".ini", ".cfg", ".conf", ".env", ".csv", ".toml")
 I18N = re.compile(r"_[a-z]{2}(_[A-Z]{2})?\.properties$")
 PH = re.compile(r"\$\{([^}:]+)(?::([^}]*))?\}")
 
@@ -59,40 +60,67 @@ def _val(e, ln):
     return {"element": t}
 
 
+def _attr_keys(parent_kp, tag, attrib):
+    """{attr: key path} with the SAME key-path rule config_read uses for XML: `root/child@attr`; an element with key|name|id and a value|connectionstring|url|uri|path attribute
+    contributes `parent/<name>` for the value and `parent/<name>@attr` for the other attributes"""
+    ekp = f"{parent_kp}/{tag}" if parent_kp else tag
+    a = {k.lower(): k for k in attrib}
+    kk = next((attrib[a[x]] for x in ("key", "name", "id") if x in a and attrib[a[x]]), None)
+    vk = next((a[x] for x in ("value", "connectionstring", "url", "uri", "path") if x in a), None)
+    out = {}
+    for k in attrib:
+        if kk and vk:
+            out[k] = f"{parent_kp}/{kk}" if k == vk else f"{parent_kp}/{kk}@{k}"
+        else:
+            out[k] = f"{ekp}@{k}"
+    return out
+
+
+def _kp_of(e, par):
+    names = []
+    while e is not None:
+        names.append(e.tag)
+        e = par.get(e)
+    return "/".join(reversed(names))
+
+
 def _mk(k, v):
     return mask(k, v) if isinstance(v, str) else v
 
 
 def _mask_deep(k, v):
     if isinstance(v, dict):
-        return {a: _mask_deep(a, b) for a, b in v.items()}
+        return {a: _mask_deep(f"{k}/{a}" if k else a, b) for a, b in v.items()}
     if isinstance(v, list):
         return [_mask_deep(k, x) for x in v]
     return _mk(k, v)
 
 
-def _walk_xml(root, ln, path=""):
-    """generic flatten: (path, value, line) for attributes and leaf text."""
+def _walk_xml(root, ln, path="", kp=None):
+    """generic flatten: (path, value, line, key path) for attributes and leaf text; the key path is the config_read format (see _attr_keys)."""
+    kp = path.lstrip("/") if kp is None else kp
     out, cnt = [], {}
     for e in root:
         if not isinstance(e.tag, str):
             continue
         cnt[e.tag] = cnt.get(e.tag, 0) + 1
         p = f"{path}/{e.tag}" + (f"[{cnt[e.tag]}]" if sum(1 for x in root if x.tag == e.tag) > 1 else "")
+        ak = _attr_keys(kp, e.tag, e.attrib)
         for a, v in e.attrib.items():
-            out.append((f"{p}/@{a}", v, ln.get(id(e))))
+            out.append((f"{p}/@{a}", v, ln.get(id(e)), ak[a]))
         kids = [k for k in e if isinstance(k.tag, str)]
         if (e.text or "").strip() and not kids:
             nk = e.attrib.get("key") or e.attrib.get("name")      # <entry key="db.password">v</entry>: the text belongs to the named key
             if not nk and (e.tag.endswith("-value") or e.tag in ("value", "string")):       # <param-name>jwtSecret</param-name><param-value>v</param-value>
                 nk = next(((c.text or "").strip() for c in root if isinstance(c.tag, str) and c.tag in ("param-name", "property-name", "env-entry-name", "name", "key") and (c.text or "").strip()), None)
-            out.append((f"{p}[@key={nk}]" if nk else p, e.text.strip(), ln.get(id(e))))
-        out += _walk_xml(e, ln, p)
+            out.append((f"{p}[@key={nk}]" if nk else p, e.text.strip(), ln.get(id(e)), f"{kp}/{nk}" if nk else f"{kp}/{e.tag}"))
+        out += _walk_xml(e, ln, p, f"{kp}/{e.tag}")
     return out
 
 
 def _bean_file(root, ln, vpath, add_src, imports, phlocs):
     beans = []
+    par = {c: p for p in root.iter() for c in p}
     for e in root.iter():
         if not isinstance(e.tag, str):
             continue
@@ -102,8 +130,9 @@ def _bean_file(root, ln, vpath, add_src, imports, phlocs):
         elif t in ("property-placeholder", "property-override") and e.attrib.get("location"):
             phlocs.append({"file": vpath, "locations": [x.strip() for x in e.attrib["location"].split(",")], "line": ln.get(id(e)), "via": "context:" + t})
         elif t == "bean":
-            props = {p.attrib.get("name"): _mask_deep(p.attrib.get("name"), _val(p, ln)) for p in e if p.tag == "property"}
-            ctor = [{"index": c.attrib.get("index"), "name": c.attrib.get("name"), "type": c.attrib.get("type"), "value": _mask_deep(c.attrib.get("name"), _val(c, ln))} for c in e if c.tag == "constructor-arg"]
+            bkp = _kp_of(e, par)
+            props = {p.attrib.get("name"): _mask_deep(f"{bkp}/{p.attrib.get('name')}", _val(p, ln)) for p in e if p.tag == "property"}
+            ctor = [{"index": c.attrib.get("index"), "name": c.attrib.get("name"), "type": c.attrib.get("type"), "value": _mask_deep(f"{bkp}/{c.attrib['name']}" if c.attrib.get("name") else f"{bkp}/constructor-arg@value", _val(c, ln))} for c in e if c.tag == "constructor-arg"]
             b = {"id": e.attrib.get("id") or e.attrib.get("name"), "class": e.attrib.get("class"), "line": ln.get(id(e)), **{k: e.attrib[k] for k in ("scope", "parent", "init-method", "destroy-method", "lazy-init", "factory-method") if k in e.attrib}}
             if props:
                 b["properties"] = props
@@ -136,7 +165,7 @@ def _resolve(v, table):
 
 
 def archive_resources(path, member="", kind="", include_libs=False, reveal_secrets=False, budget=8192, include_all=False, reveal_keys=""):
-    """List and read EVERY text resource in a WAR/EAR/JAR (nested archives, in memory): .properties (key, value, line), Spring/hand-rolled bean XML (bean id/class/scope, property and constructor-arg values incl. list/map/props, <import> chains, placeholder configurers and their locations), Tomcat context.xml (Resource/Environment), web.xml context-params, custom XML rule files (path->value with line numbers), yaml/json/text. ${...} placeholders in bean values are resolved against the .properties files; `effective_values` gives one effective value per config key; when several sources define a key with different values and no placeholder-configurer location order shows precedence, all values are listed and conflict=true. member= (substring of the path) and kind=properties|beans|context|xml|text filter. Credentials masked unless reveal_secrets=true. By default i18n bundles (name_xx[_YY].properties), Maven metadata (META-INF/maven/) and node_modules are NOT read; include_all=true reads them too. Skipped files are counted per class in the index item (`skipped`) and in partial_reasons."""
+    """List and read EVERY text resource in a WAR/EAR/JAR (nested archives, in memory): .properties (key, value, line), Spring/hand-rolled bean XML (bean id/class/scope, property and constructor-arg values incl. list/map/props, <import> chains, placeholder configurers and their locations), Tomcat context.xml (Resource/Environment), web.xml context-params, custom XML rule files (path->value with line numbers), yaml/json/text. ${...} placeholders in bean values are resolved against the .properties files; `effective_values` gives one effective value per config key; when several sources define a key with different values and no placeholder-configurer location order shows precedence, all values are listed and conflict=true. member= (substring of the path) and kind=properties|beans|context|xml|text filter. Credentials masked unless reveal_secrets=true. reveal_keys=a.b,c shows only the named keys in clear: the key path is the SAME as config_read prints (properties: the key itself; XML: tag path `root/child@attr` or `parent/<name>` for key|name + value elements, e.g. `web-app/context-param/jwtSecret`, `Context/Resource@password`, `beans/bean/password`; yaml/json/ini/conf/env/csv/toml resources: config_read's keys, e.g. `a.password`, `row1.password`), matched in full and case-insensitively (`:` and `/` read as `.`); reveal_leaf=true also allows the last segment. The `key` field of every entry shows the path to use. By default i18n bundles (name_xx[_YY].properties), Maven metadata (META-INF/maven/) and node_modules are NOT read; include_all=true reads them too. Skipped files are counted per class in the index item (`skipped`) and in partial_reasons."""
     p = Path(path)
     if not p.is_file():
         raise ToolError("input_not_found", f"{path} is not a readable file")
@@ -157,8 +186,8 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
     skipped, skip_ex, pissues = {}, {}, []
     b0, k0 = xmlsafe.MASKED[0], len(xmlsafe.MASKED_KEYS)
 
-    def src(key, value, vpath, line, via):
-        srcs.setdefault(key, []).append({"file": vpath, "line": line, "value": mask(key, value), "via": via})
+    def src(key, value, vpath, line, via, rk=None):
+        srcs.setdefault(key, []).append({"file": vpath, "line": line, "value": mask(rk or key, value), "via": via})
     for vpath, zf, info, depth in w.walk():
         rel = vpath.rpartition("!/")[2]
         cont = vpath.rpartition("!/")[0]
@@ -184,7 +213,7 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
         entry = {"file": vpath, "size": len(data)}
         if low.endswith(".properties"):
             kv = _props(text, pissues)
-            entry.update(type="properties", entries=[{"key": k, "value": mask(k, v), "line": n} for k, v, n in kv])
+            entry.update(type="properties", entries=[{"key": k, "value": mask(k, v), "line": n} for k, v, n in kv])      # key path = the property key itself
             for k, v, n in kv:
                 src(k, v, vpath, n, "properties")
         elif low.endswith((".xml", ".xmi", ".tld", ".xsd", ".wsdl")):
@@ -202,24 +231,34 @@ def _run(p, path, member, kind, include_libs, reveal, budget, include_all=False)
                 beans_by_file[vpath] = bs
                 entry.update(type="beans", root=root.tag, beans=len(bs), line=ln.get(id(root)))
             elif root.tag == "Context" or (root.tag == "Resource" and "auth" in root.attrib):
-                ents = []
+                ents, par = [], {c: p for p in root.iter() for c in p}
                 for e in root.iter():
                     if e.tag in ("Resource", "Environment", "Parameter", "ResourceLink", "Manager", "Valve"):
-                        a = {k: mask(e.attrib.get("name") or e.attrib.get("key") if k == "value" else k, v) for k, v in e.attrib.items()}     # `value` is masked by the NAME beside it
+                        pk = _kp_of(par.get(e), par) if par.get(e) is not None else ""
+                        ak = _attr_keys(pk, e.tag, e.attrib)
+                        a = {k: mask(ak[k], v) for k, v in e.attrib.items()}
                         ents.append({"element": e.tag, "line": ln.get(id(e)), **a})
                         if e.tag in ("Environment", "Parameter") and "name" in e.attrib:
-                            src(e.attrib["name"], e.attrib.get("value", ""), vpath, ln.get(id(e)), "context.xml " + e.tag)
-                entry.update(type="context", root=root.tag, entries=ents, attributes={k: mask(k, v) for k, v in root.attrib.items()})
+                            src(e.attrib["name"], e.attrib.get("value", ""), vpath, ln.get(id(e)), "context.xml " + e.tag, ak.get("value"))
+                entry.update(type="context", root=root.tag, entries=ents, attributes={k: mask(f"{root.tag}@{k}", v) for k, v in root.attrib.items()})
             else:
-                flat = [{"path": pth, "value": mask(re.sub(r"^.*\[@key=(.*)\]$", r"\1", pth.rsplit("/", 1)[-1]).lstrip("@"), v), "line": l} for pth, v, l in _walk_xml(root, ln, "/" + root.tag)]
-                flat += [{"path": f"/{root.tag}/@{a}", "value": mask(a, v), "line": ln.get(id(root))} for a, v in root.attrib.items()]
+                flat = [{"path": pth, "key": kp_, "value": mask(kp_, v), "line": l} for pth, v, l, kp_ in _walk_xml(root, ln, "/" + root.tag)]
+                flat += [{"path": f"/{root.tag}/@{a}", "key": f"{root.tag}@{a}", "value": mask(f"{root.tag}@{a}", v), "line": ln.get(id(root))} for a, v in root.attrib.items()]
                 entry.update(type="xml", root=root.tag, entries=flat[:600], entries_total=len(flat))
                 if root.tag == "web-app":
                     for e in root.iter("context-param"):
                         k, v = e.findtext("param-name"), e.findtext("param-value")
                         if k:
-                            src(k.strip(), (v or "").strip(), vpath, ln.get(id(e)), "web.xml context-param")
+                            src(k.strip(), (v or "").strip(), vpath, ln.get(id(e)), "web.xml context-param", f"web-app/context-param/{k.strip()}")
                     entry["type"] = "xml (web.xml)"
+        elif low.endswith(CONF_TEXT):
+            from .trackb_config import parse_config
+            try:
+                cents, cfmt, _p = parse_config(Path(low.rsplit("/", 1)[-1]), text)
+            except Exception as ex:       # noqa - an unreadable config falls back to the text view
+                cents, cfmt = [], f"unparsed ({type(ex).__name__})"
+            lines = text.splitlines()
+            entry.update(type="config", format=cfmt, entries=[{"key": k, "value": mask(k, v), "line": n} for n, k, v in cents[:600] if isinstance(v, str)], entries_total=len(cents), lines=len(lines))      # key path = config_read's; no raw text view (its in-text keys have no path, so reveal_keys could not be exact)
         else:
             lines = text.splitlines()
             entry.update(type="text", lines=len(lines), head=[mask("", l)[:200] for l in lines[:30]], partial=len(lines) > 30)
