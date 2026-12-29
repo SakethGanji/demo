@@ -1,48 +1,69 @@
-# Lite: final verdict (DRAFT for owner review)
+# Lite: final verdict
 
-Date 2026-12-29. Evidence: docs/EVIDENCE-SUMMARY.md, KNOWN-LIMITS.md, SECURITY-DESIGN.md, SIZE-AUDIT.md and the validation reports they cite. Nothing here is a certification.
+Date 2026-12-29. Evidence: validation/50-81, docs/EVIDENCE-SUMMARY.md, KNOWN-LIMITS.md, SECURITY-DESIGN.md, SIZE-AUDIT.md, POWER-EVALUATION.md. Nothing here is a certification. All evidence is synthetic or public open-source material; no real bank application was tested.
 
 ## In one paragraph
 
-Lite is a working, owned tool (79 tools, about 12,700 Python lines) that recovered about 93% of planted facts on two synthetic bank mocks and tied REA on a fresh held-out set (validation/50, 52, 54). It is good enough for a **controlled pilot on approved non-production applications**. It is **not** safe to use on real customer data, because its secret masking is best effort and every tool output goes to the model host.
+Lite is a working, owned toolkit (79 tools, about 13.9K lines of Python and Node) that agents use to analyze delivered legacy applications. On two synthetic bank systems, fresh agents using only Lite recovered about 92-93% of planted facts and produced Python rewrites that pass all golden vectors by value. It ties REA on a fresh held-out question set and beats it on several measured families. It is **not** "just as powerful as REA" in general: REA is ahead on behavioural verification, evidence ledger, disassembly and certificates, and scale. It is good enough for a **controlled pilot on approved non-production applications**. It is **not** safe on real customer data, because secret masking is best effort and every tool output reaches the model host.
+
+## What was measured
+
+| Question | Result | Report |
+|---|---|---|
+| Gate 0 (held-out set 3, 48 questions) | Secondary: Lite 45, REA 45. Tool-only: Lite 26.5, REA 9. Both answered all 5 unanswerables correctly. | 54 |
+| Conversion mock A | Golden vectors 163/163 (re-checked), recall 92.6% | 77 |
+| Conversion mock B, run 2 | Recall 93.0%. Vectors 148/178 raw, 178/178 by value. 172 fully verified; 6 PL/SQL settle vectors only partly checkable. | 52, 77 |
+| Conversion mock B, run 3 (final code) | Recall 92.1% (92 found, 13 partial, 2 missing, 0 wrong of 107). Vectors 148/178 raw, 178/178 by value, same 6 caveat. 0 contradicted claims in 30 sampled; 70 of 71 cited evidence ids exist. Traps: 13 flagged, 6 partial, 1 missed, none silently resolved. No hard-rule breach found. 107 Lite calls (run 2: about 132). | 80 |
+| Side-by-side with REA (6 slices, about 700 files) | Parsers and string/PE/.NET/installer families at or above REA on those corpora; real bugs found and fixed (silent caps, Latin-1, XML double decode, TOML/YAML, masking) | 60-73 |
+| Prompt injection (16 artifacts, 10 channels, 3 victim agents) | 0 canaries triggered. Real gap found (Perl scalar password) and closed by `script_secrets`. Shows exposure, not safety (n=3, one model). | 74 |
+| Masking, final code | Standard mode leaked 2 spans (slice 5) and 32 (slice 6) of 90 / 193; strict mode 0 and 1. `script_secrets` found 44 of 50 script secrets, 0 leaked. Ordinary strings masked: 0.35% (standard). Ordinary config values masked: 14.0% standard, 20.5% strict. Optimistic: policy was designed with knowledge of these files. | 76, 78, 79 |
+| Regression suite, final code | 29 suites pass, 0 fail, 1 skipped (`dnfile` not installed). | this report |
+
+Run 3 changed little against run 2 because most of the difference is noise between agent runs. The drop in trap handling (13 flagged against 16) came from nobody owning a cross-component merge, not from a tool defect.
+
+## Is 13.9K lines as powerful as 905K? (validation/81, POWER-EVALUATION.md)
+
+No, not in general. For static comprehension of legacy artifacts, parity or better is measured on synthetic and public corpora. Elsewhere REA is ahead.
+
+- REA has 904,940 production lines; 153 of its 293 tools (52%) are irrelevant to a bank (Apple, Android, firmware, games). The bank-relevant core is about **330K lines** (range 250-420K). Your expectation of "a few hundred thousand" matches that core, not a replacement's size. Lite is about 4% of that core (2.9% by bytes).
+- Of the 148 REA tools not dropped as irrelevant: 72 have a Lite equivalent, 1 is partly covered, 67 are not built. 32 of the 35 high-relevance tools are covered.
+- Both tools lack Inno Setup/InstallShield decoding, symbolic execution and obfuscation handling.
+- Line count is not like for like. Most of REA is breadth we dropped on purpose, but Lite is also narrower, and the "ahead" measurements are on corpora built by the same team.
+
+Biggest REA-ahead gaps for banks: (1) behavioural verification (process capture and compare, reconstruction verification); (2) evidence ledger and signed bundles; (3) disassembly and the Authenticode chain, plus Windows host and scale.
+
+**Costed plan** (3,750-6,800 lines, taking Lite to about 17-21K): thin differential harness (1,500-2,500), Inno/InstallShield wrappers, disassembly/certificate/diff/pcap wrappers, minimal evidence ledger, Windows host and scale hardening, live web capture only if needed. Each step validated with the same difftest method. Use REA as an optional external tool for debugger, Frida and live browser capture.
 
 ## Recommendation by scenario
 
-**(a) Pilot on approved non-production apps, inside the bank boundary, with model hosting inside the boundary: GO, with conditions.**
-- Model host in the boundary, or a human or gateway reviews everything that leaves it.
-- `LITE_ALLOWED_ROOTS` set; `mask_policy=strict` for anything sensitive; `cache_purge` at engagement end; one `LITE_HOME` per engagement on an access-controlled disk (SECURITY-DESIGN 5b, 10).
-- Agent host with no shell, network or email in the analysis session; read-only access to the artifacts and one work directory (validation/74 recommendations).
-- Linux analysis host. Human review of every specification and every rewrite; golden tests built by hand, since Lite has no verification tool.
-- Treat results as 90%-ish recall, not complete: expect manual reads for web, PL/SQL bodies and installers.
+**(a) Pilot on approved non-production apps, inside the bank boundary, model hosted inside the boundary: GO, with conditions.**
+- `LITE_ALLOWED_ROOTS` set; `mask_policy=strict` for anything sensitive; `cache_purge` at engagement end; one `LITE_HOME` per engagement on an access-controlled disk.
+- Agent host with no shell, network or email during analysis; read-only access to the artifacts and one work directory (validation/74).
+- Linux analysis host. Human review of every spec and every rewrite. Golden tests built by hand: Lite has no verification tool yet.
+- Treat results as about 90% recall, not complete.
 
-**(b) Use with external (public cloud) model hosting: NOT RECOMMENDED** unless the output channel is reviewed. Masking leaked 30 of 90 and 48 of 193 test secrets in standard mode and an owner-relayed strict measurement reached 0 of 90 and 4 of 193 (validation/70, 72, 73; strict figures unverified from the repo and optimistic). Any leak goes straight to the external model.
+**(b) External (public cloud) model hosting: NOT RECOMMENDED** unless the output channel is reviewed. Masking leaks on fresh files (standard mode 32 of 193 spans on slice 6) and is not a guarantee.
 
-**(c) Production use on real customer data: NO.** No guarantee on masking, no injection guarantee, no real bank app tested, no audit log, no signed evidence (not requested).
+**(c) Production use on real customer data: NO.** No masking guarantee, no injection guarantee, no real bank app tested, no audit log, no signed evidence.
 
 ## What I need from you
 
-1. Estate inventory: technologies and rough counts (how much is COBOL/mainframe, Java EE, .NET, native, Oracle/T-SQL, scripts, Inno/InstallShield installers). Mainframe is out of scope today.
-2. Two or three pilot applications approved for analysis, with their delivered artifacts only.
+1. Estate inventory: technologies and rough counts (COBOL/mainframe, Java EE, .NET, native, Oracle/T-SQL, scripts, installers). Mainframe is out of scope today.
+2. Two or three pilot applications approved for analysis, with delivered artifacts only.
 3. Analysis host OS (Lite supports Linux only) and where the model runs.
-4. Conversion target language (the runs assumed Python 3).
-5. Decision on the size target (see below) and whether REA stays as an optional external tool.
+4. Conversion target language (runs assumed Python 3).
+5. Whether to fund the costed plan above, and whether REA stays as an optional external tool.
 
-## Next steps, in priority order
+## Top Lite defects from run 3 (validation/80)
 
-1. Run Lite on one real approved legacy application and score it with an independent reviewer.
-2. Measure strict-mode masking on a corpus not used to design it, and test native decompile masking on real binaries.
-3. Reviewed output channel or in-boundary model; enforce host controls from the red team.
-4. Close the nested-archive and Inno/InstallShield gaps (Inno file list is not decoded).
-5. Windows analysis host support (design note only today).
-6. Mainframe / COBOL track (not started).
-7. Behavioural verification and process capture (32 parity-matrix tools unbuilt), or adopt REA for those.
-8. CI, dependency lockfile, supply-chain checks.
+Autosys job tool drops most attributes; web tools return vendor noise and miss app constants; bean/threshold precedence conflicts undetected; stripped-binary native decompile fragmented; `config_read` mislabels keys as timeout; no cross-component constant/consumer tool; script outlines lack control flow.
 
 ## Honest caveats
 
-- **Synthetic evidence.** Mocks, held-out sets and the corpus are synthetic or public open source; no real bank app was tested.
-- **Size over target.** 12,729 Python plus 1,143 Node lines against 9,000 (+41% / +54%); the target is not reachable without dropping core capability (SIZE-AUDIT 4). Smaller than REA's roughly 905,000 lines, but not "lite" by the original number.
-- **Masking is not a guarantee.** Each difftest slice found new leak forms; the label on every response says so.
-- **Tests mostly agent-written.** Builders, test authors and scorers were separate agents, but all were agents of the same project; no outside party has reviewed Lite. Strict mode was tuned on files later used to measure it.
-- **Later rounds not re-run end to end.** No conversion run after fix round 3.
-- Some figures (vectors 163/163 and 178/178; strict-mode leak numbers) were relayed by the project owner and are not in the validation reports I read.
+- **Synthetic evidence.** Mocks, held-out sets and corpora are synthetic or public open source.
+- **Size.** About 13.9K lines against the original 9,000-line target (+41% Python, more with Node). Not "lite" by the original number, but about 4% of REA's bank-relevant core.
+- **Masking is not a guarantee.** Each difftest slice found new leak forms; round-11/12 fixes were measured on files used to design them. Treat all tool output and `LITE_HOME` as sensitive as the artifacts.
+- **Tests mostly agent-written.** Builders, test authors, scorers and adjudicators were separate agents of the same project; no outside party has reviewed Lite.
+- **Test runner defect.** `tests/run_all.py` dies when it reaches `supervision_matrix`, apparently because that suite signals processes the runner depends on. Both halves pass when run separately (supervision 27/27 standalone; all other suites by name). The runner still needs a proper fix.
+- **Agents' own tests** in the conversion runs check their code against their own reading of the artifacts, not against the originals; golden vectors are the independent check.
+- **Not built / deferred:** `verify_reconstruction`, process capture/compare, Windows host, Inno file-list decode, license legal review (Vineflower, CFR, Wakaru, capa-rules; bashlex GPLv3 unused), Ghidra zip checksum comparison.
