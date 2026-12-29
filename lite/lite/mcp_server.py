@@ -13,7 +13,9 @@ def _schema(ps, req):
                      else {"type": "boolean"} if isinstance(d, bool) else {"type": "string"})
     props = {p: {**typ(d), **({} if d is None else {"default": d})} for p, d in ps}
     props.update({"mask_policy": {"type": "string", "enum": ["standard", "strict"], "description": "standard (default, or LITE_MASK_POLICY) | strict: hide every value unless it is clearly benign. Best effort, never a guarantee."},
-                  "reveal_leaf": {"type": "boolean", "description": "reveal_keys also match the last path segment (default: full path only)"}})
+                  "reveal_leaf": {"type": "boolean", "description": "reveal_keys also match the last path segment (default: full path only)"},
+                  "mask_allow": {"type": "string", "description": "comma list of key-name patterns (fnmatch, full path or last segment) whose VALUES are shown: thresholds, limits, rates (or LITE_MASK_ALLOW)"},
+                  "brief": {"type": "boolean", "description": "data-only response: no byte-count/boilerplate/echoed params, repeated limitations dropped (or LITE_BRIEF=1)"}})
     return {"type": "object", "properties": props,
             "required": req, "additionalProperties": False}
 

@@ -1,6 +1,6 @@
 """Tool registry + dispatch. Native tools run in the persistent daemon; managed tools run in-process (they cache on disk)."""
 from __future__ import annotations
-import ast, inspect, pathlib
+import ast, inspect, os, pathlib
 from . import managed
 from .common import ToolError, make_evidence, page as _page
 from .identify import identify_file
@@ -57,6 +57,9 @@ from .cachepurge import cache_purge   # fix round 10: delete LITE_HOME caches + 
 LOCAL["cache_purge"] = cache_purge
 from .trackb_tools import TRACKB   # Session 4 / Track B: text-artifact comprehension (SQL, scripts, schedulers, configs, bundle map)
 LOCAL.update(TRACKB)
+from .deploy_tools import DEPLOY; LOCAL.update(DEPLOY)   # deploy pack: dockerfile_read, helm_read, hcl_read, ci_read, deploy_graph
+from .pydisasm import py_disasm; LOCAL["py_disasm"] = py_disasm   # py_disasm: static Python bytecode analysis
+from .gopack import go_pack; from .rustpack import rust_pack; from .disasm import native_disasm; LOCAL.update(go_pack=go_pack, rust_pack=rust_pack, native_disasm=native_disasm)   # static Go/Rust/objdump packs
 DOC = {
     "native_decompile_all": "Export pseudo-C for many functions to a resumable directory (src/<addr>_<name>.c + index.jsonl with status/sha256/callers/callees); filters names=regex, ranges, user_only (drops CRT/PLT/startup). Re-run after a kill: finished functions are not redone. Returns counts + paths + first entries only.",
     "native_decompile_batch": "Pseudo-C text of specific comma-separated functions (names/0xADDR), from the bulk export when fresh; paged.",
@@ -129,9 +132,35 @@ def dispatch(name, params):
     take_masked()
     clear_secrets(params)
     try:
-        return _label(_dispatch(name, params))
+        return _brief(_label(_dispatch(name, params)), params)
     finally:
         clear_secrets()
+
+
+_SEEN_LIM: set = set()
+_BRIEF_DROP = ("bytes_returned", "untrusted_content", "untrusted_note", "command", "params", "engine", "input", "tool", "unknown")
+
+
+def brief_on(params=None) -> bool:
+    v = (params or {}).get("brief")
+    v = os.environ.get("LITE_BRIEF", "") if v is None else v
+    return str(v).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _brief(res, params):
+    """brief=true / LITE_BRIEF=1: data-only response. Dropped: the byte-count field, untrusted/masking boilerplate, echoed command/params/engine/input, limitations already sent in this process and the generic paging note.
+    Kept: summary, items/text/data, page, next_cursor, partial, partial_reasons, unknown (when non-empty), masked_summary/values/equal, id, raw_output."""
+    if not isinstance(res, dict) or "error" in res or not brief_on(params):
+        return res
+    out = {k: v for k, v in res.items() if k not in _BRIEF_DROP and k != "masking" and k != "limitations"}
+    if res.get("unknown"):
+        out["unknown"] = res["unknown"]
+    out["masking"] = (res.get("masking") or {}).get("policy")
+    lim = [l for l in res.get("limitations") or [] if isinstance(l, str) and not l.startswith("output truncated to budget") and hash(l) not in _SEEN_LIM]
+    _SEEN_LIM.update(hash(l) for l in lim)
+    if lim:
+        out["limitations"] = lim
+    return out
 
 
 def _label(res):
@@ -144,7 +173,7 @@ def _label(res):
 
 
 def _dispatch(name, params):
-    from .masking import POLICIES
+    from .masking import POLICIES, CROSS_PARAMS
     try:
         mp = str(params.get("mask_policy") or "").strip().lower()
         if mp and mp not in POLICIES:
@@ -156,7 +185,9 @@ def _dispatch(name, params):
             return call(name, params)         # the worker reads mask_policy / reveal_leaf itself
         if name not in LOCAL:
             raise ToolError("unknown_tool", f"unknown tool {name!r}")
-        return LOCAL[name](**{k: v for k, v in params.items() if k not in ("mask_policy", "reveal_leaf")})
+        if name in ("java_decompile", "net_decompile"):
+            params = {("cls" if name == "java_decompile" else "type") if k == "class" else k: v for k, v in params.items()}      # class=... is the documented spelling
+        return LOCAL[name](**{k: v for k, v in params.items() if k not in CROSS_PARAMS})
     except TypeError as e:
         return ToolError("bad_params", str(e)).to_dict()
     except ToolError as e:

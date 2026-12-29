@@ -19,6 +19,9 @@ EXPECT = {
     "fix4(3)": "net_metadata elf_info strings_scan",
     "fix5(1)": "archive_list",
     "fix11(1)": "script_secrets",
+    "deploy(5)": "dockerfile_read helm_read hcl_read ci_read deploy_graph",
+    "py_disasm(1)": "py_disasm",
+    "gorust(3)": "go_pack rust_pack native_disasm",
     "web(14)": "web_identify web_templates web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",
 }
 bad = 0

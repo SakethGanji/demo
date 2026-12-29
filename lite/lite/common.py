@@ -34,7 +34,7 @@ def ensure_home():
 
 
 ensure_home()
-PATH_PARAMS = ("path", "a", "b", "har", "out", "classpath")
+PATH_PARAMS = ("path", "a", "b", "har", "out", "classpath", "artifacts")
 
 
 def allowed_roots():
@@ -145,7 +145,7 @@ def require_ok(r: RunResult, what: str, timeout: int):
 
 
 # ---------------------------------------------------------------- evidence + paging
-_META = ("id", "tool", "engine", "input", "command", "params", "limitations", "partial", "partial_reasons", "unknown", "raw_output", "masking", "untrusted_content", "untrusted_note")
+_META = ("id", "tool", "engine", "input", "command", "params", "limitations", "partial", "partial_reasons", "unknown", "raw_output", "masking", "untrusted_content", "untrusted_note", "masked_summary", "masked_values", "masked_equal")
 # A limitation sentence that admits damaged/truncated/capped input means the result is partial, whatever the caller passed as `partial`.
 _DAMAGE_RX = re.compile(r"truncated|RECOVERED|failed or empty|unreadable|malformed|damaged|capped|NOT UNPACKED|output is incomplete|not decoded|beyond the end of the file|incomplete|not read\b|not opened|corrupt|skipped", re.I)
 
@@ -173,13 +173,15 @@ def make_evidence(tool, *, engine, input_path=None, command=(), params=None, sum
     from .masking import scrub_output       # Layer 2: one scrub at the emit boundary, before the record is hashed, persisted or viewed
     sc = scrub_output({"summary": summary, "items": items, "text": text, "data": data, "data_inline": data_inline, "limitations": list(limitations), "partial_reasons": reasons, "unknown": list(unknown)}, params)
     summary, items, text, data, data_inline, limitations, reasons, unknown = (sc[k] for k in ("summary", "items", "text", "data", "data_inline", "limitations", "partial_reasons", "unknown"))
+    from .masking import masked_summary
+    msum = masked_summary() or {}
     body = {"summary": summary, "items": items, "text": text, "data": data, "data_inline": data_inline}
     body = {k: v for k, v in body.items() if v is not None}
     eid = sha256_bytes(canon({"tool": tool, "engine": engine, "input": inp and inp["sha256"], "command": list(command),
                               "params": params or {}, "result": body}).encode())
     env = {"id": eid, "tool": tool, "engine": engine, "input": inp, "command": [str(x) for x in command] or None,
            "params": params or {}, "limitations": list(limitations), "partial": partial, "partial_reasons": reasons,
-           "unknown": list(unknown), "raw_output": str(EVID_DIR / f"{eid}.json"), **labels(), **body}
+           "unknown": list(unknown), "raw_output": str(EVID_DIR / f"{eid}.json"), **labels(), **msum, **body}
     EVID_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd = os.open(env["raw_output"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
@@ -210,6 +212,7 @@ def view(env: dict, offset: int, budget: int) -> dict:
     if ("items" in env or "text" in env) and "data" in env and offset == 0:   # structured header + paged body (dossier)
         out["data"] = env.get("data_inline") or env["data"]
     room = budget - len(canon(out)) - 400   # 400 B slack for paging + bytes_returned fields
+    shrunk = False
     if "items" in env:
         items, n, used = env["items"], 0, 0
         while offset + n < len(items):
@@ -218,6 +221,7 @@ def view(env: dict, offset: int, budget: int) -> dict:
                 break
             if used + sz > room:  # single oversized item: shrink strings to fit
                 lim = max(200, room // 2)
+                shrunk = True
                 items = list(items); items[offset] = _shrink(items[offset], lim); sz = len(canon(items[offset])) + 1
                 if sz > room:   # still too big (huge nested structure): preview only, full item stays on disk
                     full_txt, keep = canon(items[offset]), max(200, room - 150)
@@ -252,6 +256,10 @@ def view(env: dict, offset: int, budget: int) -> dict:
     out["next_cursor"] = f"{env['id']}:{nxt}" if nxt is not None else None
     if nxt is not None:
         out["limitations"] = out["limitations"] + ["output truncated to budget; pass next_cursor to `page` for more"]
+        # a page with a next_cursor is the complete result served in pieces (nothing dropped): partial stays false; only a shortened ITEM (below) is partial
+    if shrunk:
+        out["partial"] = True
+        out["partial_reasons"] = list(out.get("partial_reasons") or []) + ["item_shrunk: one oversized item was shortened in this view (marked ...[+N chars on disk]); the full item is in raw_output"]
     out["bytes_returned"] = 0
     for _ in range(2):  # fixed point: the field's own digits count
         out["bytes_returned"] = len(canon(out).encode())

@@ -2,9 +2,11 @@
 Rules: (1) key names (fail closed: password|passwd|passphrase|secret|token|apikey|credential|private/access key ...) unless the value is clearly a reference (${VAR} $VAR %VAR% $(cmd) {{x}} ${{ secrets.X }}),
 a path, a flag or a boolean; descriptive suffix words (file, path, header, policy, length, ...) are not secrets; (2) value shapes (JWT, AWS/GitHub/Slack/Stripe/Google keys, PEM blocks, long hex/base64 under a key/salt/sign-like name);
 (3) URL / DSN credentials (scheme://user:pass@host, user/pass@db, Password=...); (4) header forms (Authorization/Bearer/Basic, X-Api-Key); (5) in-text name=value / "name": "value" pairs (also XML <entry key="password">v</entry> via the key).
-A masked value is MASK; its stable fingerprint (length class + sha256 prefix) is returned by fingerprint() and listed per call in data.masked. reveal stays opt-in per call; reveal_keys= reveals only the named keys."""
+A masked value is MASK; its stable fingerprint (length class + sha256 prefix) is returned by fingerprint() and listed per call in data.masked. reveal stays opt-in per call; reveal_keys= reveals only the named keys.
+Fix 13: NAMES (config keys, env-var names, secret key names, headers, identifiers) are metadata and are never masked, in either policy; only VALUES are. Versions, semver ranges, credential-less URLs and ports are never masked.
+mask_allow= / LITE_MASK_ALLOW (key-name patterns, fnmatch, full path or last segment) shows the values of business constants (rates, limits, thresholds). Every response carries masked_summary + masked_values (key, fingerprint) + masked_equal (keys whose masked values are identical)."""
 from __future__ import annotations
-import functools, hashlib, json, math, os, re
+import fnmatch, functools, hashlib, json, math, os, re
 from xml.sax.saxutils import escape as xml_escape
 from .xmlsafe import is_secret_key
 
@@ -22,7 +24,7 @@ _STRONG = re.compile(r"password|passwd|passphrase|passcode|secret(?!ar)|privatek
 _WEAK = re.compile(r"(?<![a-z])(?:webhooks?|tokens?|api_?keys?|apikeys?|credentials?|pwd|pw|pass|pin|auth|bearer|cookie)(?![a-z])|(?:auth|access|refresh|bearer|session|api)tokens?(?![a-z])")
 _BENIGN = {"file", "files", "path", "dir", "directory", "expiry", "expires", "expiration", "expire", "timeout", "ttl", "enabled", "enable", "policy", "url", "uri", "type", "name", "header", "headers", "age",
            "lifetime", "ref", "length", "size", "count", "min", "max", "class", "provider", "endpoint", "location", "algorithm", "alg", "format", "required", "mode", "interval", "limit", "attempts", "retries",
-           "prefix", "suffix", "iterations", "iteration", "rounds", "cost", "salt_length", "history", "complexity", "strength", "rotation", "retention", "validity", "sources", "source", "command", "cmd", "prompt", "message", "hint", "question", "uuid", "guid", "version", "scheme", "realm", "claim", "claims", "scope", "scopes", "audience", "issuer", "flag", "flags", "option", "options", "arg", "args", "env", "var", "variable", "label", "description", "passthrough", "proxy", "param", "field", "regex", "pattern", "store", "life", "duration", "seconds", "minutes", "id"}
+           "prefix", "suffix", "iterations", "iteration", "rounds", "cost", "salt_length", "history", "complexity", "strength", "rotation", "retention", "validity", "sources", "source", "command", "cmd", "prompt", "message", "hint", "question", "uuid", "guid", "version", "scheme", "realm", "claim", "claims", "scope", "scopes", "audience", "issuer", "flag", "flags", "option", "options", "arg", "args", "env", "var", "variable", "label", "description", "passthrough", "proxy", "param", "field", "regex", "pattern", "store", "life", "duration", "seconds", "minutes", "id", "port", "ports", "range", "ranges"}
 _I18N = re.compile(r"passwort|kennwort|contrase[nñ]a|clave_?secreta|mot_?de_?passe|motdepasse|senha|palavra_?passe|wachtwoord|l[oö]senord|salasana|has[lł]o|heslo|parola|jelsz[oó]|geheim|secreto|segredo|segreto|secret[eo]|"
                    r"パスワード|暗証|秘密|密码|密碼|口令|密钥|密鑰|비밀번호|암호|пароль|секрет|كلمة|رمز|סיסמ")
 _SUFFIX = re.compile(r"(?<=[a-z]{2})(?:passwd|passphrase|pwd|apikey|secret|token|pass)$")
@@ -68,7 +70,29 @@ _CTX = re.compile(r"key|salt|sign|hmac|seed|auth|cert|private|cipher|crypt|nonce
 _OPAQUE = re.compile(r"[A-Fa-f0-9]{32,}|(?=[A-Za-z0-9+/_-]*\d)(?=[A-Za-z0-9+/_-]*[A-Za-z])[A-Za-z0-9+/_-]{32,}={0,2}")
 
 
-_SALT = os.urandom(6).hex()                    # per process: a masked-value fingerprint cannot be confirmed offline against a guessed password
+def _load_salt():
+    """one salt per LITE_HOME (0600 file), so two calls (and the daemon worker) fingerprint equal values equally; without a writable home: per process. Offline confirmation of a guessed value needs that file."""
+    try:
+        f = os.path.join(os.environ.get("LITE_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "rea-lite"), "mask_salt")
+        if os.path.exists(f):
+            return open(f).read().strip() or os.urandom(6).hex()
+        os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
+        v = os.urandom(6).hex()
+        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(v)
+        return v
+    except OSError:
+        return os.urandom(6).hex()
+
+
+_SALT = _load_salt()
+_VALS: set = set()                                # the masked values of this call (a logged key that CONTAINS one is value-derived, e.g. `-pSECRET`, and is never listed)
+_SEEN: dict = {}                                  # this call: (key, fp) -> None  (what was masked; feeds masked_summary / masked_values / masked_equal)
+_ALLOW = [()]                                     # mask_allow patterns of this call (+ LITE_MASK_ALLOW)
+_NAMEISH = re.compile(r"[A-Za-z_][\w.\-/:@\[\]$]{0,199}")      # a name-shaped string (no spaces, quotes or commas: a CSV row read as a key is DATA, not a name)
+_NAMEF = frozenset({"key", "name", "names", "keys", "env", "env_name", "header", "headers", "var", "variable", "field", "identifier", "symbol"})   # result fields that hold NAMES: never value-masked by Layer 2 / strict
+CROSS_PARAMS = ("mask_policy", "reveal_leaf", "mask_allow", "brief")   # cross-cutting options: handled by the framework, never passed to a tool function
 
 
 def fingerprint(v) -> str:
@@ -108,6 +132,30 @@ def take_masked():
     return v
 
 
+def masked_summary():
+    """per-call overview of everything masked (None when nothing was): one line, (key, fingerprint) pairs and the groups of keys whose masked values are EQUAL (same secret in two places)"""
+    if not _SEEN:
+        return None
+    by = {}
+    for k, fp in _SEEN:
+        if k and not k.startswith("(") and not k.endswith((":", "=")) and k != "None" and not any(v in k for v in _VALS):
+            by.setdefault(fp, [])
+            by[fp].append(k) if k not in by[fp] else None
+        else:
+            by.setdefault(fp, [])
+    for fp, ks_ in by.items():                          # a short alias of a longer path of the same value (`a.b.pw` and `pw`) is not a separate key
+        by[fp] = [k for k in ks_ if not any(o != k and o.lower().endswith((".", "/")[0] + k.lower()) or o.lower().endswith("/" + k.lower()) for o in ks_)]
+    pairs = [(k, fp) for fp, ks_ in by.items() for k in (ks_ or ["(value)"])]
+    named = [k for k, _ in pairs if k != "(value)"]
+    eq = [sorted(set(v))[:6] for v in by.values() if len(set(v)) > 1]
+    ks = ",".join(named[:8]) + (",..." if len(named) > 8 else "")
+    line = f"{len(by)} values masked (policy {policy()})" + (f"; reveal with reveal_keys={ks} (full key path)" if named else "; reveal with reveal=true (values found by shape, no key)")
+    out = {"masked_summary": line, "masked_values": [{"key": k, "fp": fp} for k, fp in pairs[:100]]}
+    if eq:
+        out["masked_equal"] = eq[:20]
+    return out
+
+
 def note_secret(v):
     """Layer 2 input: remember a value that was found secret, so every occurrence in the call's output is scrubbed (also in fields no rule looked at)."""
     if isinstance(v, str) and len(_SECRETS) < 6000:
@@ -123,7 +171,13 @@ def clear_secrets(params=None):
     """start of a call: forget the previous call's secret set; remember whether this call asked for reveal (strings_scan and others do not echo it in their params), the mask policy and reveal_leaf"""
     _SECRETS.clear()
     _UNSET.clear()
+    _SEEN.clear()
+    _VALS.clear()
     _RK[0] = frozenset()
+    pats = (params or {}).get("mask_allow")
+    pats = pats.split(",") if isinstance(pats, str) else list(pats or [])
+    pats += os.environ.get("LITE_MASK_ALLOW", "").split(",")
+    _ALLOW[0] = tuple(sorted({_norm_key(x) for x in map(str, pats) if x.strip()}))
     mp = str((params or {}).get("mask_policy") or "").strip().lower()
     _POL[0] = mp if mp in POLICIES else None
     _LEAF[0] = str((params or {}).get("reveal_leaf", "")).lower() in ("1", "true", "yes")
@@ -133,9 +187,18 @@ def clear_secrets(params=None):
 _KEYLOG_OK = re.compile(r"[\w.\-/:@\[\]$]{1,80}")
 
 
+def _log(key, value):
+    fp = fingerprint(value)
+    _LOG.append({"key": key, "fp": fp})
+    if len(_SEEN) < 5000:
+        _SEEN[(key, fp)] = None
+        if isinstance(value, str) and len(value.strip()) >= 3:
+            _VALS.add(value.strip())
+
+
 def _hit(key, value, out=MASK):
     key = key if isinstance(key, str) and _KEYLOG_OK.fullmatch(key) and value not in key else None       # a "key" holding spaces/quotes/commas (CSV rows read as properties) is data, never logged
-    _LOG.append({"key": key or "(value)", "fp": fingerprint(value)})
+    _log(key or "(value)", value)
     note_secret(value)
     return out
 
@@ -170,9 +233,23 @@ def clearly_not_secret(value: str) -> bool:
     return _literal_ok(v) or (is_ref(v) and not _secret_defaults(v))
 
 
+_VER1 = r"(?:[\^~<>=!]=?|v)?\s*\d+\.(?:\d+|[xX*])(?:\.(?:\d+|[xX*]))*(?:[-.][0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z.-]+)?"
+_VER = re.compile(rf"{_VER1}(?:(?:\s*\|\|\s*|\s+-\s+|\s*,\s*|\s+){_VER1})*")
+
+
+def is_version(v: str) -> bool:
+    """version strings and semver ranges (1.2.3, ^1.2.3, ~4.17.21, >=1.0 <2.0, 1.x, 2.3.4-rc1+build5): never secrets"""
+    return bool(_VER.fullmatch(v.strip())) and len(v) <= 80
+
+
+def _plain_url(v: str) -> bool:
+    """URL with no credentials and no opaque path/query token (host:port and ordinary paths are fine)"""
+    return bool(re.match(r"(?i)[a-z][a-z0-9+.-]*://[^\s@]+\Z", v)) and not _URLQ.search(v) and not _url_bad(v)
+
+
 def _literal_ok(value: str) -> bool:
     v = value.strip()
-    return bool(re.fullmatch(r"(?i)true|false|yes|no|on|off", v) or re.fullmatch(r"--?[A-Za-z][\w-]*", v)
+    return bool(re.fullmatch(r"(?i)true|false|yes|no|on|off", v) or re.fullmatch(r"--?[A-Za-z][\w-]*", v) or is_version(v) or _plain_url(v)
                 or re.fullmatch(r"(?:/|~/|\./|\.\./|[A-Za-z]:\\|\$\{?\w+\}?/)[\w./\\${}-]*", v) and len(v) > 2)
 
 
@@ -185,12 +262,17 @@ def _numeric_param(key, v) -> bool:
     return len(w) > 1 and w[-1] not in _BARE and not (w[-1] in _GENERIC and w[-2:-1] and w[-2] in _BARE)
 
 
+_NAME_SLOT = re.compile(r"keyref|keyselector|remoteref|secretref|configmapref|valuefrom|secretkeyref")
+
+
 @functools.lru_cache(maxsize=50000)
 def key_secret(key) -> bool:
     """True when the key NAME says secret (fail closed); descriptive suffix words (file/path/header/policy/length/...) do not."""
     segs = [s for s in _SEG.findall(key or "") if not s.isdigit()]
     if not segs:
         return False
+    if _NAME_SLOT.search("/".join(segs[:-1]).lower()) and segs[-1].lower() in ("key", "name", "secretkey", "property", "keyname", "secretname"):
+        return False                                       # secretKeyRef.key / remoteRef.key: the NAME of a secret entry, not a secret
     cand = [segs[-1]]
     if len(segs) > 1 and segs[-1].lower() == "key":
         cand.append(segs[-2] + "_key")                      # license.key, serial.key, private.key
@@ -425,7 +507,7 @@ def mask_text(s: str, reveal: bool = False, flags: bool = True) -> str:
         ref = re.fullmatch(r"\$\{?(\w+)\}?", v)
         if (net and m.group(1).strip().upper() == "-P" and (v.isdigit() or ref and re.search(r"(?i)port", ref.group(1)))) or (ref and not key_secret(ref.group(1)) and not re.search(r"(?i)(pw|pass|pwd)$", ref.group(1))):
             return m.group(0)       # a port, or a reference to a variable that is not named like a secret
-        _LOG.append({"key": "(flag)", "fp": fingerprint(v)})          # low-confidence heuristic (`mkdir -p dir`): masked here, but NOT added to the call-wide secret set
+        _log("(flag)", v)          # low-confidence heuristic (`mkdir -p dir`): masked here, but NOT added to the call-wide secret set
         return m.group(1) + MASK
     return _FLAG_PW.sub(flag, s)
 
@@ -436,13 +518,15 @@ def _norm_key(key):
 
 def _revealed(key) -> bool:
     """exact FULL key path (case-insensitive; `:`/`/` read as `.`); the last segment matches only with reveal_leaf=true"""
-    if not _RK[0] or not key:
+    if not key or not (_RK[0] or _ALLOW[0]):
         return False
     k = _norm_key(key)
     if k in _RK[0]:
         return True
     segs = _SEG.findall(k)
-    return _LEAF[0] and bool(segs) and segs[-1] in _RK[0]
+    if _LEAF[0] and segs and segs[-1] in _RK[0]:
+        return True
+    return bool(_ALLOW[0]) and any(fnmatch.fnmatchcase(k, a) or bool(segs) and fnmatch.fnmatchcase(segs[-1], a) for a in _ALLOW[0])
 
 
 def _show(v):
@@ -524,7 +608,7 @@ def _lit_in(lit, keyed=None):
     inner = lit[1:-1]
     if is_ref(inner) or clearly_not_secret(inner) or not inner:
         return lit
-    if keyed:
+    if keyed and not _numeric_param(keyed, inner):
         return '"' + _hit(keyed, inner) + '"'
     out = mask_literal(inner)
     return lit if out == inner else '"' + out + '"'
@@ -605,6 +689,8 @@ def prime(text):
             if len(line) > 4000:
                 continue
             m = _NAME_L.match(line)
+            if m and i and _NAME_SLOT.search(" ".join(lines[max(0, i - 3):i]).lower()):
+                m = None                                       # `secretKeyRef:` / `key: db-password`: a reference to a secret entry by NAME
             if m and key_secret(m.group(1)) and not _revealed(m.group(1)):          # `- name: SMTP_PASSWORD` / `value: x` on another line
                 for j in [*range(i + 1, min(len(lines), i + 3)), *range(max(0, i - 2), i)]:
                     v = _VALUE_L.match(lines[j])
@@ -694,6 +780,8 @@ def benign_value(v, key=None) -> bool:
             return True
     if is_ref(v) and not _secret_defaults(v):
         return True
+    if is_version(v) or re.fullmatch(r"[\w.-]+(?:/[\w.-]+)*:[\w.-]+", v) and is_version(v.rsplit(":", 1)[1]) and all(_seg_ok(x, True) for x in re.split(r"[-_./]", v.rsplit(":", 1)[0])):
+        return True                                       # versions, semver ranges, image:1.2.3
     if v.lower() in _WORDS or _DATE.fullmatch(v) or _UUID.fullmatch(v) or _ADDR.fullmatch(v) or re.fullmatch(r"[^\w]+", v):
         return True
     if _NUM.fullmatch(v):
@@ -884,7 +972,7 @@ def _walk(o, fn, key=None, skip=_SKIP):
 
 def _walk_k(o, fn, key=None):
     if isinstance(o, dict):
-        return {k: (v if k in _SKIP else _walk_k(v, fn, k)) for k, v in o.items()}
+        return {k: (v if k in _SKIP or (k in _NAMEF and isinstance(v, str) and _NAMEISH.fullmatch(v)) else _walk_k(v, fn, k)) for k, v in o.items()}
     if isinstance(o, (list, tuple)):
         return type(o)(_walk_k(v, fn, key) for v in o)
     return fn(o, key) if isinstance(o, str) else o

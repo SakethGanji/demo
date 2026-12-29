@@ -32,7 +32,8 @@ def main(argv=None):
         print(json.dumps({"error": {"code": "bad_params", "message": f"{type(e).__name__}: {e}", "hint": f"see `--list` for {name}'s parameters"}}))
         return 2
     res = dispatch(name, params)
-    print(json.dumps(res, indent=1, ensure_ascii=False))
+    from .tools import brief_on
+    print(json.dumps(res, ensure_ascii=False, separators=(",", ":")) if brief_on(params) else json.dumps(res, indent=1, ensure_ascii=False))
     if "bytes_returned" in res:
         print(f"[bytes_returned={res['bytes_returned']} evidence={res['id'][:12]}]", file=sys.stderr)
     return 1 if "error" in res else 0

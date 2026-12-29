@@ -135,7 +135,8 @@ def _source_text(srcs, ms, member):
     return "\n".join(srcs[f] for f in sorted({m["file"] for m in ms}))
 
 
-def net_decompile(path, type, member=None, reveal=False, reveal_keys=None):
+def net_decompile(path, type, member=None, reveal=False, reveal_keys=None, function=None):
+    member = member or function
     srcs, cmd = _ilspy(path)
     ms = _select(srcs, type, member)
     set_reveal_keys(reveal_keys)
@@ -509,7 +510,9 @@ def java_members(path, cls=None, name=None, kind=None, engine="vineflower"):
     return r
 
 
-def java_decompile(path, cls, member=None, engine="vineflower", reveal=False, reveal_keys=None):
+def java_decompile(path, cls, member=None, engine="vineflower", reveal=False, reveal_keys=None, function=None):
+    """Decompile one class (class=... / cls) or one function (function=NAME, alias of member): the scope you ask for is returned whole; the response is paged by the evidence budget with a real next_cursor (pass it to `page`), and partial=true says so when more pages remain. Never silently truncated."""
+    member = member or function
     srcs, cmd, eng = _vf(path, engine)
     q = cls.replace("/", ".").removesuffix(".class").split("$")[0]
     ms = _select(srcs, q, member)
