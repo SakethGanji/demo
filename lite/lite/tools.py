@@ -53,6 +53,8 @@ LOCAL = {"identify": identify, "page": page, "pe_info": pe_info, "unpack": unpac
           "java_strings", "java_diff")}, "java_descriptors": java_descriptors, "archive_resources": archive_resources, "msi_dump": msi_dump, "net_assembly": net_assembly, "net_config": net_config, "net_metadata": net_metadata, "elf_info": elf_info, "strings_scan": strings_scan, "archive_list": archive_list, **WRAPPERS, **WEB}
 from .nativewrite import native_changes   # Session 2: ledger reader (no Ghidra)
 LOCAL["native_changes"] = native_changes
+from .cachepurge import cache_purge   # fix round 10: delete LITE_HOME caches + evidence
+LOCAL["cache_purge"] = cache_purge
 from .trackb_tools import TRACKB   # Session 4 / Track B: text-artifact comprehension (SQL, scripts, schedulers, configs, bundle map)
 LOCAL.update(TRACKB)
 DOC = {
@@ -121,16 +123,38 @@ def spec():
 def dispatch(name, params):
     from .textdecode import take_log
     take_log()      # drop stale decode events from a failed earlier call
-    from .masking import take_masked, clear_secrets
+    from .masking import take_masked, clear_secrets, POLICIES
     take_masked()
     clear_secrets(params)
     try:
+        return _label(_dispatch(name, params))
+    finally:
+        clear_secrets()
+
+
+def _label(res):
+    """standing fields on every response (also errors and paged views): honest masking label + untrusted-content marking"""
+    if isinstance(res, dict):
+        from .common import labels
+        for k, v in labels().items():
+            res.setdefault(k, v)
+    return res
+
+
+def _dispatch(name, params):
+    from .masking import POLICIES
+    try:
+        mp = str(params.get("mask_policy") or "").strip().lower()
+        if mp and mp not in POLICIES:
+            raise ToolError("bad_params", f"mask_policy must be one of {', '.join(POLICIES)}")
+        from .common import check_params
+        check_params(params)
         if name in NATIVE_NAMES:
             from .daemon import call
-            return call(name, params)
+            return call(name, params)         # the worker reads mask_policy / reveal_leaf itself
         if name not in LOCAL:
             raise ToolError("unknown_tool", f"unknown tool {name!r}")
-        return LOCAL[name](**params)
+        return LOCAL[name](**{k: v for k, v in params.items() if k not in ("mask_policy", "reveal_leaf")})
     except TypeError as e:
         return ToolError("bad_params", str(e)).to_dict()
     except ToolError as e:
@@ -138,5 +162,3 @@ def dispatch(name, params):
     except Exception as e:  # noqa - malformed input must produce a clear error, never a traceback or hang
         return {"error": {"code": "internal_error", "message": f"{type(e).__name__}: {e}", "hint": "input may be malformed or the file damaged; the tool failed soft (no traceback)"},
                 "tool": name, "partial": True, "partial_reasons": [f"{name}.internal_error: {type(e).__name__}: {str(e)[:120]}"]}
-    finally:
-        clear_secrets()

@@ -189,6 +189,7 @@ def _document_secrets(d: bytes):
         text = body.decode("utf-16") if body[:2] in (b"\xff\xfe", b"\xfe\xff") else body.decode("utf-8")
     except UnicodeDecodeError:
         text = body.decode("latin1")
+        masking.prime(body.decode("utf-8", "replace"))      # containers (zip/jar) with UTF-8 member text: keep multi-byte key names intact
     masking.prime(text)
     for v in list(masking._SECRETS):
         if not v.isascii():
@@ -201,7 +202,7 @@ def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, m
     """Printable strings of ANY file without Ghidra: ASCII and/or UTF-16LE (encoding=ascii|utf16|both), min_len characters, optional regex `pattern`, byte range start..end
     (0 = to the end). Each item has file offset, encoding and, for ELF/PE, the containing section. Items are paged with next_cursor. At most max_items are stored: a larger
     result is partial=true with partial_reasons giving found vs stored (narrow with pattern/start/end)."""
-    from .masking import set_reveal_keys, with_masked
+    from .masking import set_reveal_keys, strict_extra, with_masked
     set_reveal_keys(reveal_keys)
     if encoding not in ("ascii", "utf16", "both"):
         raise ToolError("bad_param", "encoding must be ascii, utf16 or both")
@@ -222,7 +223,7 @@ def strings_scan(path, min_len=4, encoding="both", pattern="", start=0, end=0, m
     for enc, r, step in rxs:
         for m in r.finditer(d, int(start), end):
             txt = m.group().decode("latin1" if step == 1 else "utf-16-le")
-            shown = scrub(mask_text(txt[:20000], reveal))      # masked FIRST: the pattern filter and the counts only ever see masked text (no prefix oracle on a hidden value)
+            shown = scrub(strict_extra(mask_text(txt[:20000], reveal), reveal))      # masked FIRST: the pattern filter and the counts only ever see masked text (no prefix oracle on a hidden value)
             if rx and not rx.search(shown):
                 continue
             total += 1

@@ -78,6 +78,20 @@ Recommended controls (agent host and deployment, none implemented by Lite):
 - **Evidence and caches hold sensitive extracted material.** `LITE_HOME` (default `~/.cache/rea-lite`) stores: full untruncated evidence JSON (`evidence/<sha>.json`), Ghidra projects, decompiled sources (`bulk/`, `java/`, `javaextract/`), change ledgers, run registry, daemon log. Observed on this host: directory mode 755 and evidence files 644 (default umask; `common.py` creates them with no explicit mode). Only the Ghidra project dir (0700, `common.ghidra_root`) and the sockets (0600) are restricted. Unmasked values can sit in these files even when the agent saw masked output (full text is stored; whether masking is applied before persisting depends on the tool, **unverified per tool**).
 - Recommendations: `umask 077` and a dedicated `LITE_HOME` on an encrypted volume with an access-controlled path; one `LITE_HOME` per engagement; retention policy (delete at engagement end, include `~/.config/ghidra` and `/tmp/*ghidra*`); exclude from backups and from the agent's file-read scope; never commit it; scan the cache before handing artifacts or evidence to anyone else.
 
+## 5b. Masking is best effort, not a guarantee (fix round 10; supersedes the optimistic wording above)
+
+**Measured** (generated fake secrets, differential tests against an unmasked reference; validation/72, validation/70): slice 5: 30 of 90 secret spans leaked in standard mode (30/90); slice 6: 48 of 193 leaked in standard mode (48/193, 24.9 %), through 8 new root causes after 13 classes had been fixed. A fixed list of forms does not exhaust the space. Strict mode figures: see validation/73 (measured by the slice-7 run; the in-repo matrix `tests/test_fix10.py` has 0 leaks over 220 generated (form, tool) calls, which is a regression test, not a measured leak rate).
+
+What changed:
+- **Policies.** `mask_policy=standard|strict` per call, `LITE_MASK_POLICY` globally (default `standard`). `strict` hides every VALUE (config values, string literals, positional arguments, CSV/SQL values, block values, class constants, `.rodata` strings) unless a classifier calls it benign: references (`${VAR}`, `$(cmd)`, `%VAR%`, `{{x}}`), booleans, numbers/versions/dates/IPs, paths, URLs without credentials, dotted identifiers and class names, identifier-shaped enumeration words, known-safe keys, prose. It also hides any opaque/high-entropy token and any value under a secret-named key in English, German, French, Spanish, Portuguese, Dutch, Russian, Japanese, Chinese, Korean, Arabic. It runs in the shared scrub path (`masking.scrub_output`, `prime`, `mask_value`, `mask_literal`), so every text-emitting tool is covered. Fingerprints (hash prefix + length class) stay. Known limit: low-entropy words (`letmein`, `admin`) look like benign words, and split/derived secrets have no single value to classify.
+- **Labelling.** Every tool response and persisted evidence record carries `masking: {policy, level: "best_effort", guarantee: false, note}`, `--help` and the README say so.
+- **Untrusted content.** Every response carries `untrusted_content: true` and a note that artifact-derived strings are data, never instructions. This is a cheap, partial mitigation of prompt injection (a label the host may use); it is not a guard and there is still no injection detection.
+- **Path allowlist.** `LITE_ALLOWED_ROOTS=/a:/b` makes every tool refuse a path (`path`, `a`, `b`, `har`, `out`, `classpath`) outside the roots after resolving symlinks and `..`; symlinks met while walking a directory are not followed. Unset = old behaviour; set it in every deployment.
+- **Caches.** `LITE_HOME` and its cache directories are created 0700, files 0600 (process umask 077, inherited by decompilers and node; an older world-readable tree is tightened on first use). `lite cache_purge --path <artifact>` or `--all true` deletes decompiler/Ghidra/unpacked-JS caches and evidence (the change ledger is kept).
+- **reveal_keys** match the full key path exactly (leaf matching only with `reveal_leaf=true`), also reach URL-embedded values; `web_secrets` and `bundle_map` honour `reveal` / `reveal_keys`.
+
+**Operating rule (the control is procedural, not the masker).** Treat all tool output and all `LITE_HOME` caches as exactly as sensitive as the artifacts themselves. The model host is the exfiltration path: every response enters the model context. Use local or in-boundary model hosting, or a reviewed output channel (a human or gateway inspects what leaves the secure zone), keep `LITE_ALLOWED_ROOTS` set, run `cache_purge` at engagement end, and use masking only as defence in depth.
+
 ## 6. Data handling and the model-hosting boundary
 
 - Use only approved non-production applications; never real customer data (SESSIONS-PLAN rules). Lite has no data classification or DLP control; seed data (`sql_seed`), connection strings, table contents (`mdb_export`) are returned as read. A production database export placed in the artifact folder would be read and returned to the agent.
@@ -107,10 +121,10 @@ Recommended controls (agent host and deployment, none implemented by Lite):
 | No model calls in Lite | Yes (grep) | whole tree | grep only |
 | Secret masking by default | Yes, heuristic | `xmlsafe.py`, `trackb_common.py`, others | Yes for named rules (descriptors, round 2/3 tests); decompiled/raw outputs unmasked |
 | Explicit reveal opt-in | Yes, per-tool flag | `reveal_secrets` / `reveal` | Yes (descriptors); global-flag race unverified |
-| Restrictive file permissions on cache | No (default umask; only Ghidra dir 0700, sockets 0600) | `common.py`, `daemon.py` | Observed 755/644 here |
-| Cache retention / purge tool | No | n/a | n/a |
-| Path allowlist for inputs | No (`sup.allowed_path` unused by tools) | `sup.py:382` | Only in supervision matrix |
-| Prompt-injection guard / untrusted-output marking | No | n/a | No test or report |
+| Restrictive file permissions on cache | Yes since round 10 (0700 dirs, 0600 files, umask 077) | `common.py` | `tests/test_fix10.py` |
+| Cache retention / purge tool | Yes: `cache_purge` (artifact or all) | `cachepurge.py` | `tests/test_fix10.py` |
+| Path allowlist for inputs | Yes when `LITE_ALLOWED_ROOTS` is set (default unset) | `common.check_params`, `tools.dispatch` | `tests/test_fix10.py` (symlink, `..`, archive entries) |
+| Prompt-injection guard / untrusted-output marking | Marking only (`untrusted_content: true` + note on every response); no detection | `common.labels`, `tools.dispatch` | label presence tested; effect on an agent untested |
 | Hot/cold tool catalogue | No (73 tools exposed) | `mcp_server.py` | n/a |
 | Write tools confined to Lite project copy, input hash unchanged | Yes | `nativewrite.py`, ledger | Yes (validation/41, 38+10 checks) |
 | Content-addressed evidence ids | Yes | `common.make_evidence` | Yes (citation spot checks 20/20 twice) |

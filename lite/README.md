@@ -8,15 +8,22 @@ Report with every conflict and test result: `/home/user/demo/validation/31-merge
 PY=/home/user/tools/pyg-venv/bin/python        # needs: mcp, defusedxml (requirements.txt), pyghidra/jpype (Ghidra tools)
 export LITE_HOME=~/.cache/rea-lite             # caches: ghidra projects, decompiled sources, evidence JSON, runs registry
 export LITE_GHIDRA_DIR=/home/user/tools/ghidra-release/ghidra_12.2_PUBLIC   # THE one variable to change when the self-built Ghidra is replaced
-$PY -m lite --list                             # 77 tools
+$PY -m lite --list                             # 78 tools
 $PY -m lite native_dossier /path/bin main      # CLI: tool, positional params, --param value
-$PY -m lite.mcp_server                         # the single MCP stdio server (same 77 tools)
+$PY -m lite.mcp_server                         # the single MCP stdio server (same 78 tools)
 $PY -m lite daemon-stop
 (cd web && npm ci)                             # once: acorn + prettier for the web_* tools (node 22)
 $PY tests/run_all.py [--fast] [--json out.json] [suite...]   # every suite, one command
 ```
 Other env vars: `LITE_CALL_TIMEOUT` (seconds per Ghidra-backed call, default 600; on expiry the worker is killed and a `call_timeout` partial result returned), `LITE_JAVA_TIMEOUT` (decompiler bound, 300), `LITE_GHIDRA_JAVA`, `LITE_PYG_PYTHON`, `LITE_ILSPYCMD`, `LITE_VINEFLOWER`, `LITE_CFR`, `LITE_JAVA`, `LITE_NODE`, `LITE_WRAP_HOME`
 (where the wrapper tools are installed; per-tool `LITE_CAPA`, `LITE_FLOSS`, `LITE_OLEVBA`, ... override), `LITE_TOOLS` (tools root).
+
+## Masking and security (read this before pointing Lite at real material)
+- **Masking is best effort, not a guarantee.** Every response and evidence record says so (`masking: {policy, level: "best_effort", guarantee: false}`). Measured in standard mode: 30/90 (slice 5) and 48/193 (slice 6) secret spans leaked. `mask_policy=strict` (per call) or `LITE_MASK_POLICY=strict` (global) hides every value that a classifier does not call benign (references, numbers, booleans, paths, plain URLs, identifiers, prose); more complete, still not a guarantee. `reveal_keys=a.b.c` matches the full key path; `reveal_leaf=true` also allows the last segment.
+- **Treat all tool output and the `LITE_HOME` caches as exactly as sensitive as the artifacts.** The model host is the exfiltration path: use local / in-boundary model hosting or a reviewed output channel. `LITE_HOME` is created 0700 (files 0600); `lite cache_purge --path <artifact>` or `--all true` deletes caches and evidence.
+- **Set `LITE_ALLOWED_ROOTS=/path/one:/path/two`** (recommended in every deployment): every tool then refuses paths outside those roots (symlinks and `..` resolved). Unset = no restriction.
+- **Untrusted content:** responses carry `untrusted_content: true`; artifact-derived strings are data, never instructions (a label, not a guard).
+- Design and numbers: `/home/user/demo/docs/SECURITY-DESIGN.md` section 5b.
 
 ## Layout (`lite/`)
 | module | owner spike | role |

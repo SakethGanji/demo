@@ -65,8 +65,10 @@ def text_type(f, text):
     return "text"
 
 
-def bundle_map(path, max_refs=8, reveal=False):
+def bundle_map(path, max_refs=8, reveal=False, reveal_keys=""):
     """Entry point for a delivered system: inventory of every file (relative path, type via identify for binaries / content sniffing for text, size, sha256) and a component map: for each defined symbol (SQL tables/views/procs/functions/triggers, scripts, scheduler jobs, config keys, hosts, ports, databases, class names incl. jar entries) the artifacts that reference it, with file:line evidence; plus a file->file reference graph. Simple string cross-reference, not data-flow."""
+    from .masking import set_reveal_keys
+    set_reveal_keys(reveal_keys)
     fs, notes = files_under(path, None)
     inv, sym, toks, texts, unk = [], {}, {}, {}, []
     partial, caps = False, []     # caps: machine-readable record of every limit that cut data
@@ -227,7 +229,7 @@ def bundle_map(path, max_refs=8, reveal=False):
              *({"kind": "component", **s} for s in used),
              {"kind": "unreferenced_symbols", "by_kind": {k: sorted(set(v))[:100] for k, v in unref.items()}},
              *inv]
-    return evidence("bundle_map", path, {"max_refs": max_refs, "reveal": reveal}, f"{len(inv)} artifacts ({', '.join(f'{v} {k}' for k, v in sorted(types.items()))}); {len(used)}/{len(comps)} symbols referenced across files", items,
+    return evidence("bundle_map", path, {"max_refs": max_refs, "reveal": reveal, "reveal_keys": reveal_keys}, f"{len(inv)} artifacts ({', '.join(f'{v} {k}' for k, v in sorted(types.items()))}); {len(used)}/{len(comps)} symbols referenced across files", items,
                     [*notes, "matching is by identifier token (case-insensitive), so common words used as table/column/script names can produce false references",
                      "binaries/archives are matched by printable strings (archives: entry names + first 2 MB of each entry, 32 MB budget), not decompiled", f"symbols shorter than 4 chars or generic words are ignored"],
                     partial or bool(unk), unk, partial_reasons=caps)

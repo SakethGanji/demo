@@ -11,7 +11,10 @@ SPEC = {n: (d, ps, req) for n, d, ps, req in spec()}
 def _schema(ps, req):
     typ = lambda d: ({"type": "integer"} if isinstance(d, int) and not isinstance(d, bool)
                      else {"type": "boolean"} if isinstance(d, bool) else {"type": "string"})
-    return {"type": "object", "properties": {p: {**typ(d), **({} if d is None else {"default": d})} for p, d in ps},
+    props = {p: {**typ(d), **({} if d is None else {"default": d})} for p, d in ps}
+    props.update({"mask_policy": {"type": "string", "enum": ["standard", "strict"], "description": "standard (default, or LITE_MASK_POLICY) | strict: hide every value unless it is clearly benign. Best effort, never a guarantee."},
+                  "reveal_leaf": {"type": "boolean", "description": "reveal_keys also match the last path segment (default: full path only)"}})
+    return {"type": "object", "properties": props,
             "required": req, "additionalProperties": False}
 
 

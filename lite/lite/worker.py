@@ -28,7 +28,7 @@ def serve():
                     native._J["jpype"].JClass("java.lang.Thread").sleep(600000)
                 from .masking import clear_secrets
                 clear_secrets(req["params"])        # same per-call secret set / reveal flag as tools.dispatch (the output scrub runs in make_evidence)
-                res = {"ok": True, "result": NATIVE_TOOLS[req["tool"]](**req["params"])}
+                res = {"ok": True, "result": NATIVE_TOOLS[req["tool"]](**{k: v for k, v in req["params"].items() if k not in ("mask_policy", "reveal_leaf")})}
             except ToolError as e:
                 res = {"ok": True, "result": e.to_dict()}
             except Exception as e:  # noqa - a bad request must never kill the worker

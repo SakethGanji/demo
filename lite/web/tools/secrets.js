@@ -25,7 +25,8 @@ const AWS_SECRET = /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b[\s\S]{0,400}?["'`]([A-Za-z0-9\
 const KEYW = /(secret|token|passw(or)?d|passwd|api[-_]?key|apikey|credential|private[-_]?key|auth[-_]?key|client[-_]?secret)/i;
 const KEYLIKE = /(?:[a-z0-9]Key|[a-z0-9]_key|^key|^apikey|^appkey|Token|^dsn)$/;
 const HDR = /^(authorization|proxy-authorization|x-[\w-]*(key|token|sig|signature|secret|auth|password)|[\w-]*(api[-_]?key|token))$/i;
-const mask = (s) => `****(len ${s.length}, sha256 ${createHash('sha256').update('lite-mask:' + s).digest('hex').slice(0, 8)})`;      // no characters of the secret are shown: length + stable sha256 prefix only
+const REV_ALL = process.env.LITE_WEB_REVEAL === '1', REV_KEYS = new Set((process.env.LITE_WEB_REVEAL_KEYS || '').split(',').filter(Boolean)), RAW = new Map();   // reveal=true / reveal_keys= (exact finding name) from the Python wrapper
+const mask = (s) => { if (REV_ALL) return s; const m = `****(len ${s.length}, sha256 ${createHash('sha256').update('lite-mask:' + s).digest('hex').slice(0, 8)})`; if (REV_KEYS.size) RAW.set(m, s); return m; };      // no characters of the secret are shown: length + stable sha256 prefix only
 export const H = (s) => { const m = {}; for (const c of s) m[c] = (m[c] || 0) + 1; return -Object.values(m).reduce((a, n) => a + (n / s.length) * Math.log2(n / s.length), 0); };
 
 function scanText(text, rel, out, depSrc) {
@@ -81,7 +82,7 @@ export const secrets = { run(ctx) {
   const m = new Map();
   for (const e of out) { const k = e.kind + '|' + e.value + '|' + (e.name || ''); const o = m.get(k); if (!o) m.set(k, { ...e, locations: [e.file + (e.loc ? ':' + e.loc : '')] }); else if (o.locations.length < 6) o.locations.push(e.file + (e.loc ? ':' + e.loc : '')); }
   const rank = { high: 0, medium: 1, low: 2, info: 3 };
-  const items = [...m.values()].map(({ file, loc, offset, ...r }) => r).sort((a, b) => rank[a.confidence] - rank[b.confidence]);
+  const items = [...m.values()].map(({ file, loc, offset, ...r }) => (REV_KEYS.size && r.name && REV_KEYS.has(String(r.name).toLowerCase()) && RAW.has(r.value) ? { ...r, value: RAW.get(r.value) } : r)).sort((a, b) => rank[a.confidence] - rank[b.confidence]);
   lim.push(`scanned ${scanned} files, ${bytes} bytes, no per-file size cutoff; values are masked in output (full value only in the source file)`, 'low-confidence entropy/keyword hits are leads, not findings; absence of hits does not prove absence of secrets (e.g. split or computed at runtime)');
   const c = (x) => items.filter((i) => i.confidence === x).length;
   return { summary: `${items.length} distinct findings: ${c('high')} high, ${c('medium')} medium, ${c('low')} low, ${c('info')} info (${scanned} files, ${bytes} bytes scanned)`, items, limitations: lim };

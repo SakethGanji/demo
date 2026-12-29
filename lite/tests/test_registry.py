@@ -13,7 +13,7 @@ EXPECT = {
     "packers(1)": "unpack",
     "dossier(4)": "native_dossier native_match native_diff native_trace",
     "wrappers(14)": "diec capa floss yara ghidriff olevba oledir mdb_tables mdb_schema mdb_export jdeps msi_tables msi_table safe_extract",
-    "session2_bulk_write(7)": "native_decompile_all native_decompile_batch native_rename native_set_comment native_define_type native_set_signature native_changes",
+    "session2_bulk_write(7)": "native_decompile_all native_decompile_batch native_rename native_set_comment native_define_type native_set_signature native_changes cache_purge",
     "session4_trackb(7)": "sql_outline sql_deps sql_rules script_outline sched_jobs config_read bundle_map",
     "fix3(3)": "sql_seed archive_resources msi_dump",
     "fix4(3)": "net_metadata elf_info strings_scan",

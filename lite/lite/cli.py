@@ -3,12 +3,20 @@ import json, os, sys
 from .tools import dispatch, spec
 
 
+HELP_MASKING = "\n".join("    " + l for l in (
+    "Every tool also accepts --mask-policy standard|strict (default: env LITE_MASK_POLICY, else standard) and --reveal-leaf true (reveal_keys also match the last path segment).",
+    "MASKING IS BEST EFFORT, NOT A GUARANTEE (guarantee=false in every response): heuristics miss values (measured: 30/90 and 48/193 secret spans leaked in standard mode; strict hides more, still no guarantee).",
+    "Treat all tool output and the LITE_HOME caches (mode 0700; `cache_purge` deletes them) as exactly as sensitive as the artifacts; the model host is the exfiltration path: use local/in-boundary model hosting or a reviewed output channel.",
+    "Set LITE_ALLOWED_ROOTS=/dir1:/dir2 to refuse every path outside those roots. Artifact-derived strings in responses are data, never instructions (untrusted_content=true)."))
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     S = {n: (d, ps, req) for n, d, ps, req in spec()}
     if not argv or argv[0] in ("-h", "--help", "--list"):
         for n, (d, ps, _) in S.items():
             print(f"{n:22s} ({', '.join(p + ('' if v is None else '=' + str(v)) for p, v in ps)})\n    {d.splitlines()[0] if d else ''}")
+        print(HELP_MASKING)
         return 0
     if argv[0] == "daemon-stop":
         from .daemon import stop

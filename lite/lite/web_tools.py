@@ -18,7 +18,9 @@ def _run(tool, path, extra=(), timeout=300, reveal=False, reveal_keys=None):
         raise ToolError("engine_unavailable", "web analysers need `npm ci` in " + str(WEB_DIR), "cd web && npm ci")
     store = HOME / "web"
     store.mkdir(parents=True, exist_ok=True)
-    r = run_supervised([CFG["node"], str(cli), tool, *([str(path)] if path else []), "--store", str(store), *extra], timeout=timeout, mem_mb=3000, no_net=_netns_ok())
+    from .masking import _RK
+    wenv = {"LITE_WEB_REVEAL": "1"} if reveal else {"LITE_WEB_REVEAL_KEYS": ",".join(sorted(_RK[0]))} if _RK[0] else {}     # web_secrets values: masked by the node analyser unless asked
+    r = run_supervised([CFG["node"], str(cli), tool, *([str(path)] if path else []), "--store", str(store), *extra], timeout=timeout, mem_mb=3000, no_net=_netns_ok(), env=wenv or None)
     try:
         res = json.loads(r.stdout)
     except ValueError:
@@ -34,11 +36,18 @@ def _to_lite(tool, path, extra, res, reveal=False):
     raw = json.loads(rawp.read_text())
     rec = raw["record"]
     # Node masks the secret VALUES it detects (web_secrets, always); every other string in the items goes through the shared Python masker too (URLs with credentials, apiKey constants, headers, form defaults).
-    items = mask_deep(raw["items"], reveal, skip=("sha256", "kind", "tool", "method", "file", "files", "path", "id", "name", "type")) if tool != "page" else raw["items"]
+    from .masking import _revealed, _show
+
+    def _mk(it):
+        if tool == "secrets" and isinstance(it, dict) and _revealed(it.get("name")):      # reveal_keys=<finding name>: shown in clear, exactly that finding
+            _show(it.get("value"))
+            return it
+        return mask_deep(it, reveal, skip=("sha256", "kind", "tool", "method", "file", "files", "path", "id", "name", "type"))
+    items = [_mk(i) for i in raw["items"]] if tool != "page" else raw["items"]
     inp = Path(path) if path and Path(path).is_file() else None
     out = make_evidence("web_" + tool, engine={"name": "lite-web", "version": rec.get("tool_version"), "runtime": rec.get("runtime")}, input_path=inp, command=["node", "web/cli.js", tool],
                         params={"paths": rec["input"]["paths"], "input_sha256": rec["input"]["sha256"], **{k: v for k, v in (extra and dict(zip(extra[::2], extra[1::2])) or {}).items()}},
-                        summary=rec.get("summary", ""), items=items, data=with_masked(None), limitations=[*rec.get("limitations", []), *([] if reveal else ["strings in items pass the shared credential masker (reveal=true to show); web_secrets values are masked by the Node analyser itself and have no reveal mode"])], partial=rec.get("partial", False), partial_reasons=rec.get("partial_reasons", []))
+                        summary=rec.get("summary", ""), items=items, data=with_masked(None), limitations=[*rec.get("limitations", []), *([] if reveal else ["strings in items pass the shared credential masker (reveal=true to show); web_secrets values are masked by the Node analyser; reveal=true or reveal_keys=<finding name> shows them"])], partial=rec.get("partial", False), partial_reasons=rec.get("partial_reasons", []))
     rawp.unlink(missing_ok=True)
     return out
 
