@@ -8,7 +8,7 @@ if not os.path.isdir(SP + "/fresh"):
 bad = 0
 for s in ("fresh", "r2", "real"):
     d = tempfile.mkdtemp(prefix="webeval-")
-    r = subprocess.run(["node", HERE + "/run-lite.mjs", ROOT + "/web/cli.js", "merged", s], capture_output=True, text=True, env={**os.environ, "LITE_HOME": d, "LITE_EVAL_OUT": d})
+    r = subprocess.run(["node", HERE + "/run-lite.mjs", ROOT + "/web/cli.js", "merged", s], capture_output=True, text=True, env={**os.environ, "LITE_HOME": d, "LITE_EVAL_OUT": d, "LITE_WEB_REVEAL": "1"})
     ok = r.returncode == 0 and r.stdout == open(f"{HERE}/expected-{s}.txt").read()
     bad += not ok
     print(("PASS" if ok else "FAIL"), "web eval scoreboard", s, "" if ok else r.stderr[-300:])

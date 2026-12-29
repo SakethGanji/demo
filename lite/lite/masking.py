@@ -4,7 +4,7 @@ a path, a flag or a boolean; descriptive suffix words (file, path, header, polic
 (3) URL / DSN credentials (scheme://user:pass@host, user/pass@db, Password=...); (4) header forms (Authorization/Bearer/Basic, X-Api-Key); (5) in-text name=value / "name": "value" pairs (also XML <entry key="password">v</entry> via the key).
 A masked value is MASK; its stable fingerprint (length class + sha256 prefix) is returned by fingerprint() and listed per call in data.masked. reveal stays opt-in per call; reveal_keys= reveals only the named keys."""
 from __future__ import annotations
-import functools, hashlib, json, os, re
+import functools, hashlib, json, math, os, re
 from xml.sax.saxutils import escape as xml_escape
 from .xmlsafe import is_secret_key
 
@@ -489,6 +489,23 @@ _CRED_CALL = re.compile(r"(?i)^(?:getconnection|connect|login|authenticate|basic
 _OPQ_LIT = re.compile(r"(?=[A-Za-z0-9+/_.-]*\d)(?=[A-Za-z0-9+/_.-]*[A-Za-z])[A-Za-z0-9+/_.-]{20,}={0,2}|[A-Fa-f0-9]{32,}")
 
 
+def random_token(t: str) -> bool:
+    """Principled 'looks random' test for a long token (no key context): hyphen/underscore/dot-joined ordinary words, versions, UUIDs and file/class names are not random; a token is random when
+    enough of its characters sit in segments that are not word-like/number-like (character-class mix + Shannon entropy + length + word ratio)."""
+    if _UUID.fullmatch(t):
+        return False
+    if re.fullmatch(r"[0-9A-Fa-f]{32,}", t):
+        return False                                      # md5/sha digests identify content; not secrets by themselves (hex under a secret-named key is masked by the key rules)
+    segs = [x for x in re.split(r"[-_.]", t) if x]
+    if len(segs) > 1:
+        okf = lambda x: _seg_ok(x, True) or re.fullmatch(r"[A-Za-z]{2,12}\d{1,10}", x) is not None
+        bad = sum(len(x) for x in segs if not okf(x))
+        return bad >= 0.4 * sum(map(len, segs)) or any(len(x) >= 16 and not okf(x) for x in segs)
+    ent = -sum(c / len(t) * math.log2(c / len(t)) for c in map(t.count, set(t)))
+    classes = sum(bool(re.search(p, t)) for p in ("[a-z]", "[A-Z]", "[0-9]", r"[+/=]"))
+    return ent >= 3.2 and classes >= 2 and not _seg_ok(t, False)
+
+
 def mask_literal(v, reveal: bool = False) -> str:
     """One raw string value (a string constant, a memory string): credential shapes, URL/header/name=value forms, long opaque tokens."""
     if reveal or not isinstance(v, str) or not v.strip():
@@ -498,7 +515,7 @@ def mask_literal(v, reveal: bool = False) -> str:
         return _hit("(basic)", v, MASK)
     if out == v and strict():
         return strict_text(v)
-    if out == v and _OPQ_LIT.fullmatch(v.strip()) and not v.strip().startswith(("/", "http", "java", "System.", "com.", "org.", "net.")) and not re.fullmatch(r"[A-Za-z]+(?:\.[A-Za-z]+)+", v.strip()):
+    if out == v and _OPQ_LIT.fullmatch(v.strip()) and not v.strip().startswith(("/", "http", "java", "System.", "com.", "org.", "net.")) and not re.fullmatch(r"[A-Za-z]+(?:\.[A-Za-z]+)+", v.strip()) and random_token(v.strip()):
         return _hit("(literal)", v, MASK)
     return out
 

@@ -23,7 +23,9 @@ if not (OUT / "tiny.exe").exists():
     sys.exit(0)
 T = str(OUT / "tiny.exe")
 allr = dispatch("native_strings", {"path": T, "pattern": "fixture-string-number", "limit": 1000})
-total = len(allr.get("items", []))
+_full = __import__("json").loads(Path(allr["raw_output"]).read_text()) if "raw_output" in allr else allr   # inline view is budget-paged (8 KB); the evidence file holds every item
+total = len(_full.get("items", []))
+check("native_strings: ordinary strings are not masked in standard mode", bool(_full.get("items")) and not any("****" in i["value"] for i in _full["items"]))
 check("native_strings: baseline finds the 40 fixture strings", total >= 40, f"{total} (raw {allr.get('error', '')})")
 seen, off, pages = [], 0, 0
 while True:

@@ -189,7 +189,12 @@ def _document_secrets(d: bytes):
         text = body.decode("utf-16") if body[:2] in (b"\xff\xfe", b"\xfe\xff") else body.decode("utf-8")
     except UnicodeDecodeError:
         text = body.decode("latin1")
-        masking.prime(body.decode("utf-8", "replace"))      # containers (zip/jar) with UTF-8 member text: keep multi-byte key names intact
+        if body[:2] != b"MZ" and body[:4] != b"\x7fELF":
+            masking.prime(body.decode("utf-8", "replace"))      # containers (zip/jar) with UTF-8 member text: keep multi-byte key names intact
+    exe = body[:2] == b"MZ" or body[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+    if exe:
+        # executables: machine code is not text; the document pass sees only the printable runs, one per line (code bytes joined into pseudo-lines produced bogus matches that were then scrubbed everywhere)
+        text = "\n".join(r.decode("ascii") for r in re.findall(rb"[\x20-\x7e\t]{6,}", body))
     masking.prime(text)
     for v in list(masking._SECRETS):
         if not v.isascii():
