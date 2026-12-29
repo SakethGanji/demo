@@ -58,6 +58,25 @@ Biggest REA-ahead gaps for banks: (1) behavioural verification (process capture 
 
 Autosys job tool drops most attributes; web tools return vendor noise and miss app constants; bean/threshold precedence conflicts undetected; stripped-binary native decompile fragmented; `config_read` mislabels keys as timeout; no cross-component constant/consumer tool; script outlines lack control flow.
 
+
+## Modern stacks (validation/82, 83-87)
+
+Eight modern apps plus two public ones (Spring Boot, ASP.NET Core 8, Node/React, Python FastAPI as bytecode, Go and Rust stripped binaries, a Java event consumer, and a full deployment layer: Docker, Kubernetes/OpenShift, Helm, CI, Ansible, Terraform). 121 planted facts, 122 golden vectors captured from the real built apps.
+
+| | First pass (Lite after round 12) | After the gap-closing build (about +3,400 lines) |
+|---|---|---|
+| Fact recall (strict / with partial) | 87.6 / 93.8% (all 10 apps) | 87.9 / 93.9% on the five weak apps (flat; first pass 94.7%) |
+| Golden vectors, by value | 115 of 118 replayable | 67 of 68 on the five weak apps (same total as before) |
+| Python bytecode | NOT COVERED | PARTIAL (`py_disasm`; branch logic still needed manual `dis`) |
+| Go stripped | PARTIAL | COVERED, borderline and heavy on calls |
+| Rust stripped | PARTIAL | PARTIAL (inlined closures still read from disassembly) |
+| Node/React minified | PARTIAL | PARTIAL |
+| Deployment files | PARTIAL | COVERED for the files; PARTIAL for joins against artifacts |
+| Facts needing non-Lite sources | 29 of 66 | about 5 outright plus 5 partly |
+| Deploy inconsistencies | 37 of 40 real | 38 of 42 real or valid; 39.5 of 43 planted found |
+
+Covered from the start: Spring/JVM, .NET, event consumer with Avro. Caveats: the new tools were tuned on this corpus, so the gain may not hold on fresh apps; hallucination rate rose from 6.5% to 12.5% in the sample (4 of 32); `deploy_graph` still masks secret and key names by default; `py_disasm` has no control-flow view; Lite is now about 17K lines.
+
 ## Honest caveats
 
 - **Synthetic evidence.** Mocks, held-out sets and corpora are synthetic or public open source.
