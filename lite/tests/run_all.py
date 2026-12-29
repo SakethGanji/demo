@@ -146,7 +146,7 @@ def main():
             continue
         t0 = time.time()
         try:
-            r = subprocess.run([str(a) for a in argv()], cwd=ROOT, env=env, capture_output=True, text=True, timeout=tmo)
+            r = subprocess.run([str(a) for a in argv()], cwd=ROOT, env=env, capture_output=True, text=True, timeout=tmo, start_new_session=True)
             out, rc = r.stdout + "\n" + r.stderr, r.returncode
         except subprocess.TimeoutExpired as e:
             out, rc = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), 124
