@@ -12,7 +12,15 @@ import unittest
 
 from appmap.drivers import create
 from appmap.drivers.base import DriverError
-from appmap.drivers.freefall import Brain, accept_key, build_screen, default_binary, proof, quote
+from appmap.drivers.freefall import (
+    Brain,
+    accept_key,
+    build_screen,
+    default_binary,
+    proof,
+    quote,
+    without_window_buttons,
+)
 from appmap.model import CLICK, TYPE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -171,6 +179,15 @@ class Screens(unittest.TestCase):
 
     def test_typed_text_is_quoted_for_the_line_parser(self):
         self.assertEqual(quote('a "b" \\ c\n'), '"a \\"b\\" \\\\ c\\n"')
+
+
+class WindowButtons(unittest.TestCase):
+    def test_title_bar_is_dropped_but_the_apps_own_close_stays(self):
+        def item(role, title, y, ident=None):
+            return {"role": role, "title": title, "x": 0, "y": y, **({"id": ident} if ident else {})}
+        table = [item("button", "Minimize", 9), item("button", "Close", 9), item("menuitem", "System", 16),
+                 item("button", "Close", 200, "42"), item("button", "Save", 240, "43")]
+        self.assertEqual([i["title"] for i in without_window_buttons(table)], ["Close", "Save"])
 
 
 class DriverBasics(unittest.TestCase):

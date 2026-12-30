@@ -315,6 +315,18 @@ def _inside(inner: dict, outer: dict) -> bool:
     return outer["x"] <= x < outer["x"] + outer["w"] and outer["y"] <= y < outer["y"] + outer["h"]
 
 
+def without_window_buttons(table: list[dict]) -> list[dict]:
+    """Windows lists the title bar's own buttons as if they were the app's. They
+    have no automation id and share a row with Minimize. English names only."""
+    bar = [i["y"] for i in table if i["role"] == "button" and not i.get("id") and i.get("title") == "Minimize"]
+    if not bar:
+        return table
+    return [i for i in table
+            if not (not i.get("id")
+                    and ((i.get("title") in ("Minimize", "Maximize", "Restore", "Close") and i["y"] in bar)
+                         or (i["role"] == "menuitem" and i.get("title") == "System")))]
+
+
 def build_screen(table: list[dict], title: str = "",
                  toggled: frozenset = frozenset()) -> tuple[Screen, dict[int, dict]]:
     """Freefall's flat table as a Screen, plus element id -> table row. Text
@@ -576,6 +588,8 @@ class FreefallDriver(Driver):
         if self.brain.truncated and not self._warned:
             self._warned = True
             print("warning: Freefall lists at most 150 elements; some were left out", file=sys.stderr)
+        if WINDOWS:
+            table = without_window_buttons(table)
         screen, self._sources = build_screen(table, self._title(), frozenset(self._toggled))
         return screen
 

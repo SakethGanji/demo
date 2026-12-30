@@ -39,6 +39,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
         probe("normal env", argv, dict(os.environ), home)
         probe("isolated env", argv, isolated_env(home), home)
+    # A second fresh profile, to see what makes the isolated start slow.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+        probe("isolated + PSModulePath", argv, isolated_env(home, ("PSModulePath",)), home)
 
 
 if __name__ == "__main__":

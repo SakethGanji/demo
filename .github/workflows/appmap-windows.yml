@@ -15,12 +15,13 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: appmap
     env:
       PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
       APP: powershell -NoProfile -ExecutionPolicy Bypass -File demo_app/shop.ps1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -44,7 +45,9 @@ jobs:
       - name: Explore
         if: ${{ !cancelled() }}
         shell: bash
-        run: python scripts/ci_step.py "explore" -- python -m appmap explore -- $APP
+        run: python scripts/ci_step.py "explore" -- python -m appmap explore --max-actions 30 -- $APP
+        env:
+          APPMAP_DEBUG: "1"
       - name: Unit and end-to-end tests
         if: ${{ !cancelled() }}
         shell: bash

@@ -9,6 +9,9 @@ a database) is not reset. Use a VM snapshot for that.
 """
 from __future__ import annotations
 
+import os
+import sys
+import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
 
@@ -18,6 +21,12 @@ from .match import controls
 from .model import Screen, Target
 from .session import BLOCKED, OK, Session
 from .store import Store
+
+
+def _progress(*what) -> None:
+    """With APPMAP_DEBUG set, say what is being done, to find where a crawl stalls."""
+    if os.environ.get("APPMAP_DEBUG"):
+        print(time.strftime("%H:%M:%S"), *what, file=sys.stderr, flush=True)
 
 
 @dataclass
@@ -116,6 +125,7 @@ class Explorer:
         except DriverError as error:
             return str(error)
         for step in self.paths[state]:
+            _progress("replay", step.action, step.target)
             outcome = self.session.perform(step.target, step.action)
             if outcome.status != OK:
                 return f"{step.label!r}: {outcome.note}"
@@ -132,6 +142,7 @@ class Explorer:
             return
         self.result.actions += 1
         before = self.session.screen
+        _progress("try", step.action, step.target.role, step.target.name)
         outcome = self.session.perform(step.target, step.action)
         destination, status, note = step.source, outcome.status, outcome.note
         if status == OK:
