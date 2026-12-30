@@ -1,0 +1,107 @@
+{
+ "app1_servlet": {
+  "cases_round3": 1191,
+  "control_classes_round3": {
+   "body_empty_vs_nonempty": 103
+  },
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 1,
+   "round3": 103
+  },
+  "killed_golden": 89,
+  "killed_round2_generated": 102,
+  "killed_round3": 111,
+  "mutants": 130
+ },
+ "app2_dotnet": {
+  "cases_round3": 1170,
+  "control_classes_round3": {
+   "stdout_empty_vs_nonempty": 10,
+   "stdout_numeric_value": 2,
+   "stdout_text": 1
+  },
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 20,
+   "round3": 65
+  },
+  "killed_golden": 92,
+  "killed_round2_generated": 93,
+  "killed_round3": 98,
+  "mutants": 130
+ },
+ "app3_node": {
+  "cases_round3": 2486,
+  "control_classes_round3": {},
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 0,
+   "round3": 0
+  },
+  "killed_golden": 70,
+  "killed_round2_generated": 81,
+  "killed_round3": 89,
+  "mutants": 130
+ },
+ "app4_py": {
+  "cases_round3": 2851,
+  "control_classes_round3": {},
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 0,
+   "round3": 0
+  },
+  "killed_golden": 87,
+  "killed_round2_generated": 87,
+  "killed_round3": 115,
+  "mutants": 130
+ },
+ "app5_kotlin": {
+  "cases_round3": 357,
+  "control_classes_round3": {
+   "exit_mismatch": 2,
+   "stdout_empty_vs_nonempty": 2,
+   "stdout_text": 1
+  },
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 0,
+   "round3": 3
+  },
+  "killed_golden": 100,
+  "killed_round2_generated": 101,
+  "killed_round3": 102,
+  "mutants": 130
+ },
+ "app6_native": {
+  "cases_round3": 232,
+  "control_classes_round3": {},
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 0,
+   "round3": 0
+  },
+  "killed_golden": 83,
+  "killed_round2_generated": 83,
+  "killed_round3": 85,
+  "mutants": 130
+ },
+ "app7_php": {
+  "cases_round3": 2180,
+  "control_classes_round3": {
+   "exit_mismatch": 71,
+   "stdout_empty_vs_nonempty": 71,
+   "stdout_numeric_value": 66
+  },
+  "control_not_reproduced_or_unresolved": {
+   "golden": 0,
+   "round2": 0,
+   "round3": 137
+  },
+  "killed_golden": 90,
+  "killed_round2_generated": 90,
+  "killed_round3": 98,
+  "mutants": 130
+ }
+}

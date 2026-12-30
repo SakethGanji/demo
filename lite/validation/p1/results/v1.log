@@ -1,0 +1,37 @@
+  golden cross-check: http bodies == golden non-empty lines: True
+recorded app1_servlet: 20 cases in 3s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app1_servlet-75ff2cc35bdad6bd.json
+K app1_servlet 20 of 20 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app1_servlet 20 of 20 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app1_servlet 20 of 20 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+  golden cross-check: cli stdout found in golden text: 15/15
+recorded app2_dotnet: 15 cases in 2s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app2_dotnet-0069bc2066e10c4f.json
+K app2_dotnet 15 of 15 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app2_dotnet 11 of 15 recorded behaviours reproduced (4 divergent, 0 unresolved); not a proof of equivalence
+B2 app2_dotnet 15 of 15 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+  golden cross-check: http bodies == golden non-empty lines: True
+recorded app3_node: 16 cases in 1s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app3_node-0101af61e9e1f75e.json
+K app3_node 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app3_node 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app3_node 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+  golden cross-check: http bodies == golden non-empty lines: True
+recorded app4_py: 17 cases in 3s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app4_py-b2523f29249abc06.json
+K app4_py 17 of 17 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app4_py 17 of 17 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app4_py 17 of 17 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+  golden cross-check: cli stdout found in golden text: 16/16
+recorded app5_kotlin: 16 cases in 4s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app5_kotlin-046012ee40bf2702.json
+K app5_kotlin 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app5_kotlin 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app5_kotlin 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+recorded app6_native: 18 cases in 17s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app6_native-6e123d5ef3c8b316.json
+K app6_native 18 of 18 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app6_native 18 of 18 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app6_native 18 of 18 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+  golden cross-check: cli stdout found in golden text: 26/26
+recorded app7_php: 26 cases in 2s -> /home/user/demo/lite/validation/p1/out/oracles/oracle-app7_php-d02fd05ff59e21a4.json
+K app7_php 26 of 26 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app7_php 26 of 26 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app7_php 26 of 26 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+TOTAL K: 128/128
+TOTAL B1: 124/128
+TOTAL B2: 128/128

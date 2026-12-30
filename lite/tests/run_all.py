@@ -76,6 +76,8 @@ SUITES = [
     ("go_rust_pack", lambda: [PY, T / "test_go_rust_pack.py"], 900, False, lambda: None),
     ("fix13_masking_values_only", lambda: [PY, T / "test_fix13.py"], 300, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("small_fixes", lambda: [PY, T / "test_small_fixes.py"], 600, False, lambda: need_module("defusedxml") or need_module("yaml")),
+    ("planner_p2", lambda: [PY, T / "test_planner.py"], 300, False, lambda: None),
+    ("difftest_p1", lambda: [PY, T / "test_difftest.py"], 600, False, lambda: None),
     ("fix7_regression", lambda: [PY, T / "test_fix7.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix5_native", lambda: [PY, T / "test_fix5.py", "--native"], 1800, True, lambda: None if shutil.which("gcc") else "gcc not installed"),
     ("fix2_native_varargs", lambda: [PY, T / "test_fix2.py", "--native"], 900, True, lambda: None),

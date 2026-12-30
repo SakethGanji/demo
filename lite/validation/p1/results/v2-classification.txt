@@ -1,0 +1,79 @@
+{
+ "app1_servlet": {
+  "mutants": 130,
+  "killed": 111,
+  "survivors": 19,
+  "by_cause": {
+   "other: needs manual inspection (equivalent or gap)": 14,
+   "data table / threshold constant not hit by any generated input": 4,
+   "error/usage text or exit path (stderr not compared; error pages need more error-path cases)": 1
+  }
+ },
+ "app2_dotnet": {
+  "mutants": 130,
+  "killed": 98,
+  "survivors": 32,
+  "by_cause": {
+   "input-FILE parsing (rules/conf/extract file): needs file-content mutation cases": 13,
+   "other: needs manual inspection (equivalent or gap)": 16,
+   "error/usage text or exit path (stderr not compared; error pages need more error-path cases)": 3
+  }
+ },
+ "app3_node": {
+  "mutants": 130,
+  "killed": 89,
+  "survivors": 41,
+  "by_cause": {
+   "numeric/time STRING parsing forms (hex/binary/exponent/tz/fractional): needs a string-form generator": 31,
+   "data table / threshold constant not hit by any generated input": 1,
+   "other: needs manual inspection (equivalent or gap)": 9
+  }
+ },
+ "app4_py": {
+  "mutants": 130,
+  "killed": 115,
+  "survivors": 15,
+  "by_cause": {
+   "other: needs manual inspection (equivalent or gap)": 12,
+   "data table / threshold constant not hit by any generated input": 3
+  }
+ },
+ "app5_kotlin": {
+  "mutants": 130,
+  "killed": 102,
+  "survivors": 28,
+  "by_cause": {
+   "data table / threshold constant not hit by any generated input": 5,
+   "other: needs manual inspection (equivalent or gap)": 7,
+   "input-FILE parsing (rules/conf/extract file): needs file-content mutation cases": 10,
+   "error/usage text or exit path (stderr not compared; error pages need more error-path cases)": 6
+  }
+ },
+ "app6_native": {
+  "mutants": 130,
+  "killed": 85,
+  "survivors": 45,
+  "by_cause": {
+   "other: needs manual inspection (equivalent or gap)": 18,
+   "unreachable_by_adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original CLI flags untested)": 22,
+   "input-FILE parsing (rules/conf/extract file): needs file-content mutation cases": 5
+  }
+ },
+ "app7_php": {
+  "mutants": 130,
+  "killed": 98,
+  "survivors": 32,
+  "by_cause": {
+   "other: needs manual inspection (equivalent or gap)": 29,
+   "error/usage text or exit path (stderr not compared; error pages need more error-path cases)": 3
+  }
+ }
+}
+
+105 other: needs manual inspection (equivalent or gap)
+31 numeric/time STRING parsing forms (hex/binary/exponent/tz/fractional): needs a string-form generator
+28 input-FILE parsing (rules/conf/extract file): needs file-content mutation cases
+22 unreachable_by_adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original CLI flags untested)
+13 data table / threshold constant not hit by any generated input
+13 error/usage text or exit path (stderr not compared; error pages need more error-path cases)
+TOTAL 910 698 76.7%

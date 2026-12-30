@@ -60,6 +60,8 @@ LOCAL.update(TRACKB)
 from .deploy_tools import DEPLOY; LOCAL.update(DEPLOY)   # deploy pack: dockerfile_read, helm_read, hcl_read, ci_read, deploy_graph
 from .pydisasm import py_disasm; LOCAL["py_disasm"] = py_disasm   # py_disasm: static Python bytecode analysis
 from .gopack import go_pack; from .rustpack import rust_pack; from .disasm import native_disasm; LOCAL.update(go_pack=go_pack, rust_pack=rust_pack, native_disasm=native_disasm)   # static Go/Rust/objdump packs
+from .difftest.tool import difftest; from .ledger import ledger; LOCAL.update(difftest=difftest, ledger=ledger)   # P1: differential verification (sandbox) + conversion ledger
+from .planner import unit_planner; LOCAL["unit_planner"] = unit_planner   # P2: conversion-unit planner
 DOC = {
     "native_decompile_all": "Export pseudo-C for many functions to a resumable directory (src/<addr>_<name>.c + index.jsonl with status/sha256/callers/callees); filters names=regex, ranges, user_only (drops CRT/PLT/startup). Re-run after a kill: finished functions are not redone. Returns counts + paths + first entries only.",
     "native_decompile_batch": "Pseudo-C text of specific comma-separated functions (names/0xADDR), from the bulk export when fresh; paged.",
