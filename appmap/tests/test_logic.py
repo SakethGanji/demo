@@ -2,6 +2,7 @@
 import unittest
 
 from appmap.identity import find, fingerprint, key
+from appmap.match import ExactMatcher, Matcher
 from appmap.model import Element, Screen
 from appmap.safety import Policy
 
@@ -32,6 +33,36 @@ class Identity(unittest.TestCase):
         s = screen("Main", ("button", "Edit"), ("button", "Edit"))
         second = s.elements[2]
         self.assertEqual(find(s, key(s, second)), second)
+
+
+def menu(*items):
+    bar = screen("Editor", ("menu", "File"), ("button", "Find"))
+    bar.elements[2:2] = [Element(10 + i, "menuitem", name, (1, i), 2, actions=("click",))
+                         for i, name in enumerate(items)]
+    return bar
+
+
+class Matching(unittest.TestCase):
+    def test_open_menu_is_the_same_screen(self):
+        self.assertNotEqual(fingerprint(menu()), fingerprint(menu("New", "Open")))
+        self.assertEqual(Matcher().similarity(menu(), menu("New", "Open")), 1.0)
+
+    def test_modified_marker_is_ignored(self):
+        self.assertEqual(Matcher().similarity(screen("Doc 1"), screen("*Doc 1")), 1.0)
+
+    def test_different_windows_and_pages_stay_apart(self):
+        rows = [("button", n) for n in "ABCD"]
+        self.assertEqual(Matcher().similarity(screen("Open", *rows), screen("Save As", *rows)), 0.0)
+        other = screen("App", ("button", "A"), ("button", "B"), ("button", "X"), ("button", "Y"))
+        self.assertLess(Matcher().similarity(screen("App", *rows), other), 0.9)
+
+    def test_threshold(self):
+        many = [("button", f"b{c}") for c in "abcdefghijklmnopqrst"]
+        score = Matcher().similarity(screen("App", *many), screen("App", *many, ("button", "extra")))
+        self.assertTrue(0.9 < score < 1)
+        self.assertEqual(ExactMatcher().similarity(menu(), menu("New")), 0.0)
+        with self.assertRaises(ValueError):
+            Matcher(0)
 
 
 class Safety(unittest.TestCase):

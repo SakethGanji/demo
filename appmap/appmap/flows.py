@@ -64,10 +64,12 @@ def shown(screen: Screen) -> list[str]:
 
 def take_step(session: Session, store: Store | None, step: Step, allow_risky: bool = False) -> Outcome:
     """Perform one step and, if a store is given, add what happened to the map."""
-    source = fingerprint(session.screen)
+    before = session.screen
+    source = store.add_screen(before, session) if store else ""
     outcome = session.perform(step.target, step.action, step.text if step.action == TYPE else None, allow_risky)
     if store:
-        destination = store.add_screen(session.screen, session) if outcome.status == OK else source
+        after = (before, step.action, step.target.role, step.label)
+        destination = store.add_screen(session.screen, session, after) if outcome.status == OK else source
         store.add_edge(source, destination, step.action, step.target.role, step.label,
                        outcome.status, outcome.note, outcome.effects)
     return outcome

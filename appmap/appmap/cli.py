@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import containerize, drivers, query, report, tracing
+from . import containerize, drivers, match, query, report, tracing
 from .drivers import DriverError
 from .explorer import Explorer, Limits
 from .flows import Flow, replay
@@ -57,6 +57,11 @@ def parser() -> argparse.ArgumentParser:
     route = add("route", common, "show how to get to a screen")
     route.add_argument("destination")
     route.add_argument("--from", dest="start")
+    for name in ("explore", "record"):
+        sub = commands.choices[name]
+        sub.add_argument("--matcher", default="near", help="near, exact, or module:Class")
+        sub.add_argument("--similarity", type=float, default=0.9,
+                         help="how alike (0-1) two states of a window must be to count as one screen")
     return main
 
 
@@ -95,7 +100,8 @@ def on_virtual_display(argv: list[str], extra_env: tuple[str, ...]) -> int:
     # The throwaway HOME is set before the session bus starts, so services the
     # bus starts for the app don't see your real one.
     with tempfile.TemporaryDirectory(prefix="appmap-session-") as home:
-        env = {**isolated_env(home, (*extra_env, "APPMAP_DEBUG")), VIRTUAL: "1", "GDK_BACKEND": "x11"}
+        passed = (*extra_env, "APPMAP_DEBUG", "APPMAP_FREEFALL_BIN")
+        env = {**isolated_env(home, passed), VIRTUAL: "1", "GDK_BACKEND": "x11"}
         return subprocess.call(["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *command], env=env)
 
 
@@ -142,7 +148,7 @@ def run(args, app: list[str]) -> int:
         return 0
 
     if args.command == "explore":
-        store = Store(args.out)
+        store = Store(args.out, match.create(args.matcher, args.similarity))
         with session_for(args, app) as session:
             result = Explorer(session, store, Limits(actions=args.max_actions, rows=args.rows)).run()
         print(f"screens={len(store.screens())} actions={result.actions} restarts={result.restarts} "
@@ -151,7 +157,7 @@ def run(args, app: list[str]) -> int:
         return 0
 
     if args.command == "record":
-        store = Store(args.out)
+        store = Store(args.out, match.create(args.matcher, args.similarity))
         with session_for(args, app) as session:
             flow = record(session, store, args.name)
         report.export(store)

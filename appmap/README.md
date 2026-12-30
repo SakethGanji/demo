@@ -17,6 +17,12 @@ sudo apt install python3-gi gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core \
 Use the system Python (the one `python3-gi` is installed for). Apps run on a
 hidden virtual display, so the tool never touches your own desktop.
 
+**Reused driver (optional):** `--driver freefall` controls apps through
+[Freefall](https://github.com/walidboulanouar/freefall)'s client, built
+unmodified by `scripts/build_freefall.py`. It is the intended route to Windows,
+which is untested. On Linux it currently finds less than the default driver. See
+[docs/freefall-driver.md](docs/freefall-driver.md).
+
 ## The loop
 
 Run from this folder. `APP` here is the bundled test app.
@@ -81,9 +87,12 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 
 - **Linux only, and only GTK apps tried.** Qt, Java, Electron and Wine are untested.
 - Custom-drawn or remote-desktop screens expose nothing to read.
-- Screen matching is structural. It can split one screen into several (Mousepad:
-  menu states become separate screens) or merge two that differ only in text
-  (`verify` does compare the text).
+- Screen matching is structural. States of one window (same title and kind) that
+  are alike once open menus are ignored count as one screen (`--similarity`,
+  default 0.9; `--matcher exact` turns this off). Large pages that share a title
+  and differ in a control or two will be merged, though new controls are still
+  tried. Screens that differ only in text are merged too (`verify` does compare
+  the text).
 - Recording is guided (you choose from a list). Watching someone use the app with
   a mouse is not built.
 - `containerize` is a heuristic draft. It misses files the app imports or reads

@@ -1,2 +1,3 @@
 appmap-out*/
 __pycache__/
+build/

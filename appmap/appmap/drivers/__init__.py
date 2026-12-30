@@ -5,7 +5,8 @@ from __future__ import annotations
 from ..plugins import load
 from .base import Driver, DriverError
 
-DRIVERS = {"atspi": "appmap.drivers.atspi:AtspiDriver"}
+DRIVERS = {"atspi": "appmap.drivers.atspi:AtspiDriver",
+           "freefall": "appmap.drivers.freefall:FreefallDriver"}
 
 __all__ = ["DRIVERS", "Driver", "DriverError", "create"]
 

@@ -23,6 +23,7 @@
 | A platform (Windows, macOS, web) | Subclass `Driver`, register in `drivers/__init__.py` or pass `--driver module:Class` | `drivers/base.py` |
 | A tracer (Procmon, ETW, proxy) | Subclass `Tracer`, register in `tracing/__init__.py` or pass `--tracer module:Class` | `tracing/base.py` |
 | Safety rules | Subclass `Policy`, override `reason_to_block`, pass `--policy module:Class` (or use `--deny`) | `safety.py` |
+| Which states are one screen | Subclass `Matcher`, override `stripped` or `similarity`, pass `--matcher module:Class` | `match.py` |
 | A report or analysis | Read `store.screens()` and `store.edges()` | `store.py` |
 
 `tests/fakes.py` shows both interfaces implemented in about 60 lines. The driver

@@ -8,7 +8,8 @@ from appmap import containerize, query, report
 from appmap.drivers import DriverError, create
 from appmap.explorer import Explorer
 from appmap.flows import Flow, replay
-from appmap.model import Effect
+from appmap.match import ExactMatcher
+from appmap.model import CLICK, Effect, Element, Screen
 from appmap.recorder import record
 from appmap.safety import Policy
 from appmap.session import Session
@@ -111,6 +112,51 @@ class Workflow(unittest.TestCase):
         self.assertIsInstance(create("tests.fakes:FakeDriver"), FakeDriver)
         with self.assertRaises(ValueError):
             create("nope")
+
+
+# The same window before and after opening a menu.
+class MenuDriver(FakeDriver):
+    STATES = {"closed": [("menu", "File", "open", 1), ("button", "Help", "closed", 1)],
+              "open": [("menu", "File", "closed", 1), ("menuitem", "About", "about", 2),
+                       ("menuitem", "Delete all", "open", 2), ("button", "Help", "open", 1)],
+              "about": [("button", "Close", "closed", 1)]}
+
+    def __init__(self):
+        super().__init__(self.STATES)
+
+    def snapshot(self):
+        title = "About" if self.here == "about" else "Editor"
+        elements = [Element(0, "window", title, (), 0)]
+        elements += [Element(i, role, name, (i,), depth, actions=(CLICK,))
+                     for i, (role, name, _, depth) in enumerate(self.app[self.here], 1)]
+        return Screen(title, elements)
+
+    def act(self, element, action, text=""):
+        self.pressed.append(element.name)
+        self.here = self.app[self.here][element.id - 1][2]
+
+
+class NearDuplicates(unittest.TestCase):
+    def crawl(self, **options):
+        with tempfile.TemporaryDirectory() as directory:
+            driver, store = MenuDriver(), Store(directory, **options)
+            result = Explorer(Session(driver, ["fake"]), store).run()
+            self.assertEqual(result.replay_failures, 0)
+            self.assertNotIn("Delete all", driver.pressed)
+            report.export(store)
+            return driver, store.screens(), store.edges()
+
+    def test_menu_state_is_merged_but_its_controls_are_still_tried(self):
+        driver, screens, edges = self.crawl()
+        self.assertEqual([s["title"] for s in screens], ["Editor", "About"])
+        self.assertIn("About", driver.pressed)
+        self.assertEqual(driver.pressed.count("Help"), 1)   # not again from the menu state
+        self.assertIn(("Editor", "About"), query.search(screens, "about"))
+        self.assertEqual([e["name"] for e in query.route(screens, edges, "About")], ["File", "About"])
+        self.assertIn("blocked", [e["status"] for e in edges if e["name"] == "Delete all"])
+
+    def test_exact_matcher_keeps_states_apart(self):
+        self.assertEqual(len(self.crawl(matcher=ExactMatcher())[1]), 3)
 
 
 class Containerize(unittest.TestCase):

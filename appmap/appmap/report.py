@@ -37,7 +37,7 @@ def markdown(screens: list[dict], edges: list[dict]) -> str:
 
 def export(store: Store) -> str:
     screens, edges = store.screens(), store.edges()
-    brief = [{k: v for k, v in s.items() if k != "elements"} for s in screens]
+    brief = [{k: v for k, v in s.items() if k not in ("elements", "revealed")} for s in screens]
     with open(os.path.join(store.directory, "map.json"), "w") as handle:
         json.dump({"screens": brief, "edges": edges}, handle, indent=2)
     path = os.path.join(store.directory, "report.md")

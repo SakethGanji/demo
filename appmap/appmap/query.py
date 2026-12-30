@@ -21,6 +21,9 @@ def route(screens: list[dict], edges: list[dict], destination: str,
     def titled(text):
         return [s["id"] for s in screens if text.casefold() in s["title"].casefold()]
 
+    # Some controls only exist after another action on the same screen (a menu).
+    opening = {(s["id"], role, name): [{"action": a, "role": r, "name": n} for a, r, n in via]
+               for s in screens for role, name, via in s.get("revealed", [])}
     goals = set(titled(destination))
     origins = titled(start) if start else [s["id"] for s in screens[:1]]
     queue = deque((origin, []) for origin in origins)
@@ -32,5 +35,6 @@ def route(screens: list[dict], edges: list[dict], destination: str,
         for edge in edges:
             if edge["source"] == here and edge["status"] == "ok" and edge["target"] not in seen:
                 seen.add(edge["target"])
-                queue.append((edge["target"], path + [edge]))
+                before = opening.get((here, edge["role"], edge["name"]), [])
+                queue.append((edge["target"], path + before + [edge]))
     return None
