@@ -13,7 +13,15 @@ def fields_of(adapter, cfg):
 
 
 def _field(out, f):
-    v = (out or {}).get(f)
+    """Besides raw fields: stderr_empty ('empty'|'nonempty'), exit_class ('zero'|'nonzero'): coarse comparisons that ignore message wording. A rewrite that does not report stderr counts as ''."""
+    o = out or {}
+    if f == "stderr_empty":
+        return "nonempty" if str(o.get("stderr") or "").strip() else "empty"
+    if f == "exit_class":
+        return "zero" if o.get("exit") == 0 else "nonzero"
+    if f == "stderr":
+        return str(o.get("stderr") or "")
+    v = o.get(f)
     return v if isinstance(v, str) else json.dumps(v)
 
 
@@ -22,7 +30,7 @@ def diff_fields(a_out, b_out, adapter, cfg):
     rules = cfg.get("normalise", [])
     per, worst = {}, "EXACT"
     for f in fields_of(adapter, cfg):
-        v, used = compare_text(_field(a_out, f), _field(b_out, f), rules if f in ("body", "stdout", "resp") else [])
+        v, used = compare_text(_field(a_out, f), _field(b_out, f), rules if f in ("body", "stdout", "resp", "stderr") else [])
         per[f] = (v, used)
         if v == "DIFFERENT":
             worst = "DIFFERENT"
@@ -34,10 +42,10 @@ def diff_fields(a_out, b_out, adapter, cfg):
 def classify(a_out, b_out, fields, err):
     cl = []
     if err:
-        cl.append("rewrite_timeout" if err == "timeout" else "rewrite_exception")
+        cl.append("rewrite_timeout" if str(err).startswith("timeout") else "rewrite_exception")
     for f in fields:
         a, b = _field(a_out, f), _field(b_out, f)
-        if f in ("status", "exit"):
+        if f in ("status", "exit", "exit_class"):
             cl.append(f + "_mismatch")
         elif NUM.sub("#", a) == NUM.sub("#", b):
             cl.append(f + "_numeric_value")

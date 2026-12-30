@@ -74,6 +74,19 @@ check("rewrite crash mid-run: cases 6.. DIVERGENT rewrite_exception with reason"
 r = runner.replay({**rw("hang"), "normalise": ["json_order"], "case_timeout": 2}, orc, None)
 bd = [c for c in r["cases"] if c["verdict"] == "DIVERGENT"]
 check("rewrite hang: timeout -> DIVERGENT rewrite_timeout (not a hang of the harness)", bool(bd) and bd[0]["id"] == "c04" and "rewrite_timeout" in r["divergence_classes"])
+# hang isolation: one hanging case must not take the rest of the batch with it
+(T / "rw_hang1.py").write_text("import sys, json, time\nfor l in sys.stdin:\n    r = json.loads(l)\n    if r['a'] == 4: time.sleep(60)\n    print(json.dumps({'result': {'n': r['a'], 'sum': '%.2f' % (r['a'] + r['b'])}}) if not r.get('boom') else json.dumps({'error': 'Boom'}), flush=True)\n")
+t0 = __import__("time").time()
+r = runner.replay({**cfg, "rewrite": {"argv": [py, "-I", str(T / "rw_hang1.py")]}, "normalise": ["json_order"], "case_timeout": 2}, orc, None)
+bd = [c["id"] for c in r["cases"] if c["verdict"] == "DIVERGENT"]
+check("hang isolation: only the hanging case is DIVERGENT rewrite_timeout, the other 20 reproduced", bd == ["c04"] and r["reproduced"] == 20 and "rewrite_timeout" in r["divergence_classes"], f"{bd} {r['statement']}")
+check("hang isolation: events reported, batch not aborted in a loop (bounded time)", bool(r.get("isolation_events")) and __import__("time").time() - t0 < 40, str(r.get("isolation_events")))
+(T / "orig_hang1.py").write_text("import sys, json, time\nfor l in sys.stdin:\n    r = json.loads(l)\n    if r['a'] in (5, 6): time.sleep(60)\n    print(json.dumps({'result': {'n': r['a'], 'sum': '%.2f' % (r['a'] + r['b'])}}) if not r.get('boom') else json.dumps({'error': 'Boom'}), flush=True)\n")
+ho, _ = runner.record({**cfg, "name": "oh", "orig": {"argv": [py, "-I", str(T / "orig_hang1.py")]}, "case_timeout": 2}, loaded[:9], T / "o")
+hr = runner.replay({**cfg, "name": "oh"}, ho, None)
+check("hang isolation (original): the 2 hanging cases UNRESOLVED, the other 7 recorded and reproduced", hr["counts"]["UNRESOLVED"] == 2 and hr["reproduced"] == 7 and {c["id"] for c in hr["cases"] if c["verdict"] == "UNRESOLVED"} == {"c05", "c06"}, hr["statement"])
+rc = runner.replay({**rw("crash"), "normalise": ["json_order"], "isolate": "all"} if False else {**cfg, "rewrite": {**rw("crash")["rewrite"], "isolate": "all"}, "normalise": ["json_order"]}, orc, None)
+check("isolate=all: a crash is charged to its own case, later cases restart and are answered", 0 < sum(c["verdict"] == "DIVERGENT" for c in rc["cases"]) < 16, rc["statement"])
 pc = {**cfg, "orig": {**cfg["orig"], "per_case": True}, "rewrite": {**cfg["rewrite"], "per_case": True}}
 o2, _ = runner.record(pc, loaded[:6], T / "o2")
 check("per_case mode (one process per request) works", runner.replay(pc, o2, None)["counts"]["EXACT"] == 6)
@@ -117,6 +130,32 @@ try:
     check("ledger: verified refused for the report with divergent cases", False)
 except LedgerError:
     check("ledger: verified refused for the report with divergent cases", True)
+# ledger: several reports per unit, prefix resolution
+L2 = Ledger(str(T / "l3.db"))
+for nm in ("pterm.alpha", "pterm.beta", "tax.compute"):
+    L2.add_unit(nm)
+for s_ in ("analyzed", "specified", "rewritten"):
+    L2.advance("tax", s_)
+check("ledger: unambiguous unit prefix resolves", L2.status()["per_state"]["rewritten"] == 1)
+try:
+    L2.advance("pterm", "analyzed")
+    check("ledger: ambiguous prefix refused with candidates", False)
+except LedgerError as e:
+    check("ledger: ambiguous prefix refused with candidates", "pterm.alpha" in str(e) and "pterm.beta" in str(e), str(e))
+L2.attach_report("tax", str(rp), kind="replay")
+fz = T / "fuzz.json"
+fz.write_text(json.dumps(runner.replay(rw("seven"), orc, None)))
+L2.attach_report("tax", str(fz), kind="fuzz")
+check("ledger: two reports (replay + fuzz) kept for one unit", sorted(r["kind"] for r in L2.reports("tax.compute")) == ["fuzz", "replay"])
+try:
+    L2.advance("tax", "verified")
+    check("ledger: verified refused when ANY attached report fails (fuzz has divergent cases)", False)
+except LedgerError as e:
+    check("ledger: verified refused when ANY attached report fails (fuzz has divergent cases)", "fuzz" in str(e), str(e))
+fz.write_text(json.dumps(self_rep))
+L2.attach_report("tax", str(fz), kind="fuzz")
+L2.advance("tax", "verified")
+check("ledger: re-attaching the fixed fuzz report replaces the failing numbers; verified accepted", L2.status()["per_state"]["verified"] == 1 and L2.verify_chain()[0])
 # java (optional)
 if shutil.which("javac") and shutil.which("java"):
     (T / "J.java").write_text('import java.io.*;public class J{public static void main(String[] a)throws Exception{BufferedReader r=new BufferedReader(new InputStreamReader(System.in));String l;while((l=r.readLine())!=null){System.out.println("{\\"result\\":{\\"n\\":"+l.length()+"}}");}}}')

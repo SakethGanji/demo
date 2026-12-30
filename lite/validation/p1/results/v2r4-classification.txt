@@ -1,0 +1,209 @@
+app1_servlet 115 / 130 15 survivors
+app2_dotnet 103 / 130 27 survivors
+app3_node 95 / 130 35 survivors
+app4_py 117 / 130 13 survivors
+app5_kotlin 103 / 130 27 survivors
+app6_native 85 / 130 45 survivors
+app7_php 102 / 130 28 survivors
+
+146 gap-or-equivalent: not classified automatically (see list)
+22 adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised)
+6 gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review)
+5 equivalent: algebraically neutral / initial value
+3 adapter: HEAD/OPTIONS are wire-level methods request() cannot express
+2 gap: error response path (needs a case that reaches the internal-error/404 branch of the ORIGINAL)
+2 gap: exit code/guess for a path the original handles as an unhandled exception (needs a case hitting it)
+2 equivalent: default argument never used by any caller
+2 equivalent (argued): working precision / DP-table initial value overwritten before use
+TOTAL 910 720 79.1%
+survivors argued equivalent or outside the adapter surface: 34; adjusted rate = 720/876 = 82.2% (every other survivor stays counted as a miss)
+app1_servlet | 16 | branch_drop | 116 | gap-or-equivalent: not classified automatically (see list) | if v is None or not re.fullmatch(r"[+-]?\d+", v) or abs(int(v)) > 2**31:
+app1_servlet | 59 | bool | 116 | gap-or-equivalent: not classified automatically (see list) | if v is None or not re.fullmatch(r"[+-]?\d+", v) or abs(int(v)) > 2**31:
+app1_servlet | 75 | const | 7 | gap-or-equivalent: not classified automatically (see list) | SEG = {"RETAIL": ("25000.00", "9500.00"), "PREMIUM": ("100000.00", "60000.00"),
+app1_servlet | 77 | const | 8 | gap-or-equivalent: not classified automatically (see list) | "CORP": ("2500000.00", "750000.00")}
+app1_servlet | 114 | const | 66 | gap-or-equivalent: not classified automatically (see list) | seg = str(q.get("seg")).upper() if q.get("seg") is not None else "NULL"
+app1_servlet | 115 | const | 67 | gap-or-equivalent: not classified automatically (see list) | iban = (q["iban"] if q.get("iban") is not None else "null").replace(" ", "")
+app1_servlet | 128 | cmp | 116 | gap-or-equivalent: not classified automatically (see list) | if v is None or not re.fullmatch(r"[+-]?\d+", v) or abs(int(v)) > 2**31:
+app1_servlet | 138 | ret | 150 | gap: error response path (needs a case that reaches the internal-error/404 branch of the ORIGINAL) | return 404, ""
+app1_servlet | 164 | const | 98 | gap-or-equivalent: not classified automatically (see list) | frac = re.search(r"\.(\d+)$", q["time"])
+app1_servlet | 171 | const | 118 | gap-or-equivalent: not classified automatically (see list) | return _json(500, "")
+app1_servlet | 179 | cmp | 147 | gap-or-equivalent: not classified automatically (see list) | elif path == "/api/status" or path.startswith("/api/status/"):
+app1_servlet | 200 | cmp | 99 | gap-or-equivalent: not classified automatically (see list) | after = t > CUTOFF or (t == CUTOFF and bool(frac) and int(frac[1]) > 0)
+app1_servlet | 201 | cmp | 99 | gap-or-equivalent: not classified automatically (see list) | after = t > CUTOFF or (t == CUTOFF and bool(frac) and int(frac[1]) > 0)
+app1_servlet | 210 | const | 147 | gap-or-equivalent: not classified automatically (see list) | elif path == "/api/status" or path.startswith("/api/status/"):
+app1_servlet | 247 | const | 99 | gap-or-equivalent: not classified automatically (see list) | after = t > CUTOFF or (t == CUTOFF and bool(frac) and int(frac[1]) > 0)
+app2_dotnet | 17 | branch_neg | 111 | gap-or-equivalent: not classified automatically (see list) | if lines and lines[-1] == "":
+app2_dotnet | 33 | cmp | 56 | gap-or-equivalent: not classified automatically (see list) | while n.weekday() >= 5:
+app2_dotnet | 51 | bool | 111 | gap-or-equivalent: not classified automatically (see list) | if lines and lines[-1] == "":
+app2_dotnet | 68 | const | 26 | gap-or-equivalent: not classified automatically (see list) | for f in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%
+app2_dotnet | 100 | ret | 80 | gap-or-equivalent: not classified automatically (see list) | return 0, "penalty=" + format(_round(Decimal(a[1]) * Decimal("0.0275"), 2, ROUND_HALF_EV
+app2_dotnet | 103 | ret | 84 | gap: exit code/guess for a path the original handles as an unhandled exception (needs a case hitting it) | return 1, ""  # original: unhandled .NET exception (exact exit code undetermined)
+app2_dotnet | 110 | cmp | 111 | gap-or-equivalent: not classified automatically (see list) | if lines and lines[-1] == "":
+app2_dotnet | 136 | cmp | 47 | gap-or-equivalent: not classified automatically (see list) | wh = _round(d * WH_RATE, 2, ROUND_HALF_UP) if (not tin and d > WH_MIN) else Decimal("0")
+app2_dotnet | 157 | const | 114 | gap-or-equivalent: not classified automatically (see list) | if len(ln) < 1:
+app2_dotnet | 176 | const | 21 | gap-or-equivalent: not classified automatically (see list) | return {"USD": 360, "GBP": 365, "EUR": 360}.get(ccy, 365)
+app2_dotnet | 195 | const | 57 | gap-or-equivalent: not classified automatically (see list) | n += timedelta(days=1)
+app2_dotnet | 206 | const | 84 | gap: exit code/guess for a path the original handles as an unhandled exception (needs a case hitting it) | return 1, ""  # original: unhandled .NET exception (exact exit code undetermined)
+app2_dotnet | 209 | const | 94 | gap-or-equivalent: not classified automatically (see list) | elif "A" <= c <= "I":
+app2_dotnet | 235 | const | 37 | gap-or-equivalent: not classified automatically (see list) | return (b.replace(hour=0, minute=0, second=0) - a.replace(hour=0, minute=0, second=0)).days
+app2_dotnet | 256 | arith | 80 | gap-or-equivalent: not classified automatically (see list) | return 0, "penalty=" + format(_round(Decimal(a[1]) * Decimal("0.0275"), 2, ROUND_HALF_EV
+app2_dotnet | 262 | const | 110 | gap-or-equivalent: not classified automatically (see list) | lines = f.read().replace("\r\n", "\n").replace("\r", "\n").split("\n")
+app2_dotnet | 263 | const | 110 | gap-or-equivalent: not classified automatically (see list) | lines = f.read().replace("\r\n", "\n").replace("\r", "\n").split("\n")
+app2_dotnet | 264 | const | 111 | gap-or-equivalent: not classified automatically (see list) | if lines and lines[-1] == "":
+app2_dotnet | 270 | const | 135 | gap-or-equivalent: not classified automatically (see list) | if a and a[0].lower() in ("ledgersvc", "glrecon") or (a and a[0].endswith(("LedgerSvc", "GlRecon
+app2_dotnet | 272 | const | 135 | gap-or-equivalent: not classified automatically (see list) | if a and a[0].lower() in ("ledgersvc", "glrecon") or (a and a[0].endswith(("LedgerSvc", "GlRecon
+app2_dotnet | 273 | const | 135 | gap-or-equivalent: not classified automatically (see list) | if a and a[0].lower() in ("ledgersvc", "glrecon") or (a and a[0].endswith(("LedgerSvc", "GlRecon
+app2_dotnet | 276 | const | 146 | gap-or-equivalent: not classified automatically (see list) | return 1, ""
+app2_dotnet | 300 | const | 99 | gap-or-equivalent: not classified automatically (see list) | d, neg = ord(c) - 48, False
+app2_dotnet | 303 | const | 124 | gap-or-equivalent: not classified automatically (see list) | exp = int(ln[1:11])
+app2_dotnet | 310 | const | 118 | gap-or-equivalent: not classified automatically (see list) | amt = zoned(ln[11:23].strip())
+app2_dotnet | 314 | const | 80 | gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review) | return 0, "penalty=" + format(_round(Decimal(a[1]) * Decimal("0.0275"), 2, ROUND_HALF_EV
+app2_dotnet | 315 | const | 80 | gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review) | return 0, "penalty=" + format(_round(Decimal(a[1]) * Decimal("0.0275"), 2, ROUND_HALF_EV
+app3_node | 4 | branch_drop | 25 | gap-or-equivalent: not classified automatically (see list) | if v is None:
+app3_node | 11 | branch_drop | 39 | gap-or-equivalent: not classified automatically (see list) | if s == "":
+app3_node | 22 | branch_drop | 53 | gap-or-equivalent: not classified automatically (see list) | if math.isnan(x) or math.isinf(x):
+app3_node | 83 | const | 9 | gap-or-equivalent: not classified automatically (see list) | PROTO_KEYS = {"constructor", "toString", "valueOf", "hasOwnProperty", "isPrototypeOf",
+app3_node | 86 | const | 10 | gap-or-equivalent: not classified automatically (see list) | "propertyIsEnumerable", "toLocaleString", "__proto__", "__defineGetter__",
+app3_node | 87 | const | 10 | gap-or-equivalent: not classified automatically (see list) | "propertyIsEnumerable", "toLocaleString", "__proto__", "__defineGetter__",
+app3_node | 88 | const | 10 | gap-or-equivalent: not classified automatically (see list) | "propertyIsEnumerable", "toLocaleString", "__proto__", "__defineGetter__",
+app3_node | 102 | ret | 62 | gap-or-equivalent: not classified automatically (see list) | return x
+app3_node | 110 | bool | 92 | gap-or-equivalent: not classified automatically (see list) | if hh == 24 and (mi or ss):
+app3_node | 112 | arith | 99 | gap-or-equivalent: not classified automatically (see list) | days = (base - _dt.date(1970, 1, 1)).days + d - 1
+app3_node | 113 | arith | 100 | gap-or-equivalent: not classified automatically (see list) | t = ((days * 24 + hh) * 60 + mi) * 60 + ss
+app3_node | 116 | branch_drop | 110 | gap-or-equivalent: not classified automatically (see list) | if part == "":
+app3_node | 124 | branch_drop | 149 | gap-or-equivalent: not classified automatically (see list) | if mult_json is not None:
+app3_node | 180 | bool | 92 | gap-or-equivalent: not classified automatically (see list) | if hh == 24 and (mi or ss):
+app3_node | 187 | arith | 104 | gap-or-equivalent: not classified automatically (see list) | return float(t * 1000 + ms)
+app3_node | 206 | cmp | 161 | gap-or-equivalent: not classified automatically (see list) | if dv < lim:
+app3_node | 245 | cmp | 90 | gap-or-equivalent: not classified automatically (see list) | if not (1 <= mo <= 12 and 1 <= d <= 31 and hh <= 24 and mi <= 59 and ss <= 59):
+app3_node | 249 | const | 96 | gap-or-equivalent: not classified automatically (see list) | base = _dt.date(y, mo, 1)
+app3_node | 250 | arith | 100 | gap-or-equivalent: not classified automatically (see list) | t = ((days * 24 + hh) * 60 + mi) * 60 + ss
+app3_node | 253 | cmp | 102 | gap-or-equivalent: not classified automatically (see list) | sign = 1 if tz[0] == "+" else -1
+app3_node | 255 | arith | 103 | gap-or-equivalent: not classified automatically (see list) | t -= sign * (int(tz[1:3]) * 3600 + int(tz[4:6]) * 60)
+app3_node | 262 | const | 148 | gap-or-equivalent: not classified automatically (see list) | body = {"tier": name}
+app3_node | 263 | const | 151 | gap-or-equivalent: not classified automatically (see list) | body["points"] = None
+app3_node | 266 | const | 154 | gap-or-equivalent: not classified automatically (see list) | u = math.floor(n * rate * 100 * max(a, 0 if (s in MCC and MCC[s] == 0) else 1) * 1)
+app3_node | 322 | const | 48 | gap-or-equivalent: not classified automatically (see list) | return float(s.replace("Infinity", "inf"))
+app3_node | 328 | const | 90 | gap-or-equivalent: not classified automatically (see list) | if not (1 <= mo <= 12 and 1 <= d <= 31 and hh <= 24 and mi <= 59 and ss <= 59):
+app3_node | 332 | const | 90 | gap-or-equivalent: not classified automatically (see list) | if not (1 <= mo <= 12 and 1 <= d <= 31 and hh <= 24 and mi <= 59 and ss <= 59):
+app3_node | 333 | const | 90 | gap-or-equivalent: not classified automatically (see list) | if not (1 <= mo <= 12 and 1 <= d <= 31 and hh <= 24 and mi <= 59 and ss <= 59):
+app3_node | 334 | const | 94 | gap-or-equivalent: not classified automatically (see list) | ms = int((frac or "0").ljust(3, "0")[:3])
+app3_node | 340 | const | 102 | gap-or-equivalent: not classified automatically (see list) | sign = 1 if tz[0] == "+" else -1
+app3_node | 342 | arith | 103 | gap-or-equivalent: not classified automatically (see list) | t -= sign * (int(tz[1:3]) * 3600 + int(tz[4:6]) * 60)
+app3_node | 374 | const | 228 | adapter: HEAD/OPTIONS are wire-level methods request() cannot express | if fn is None or method not in ("GET", "HEAD"):
+app3_node | 378 | const | 102 | gap-or-equivalent: not classified automatically (see list) | sign = 1 if tz[0] == "+" else -1
+app3_node | 382 | const | 114 | gap-or-equivalent: not classified automatically (see list) | k = unquote_plus(k, errors="strict"); v = unquote_plus(v, errors="strict")
+app3_node | 410 | const | 99 | gap-or-equivalent: not classified automatically (see list) | days = (base - _dt.date(1970, 1, 1)).days + d - 1
+app4_py | 41 | const | 12 | gap-or-equivalent: not classified automatically (see list) | SHORTAGE_WAIVE = D("50.00")
+app4_py | 43 | const | 16 | gap-or-equivalent: not classified automatically (see list) | STATUS = {"C": "CURRENT", "G": "IN_GRACE", "L": "LATE", "F": "FORECLOSURE_REVIEW",
+app4_py | 44 | const | 16 | gap-or-equivalent: not classified automatically (see list) | STATUS = {"C": "CURRENT", "G": "IN_GRACE", "L": "LATE", "F": "FORECLOSURE_REVIEW",
+app4_py | 47 | const | 17 | gap-or-equivalent: not classified automatically (see list) | "B": "BANKRUPT_HOLD", "Z": "PAID_OFF"}
+app4_py | 59 | const | 59 | equivalent: default argument never used by any caller | def escrow_analysis(annual_tax, annual_ins, balance, months_paid_in=12):
+app4_py | 133 | arith | 64 | equivalent: algebraically neutral / initial value | shortage = required_now + target - D(balance) - monthly * months_paid_in + target - target  # de
+app4_py | 143 | const | 78 | gap-or-equivalent: not classified automatically (see list) | return min(45 * 2 ** n, 1800)
+app4_py | 172 | const | 23 | gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review) | return D(x).quantize(D("0.01"), rounding=ROUND_HALF_UP)
+app4_py | 179 | arith | 64 | equivalent: algebraically neutral / initial value | shortage = required_now + target - D(balance) - monthly * months_paid_in + target - target  # de
+app4_py | 184 | const | 90 | gap-or-equivalent: not classified automatically (see list) | return [r[0] for r in rows if pmi_removable(r[1], r[2])]
+app4_py | 207 | arith | 64 | equivalent: algebraically neutral / initial value | shortage = required_now + target - D(balance) - monthly * months_paid_in + target - target  # de
+app4_py | 228 | const | 199 | adapter: HEAD/OPTIONS are wire-level methods request() cannot express | if method not in ("GET", "HEAD", "OPTIONS"):
+app4_py | 249 | const | 188 | adapter: HEAD/OPTIONS are wire-level methods request() cannot express | if method not in ("GET", "HEAD", "OPTIONS"):
+app5_kotlin | 0 | const | 9 | gap-or-equivalent: not classified automatically (see list) | BLOCK_AT = 85
+app5_kotlin | 1 | const | 10 | gap-or-equivalent: not classified automatically (see list) | REVIEW_FLOOR = 55
+app5_kotlin | 8 | branch_drop | 126 | gap-or-equivalent: not classified automatically (see list) | if not argv:
+app5_kotlin | 27 | const | 125 | equivalent: default argument never used by any caller | def run(argv, stdin="", cwd="."):
+app5_kotlin | 48 | const | 46 | equivalent (argued): working precision / DP-table initial value overwritten before use | c.prec = 80
+app5_kotlin | 51 | const | 52 | gap-or-equivalent: not classified automatically (see list) | for raw in re.split(r"\r\n|\n|\r", text):
+app5_kotlin | 74 | branch_neg | 149 | gap-or-equivalent: not classified automatically (see list) | if "--rules" not in m:
+app5_kotlin | 75 | branch_drop | 149 | gap-or-equivalent: not classified automatically (see list) | if "--rules" not in m:
+app5_kotlin | 90 | cmp | 108 | gap-or-equivalent: not classified automatically (see list) | action = "BLOCK" if score >= BLOCK_AT else ("REVIEW" if score >= max(REVIEW_FLOOR, review) else
+app5_kotlin | 95 | const | 120 | gap-or-equivalent: not classified automatically (see list) | m[argv[i]] = "true"
+app5_kotlin | 97 | arith | 127 | gap-or-equivalent: not classified automatically (see list) | return 0, USAGE + "\n"
+app5_kotlin | 106 | const | 19 | equivalent (argued): working precision / DP-table initial value overwritten before use | d = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+app5_kotlin | 114 | const | 32 | gap-or-equivalent: not classified automatically (see list) | return re.sub(r"\s+", " ", s).strip()
+app5_kotlin | 115 | const | 32 | gap-or-equivalent: not classified automatically (see list) | return re.sub(r"\s+", " ", s).strip()
+app5_kotlin | 117 | const | 39 | gap-or-equivalent: not classified automatically (see list) | if lev(x, y) <= (2 if len(y) >= 9 else 0):
+app5_kotlin | 120 | const | 47 | gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review) | return (a * FX.get(ccy, Decimal(1))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+app5_kotlin | 131 | const | 127 | gap-or-equivalent: not classified automatically (see list) | return 0, USAGE + "\n"
+app5_kotlin | 140 | const | 149 | gap-or-equivalent: not classified automatically (see list) | if "--rules" not in m:
+app5_kotlin | 141 | const | 151 | gap-or-equivalent: not classified automatically (see list) | raise Fail("simulate mode removed")
+app5_kotlin | 146 | const | 39 | gap-or-equivalent: not classified automatically (see list) | if lev(x, y) <= (2 if len(y) >= 9 else 0):
+app5_kotlin | 164 | const | 146 | gap-or-equivalent: not classified automatically (see list) | m.get("--ccy", "USD"), amounts, "--cash" in m)
+app5_kotlin | 174 | const | 53 | gap-or-equivalent: not classified automatically (see list) | line = raw.split("#", 1)[0].strip()
+app5_kotlin | 199 | const | 59 | gap-or-equivalent: not classified automatically (see list) | inner = line.split("[", 1)[-1] if "[" in line else line
+app5_kotlin | 204 | arith | 79 | gap-or-equivalent: not classified automatically (see list) | raise Fail("bad dsl line: " + line)
+app5_kotlin | 216 | const | 68 | gap-or-equivalent: not classified automatically (see list) | raise Fail("threshold")
+app5_kotlin | 236 | const | 71 | gap-or-equivalent: not classified automatically (see list) | after = line.split(" when ", 1)[1] if " when " in line else line
+app5_kotlin | 246 | const | 101 | gap-or-equivalent: not classified automatically (see list) | raise Fail("unknown cond " + c)
+app6_native | 1 | ret | 34 | gap-or-equivalent: not classified automatically (see list) | return "".join(ch if (i < 6 or len(s) <= i + 4) else "#" for i, ch in enumerate(s))
+app6_native | 3 | branch_drop | 41 | gap-or-equivalent: not classified automatically (see list) | if v[:1] in "+-":
+app6_native | 7 | branch_neg | 152 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if port > 0:
+app6_native | 8 | branch_drop | 152 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if port > 0:
+app6_native | 15 | const | 40 | equivalent: algebraically neutral / initial value | j = 0
+app6_native | 22 | branch_drop | 60 | gap-or-equivalent: not classified automatically (see list) | if val == "":
+app6_native | 41 | const | 132 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | def run(argv, stdin="", cwd="."):
+app6_native | 43 | cmp | 137 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | while i < len(a):
+app6_native | 44 | branch_neg | 138 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-c" and i + 1 < len(a):
+app6_native | 47 | branch_drop | 142 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-p" and i + 1 < len(a):
+app6_native | 48 | cmp | 152 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if port > 0:
+app6_native | 51 | const | 42 | gap-or-equivalent: not classified automatically (see list) | j = 1
+app6_native | 56 | bool | 55 | gap-or-equivalent: not classified automatically (see list) | if line.startswith("#") or "=" not in line:
+app6_native | 85 | const | 146 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | i += 1
+app6_native | 88 | arith | 154 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | return 0, handle_stream(bytes.fromhex("".join(stdin.split()))).hex() + "\n"
+app6_native | 90 | const | 17 | gap-or-equivalent: not classified automatically (see list) | CFG.update(banner="fxd", port=7411, max_conn=32, t1=40)
+app6_native | 95 | const | 48 | equivalent: algebraically neutral / initial value | n = 0
+app6_native | 100 | const | 57 | gap-or-equivalent: not classified automatically (see list) | body = line.lstrip("=")  # strtok skips leading delimiters
+app6_native | 103 | const | 62 | gap-or-equivalent: not classified automatically (see list) | if key == "listen_port":
+app6_native | 113 | const | 92 | gap-or-equivalent: not classified automatically (see list) | if n > 0x200:
+app6_native | 129 | const | 134 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | conf, port = "fxd.conf", -1
+app6_native | 130 | cmp | 138 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-c" and i + 1 < len(a):
+app6_native | 131 | cmp | 138 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-c" and i + 1 < len(a):
+app6_native | 133 | cmp | 142 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-p" and i + 1 < len(a):
+app6_native | 136 | const | 153 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | CFG["port"] = port
+app6_native | 138 | bool | 34 | gap-or-equivalent: not classified automatically (see list) | return "".join(ch if (i < 6 or len(s) <= i + 4) else "#" for i, ch in enumerate(s))
+app6_native | 140 | const | 41 | gap-or-equivalent: not classified automatically (see list) | if v[:1] in "+-":
+app6_native | 141 | const | 49 | gap-or-equivalent: not classified automatically (see list) | return ((n + 2**31) % 2**32) - 2**31
+app6_native | 142 | const | 49 | gap-or-equivalent: not classified automatically (see list) | return ((n + 2**31) % 2**32) - 2**31
+app6_native | 148 | const | 58 | gap-or-equivalent: not classified automatically (see list) | key, rest = body.split("=", 1) if "=" in body else (body, "")
+app6_native | 150 | const | 63 | gap-or-equivalent: not classified automatically (see list) | CFG["port"] = _cint(val)
+app6_native | 184 | const | 138 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-c" and i + 1 < len(a):
+app6_native | 185 | arith | 138 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-c" and i + 1 < len(a):
+app6_native | 187 | const | 142 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-p" and i + 1 < len(a):
+app6_native | 188 | arith | 142 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-p" and i + 1 < len(a):
+app6_native | 198 | const | 59 | gap-or-equivalent: not classified automatically (see list) | val = rest.replace("\r", "\n").split("\n")[0] if rest[:1] not in ("\r", "\n") else ""
+app6_native | 228 | const | 138 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-c" and i + 1 < len(a):
+app6_native | 230 | const | 142 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | if a[i] == "-p" and i + 1 < len(a):
+app6_native | 234 | const | 34 | gap-or-equivalent: not classified automatically (see list) | return "".join(ch if (i < 6 or len(s) <= i + 4) else "#" for i, ch in enumerate(s))
+app6_native | 235 | arith | 34 | gap-or-equivalent: not classified automatically (see list) | return "".join(ch if (i < 6 or len(s) <= i + 4) else "#" for i, ch in enumerate(s))
+app6_native | 241 | const | 108 | gap-or-equivalent: not classified automatically (see list) | amt = int.from_bytes(pl[2:10], "big")
+app6_native | 253 | const | 143 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | port = _cint(a[i + 1])
+app6_native | 270 | const | 69 | gap-or-equivalent: not classified automatically (see list) | CFG["banner"] = val[:63]
+app6_native | 281 | const | 127 | adapter: rewrite-only run(argv) wrapper (harness drives handle_stream; original daemon CLI flags not exercised) | out += frame(0xFE, s.encode()[:199])
+app6_native | 283 | const | 115 | gap-or-equivalent: not classified automatically (see list) | out += frame(0x81, bytes([ccy, sp & 0xFF]) + (q & (2**64 - 1)).to_bytes(8, "big"))
+app7_php | 27 | branch_drop | 105 | gap-or-equivalent: not classified automatically (see list) | if not (1 <= mo <= 12 and 1 <= da <= 31):
+app7_php | 77 | ret | 34 | gap-or-equivalent: not classified automatically (see list) | return 1.0 if v else 0.0
+app7_php | 85 | cmp | 69 | gap-or-equivalent: not classified automatically (see list) | return v > str(n)
+app7_php | 88 | cmp | 76 | gap-or-equivalent: not classified automatically (see list) | return a <= b
+app7_php | 90 | branch_drop | 82 | gap-or-equivalent: not classified automatically (see list) | if part == "":
+app7_php | 94 | branch_drop | 89 | gap-or-equivalent: not classified automatically (see list) | if "[" in k and not k.startswith("["):
+app7_php | 110 | cmp | 143 | gap-or-equivalent: not classified automatically (see list) | if dti > cap:
+app7_php | 122 | branch_drop | 191 | gap-or-equivalent: not classified automatically (see list) | if isinstance(rt, list):
+app7_php | 136 | const | 32 | gap-or-equivalent: not classified automatically (see list) | return 0.0
+app7_php | 138 | const | 42 | gap-or-equivalent: not classified automatically (see list) | return 0
+app7_php | 172 | const | 152 | gap-or-equivalent: not classified automatically (see list) | w = [3, 7, 1, 3, 7, 1, 3, 7, 1]
+app7_php | 176 | const | 152 | gap-or-equivalent: not classified automatically (see list) | w = [3, 7, 1, 3, 7, 1, 3, 7, 1]
+app7_php | 199 | ret | 207 | gap: error response path (needs a case that reaches the internal-error/404 branch of the ORIGINAL) | return 500, ""
+app7_php | 221 | const | 141 | gap-or-equivalent: not classified automatically (see list) | raise PhpFatal("DivisionByZeroError")
+app7_php | 243 | const | 208 | gap-or-equivalent: not classified automatically (see list) | return code, json.dumps(obj, separators=(",", ":"), ensure_ascii=True).replace("\\/", "/")
+app7_php | 248 | const | 89 | gap-or-equivalent: not classified automatically (see list) | if "[" in k and not k.startswith("["):
+app7_php | 249 | const | 92 | gap-or-equivalent: not classified automatically (see list) | q[k.replace(".", "_").replace(" ", "_")] = v
+app7_php | 250 | const | 92 | gap-or-equivalent: not classified automatically (see list) | q[k.replace(".", "_").replace(" ", "_")] = v
+app7_php | 254 | const | 105 | gap-or-equivalent: not classified automatically (see list) | if not (1 <= mo <= 12 and 1 <= da <= 31):
+app7_php | 263 | const | 145 | gap-or-equivalent: not classified automatically (see list) | d = 'REFER' if (php_loose_gt_num(a.get('amount'), 50000) or dti > 0.36) else 'APPROVE'
+app7_php | 270 | const | 207 | gap-or-equivalent: not classified automatically (see list) | return 500, ""
+app7_php | 272 | const | 53 | gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review) | d = Decimal(format(x, ".15g")).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+app7_php | 284 | const | 195 | gap-or-equivalent: not classified automatically (see list) | if q.get('date') is None or q.get('time') is None or isinstance(q.get('date'), list) or isin
+app7_php | 287 | const | 58 | gap-or-equivalent: rounding quantum (needs inputs with sub-cent digits at that step; review) | d = Decimal(format(php_round(x, 2), ".15g")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+app7_php | 288 | const | 92 | gap-or-equivalent: not classified automatically (see list) | q[k.replace(".", "_").replace(" ", "_")] = v
+app7_php | 289 | const | 92 | gap-or-equivalent: not classified automatically (see list) | q[k.replace(".", "_").replace(" ", "_")] = v
+app7_php | 291 | const | 90 | gap-or-equivalent: not classified automatically (see list) | q[k.split("[")[0].replace(".", "_").replace(" ", "_")] = []  # array value
+app7_php | 299 | const | 90 | gap-or-equivalent: not classified automatically (see list) | q[k.split("[")[0].replace(".", "_").replace(" ", "_")] = []  # array value

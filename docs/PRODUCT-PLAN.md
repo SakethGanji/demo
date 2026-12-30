@@ -233,3 +233,9 @@ What we still do not know (stated plainly):
 ## 7. What to build first
 
 Start P1 today: `difftest` slice 1 (sandbox + http/cli adapters + GOLDEN harvest + normalisers + comparator + report) and the ledger skeleton, validated on the 8 modern2 apps and by mutation testing. It is the only part of the product that no plain Claude session can replicate, it is independent of every open question above, and it gives the owner a working check within the first phase.
+
+---
+
+## Status (end of overnight POC run)
+
+P1 done with mutation kill rate 79.1% (target 95%, not met). P2 done (planner, 7 playbooks). P3 done as a small trial: split verdict (validation/94). P5 OpenShift: manifests only, untested (validation/96). Hang isolation and multi-report ledger added (validation/97). Not done: P4 (scale), P6 (OFBiz/Fineract, decompiled-only run), second-stack trial, coverage/review-minute/cost measurement.

@@ -1,0 +1,157 @@
+{
+ "app1_servlet": {
+  "cases": 3568,
+  "control_classes": {
+   "body_empty_vs_nonempty": 511,
+   "body_numeric_value": 9,
+   "body_text": 3,
+   "status_mismatch": 3
+  },
+  "control_not_reproduced": 523,
+  "control_unresolved": 0,
+  "extra_cases": 2377,
+  "killed_round4": 4,
+  "kills_by_generator": {
+   "ep": 1,
+   "fv": 0,
+   "mp": 0,
+   "sf": 0,
+   "t": 3
+  },
+  "secs": 18,
+  "survivors": 15,
+  "survivors_in": 19
+ },
+ "app2_dotnet": {
+  "cases": 2219,
+  "control_classes": {
+   "exit_mismatch": 18,
+   "stdout_empty_vs_nonempty": 79,
+   "stdout_numeric_value": 21,
+   "stdout_text": 1
+  },
+  "control_not_reproduced": 359,
+  "control_unresolved": 256,
+  "extra_cases": 1049,
+  "killed_round4": 5,
+  "kills_by_generator": {
+   "ep": 0,
+   "fv": 3,
+   "mp": 0,
+   "sf": 0,
+   "t": 2
+  },
+  "secs": 236,
+  "survivors": 27,
+  "survivors_in": 32
+ },
+ "app3_node": {
+  "cases": 4450,
+  "control_classes": {
+   "body_numeric_value": 4,
+   "body_text": 28,
+   "rewrite_exception": 8,
+   "status_mismatch": 28
+  },
+  "control_not_reproduced": 40,
+  "control_unresolved": 0,
+  "extra_cases": 1964,
+  "killed_round4": 6,
+  "kills_by_generator": {
+   "ep": 0,
+   "fv": 0,
+   "mp": 0,
+   "sf": 6,
+   "t": 0
+  },
+  "secs": 18,
+  "survivors": 35,
+  "survivors_in": 41
+ },
+ "app4_py": {
+  "cases": 5090,
+  "control_classes": {
+   "body_text": 2,
+   "status_mismatch": 2
+  },
+  "control_not_reproduced": 2,
+  "control_unresolved": 0,
+  "extra_cases": 2239,
+  "killed_round4": 2,
+  "kills_by_generator": {
+   "ep": 0,
+   "fv": 0,
+   "mp": 0,
+   "sf": 0,
+   "t": 2
+  },
+  "secs": 18,
+  "survivors": 13,
+  "survivors_in": 15
+ },
+ "app5_kotlin": {
+  "cases": 1288,
+  "control_classes": {
+   "exit_mismatch": 2,
+   "rewrite_exception": 3,
+   "stdout_empty_vs_nonempty": 2,
+   "stdout_text": 1
+  },
+  "control_not_reproduced": 6,
+  "control_unresolved": 0,
+  "extra_cases": 931,
+  "killed_round4": 1,
+  "kills_by_generator": {
+   "ep": 0,
+   "fv": 0,
+   "mp": 0,
+   "sf": 0,
+   "t": 1
+  },
+  "secs": 268,
+  "survivors": 27,
+  "survivors_in": 28
+ },
+ "app6_native": {
+  "cases": 232,
+  "control_classes": {},
+  "control_not_reproduced": 0,
+  "control_unresolved": 0,
+  "extra_cases": 0,
+  "killed_round4": 0,
+  "kills_by_generator": {
+   "ep": 0,
+   "fv": 0,
+   "mp": 0,
+   "sf": 0,
+   "t": 0
+  },
+  "secs": 155,
+  "survivors": 45,
+  "survivors_in": 45
+ },
+ "app7_php": {
+  "cases": 4924,
+  "control_classes": {
+   "exit_mismatch": 219,
+   "rewrite_exception": 2,
+   "stdout_empty_vs_nonempty": 219,
+   "stdout_numeric_value": 177,
+   "stdout_text": 4
+  },
+  "control_not_reproduced": 402,
+  "control_unresolved": 0,
+  "extra_cases": 2744,
+  "killed_round4": 4,
+  "kills_by_generator": {
+   "ep": 1,
+   "fv": 0,
+   "mp": 0,
+   "sf": 2,
+   "t": 1
+  },
+  "secs": 230,
+  "survivors": 28,
+  "survivors_in": 32
+ }
+}

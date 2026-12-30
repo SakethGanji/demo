@@ -31,7 +31,7 @@ def run_side(cfg, cases, side, sb, module=None):
     app = {"root": cfg["root"], "orig": cfg.get("orig"), "rewrite": {**cfg.get("rewrite", {}), **({"module": str(module)} if module else {})}}
     ct = cfg.get("case_timeout", 30)
     spec = {"side": side, "adapter": cfg["adapter"], "app": app, "cases": cases, "case_timeout": ct}
-    r = sb.run([sys.executable, "-I", DRIVER], cwd=cfg["root"], stdin=json.dumps(spec).encode(), wall_s=min(3000, 60 + len(cases) * (ct + 2) + cfg.get("orig", {}).get("ready_s", 30)), label=f"{side}:{cfg['name']}")
+    r = sb.run([sys.executable, "-I", DRIVER], cwd=cfg["root"], stdin=json.dumps(spec).encode(), wall_s=min(3000, 60 + len(cases) * (ct + 2) + cfg.get("orig", {}).get("ready_s", 30) + (8 * ct if cfg["adapter"] == "jsonl_cmd" else 0)), label=f"{side}:{cfg['name']}")
     try:
         d = json.loads(r.out.decode().strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -104,6 +104,10 @@ def build_report(cfg, oracle, module, res, chk, audit, rw):
            "sandbox": {"flags": chk["flags"], "canary": chk["canary"], "audit_log": str(audit) if audit else None, "recorded": oracle["meta"]["sandbox"]},
            "not_covered": NOT_COVERED + ([f"{cnt['UNRESOLVED']} case(s) UNRESOLVED (original flaky/crashed/timeout): excluded from any claim"] if cnt["UNRESOLVED"] else []),
            "cases": res}
+    iso = (rw or {}).get("info", {}).get("isolation_events")
+    if iso:
+        rep["isolation_events"] = iso
+        rep["not_covered"].append(f"{len(iso)} batch hang/crash isolation step(s): the batch process was restarted, state carried inside one process was reset at each restart")
     rep["verdict_digest"] = sha(canon([[r["id"], r["verdict"], r.get("classes"), r.get("fields")] for r in res]))
     return mask_report(rep)
 

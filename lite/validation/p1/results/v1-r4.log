@@ -1,0 +1,24 @@
+K app1_servlet 20 of 20 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app1_servlet 20 of 20 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app1_servlet 20 of 20 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+K app2_dotnet 15 of 15 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app2_dotnet 11 of 15 recorded behaviours reproduced (4 divergent, 0 unresolved); not a proof of equivalence
+B2 app2_dotnet 15 of 15 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+K app3_node 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app3_node 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app3_node 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+K app4_py 17 of 17 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app4_py 17 of 17 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app4_py 17 of 17 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+K app5_kotlin 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app5_kotlin 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app5_kotlin 16 of 16 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+K app6_native 18 of 18 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app6_native 18 of 18 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app6_native 18 of 18 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+K app7_php 26 of 26 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B1 app7_php 26 of 26 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+B2 app7_php 26 of 26 recorded behaviours reproduced (0 divergent, 0 unresolved); not a proof of equivalence
+TOTAL K: 128/128
+TOTAL B1: 124/128
+TOTAL B2: 128/128

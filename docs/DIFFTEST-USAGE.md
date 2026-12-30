@@ -77,3 +77,25 @@ L="python -m lite ledger --path work/ledger.db"
 $L --op attach_report --unit pterm --report work/o/report-trial1.json
 $L --op advance --unit pterm --to verified --threshold 1.0       # refused without an attached report, below the threshold, or with unclassified DIVERGENT/UNRESOLVED
 ```
+
+## 7. Harness upgrade (validation/97): hang isolation, multi-report ledger, round-3 generators, stderr compare
+**Hang isolation (`jsonl_cmd`, batch mode).** When one request makes the batch process hang (per-line `case_timeout`), the harness keeps the answers before it, re-runs that request ALONE in a fresh process, and restarts the batch with the remaining requests. One hang therefore costs one case (rewrite side: DIVERGENT `rewrite_timeout`; original side: UNRESOLVED), not the rest of the batch. Cost: about 2 x `case_timeout` per hang. A case that hangs in the batch but answers alone is still reported as failed ("state-dependent"). State carried inside one process is lost at each restart (listed in the report's `not_covered` and `isolation_events`). Config: `"isolate": true` (default, timeouts only) | `"all"` (crashes too; the legacy behaviour for crashes is "every later case errors") | `false` (old behaviour). `per_case:true` still isolates everything at the price of one process per request.
+
+**Ledger: several reports, prefixes.**
+```
+$L --op attach_report --unit pterm --report work/o/report-trial1.json                  # kind defaults to replay
+$L --op attach_report --unit pterm --report work/probes/report-probes.json --kind probes
+$L --op attach_report --unit pterm --report work/fuzz/report-fuzz.json --kind fuzz
+$L --op reports --unit pterm                                                            # current evidence list
+```
+`verified` needs EVERY attached report (latest per kind+path; re-attaching a path replaces its numbers, the identical file twice is a no-op) to meet the threshold and have no unclassified DIVERGENT/UNRESOLVED; the refusal names the failing kind and path. Unit names may be any unambiguous prefix (`--unit pterm` for `pterm.payment_term.compute`); an ambiguous prefix is refused and lists the candidates; events always record the full name. Old ledgers are migrated in place (a `kind` column is added).
+
+**Round-3 generators** (`lite/difftest/gen2.py`; CLI: `harvest --profile all|multi,errors,strings,files,thresholds --source <rewrite-or-spec.py>`; Python: `gen2.extra_cases(seeds, profile, consts, keys, root)`):
+- `multi`: pairwise boundary grid (0, 1, constants -0.01/0/+0.01) over every pair of numeric parameters set together (http query, cli args).
+- `errors`: missing / extra / mistyped fields (query values, JSON body keys, jsonl request objects to depth 3, extra and missing cli arguments, junk stdin).
+- `strings`: numeric/date/time/boolean string forms (hex, binary, octal, exponent, signs, unicode digits, NaN/Infinity, ISO week/ordinal/offset dates, 24:00, 23:59:60 ...).
+- `files`: input-file parsing for cli apps: for each file named in argv, variants (CRLF, BOM, empty, no final newline, comment lines, dropped/duplicated/padded lines, +-1 on every number, zoned digit). Cases carry `"files": {name: text}` and `{tmp}/name` in argv; the driver writes them to a private temp dir inside the sandbox on both sides.
+- `thresholds`: spec/source constants and table keys at -1 / -0.01 / 0 / +0.01 / +1, date keys +-1 day, table keys as query values and as the last path segment.
+All deterministic and thinned by stride (never by cutting the tail). Constants and keys should come from the spec of the ORIGINAL; with `--source` pointing at the rewrite the generator is steered by the thing under test (validation/91 open problem 5).
+
+**Comparison options** (config `compare`): besides `status body | exit stdout | resp_hex | resp` there are `stderr` (exact; a `run` rewrite must return a 3-tuple `(exit, stdout, stderr)`, a missing stderr counts as empty), `stderr_empty` (only empty vs non-empty, ignores wording) and `exit_class` (zero vs non-zero). Stderr often holds paths or timings: the flaky-original detector will then mark such cases UNRESOLVED, which is the correct outcome.

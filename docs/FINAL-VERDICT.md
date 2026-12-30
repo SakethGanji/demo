@@ -125,3 +125,17 @@ Implication: most of Lite's value is masking, bounded output, honest partial fla
 - **Test runner defect.** `tests/run_all.py` dies when it reaches `supervision_matrix`, apparently because that suite signals processes the runner depends on. Both halves pass when run separately (supervision 27/27 standalone; all other suites by name). The runner still needs a proper fix.
 - **Agents' own tests** in the conversion runs check their code against their own reading of the artifacts, not against the originals; golden vectors are the independent check.
 - **Not built / deferred:** `verify_reconstruction`, process capture/compare, Windows host, Inno file-list decode, license legal review (Vineflower, CFR, Wakaru, capa-rules; bashlex GPLv3 unused), Ghidra zip checksum comparison.
+
+---
+
+## Product build status (POC level): verification harness, planner, trial 1
+
+Built since the plan (docs/PRODUCT-PLAN.md): `difftest` (sandboxed differential verifier: unshare user/mount/net/pid namespaces, http/cli/bytes/jsonl_cmd adapters, normalisers, flake detection, reports that say "N of M recorded behaviours reproduced", never "equivalent"), `ledger` (unit state machine, hash-chained log, claim-to-evidence, unknowns, several reports per unit), `unit_planner` (8 languages, cycles kept, size cap, risk tags), per-stack playbooks (`lite/playbooks/`), an OpenShift packaging POC (`deploy/openshift/`, **untested**: no container runtime here; MCP is stdio only).
+
+Measured (validation/91, 94, 95, 97):
+- Harness replay of the 8 modern2 apps: Lite-run rewrites 128/128, plain-shell baseline 124/128 (the 4 known failures), raw-engines baseline 128/128; verdicts identical across two runs.
+- **Mutation kill rate: 79.1% (720/910), target was 95%. NOT MET.** 146 survivors unproven; 34 argued equivalent (adjusted 82.2%). The harness can still pass some wrong rewrites. Generated cases also showed rewrites that scored 128/128 diverge from the originals on error paths in four apps.
+- **Trial 1 (Tryton 8.2 accounting slice, 2,725 lines, Java 21 rewrite, 2,409 hidden cases):** treatment (harness+ledger) 98.96% (25 divergent, all on out-of-interface inputs such as NaN/Infinity, Unicode digits, float-typed fields); plain-session control 98.17% (44 divergent). Both 100% on the 1,570 core cases and on the 241 recorded cases. Control needed about 20 commands, treatment about 45. 0 of 25 sampled spec claims false per arm.
+- **Verdict rule: split.** PASS on reproduction, verified fraction, false claims, leakage, sandbox. FAIL on "no open unknowns on money units" (4, all real). Not measured: coverage, review minutes, cost per KLOC. The "no uplift" kill criterion nearly applies: on valid inputs the plain session matched the harness arm. The harness's uplift here was error naming (one repair), flagged unknowns that proved real, and an auditable record.
+
+Honest reading: on a small pure-function slice with source available, a plain session with good playbooks is nearly as good. The harness proves its worth as an audit and safety layer and where behaviour is stateful, I/O-heavy or undocumented, which this trial did not test. Unproven: big apps, stateful code, decompiled-only input, OpenShift, real bank code. Limits: one run per arm, same model, same-team hidden set.

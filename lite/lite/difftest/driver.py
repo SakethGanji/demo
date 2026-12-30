@@ -50,7 +50,30 @@ def orig_http(app, c, to):
         cn.close()
 
 
+def materialise(c):
+    """cli cases may carry `files` {name: text}: written into a private temp dir (inside the sandbox tmpfs) and `{tmp}` in argv/stdin is replaced by that dir. -> (case, tmpdir|None)."""
+    if not c.get("files"):
+        return c, None
+    import tempfile
+    d = tempfile.mkdtemp(prefix="dtf-")
+    for n, t in c["files"].items():
+        with open(os.path.join(d, os.path.basename(n)), "w", encoding="utf-8", newline="") as f:
+            f.write(t)
+    sub = lambda x: x.replace("{tmp}", d) if isinstance(x, str) else x
+    return {**c, "argv": [sub(a) for a in c["argv"]], "stdin": sub(c.get("stdin"))}, d
+
+
 def orig_cli(app, c, to):
+    c, tmpd = materialise(c)
+    try:
+        return _orig_cli(app, c, to)
+    finally:
+        if tmpd:
+            import shutil
+            shutil.rmtree(tmpd, True)
+
+
+def _orig_cli(app, c, to):
     r = subprocess.run(c["argv"], cwd=os.path.join(app["root"], c.get("cwd", ".")), input=(c.get("stdin") or "").encode(), capture_output=True, timeout=to, env=os.environ, restore_signals=False)
     return {"exit": r.returncode, "stdout": text(r.stdout), "stderr": text(r.stderr)}
 
@@ -76,9 +99,12 @@ def orig_bytes(app, c, to):
     return {"resp_hex": got.hex()}
 
 
-def run_jsonl(argv, cwd, reqs, to, per_case, env=None):
+def run_jsonl(argv, cwd, reqs, to, per_case, env=None, isolate=True, events=None, max_restarts=60):
     """jsonl_cmd: feed `reqs` (JSON values) as one line each to `argv`, read one line back per request. Batch mode: one process, per-line timeout `to`;
-    per_case: one process per request. -> list of (raw_line|None, error|None). Crash/timeout/short output become per-case errors, never silently dropped."""
+    per_case: one process per request. -> list of (raw_line|None, error|None). Crash/timeout/short output become per-case errors, never silently dropped.
+    Hang isolation (isolate=True, batch mode; isolate="all" also for crashes, default keeps the legacy crash behaviour: every later case errors): when the batch process times out at request k, requests 0..k-1 keep their answers, request k is re-run ALONE in a fresh
+    process (so a hang/crash is charged to that one case only, a case that only fails inside the batch is still reported as failed, flagged state-dependent), and the batch restarts with requests k+1..
+    in a new process (state carried inside one process is lost at a restart). After `max_restarts` restarts the rest runs per case. `events` (list) receives one dict per isolation step."""
     import queue, threading
     def one_proc(rs):
         p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, restore_signals=False, env=env)
@@ -115,9 +141,33 @@ def run_jsonl(argv, cwd, reqs, to, per_case, env=None):
                 pass
         stop(p)
         return out
+    if not reqs:
+        return []
     if per_case:
         return [one_proc([r])[0] for r in reqs]
-    return one_proc(reqs) if reqs else []
+    if not isolate:
+        return one_proc(reqs)
+    ev = events if events is not None else []
+    res, rest, restarts = [], list(reqs), 0
+    while rest:
+        out = one_proc(rest)
+        k = next((i for i, (_, e) in enumerate(out) if e and (e == "timeout" or (isolate == "all" and e.startswith("crash")))), None)
+        if k is None:
+            res += out
+            break
+        res += out[:k]
+        solo = one_proc([rest[k]])[0]
+        ev.append({"case_index": len(res), "batch_error": out[k][1][:60], "solo": solo[1][:60] if solo[1] else "answered alone"})
+        if solo[1] is None:      # fails in the batch but not alone: state-dependent; never counted as a pass (conservative)
+            solo = (None, out[k][1] + " (in batch; answered when run alone: state-dependent, treated as failure)")
+        res.append(solo)
+        rest = rest[k + 1:]
+        restarts += 1
+        if rest and restarts >= max_restarts:
+            ev.append({"case_index": len(res), "note": "max_restarts reached; remaining cases run per case"})
+            res += [one_proc([r])[0] for r in rest]
+            break
+    return res
 
 
 def load(path):
@@ -148,8 +198,14 @@ def rewrite_call(app, m, adapter, c):
         st, body = m.request(a[0], a[1], None, hdr_pairs(a[2:]))
         return {"exit": 0, "stdout": f"{st} {body}\n"}
     if call == "run":
-        code, out = m.run(list(c["argv"][rw["strip"]:]), c.get("stdin") or "", cwd)
-        return {"exit": code, "stdout": out}
+        c, tmpd = materialise(c)
+        try:
+            r = m.run(list(c["argv"][rw["strip"]:]), c.get("stdin") or "", cwd)
+        finally:
+            if tmpd:
+                import shutil
+                shutil.rmtree(tmpd, True)
+        return {"exit": r[0], "stdout": r[1], **({"stderr": r[2]} if len(r) > 2 else {})}      # a 3-tuple (exit, stdout, stderr) enables comparing stderr
     if call == "run_hex":
         code, out = m.run(list(rw.get("argv", [])), c["send_hex"], cwd)
         return {"resp_hex": out.strip()}
@@ -180,10 +236,11 @@ def main_jsonl(spec):
     argv = cfg["argv"]
     cwd = os.path.join(app["root"], cfg.get("cwd", "."))
     t0 = time.time()
-    res = run_jsonl(argv, cwd, [c["request"] for c in spec["cases"]], to, bool(cfg.get("per_case")), {**os.environ, **cfg.get("env", {})})
+    events = []
+    res = run_jsonl(argv, cwd, [c["request"] for c in spec["cases"]], to, bool(cfg.get("per_case")), {**os.environ, **cfg.get("env", {})}, isolate=cfg.get("isolate", True), events=events)
     el = round((time.time() - t0) / max(1, len(res)), 4)
     results = [{"id": c["id"], "out": ({"resp": raw} if raw is not None else None), "error": err, "elapsed": el} for c, (raw, err) in zip(spec["cases"], res)]
-    print(json.dumps({"results": results, "info": {"jsonl_total_s": round(time.time() - t0, 3)}}))
+    print(json.dumps({"results": results, "info": {"jsonl_total_s": round(time.time() - t0, 3), "isolation_events": events}}))
 
 
 class Alarm(Exception):

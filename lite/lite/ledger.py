@@ -32,6 +32,9 @@ class Ledger:
         Path(self.path).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.db = sqlite3.connect(self.path)
         self.db.executescript(SCHEMA)
+        if "kind" not in [r[1] for r in self.db.execute("PRAGMA table_info(reports)")]:      # migrate ledgers created before multi-report support
+            self.db.execute("ALTER TABLE reports ADD COLUMN kind TEXT NOT NULL DEFAULT 'replay'")
+            self.db.commit()
 
     # -- event log
     def _event(self, kind, unit, payload):
@@ -65,7 +68,23 @@ class Ledger:
             raise LedgerError(f"no such unit: {name}")
         return r[0], set(json.loads(r[1])), json.loads(r[2]), r[3]
 
+    def resolve(self, name):
+        """Exact unit name, else a unique prefix of one; ambiguous or unknown -> LedgerError (lists the candidates)."""
+        if name is None:
+            raise LedgerError("a unit name is required")
+        if self.db.execute("SELECT 1 FROM units WHERE name=?", (name,)).fetchone():
+            return name
+        esc = str(name).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        c = [r[0] for r in self.db.execute("SELECT name FROM units WHERE name LIKE ? ESCAPE '\\' ORDER BY name", (esc + "%",))]
+        c = [x for x in c if x.startswith(name)]
+        if len(c) == 1:
+            return c[0]
+        if not c:
+            raise LedgerError(f"no such unit: {name}")
+        raise LedgerError(f"ambiguous unit prefix '{name}': {', '.join(c[:8])}")
+
     def add_claim(self, unit, text, evidence, confidence="medium"):
+        unit = self.resolve(unit)
         self._unit(unit)
         if not evidence:
             raise LedgerError("a claim needs an evidence id or tool call (no claim without evidence)")
@@ -74,6 +93,7 @@ class Ledger:
         self.db.commit()
 
     def add_unknown(self, unit, text):
+        unit = self.resolve(unit)
         self._unit(unit)
         cur = self.db.execute("INSERT INTO unknowns(unit,text) VALUES(?,?)", (unit, text))
         self._event("unknown", unit, {"id": cur.lastrowid, "text": text[:200]})
@@ -86,32 +106,47 @@ class Ledger:
         self._event("unknown_resolved", None, {"id": uid, "resolution": resolution[:200]})
         self.db.commit()
 
-    def attach_report(self, unit, report_path):
-        """Attach a difftest JSON report (its counts are read from the file and hashed: the ledger stores numbers, not trust)."""
+    def attach_report(self, unit, report_path, kind="replay"):
+        """Attach a difftest JSON report (its counts are read from the file and hashed: the ledger stores numbers, not trust).
+        A unit may carry several reports (kind e.g. replay | probes | fuzz); `verified` needs EVERY attached report to pass. Re-attaching the same path replaces its earlier numbers
+        (latest wins per kind+path); the identical file (same sha) attached twice is a no-op."""
+        unit = self.resolve(unit)
         self._unit(unit)
+        kind = (kind or "replay").strip() or "replay"
         raw = Path(report_path).read_bytes()
         d = json.loads(raw)
         c = d["counts"]
         sha = hashlib.sha256(raw).hexdigest()
-        self.db.execute("INSERT INTO reports VALUES(?,?,?,?,?,?,?)", (unit, str(report_path), d["reproduced"], d["total"], c["UNRESOLVED"], c["DIVERGENT"], sha))
-        self._event("report", unit, {"ref": str(report_path), "sha256": sha, "reproduced": d["reproduced"], "total": d["total"], "divergent": c["DIVERGENT"], "unresolved": c["UNRESOLVED"]})
+        if self.db.execute("SELECT 1 FROM reports WHERE unit=? AND kind=? AND ref=? AND sha=? AND rowid=(SELECT MAX(rowid) FROM reports WHERE unit=? AND kind=? AND ref=?)",
+                           (unit, kind, str(report_path), sha, unit, kind, str(report_path))).fetchone():
+            return
+        self.db.execute("INSERT INTO reports(unit,ref,reproduced,total,unresolved,divergent,sha,kind) VALUES(?,?,?,?,?,?,?,?)", (unit, str(report_path), d["reproduced"], d["total"], c["UNRESOLVED"], c["DIVERGENT"], sha, kind))
+        self._event("report", unit, {"ref": str(report_path), "kind": kind, "sha256": sha, "reproduced": d["reproduced"], "total": d["total"], "divergent": c["DIVERGENT"], "unresolved": c["UNRESOLVED"]})
         self.db.commit()
 
+    def reports(self, unit):
+        """Current evidence reports of a unit: latest row per (kind, ref)."""
+        unit = self.resolve(unit)
+        return [dict(zip(("kind", "ref", "reproduced", "total", "unresolved", "divergent"), r)) for r in self.db.execute(
+            "SELECT kind,ref,reproduced,total,unresolved,divergent FROM reports r WHERE unit=? AND rowid=(SELECT MAX(rowid) FROM reports WHERE unit=r.unit AND kind=r.kind AND ref=r.ref) ORDER BY rowid", (unit,))]
+
     def advance(self, unit, to, reviewer=None, threshold=1.0, classified_ok=False, note=""):
+        unit = self.resolve(unit)
         state, risk, info, status = self._unit(unit)
         if status != "active":
             raise LedgerError(f"unit is {status}: reopen first")
         if to not in STATES or STATES.index(to) != STATES.index(state) + 1:
             raise LedgerError(f"illegal transition {state} -> {to} (only the next state is allowed)")
         if to == "verified":
-            r = self.db.execute("SELECT reproduced,total,unresolved,divergent,ref FROM reports WHERE unit=? ORDER BY rowid DESC LIMIT 1", (unit,)).fetchone()
-            if not r:
+            rs = self.reports(unit)
+            if not rs:
                 raise LedgerError("verified needs a difftest report reference (attach_report first)")
-            repro, total, unres, div, ref = r
-            if total == 0 or repro / total < threshold:
-                raise LedgerError(f"verified needs reproduced/total >= {threshold}: got {repro}/{total}")
-            if (div or unres) and not classified_ok:
-                raise LedgerError(f"report has {div} divergent and {unres} unresolved cases; classify them (classified_ok=true) or fix")
+            for r in rs:
+                tag = f" [{r['kind']}: {r['ref']}]" if len(rs) > 1 else ""
+                if r["total"] == 0 or r["reproduced"] / r["total"] < threshold:
+                    raise LedgerError(f"verified needs reproduced/total >= {threshold}: got {r['reproduced']}/{r['total']}{tag}")
+                if (r["divergent"] or r["unresolved"]) and not classified_ok:
+                    raise LedgerError(f"report has {r['divergent']} divergent and {r['unresolved']} unresolved cases; classify them (classified_ok=true) or fix{tag}")
         if to in ("reviewed", "approved"):
             if not reviewer or not str(reviewer).strip():
                 raise LedgerError(f"{to} needs a named reviewer")
@@ -131,6 +166,7 @@ class Ledger:
         return [json.loads(p)["reviewer"] for (p,) in self.db.execute("SELECT payload FROM events WHERE unit=? AND kind='advance'", (unit,)) if json.loads(p).get("reviewer")]
 
     def set_status(self, unit, status, reason, by=None):
+        unit = self.resolve(unit)
         if status not in ("active", "blocked", "waived"):
             raise LedgerError("status must be active|blocked|waived")
         if status != "active" and not reason:
@@ -156,8 +192,8 @@ class Ledger:
 
 
 def ledger(op="status", path=None, unit=None, to=None, text=None, evidence=None, confidence="medium", risk=None, report=None, reviewer=None, threshold="1.0", classified_ok=None,
-           reason=None, by=None, uid=None, state=None):
-    """Conversion ledger (SQLite + hash-chained events). op=status|add_unit|advance|claim|unknown|resolve_unknown|attach_report|set_status|verify_chain. Preconditions are enforced
+           reason=None, by=None, uid=None, state=None, kind=None):
+    """Conversion ledger (SQLite + hash-chained events). op=status|add_unit|advance|claim|unknown|resolve_unknown|attach_report|set_status|verify_chain|reports. A unit may have several reports (kind=replay|probes|fuzz...; verified needs all to pass); unit names may be unambiguous prefixes. Preconditions are enforced
     (verified needs a difftest report >= threshold; approved needs a named reviewer, no open unknowns). path=ledger db (default LITE_HOME/ledger.db). risk=comma tags (money,auth,data-migration need two signers)."""
     from lite.common import make_evidence
     L = Ledger(path)
@@ -173,9 +209,11 @@ def ledger(op="status", path=None, unit=None, to=None, text=None, evidence=None,
         elif op == "resolve_unknown":
             L.resolve_unknown(int(uid), text or "")
         elif op == "attach_report":
-            L.attach_report(unit, report)
+            L.attach_report(unit, report, kind or "replay")
         elif op == "set_status":
             L.set_status(unit, state, reason or "", by)
+        elif op == "reports":
+            return make_evidence("ledger", engine="ledger", params={"op": op, "unit": unit}, summary=f"{len(L.reports(unit))} report(s) for {L.resolve(unit)}", data={"reports": L.reports(unit)})
         elif op not in ("status", "verify_chain"):
             raise LedgerError("unknown op " + str(op))
     except LedgerError as e:

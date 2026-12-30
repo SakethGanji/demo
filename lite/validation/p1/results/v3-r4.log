@@ -1,0 +1,8 @@
+app1_servlet {'oracle': 'e41e767dd8e40e52', 'K': '23ab5e598fbc844b 20/20', 'B1': '23ab5e598fbc844b 20/20'} ==
+app2_dotnet {'oracle': '14886becca61ae43', 'K': 'd644a9318fca6af4 15/15', 'B1': '2b8eae21a1757ea1 11/15'} ==
+app3_node {'oracle': '29cf1292eadfd630', 'K': '0c70ba86507cb760 16/16', 'B1': '0c70ba86507cb760 16/16'} ==
+app4_py {'oracle': '08dbe50a9eb25bdf', 'K': '62ca65b6c4f2aa28 17/17', 'B1': '62ca65b6c4f2aa28 17/17'} ==
+app5_kotlin {'oracle': '7112555998fa2e81', 'K': '772ddf5374afffc5 16/16', 'B1': '772ddf5374afffc5 16/16'} ==
+app6_native {'oracle': '0a25ea7f3d2c0781', 'K': 'cf8316b14346e718 18/18', 'B1': 'cf8316b14346e718 18/18'} ==
+app7_php {'oracle': 'c3ac572918a53dc8', 'K': 'ef6f698f39cccfb1 26/26', 'B1': 'ef6f698f39cccfb1 26/26'} ==
+V3 identical: True

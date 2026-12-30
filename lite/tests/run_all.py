@@ -79,6 +79,7 @@ SUITES = [
     ("planner_p2", lambda: [PY, T / "test_planner.py"], 300, False, lambda: None),
     ("difftest_p1", lambda: [PY, T / "test_difftest.py"], 600, False, lambda: None),
     ("difftest_jsonl", lambda: [PY, T / "test_difftest_jsonl.py"], 600, False, lambda: None),
+    ("difftest_gen2", lambda: [PY, T / "test_difftest_gen2.py"], 600, False, lambda: None),
     ("fix7_regression", lambda: [PY, T / "test_fix7.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix5_native", lambda: [PY, T / "test_fix5.py", "--native"], 1800, True, lambda: None if shutil.which("gcc") else "gcc not installed"),
     ("fix2_native_varargs", lambda: [PY, T / "test_fix2.py", "--native"], 900, True, lambda: None),
