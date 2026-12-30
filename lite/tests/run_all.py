@@ -3,10 +3,11 @@
 
 Each suite is a script that ran in its spike; it is executed as a subprocess and its PASS/FAIL (or ok/FAIL, "N / M passed") lines are counted.
 Suites whose input data is not on this machine are SKIPPED with a message, never silently passed. Exit code 1 if any suite has a failure.
+--json FILE is rewritten after every suite (FILE.state: running|complete|killed by SIGNAL); --resume keeps suites already passed in that file. A signal that ends the runner is logged with the suite and context.
 Config: LITE_HOME (caches; default a fresh temp dir so runs do not share state), LITE_GHIDRA_DIR (the Ghidra install; the ONE variable to
 change to point at another Ghidra (default: the official ghidra-release/ghidra_12.2_PUBLIC)), LITE_PYG_PYTHON, LITE_PE_BIN (built PE test binaries), LITE_WRAP_HOME (installed wrapper tools).
 Suites marked slow need Ghidra (minutes). Use `--fast` to skip them."""
-import json, os, re, shutil, subprocess, sys, tempfile, time
+import json, os, re, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,6 +75,7 @@ SUITES = [
     ("py_disasm", lambda: [PY, T / "test_py_disasm.py"], 300, False, lambda: None),
     ("go_rust_pack", lambda: [PY, T / "test_go_rust_pack.py"], 900, False, lambda: None),
     ("fix13_masking_values_only", lambda: [PY, T / "test_fix13.py"], 300, False, lambda: need_module("defusedxml") or need_module("yaml")),
+    ("small_fixes", lambda: [PY, T / "test_small_fixes.py"], 600, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix7_regression", lambda: [PY, T / "test_fix7.py"], 900, False, lambda: need_module("defusedxml") or need_module("yaml")),
     ("fix5_native", lambda: [PY, T / "test_fix5.py", "--native"], 1800, True, lambda: None if shutil.which("gcc") else "gcc not installed"),
     ("fix2_native_varargs", lambda: [PY, T / "test_fix2.py", "--native"], 900, True, lambda: None),
@@ -123,6 +125,24 @@ def count(name, out, rc):
     return ok, fail - known, known
 
 
+def write_json(path, rows, state):
+    if path:
+        Path(path).write_text(json.dumps([dict(zip(("suite", "pass", "fail", "skipped", "note"), r)) for r in rows], indent=1))
+        Path(str(path) + ".state").write_text(state + "\n")
+
+
+def trace_death(rows, out_json, cur):
+    """A runner that dies must never die silently: SIGTERM/SIGINT/SIGHUP/SIGQUIT are logged with the suite that was running and the process context, the --json file is written with state=killed.
+    (SIGKILL cannot be caught: the json written after every suite then still says state=running, which names the last suite that finished.)"""
+    def h(sig, _frm):
+        print(f"\n!!! run_all received {signal.Signals(sig).name} (pid {os.getpid()}, ppid {os.getppid()}, pgid {os.getpgrp()}, sid {os.getsid(0)}) while running suite {cur[0]!r}; "
+              f"cgroup: {Path('/proc/self/cgroup').read_text().splitlines()[-3:]}", flush=True)
+        write_json(out_json, rows, f"killed by {signal.Signals(sig).name} during {cur[0]}")
+        os._exit(128 + sig)
+    for sg in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
+        signal.signal(sg, h)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     fast, out_json = "--fast" in sys.argv, None
@@ -136,13 +156,24 @@ def main():
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT)}
     env.setdefault("LITE_HOME", str(SCRATCH / "home"))
     Path(env["LITE_HOME"]).mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, cur = [], [None]
+    trace_death(rows, out_json, cur)
+    print(f"run_all pid {os.getpid()} ppid {os.getppid()} sid {os.getsid(0)} scratch {SCRATCH}", flush=True)
+    resume = {}
+    if "--resume" in sys.argv and out_json and Path(out_json).exists():      # keep the suites a previous (killed) invocation already finished with 0 failures
+        resume = {r["suite"]: r for r in json.loads(Path(out_json).read_text()) if r["pass"] and not r["fail"] and not r["skipped"]}
     for name, argv, tmo, slow, skip in SUITES:
         if args and name not in args:
             continue
         if fast and slow and not args:
             rows.append((name, 0, 0, 1, "skipped by --fast"))
             continue
+        if name in resume:
+            r = resume[name]
+            rows.append((name, r["pass"], 0, 0, r["note"] + " [resumed]"))
+            print(f"[res ] {name}: kept from the previous invocation", flush=True)
+            continue
+        cur[0] = name
         why = skip()
         if why:
             rows.append((name, 0, 0, 1, "SKIPPED: " + why))
@@ -158,12 +189,12 @@ def main():
         (SCRATCH / f"{name}.log").write_text(out)
         rows.append((name, ok, fail, 0, f"{time.time() - t0:.0f}s, rc={rc}" + (f", {known} known failure(s) (same before merge)" if known else "") + f", log {SCRATCH / (name + '.log')}"))
         print(f"[{'FAIL' if fail else 'ok  '}] {name}: pass={ok} fail={fail} ({rows[-1][4]})", flush=True)
+        write_json(out_json, rows, f"running (last finished: {name})")
     subprocess.run([PY, "-m", "lite", "daemon-stop"], cwd=ROOT, env=env, capture_output=True)
     print("\n| suite | pass | fail | skipped | note |\n|---|---|---|---|---|")
     for r in rows:
         print(f"| {r[0]} | {r[1]} | {r[2] if not r[3] else 0} | {r[3]} | {r[4]} |")
-    if out_json:
-        Path(out_json).write_text(json.dumps([dict(zip(("suite", "pass", "fail", "skipped", "note"), r)) for r in rows], indent=1))
+    write_json(out_json, rows, "complete")
     return 1 if any(r[2] and not r[3] for r in rows) else 0
 
 

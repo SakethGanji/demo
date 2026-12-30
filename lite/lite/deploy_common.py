@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 import yaml
 from .trackb_common import read_text, evidence as _evidence, files_under, rel   # noqa: F401
-from .masking import mask_value, mask_text
+from .masking import mask_value, mask_text, note_name
 
 NODE_BUDGET = 300000
 
@@ -86,7 +86,24 @@ def sv(key, value):
     return mask_value(str(key), value) if isinstance(value, str) else value
 
 
+_NAME_FIELDS = ("key", "name", "names", "keys", "env", "env_name", "var", "variable", "header", "field", "identifier")
+
+
+def note_names_in(o, d=0):
+    """register every name-valued field of the result (Secret/ConfigMap keys, env names, ...) so the output scrub never masks them, wherever they are quoted in free text"""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in _NAME_FIELDS:
+                note_name(v)
+            elif d < 8:
+                note_names_in(v, d + 1)
+    elif isinstance(o, list) and d < 8:
+        for v in o[:5000]:
+            note_names_in(v, d + 1)
+
+
 def sev(tool, path, params, summary, items, reasons=(), data=None, limitations=(), unknown=()):
+    note_names_in(items), note_names_in(data)
     return _evidence(tool, path, params, summary, items, limitations=limitations, partial=bool(reasons), unknown=unknown, partial_reasons=list(reasons), data_extra=data)
 
 

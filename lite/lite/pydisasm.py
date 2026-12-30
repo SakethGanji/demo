@@ -3,7 +3,7 @@ Code objects are read by an own bounded marshal reader (3.8-3.14 layouts; nothin
 dis give opcode-level facts (calls, comparisons, decorators, env reads, Alembic/SQLAlchemy ops); for any other version only code-object facts (names, line numbers, constants) are
 available and the result is partial with a machine-readable reason."""
 from __future__ import annotations
-import dis, importlib.util, marshal, os, re, struct, sys, types, zipfile
+import dis, importlib.util, json, marshal, os, re, shutil, struct, subprocess, sys, types, zipfile
 from pathlib import Path
 from types import SimpleNamespace as NS
 from .common import ToolError, make_evidence
@@ -409,13 +409,46 @@ def disasm(code, native, ver):
     return "\n".join(out)
 
 
+def deq(o):
+    """turn pyflow's string sentinels into masked quoted literals (values masked, names never)"""
+    if isinstance(o, str):
+        return re.sub(r"\x01(?:([^\x01-\x03]*)\x03)?([^\x01-\x03]*)\x02", lambda m: repr((mask_value(m.group(1), m.group(2)) if m.group(1) else mask_literal(m.group(2)))[:120]), o)
+    if isinstance(o, list):
+        return [deq(x) for x in o]
+    if isinstance(o, dict):
+        return {k: deq(v) for k, v in o.items()}
+    return o
+
+
+def flow_view(code, data, ver, native, target, ident, reasons):
+    """-> (flow dict | None, module collections dict). CPython 3.13 (the runtime) in process; other 3.11/3.12 pycs through a matching interpreter running pyflow.py on the pyc DATA (marshal only, never the delivered code)."""
+    from . import pyflow
+    if native:
+        f = pyflow.flow(code, target, ver) if target else None
+        for b in (f or {}).get("blocks", []):
+            b.pop("_ret_const", None)
+        return f, pyflow.module_collections(code, ver)
+    py = shutil.which(f"python3.{ver}") if 11 <= ver <= 13 else None
+    if not py:
+        reasons.append(f"pyd.flow_unavailable: {ident}: control-flow view needs CPython 3.11-3.13; this pyc is 3.{ver} and no python3.{ver} is installed")
+        return None, {}
+    try:
+        r = subprocess.run([py, "-I", pyflow.__file__, target or "--collections"], input=data, capture_output=True, timeout=60, env={"PATH": "/usr/bin:/bin"})
+        out = json.loads(r.stdout)
+    except (subprocess.SubprocessError, ValueError, OSError) as e:
+        reasons.append(f"pyd.flow_failed: {ident}: {type(e).__name__}: {str(e)[:80]}")
+        return None, {}
+    reasons.append(f"pyd.flow_best_effort: {ident}: CPython 3.{ver} bytecode analysed through python3.{ver}; branch/constant resolution is best effort (full support: CPython 3.13)")
+    return out.get("flow"), out.get("collections") or {}
+
+
 def py_disasm(path, kind="all", module="", function="", max_items=20000, reveal=False, reveal_keys=None):
-    """Python bytecode (.pyc / .whl / .pyz / .zip / directory) analysed statically, NO execution of delivered code. kind=all|functions|classes|constants|compares|calls|routes|fields|env|dbops|modules;
-    module= substring filter; function=NAME gives the annotated disassembly of that function (opcode level needs a pyc of the running interpreter's version; other CPython 3.8-3.14 versions
-    give names/constants/lines and partial_reasons). Rows: functions/classes/methods with lines, per-function constants, comparisons with constant operands, call targets, route decorators
+    """Python bytecode (.pyc / .whl / .pyz / .zip / directory) analysed statically, NO execution of delivered code. kind=all|functions|classes|constants|compares|calls|routes|fields|env|dbops|modules|collections (collections = module-level lists/sets/dicts/tuples resolved to values);
+    module= substring filter; function=NAME gives the annotated basic-block / branch view of that function (blocks with jump targets, compare(left, op, right) conditions with module constants resolved,
+    returns/raises with constants, loops, exception handlers, decorator route paths); full for CPython 3.13, best effort for 3.11/3.12 (partial_reasons), other versions give names/constants/lines only. Rows: functions/classes/methods with lines, per-function constants, comparisons with constant operands, call targets, route decorators
     (path/method), pydantic/dataclass fields with defaults, env reads, Alembic/SQLAlchemy ops. Values are masked, names never. Paged with next_cursor; unparseable code objects/pycs are partial."""
     set_reveal_keys(reveal_keys)
-    reasons, rows, texts, nmod, sourceless = [], [], [], 0, False
+    reasons, rows, texts, nmod, sourceless, flows = [], [], [], 0, False, []
     stats = {}
     try:
         for ident, data in sources(path, reasons):
@@ -430,13 +463,22 @@ def py_disasm(path, kind="all", module="", function="", max_items=20000, reveal=
             reasons += [f"{r} [{ident}]" for r in rs]
             before = len(rows)
             analyze(code, ident, native, rows)
-            if function:
-                for q, c in walk(code):
-                    if q == function or c.co_name == function or q.endswith("." + function):
-                        t = disasm(c, native, ver)
-                        texts.append(f"== {ident}\n" + (t or f"; opcode disassembly unavailable for CPython 3.{ver} pyc on runtime 3.{sys.version_info[1]}; code size {len(c.co_code)} bytes, names={list(c.co_names)[:40]}"))
-                        if t is None:
-                            reasons.append(f"pyd.disasm_unavailable: {ident}:{q} (CPython 3.{ver})")
+            if function or kind == "collections":
+                f, cols = flow_view(code, data, ver, native, function, ident, reasons)
+                if f:
+                    from .pyflow import render
+                    texts.append(f"== {ident}\n" + deq(render(f)))
+                    flows.append({"module": ident, **deq(f)})
+                if kind == "collections":
+                    rows += [{"module": ident, "kind": "collection", "name": k, "value": deq(v)} for k, v in cols.items()]
+                if function:
+                    for q, c in walk(code):          # the opcode listing stays available under the block view (native version) or explains why it is not (other versions)
+                        if q == function or c.co_name == function or q.endswith("." + function):
+                            t = disasm(c, native, ver)
+                            texts.append((f"-- opcode listing {q} --\n" + t) if t else f"; opcode listing unavailable for CPython 3.{ver} pyc on runtime 3.{sys.version_info[1]}; code size {len(c.co_code)} bytes, names={list(c.co_names)[:40]}")
+                            if t is None and not f:
+                                reasons.append(f"pyd.disasm_unavailable: {ident}:{q} (CPython 3.{ver})")
+                            break
     except zipfile.BadZipFile as e:
         reasons.append(f"pyd.bad_zip: {e}")
     stats = getattr(sources, "stats", {})
@@ -447,9 +489,9 @@ def py_disasm(path, kind="all", module="", function="", max_items=20000, reveal=
     if function and not texts:
         raise ToolError("function_not_found", f"no function {function!r} in the analysed modules", "list names with kind=functions")
     want = {"all": None, "functions": {"function", "module"}, "classes": {"class"}, "constants": {"constants"}, "compares": {"compare"}, "calls": {"call"},
-            "routes": {"route", "decorator"}, "fields": {"field"}, "env": {"env"}, "dbops": {"dbop"}, "modules": {"module"}}.get(kind)
-    if kind not in ("all", "functions", "classes", "constants", "compares", "calls", "routes", "fields", "env", "dbops", "modules"):
-        raise ToolError("bad_param", "kind must be all|functions|classes|constants|compares|calls|routes|fields|env|dbops|modules")
+            "routes": {"route", "decorator"}, "fields": {"field"}, "env": {"env"}, "dbops": {"dbop"}, "modules": {"module"}, "collections": {"collection"}}.get(kind)
+    if kind not in ("all", "functions", "classes", "constants", "compares", "calls", "routes", "fields", "env", "dbops", "modules", "collections"):
+        raise ToolError("bad_param", "kind must be all|functions|classes|constants|compares|calls|routes|fields|env|dbops|modules|collections")
     rows.sort(key=lambda r: (r["module"], r.get("line", 0), r["kind"]))
     items = [r for r in rows if want is None or r["kind"] in want or r["kind"] == "unparsed"]
     for r in rows:
@@ -463,6 +505,6 @@ def py_disasm(path, kind="all", module="", function="", max_items=20000, reveal=
                          params={"path": str(path), "kind": kind, "module": module, "function": function, "max_items": max_items},
                          summary=f"{nmod} module(s); " + ", ".join(f"{v} {k}" for k, v in counts.items() if v) + ("; sourceless (no .py in archive)" if sourceless else ""),
                          items=items[:int(max_items)] if not function else None, text="\n".join(texts) if function else None,
-                         data=with_masked({"modules": nmod, "counts": counts, "sourceless": sourceless, "container": stats, "runtime": f"3.{sys.version_info[1]}"}),
+                         data=with_masked({"modules": nmod, "counts": counts, **({"flow": flows} if flows else {}), "sourceless": sourceless, "container": stats, "runtime": f"3.{sys.version_info[1]}"}),
                          partial_reasons=reasons, limitations=["static facts only: calls/decorators/env reads come from a small stack-less token tracker over dis output (dynamic names, getattr, computed paths are not resolved)",
                                                                 "string values masked by the shared rules (names of keys/variables/env variables are never masked); no delivered code is imported or executed"])

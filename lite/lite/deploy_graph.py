@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from .deploy_common import sv, sev, rel, read_files, as_port, g
+from .masking import note_name
 from .deploy_model import build, runtime, URL_PORT, ENV_PORT_NAME, VER_IN_FILE
 from .masking import fingerprint
 
@@ -59,6 +60,8 @@ class C:
 def S(file, line, what, value=None, key=None, val=False):
     """one side of a conflict. Names (keys, objects, env names, paths) are shown as is; only val=True entries (real values) pass through the shared masker."""
     d = {"file": file, "line": line, "what": what}
+    if value is not None and not val:
+        note_name(value, str(what).split(" ")[-1])      # a name (list) quoted in this conflict's free text: never masked
     if value is not None:
         d["value"] = sv(key or what, value) if val and isinstance(value, str) else value
     return d

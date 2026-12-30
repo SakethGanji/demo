@@ -92,6 +92,7 @@ _SEEN: dict = {}                                  # this call: (key, fp) -> None
 _ALLOW = [()]                                     # mask_allow patterns of this call (+ LITE_MASK_ALLOW)
 _NAMEISH = re.compile(r"[A-Za-z_][\w.\-/:@\[\]$]{0,199}")      # a name-shaped string (no spaces, quotes or commas: a CSV row read as a key is DATA, not a name)
 _NAMEF = frozenset({"key", "name", "names", "keys", "env", "env_name", "header", "headers", "var", "variable", "field", "identifier", "symbol"})   # result fields that hold NAMES: never value-masked by Layer 2 / strict
+_NAMES: set = set()                               # names (secret keys, env names...) registered this call by tools that quote them in free text; the output scrub never masks them
 CROSS_PARAMS = ("mask_policy", "reveal_leaf", "mask_allow", "brief")   # cross-cutting options: handled by the framework, never passed to a tool function
 
 
@@ -156,6 +157,19 @@ def masked_summary():
     return out
 
 
+def note_name(*names):
+    """Names are metadata, only values are masked: a tool that puts a name (a Secret key, an env variable, a header) into free text (a message, a joined list) registers it here and the
+    output scrub leaves exactly that name untouched. Accepts strings, comma-separated name lists, or iterables of them."""
+    for n in names:
+        if isinstance(n, (list, tuple, set, frozenset)):
+            note_name(*n)
+        elif isinstance(n, str) and len(_NAMES) < 3000:
+            for p in n.split(","):
+                p = p.strip()
+                if 3 <= len(p) <= 200 and _NAMEISH.fullmatch(p):
+                    _NAMES.add(p)
+
+
 def note_secret(v):
     """Layer 2 input: remember a value that was found secret, so every occurrence in the call's output is scrubbed (also in fields no rule looked at)."""
     if isinstance(v, str) and len(_SECRETS) < 6000:
@@ -170,6 +184,7 @@ _REVEAL = [False]
 def clear_secrets(params=None):
     """start of a call: forget the previous call's secret set; remember whether this call asked for reveal (strings_scan and others do not echo it in their params), the mask policy and reveal_leaf"""
     _SECRETS.clear()
+    _NAMES.clear()
     _UNSET.clear()
     _SEEN.clear()
     _VALS.clear()
@@ -978,25 +993,54 @@ def _walk_k(o, fn, key=None):
     return fn(o, key) if isinstance(o, str) else o
 
 
+_PH = "\ue0fe"
+
+
+def _protect_names(env):
+    """-> (env with every registered name replaced by a 2-character placeholder, restore function). A string made only of names (a joined key list) is held back whole; a name inside a longer text is held back alone."""
+    names = sorted((n for n in _NAMES if n not in _SECRETS and n not in _VALS), key=len, reverse=True)
+    if not names:
+        return env, lambda e: e
+    rx, table = re.compile(r"(?<![\w.\-/])(?:" + "|".join(map(re.escape, names)) + r")(?![\w.\-/])"), []
+    hold = lambda t: _PH + chr(0xE100 + len(table) - 1) if table.append(t) is None and len(table) < 6000 else t
+
+    def prot(x):
+        if not isinstance(x, str) or len(x) < 3:
+            return x
+        if rx.search(x) and not re.search(r"[A-Za-z0-9]", rx.sub("", x)):
+            return hold(x)
+        return rx.sub(lambda m: hold(m.group(0)), x)
+    back = re.compile(_PH + "[\ue100-\uf8ff]")
+    return ({k: (v if k in _SKIP else _walk(v, prot, None, _SKIP2)) for k, v in env.items()},
+            lambda e: {k: (v if k in _SKIP else _walk(v, lambda t: back.sub(lambda m: table[ord(m.group(0)[1]) - 0xE100], t) if isinstance(t, str) else t, None, _SKIP2)) for k, v in e.items()})
+
+
 def scrub_output(env, params=None):
     """Layer 2, called by make_evidence for every tool result: (a) value-shape rules over items/data/text (last resort), then (b) every occurrence of every value found secret during this call
-    (Layer 1 rules, the document pass, the shape rules) is replaced in EVERY field (summary, limitations, partial reasons, excerpts, statements...). Not applied when the call asked for reveal=true."""
+    (Layer 1 rules, the document pass, the shape rules) is replaced in EVERY field (summary, limitations, partial reasons, excerpts, statements...). Not applied when the call asked for reveal=true.
+    Names registered with note_name() are held out of every pass and restored afterwards (names are never masked)."""
     p = params or {}
     try:
         if _REVEAL[0] or p.get("reveal") or p.get("reveal_secrets") or not isinstance(env, dict):
             return env
-        if not _RK[0]:                       # reveal_keys: those values are meant to be seen, the shape pass could re-mask them
-            n0 = len(_LOG)
-            env = {k: (_walk(v, mask_shapes) if k in _SHAPE_ONLY else v) for k, v in env.items()}
-            del _LOG[n0:]
-        if strict():                          # strict policy: every value in every text field is hidden unless the classifier calls it benign
-            n0 = len(_LOG)
-            env = {k: (_walk_k(v, strict_text) if k not in _SKIP else v) for k, v in env.items()}
-            del _LOG[n0:]
-        rx = _scrubber(sorted(_SECRETS, key=len, reverse=True)[:3000]) if _SECRETS else None
-        if rx is None:
-            return env
-        sub = lambda s: rx.sub(MASK, s)
-        return {k: (v if k in _SKIP else _walk(v, sub, None, _SKIP2)) for k, v in env.items()}
+        env, restore = _protect_names(env) if _NAMES else (env, lambda e: e)
+        return restore(_scrub(env))
     finally:
         _SECRETS.clear()
+        _NAMES.clear()
+
+
+def _scrub(env):
+    if not _RK[0]:                       # reveal_keys: those values are meant to be seen, the shape pass could re-mask them
+        n0 = len(_LOG)
+        env = {k: (_walk(v, mask_shapes) if k in _SHAPE_ONLY else v) for k, v in env.items()}
+        del _LOG[n0:]
+    if strict():                          # strict policy: every value in every text field is hidden unless the classifier calls it benign
+        n0 = len(_LOG)
+        env = {k: (_walk_k(v, strict_text) if k not in _SKIP else v) for k, v in env.items()}
+        del _LOG[n0:]
+    rx = _scrubber(sorted(_SECRETS, key=len, reverse=True)[:3000]) if _SECRETS else None
+    if rx is None:
+        return env
+    sub = lambda s: rx.sub(MASK, s)
+    return {k: (v if k in _SKIP else _walk(v, sub, None, _SKIP2)) for k, v in env.items()}

@@ -94,7 +94,7 @@ for ver in ("3.11", "3.12"):
     check(f"cpython {ver}: env candidates from constants", {"DB_HOST", "APP_MODE"} <= {e["name"] for e in rows(d, "env")})
     check(f"cpython {ver}: secret masked", SECRET not in Path(r["raw_output"]).read_text())
     r, _ = full(path=str(f), function="get_item")
-    check(f"cpython {ver}: --function says disassembly unavailable", r.get("partial") and "unavailable" in (r.get("text") or ""))
+    check(f"cpython {ver}: --function says disassembly unavailable", r.get("partial") and ("unavailable" in (r.get("text") or "") or "B0 @" in (r.get("text") or "")))
 
 # magic newer than the running interpreter (synthetic: 3.13 body with a 3.14 magic number) -> own reader, partial with reason
 newer = TMP / "m_314.pyc"
