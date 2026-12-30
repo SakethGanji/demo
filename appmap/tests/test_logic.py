@@ -1,0 +1,55 @@
+"""Screen matching and safety rules. No display needed."""
+import unittest
+
+from appmap.identity import find, fingerprint, key
+from appmap.model import Element, Screen
+from appmap.safety import reason_to_block
+
+
+def screen(title, *rows):
+    items = [Element(0, "window", title, (), 0)]
+    for index, (role, name) in enumerate(rows, 1):
+        items.append(Element(index, role, name, (index,), 1, actions=("click",) if role != "label" else ()))
+    return Screen(title, items)
+
+
+class Identity(unittest.TestCase):
+    def test_two_records_are_one_screen(self):
+        a = screen("Customer: Alice", ("label", "Alice"), ("button", "Back"))
+        b = screen("Customer: Bob", ("label", "Bob"), ("button", "Back"))
+        self.assertEqual(fingerprint(a), fingerprint(b))
+
+    def test_list_length_does_not_matter(self):
+        a = screen("Customers", ("listitem", "Alice"), ("button", "Back"))
+        b = screen("Customers", ("listitem", "Bob"), ("listitem", "Carla"), ("button", "Back"))
+        self.assertEqual(fingerprint(a), fingerprint(b))
+
+    def test_different_buttons_are_different_screens(self):
+        self.assertNotEqual(fingerprint(screen("Main", ("button", "Save"))),
+                            fingerprint(screen("Main", ("button", "Open"))))
+
+    def test_duplicate_names_are_told_apart(self):
+        s = screen("Main", ("button", "Edit"), ("button", "Edit"))
+        second = s.elements[2]
+        self.assertEqual(find(s, key(s, second)), second)
+
+
+class Safety(unittest.TestCase):
+    def blocked(self, name, *context, role="button"):
+        s = screen("Window", (role, name), *context)
+        return reason_to_block(s, s.elements[1])
+
+    def test_risky_and_unnamed_controls_are_blocked(self):
+        for name in ("Delete customer", "Send", "Pay now", "Sign out", "Quit", ""):
+            self.assertIsNotNone(self.blocked(name), name)
+
+    def test_ordinary_controls_are_allowed(self):
+        for name in ("Customers", "Settings", "Back", "Save", "OK"):
+            self.assertIsNone(self.blocked(name), name)
+
+    def test_ok_under_a_risky_question_is_blocked(self):
+        self.assertIsNotNone(self.blocked("OK", ("label", "Delete this file?")))
+
+
+if __name__ == "__main__":
+    unittest.main()
