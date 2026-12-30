@@ -93,6 +93,29 @@ Eight new apps in different stacks (servlet WAR, .NET worker and ledger tool, Fa
 
 Read with care: the corpus is simpler than the first modern one (sources 150-400 lines, no Quarkus/Laravel/real gRPC, phar source recoverable by design), and the tuned `deploy_graph` result did not transfer (19 of 19 became 3 conflicts). So "no drop" reflects an easier corpus as much as robustness. New finding: `py_disasm` and `strings_scan` can leak bare secret constants from bytecode, and `web_unpack` output can hold a token; masking still needs work on those paths.
 
+
+## Control experiment: Lite vs plain Claude agents (validation/90)
+
+Same 8 fresh apps, same brief, interface and answer key. Lite agents (Lite only), B2 (shell plus raw decompilers: ilspycmd, Vineflower, CFR, Ghidra headless, no Lite), B1 (shell, `javap`, Python stdlib, no decompilers).
+
+| | Lite | B2 raw engines | B1 shell only |
+|---|---|---|---|
+| Facts strict (of 87) | 80 = 92.0% | 82 = 94.3% | 82 = 94.3% |
+| Facts with half credit | 94.8% | 96.6% | 96.0% |
+| Golden vectors (128 replayable) | 128 | 127 | 124 |
+| False claims in sample | 0 of 31 | 0 of 34 | 0 of 36 |
+| Ops layer: real / false claims | 21 / 0 | 21 / 0 | 33 / 0 |
+| Planted deploy conflicts found | 8 of 8 | 8 of 8 | 8 of 8 |
+| `tee` retry trap | missed | found | missed |
+| Commands or Lite calls (agent-reported) | about 210 | about 68 | about 60 |
+| Secret-shaped values left in specs | 0 | 7 | 3 |
+
+Reading: on these small, clean apps the plain agents matched or beat Lite on recall, vectors and ops findings with about a third of the calls. Lite's one clear advantage is secret masking, which no baseline has. Lite was right on two Node edge cases where both baselines were wrong; the baselines were right on a .NET crash exit code (134) where Lite returned 1. B1's four vector failures came from one real bug in its own rewrite (`withheld=0` instead of `0.00`).
+
+Limits: tiny apps, one run per condition, one model, agents wrote their own tests, corpus built by the same team, Lite agents had to learn a 90-tool surface, wall time about 5 minutes in every condition, no token data, no large-application test. This does not show Lite is useless on a 500K-line system, where bounded output and paging matter more, but it shows the claim "Lite beats a bare Claude session" is not supported by our own evidence on small apps.
+
+Implication: most of Lite's value is masking, bounded output, honest partial flags and guardrails, not the decompilers or the parsers. The next version should be thin per-stack playbooks and checklists, with masking and a verification harness as the product.
+
 ## Honest caveats
 
 - **Synthetic evidence.** Mocks, held-out sets and corpora are synthetic or public open source.
