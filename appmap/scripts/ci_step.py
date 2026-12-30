@@ -17,6 +17,12 @@ def main() -> int:
     done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     print(done.stdout, flush=True)
     text = done.stdout.strip() or "(no output)"
+    lines = text.splitlines()
+    failed = [f"{line} -> " + next((later for later in lines[i + 3:] if later and not later.startswith((" ", "Trace"))
+                                    and ("Error" in later or "Exception" in later)), "")
+              for i, line in enumerate(lines) if line.startswith(("ERROR: ", "FAIL: "))]
+    if failed:
+        text = "\n".join([line[:220] for line in failed] + [lines[-1]])
     if len(text) > LIMIT:
         text = "...\n" + text[-LIMIT:]
     text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")

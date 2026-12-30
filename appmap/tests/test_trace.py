@@ -27,9 +27,10 @@ t = threading.Thread(target=work); t.start(); t.join()
 """
 
 
+@unittest.skipIf(sys.platform == "win32", "strace is Linux only")
 class RealStraceTest(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.root = os.path.realpath(tmp.name)
         self.work = os.path.join(self.root, "work")
@@ -82,9 +83,10 @@ class RealStraceTest(unittest.TestCase):
         self.assertNotIn(first, targets)
 
 
+@unittest.skipIf(sys.platform == "win32", "strace and its paths are Linux only")
 class ParserTest(unittest.TestCase):
     def test_unfinished_relative_and_noise(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             tracer = Tracer(d)
             log = [
                 '10 chdir("/srv/app") = 0',
@@ -111,7 +113,8 @@ class ParserTest(unittest.TestCase):
             ])
 
     def test_unavailable(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch("shutil.which", return_value=None):
+        with (tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d,
+              mock.patch("shutil.which", return_value=None)):
             tracer = Tracer(d)
             self.assertFalse(tracer.available())
             self.assertEqual(tracer.wrap(["app", "-x"]), ["app", "-x"])

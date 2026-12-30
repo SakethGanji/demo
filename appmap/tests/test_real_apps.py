@@ -66,7 +66,7 @@ window.show_all(); Gtk.main()
 class RealApps(unittest.TestCase):
     @needs("xdotool")
     def test_scrolled_away_control_does_not_click_what_is_drawn_there(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             log, app = os.path.join(directory, "pressed"), os.path.join(directory, "scroll.py")
             with open(app, "w") as handle:
                 handle.write(SCROLL)

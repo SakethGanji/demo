@@ -21,7 +21,8 @@ class Environment(unittest.TestCase):
     def test_throwaway_profile_keeps_what_windows_needs_and_no_secrets(self):
         outer = {"SystemRoot": r"C:\Windows", "Path": "x", "USERPROFILE": "real", "APPDATA": "real",
                  "GITHUB_TOKEN": "secret", "PSModulePath": "p", "MINE": "1"}
-        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, outer, clear=True):
+        with (tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home,
+              mock.patch.dict(os.environ, outer, clear=True)):
             env = _windows_env(home, ("mine",))
             upper = {k.upper(): v for k, v in env.items()}
             self.assertEqual((upper["SYSTEMROOT"], upper["PATH"], upper["MINE"]), (r"C:\Windows", "x", "1"))

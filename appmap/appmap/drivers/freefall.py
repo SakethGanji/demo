@@ -398,7 +398,7 @@ def _win32_windows(pid: int) -> list[tuple[int, str]]:
 
 # -- the driver --------------------------------------------------------------
 class FreefallDriver(Driver):
-    def __init__(self, timeout: float = 15.0, quiet: float = 0.3, binary: str | None = None):
+    def __init__(self, timeout: float = 60.0 if WINDOWS else 15.0, quiet: float = 0.3, binary: str | None = None):
         self.timeout, self.quiet = timeout, quiet
         self.binary = binary or default_binary()
         self.proc: subprocess.Popen | None = None

@@ -32,6 +32,9 @@ jobs:
       - name: Build Freefall's client, unmodified
         shell: bash
         run: python scripts/ci_step.py "build" -- python scripts/build_freefall.py
+      - name: Probe the test app
+        shell: bash
+        run: python scripts/ci_step.py "probe" -- python scripts/probe_windows.py $APP
       - name: Raw element table
         shell: bash
         run: python scripts/ci_step.py "elements" -- python scripts/dump_elements.py $APP

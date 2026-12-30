@@ -19,7 +19,7 @@ from tests.fakes import APP, FakeDriver, FakeTracer
 
 class Workflow(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.TemporaryDirectory()
+        self.dir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.dir.cleanup)
 
     def session(self, app=None):
@@ -138,7 +138,7 @@ class MenuDriver(FakeDriver):
 
 class NearDuplicates(unittest.TestCase):
     def crawl(self, **options):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             driver, store = MenuDriver(), Store(directory, **options)
             result = Explorer(Session(driver, ["fake"]), store).run()
             self.assertEqual(result.replay_failures, 0)

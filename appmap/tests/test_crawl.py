@@ -23,7 +23,7 @@ def crawl(out):
 class Crawl(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dir = tempfile.TemporaryDirectory()
+        cls.dir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.done, cls.map = crawl(os.path.join(cls.dir.name, "a"))
         cls.titles = {s["id"]: s["title"] for s in cls.map["screens"]}
 
