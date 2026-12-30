@@ -24,6 +24,7 @@ EXPECT = {
     "gorust(3)": "go_pack rust_pack native_disasm",
     "p1(2)": "difftest ledger",
     "p2(1)": "unit_planner",
+    "conv(10)": "conv_init conv_advance conv_claim conv_release conv_next conv_rebuild conv_gate conv_pr conv_brief conv_driver",
     "web(14)": "web_identify web_templates web_unpack web_sourcemap web_endpoints web_secrets web_rules web_constants web_libs web_routes web_electron web_har web_harlist web_page",
 }
 bad = 0

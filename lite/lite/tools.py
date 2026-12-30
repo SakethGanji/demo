@@ -62,6 +62,8 @@ from .pydisasm import py_disasm; LOCAL["py_disasm"] = py_disasm   # py_disasm: s
 from .gopack import go_pack; from .rustpack import rust_pack; from .disasm import native_disasm; LOCAL.update(go_pack=go_pack, rust_pack=rust_pack, native_disasm=native_disasm)   # static Go/Rust/objdump packs
 from .difftest.tool import difftest; from .ledger import ledger; LOCAL.update(difftest=difftest, ledger=ledger)   # P1: differential verification (sandbox) + conversion ledger
 from .planner import unit_planner; LOCAL["unit_planner"] = unit_planner   # P2: conversion-unit planner
+from .convrepo import conv_init, conv_advance, conv_claim, conv_release, conv_next, conv_rebuild; LOCAL.update(conv_init=conv_init, conv_advance=conv_advance, conv_claim=conv_claim, conv_release=conv_release, conv_next=conv_next, conv_rebuild=conv_rebuild)   # git-primary conversion workflow
+from .convgate import conv_gate, conv_pr, conv_brief; from .convdriver import conv_driver; LOCAL.update(conv_gate=conv_gate, conv_pr=conv_pr, conv_brief=conv_brief, conv_driver=conv_driver)
 DOC = {
     "native_decompile_all": "Export pseudo-C for many functions to a resumable directory (src/<addr>_<name>.c + index.jsonl with status/sha256/callers/callees); filters names=regex, ranges, user_only (drops CRT/PLT/startup). Re-run after a kill: finished functions are not redone. Returns counts + paths + first entries only.",
     "native_decompile_batch": "Pseudo-C text of specific comma-separated functions (names/0xADDR), from the bulk export when fresh; paged.",

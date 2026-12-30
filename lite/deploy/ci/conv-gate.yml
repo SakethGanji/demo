@@ -1,0 +1,26 @@
+# TEMPLATE (not active): copy to .github/workflows/conv-gate.yml in the CONVERSION repo to run the Lite conversion gate on every pull request from a unit/<id> branch.
+# The gate recomputes everything from the repo (report hash, reproduced ratio, secret scan of changed files, review checklist + independent reviewer, dependencies merged). Exit 1 = block merge.
+# Needs Lite checked out next to the conversion repo; merge with a merge commit or rebase (squash drops the State:/Unit: trailers the audit relies on).
+name: conv-gate
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  gate:
+    if: startsWith(github.head_ref, 'unit/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }                       # the gate reads the log and the diff against main
+      - uses: actions/checkout@v4
+        with: { repository: YOUR-ORG/lite, path: lite-src, ref: main }     # operator: set the Lite repo
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: fetch main for the diff + dependency check
+        run: git fetch origin main:refs/remotes/origin/main
+      - name: conv gate (merge stage)
+        env:
+          PYTHONPATH: lite-src/lite
+        run: python -m lite.convgate --repo . --unit "${GITHUB_HEAD_REF#unit/}" --ref HEAD --stage merge --threshold 1.0
