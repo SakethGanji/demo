@@ -77,6 +77,22 @@ Eight modern apps plus two public ones (Spring Boot, ASP.NET Core 8, Node/React,
 
 Covered from the start: Spring/JVM, .NET, event consumer with Avro. Caveats: the new tools were tuned on this corpus, so the gain may not hold on fresh apps; hallucination rate rose from 6.5% to 12.5% in the sample (4 of 32); `deploy_graph` still masks secret and key names by default; `py_disasm` has no control-flow view; Lite is now about 17K lines.
 
+
+## Fresh apps, never tuned on (validation/89)
+
+Eight new apps in different stacks (servlet WAR, .NET worker and ledger tool, Fastify/Vue, Flask/celery as Python 3.12 bytecode, Kotlin with a custom DSL, stripped C daemon with a binary protocol and shared library, PHP phar, and an ops layer). 87 planted facts, about 150 golden vectors captured from the real artifacts. Four fresh agents, Lite only, final code, independent scorer.
+
+| Measure | Result |
+|---|---|
+| Fact recall | 80 correct, 5 partial, 2 missing of 87: 92.0% strict, 94.8% with half credit. Rule, config, deploy and flow facts 100%; misses are a source comment a minified bundle cannot carry and a shell `| tee` that masks step failures. |
+| Golden vectors | 128 of 128 replayed pass, raw and by value. 7 shell vectors of the ops layer cannot be replayed; 2 vectors were scored on exit code only. |
+| Ops layer | 21 claims, 21 real, 12 valid extras beyond the 8 planted deploy facts (all found); 1 trap missed. `deploy_graph` alone found only 3 conflicts (1 planted); the rest came from hand-joining reader outputs. |
+| False claims | 0 of 31 sampled; all 84 cited evidence ids exist. |
+| Non-Lite sources | 9 facts wholly manual (all PHP), plus 6 partly manual. |
+| Verdicts | COVERED: servlet/JVM, .NET, Kotlin (CFR as workaround), native C daemon (effort-heavy). PARTIAL: Node/Vue/Fastify, Flask 3.12 bytecode (works only under python3.12), ops layer. NOT COVERED: PHP/phar. |
+
+Read with care: the corpus is simpler than the first modern one (sources 150-400 lines, no Quarkus/Laravel/real gRPC, phar source recoverable by design), and the tuned `deploy_graph` result did not transfer (19 of 19 became 3 conflicts). So "no drop" reflects an easier corpus as much as robustness. New finding: `py_disasm` and `strings_scan` can leak bare secret constants from bytecode, and `web_unpack` output can hold a token; masking still needs work on those paths.
+
 ## Honest caveats
 
 - **Synthetic evidence.** Mocks, held-out sets and corpora are synthetic or public open source.
