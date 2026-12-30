@@ -24,7 +24,7 @@ def canon(o):
 def make_sandbox(cfg, audit=None):
     lim = cfg.get("limits", {})
     return Sandbox(cpu_s=lim.get("cpu_s", 300), fsize_mb=lim.get("fsize_mb", 2048), nofile=lim.get("nofile", 1024), mem_mb=lim.get("mem_mb"), wall_s=lim.get("wall_s", 600),
-                   audit=audit, env=cfg.get("sandbox_env"))
+                   audit=audit, env=cfg.get("sandbox_env"), overlay=cfg.get("overlay"))
 
 
 def run_side(cfg, cases, side, sb, module=None):
@@ -59,7 +59,18 @@ def record(cfg, cases, out_dir, audit=None, runs=2):
     body = {"app": cfg["name"], "adapter": cfg["adapter"], "cases": entries, "config_sha": sha(canon({k: v for k, v in cfg.items() if k not in ("limits",)}))}
     strip = lambda r: {k: v for k, v in r.items() if k != "elapsed"}      # timings are recorded but are not part of the content address
     oid = sha(canon({**body, "cases": [{k: (strip(v) if isinstance(v, dict) and k != "case" else v) for k, v in e.items()} for e in entries]}))[:16]
-    oracle = {"oracle_id": oid, **body, "meta": {"runs": runs, "sandbox": {"flags": chk["flags"], "canary": chk["canary"]}, "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "wall": [d["wall"] for d in ds]}}
+    exp = [(c["id"], c["expected"]) for c in cases if "expected" in c]
+    xc = None
+    if exp:      # cross-check of the fresh original recording against an externally supplied `expected` (informational: the oracle is always the fresh recording)
+        byid = {e["case"]["id"]: e["run1"] for e in entries}
+        def same(i, x):
+            try:
+                return canon(json.loads(byid[i]["out"]["resp"])) == canon(x)
+            except Exception:
+                return False
+        bad = [i for i, x in exp if not same(i, x)]
+        xc = {"checked": len(exp), "mismatch": len(bad), "mismatch_ids": bad[:20]}
+    oracle = {"oracle_id": oid, **body, "meta": {"expected_crosscheck": xc, "runs": runs, "sandbox": {"flags": chk["flags"], "canary": chk["canary"]}, "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "wall": [d["wall"] for d in ds]}}
     p = Path(out_dir) / f"oracle-{cfg['name']}-{oid}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(oracle, indent=1, sort_keys=True))

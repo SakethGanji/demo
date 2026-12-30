@@ -76,6 +76,50 @@ def orig_bytes(app, c, to):
     return {"resp_hex": got.hex()}
 
 
+def run_jsonl(argv, cwd, reqs, to, per_case, env=None):
+    """jsonl_cmd: feed `reqs` (JSON values) as one line each to `argv`, read one line back per request. Batch mode: one process, per-line timeout `to`;
+    per_case: one process per request. -> list of (raw_line|None, error|None). Crash/timeout/short output become per-case errors, never silently dropped."""
+    import queue, threading
+    def one_proc(rs):
+        p = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, restore_signals=False, env=env)
+        q, errbuf = queue.Queue(), []
+        threading.Thread(target=lambda: ([q.put(l) for l in iter(p.stdout.readline, b"")], q.put(None)), daemon=True).start()
+        threading.Thread(target=lambda: errbuf.append(p.stderr.read()[-300:]), daemon=True).start()
+        def feed():
+            try:
+                for r in rs:
+                    p.stdin.write((json.dumps(r) + "\n").encode()); p.stdin.flush()
+                p.stdin.close()
+            except (BrokenPipeError, OSError):
+                pass
+        threading.Thread(target=feed, daemon=True).start()
+        out, dead = [], None
+        for _ in rs:
+            if dead:
+                out.append((None, dead)); continue
+            try:
+                l = q.get(timeout=to)
+            except queue.Empty:
+                dead = "timeout"; out.append((None, dead)); continue
+            if l is None:
+                try: rc = p.wait(2)
+                except subprocess.TimeoutExpired: rc = "?"
+                dead = f"crash: exited rc={rc} before answering all requests; stderr={text(b''.join(errbuf))[-200:]!r}"; out.append((None, dead)); continue
+            out.append((text(l).rstrip("\n"), None))
+        if dead is None:      # extra output lines would be a protocol violation: report on the last case
+            try:
+                extra = q.get(timeout=0.2)
+                if extra:
+                    out[-1] = (out[-1][0], "protocol: more output lines than requests")
+            except queue.Empty:
+                pass
+        stop(p)
+        return out
+    if per_case:
+        return [one_proc([r])[0] for r in reqs]
+    return one_proc(reqs) if reqs else []
+
+
 def load(path):
     spec = importlib.util.spec_from_file_location("rewrite_under_test", path)
     m = importlib.util.module_from_spec(spec)
@@ -130,12 +174,26 @@ def rewrite_call(app, m, adapter, c):
     raise ValueError("unknown rewrite call " + call)
 
 
+def main_jsonl(spec):
+    app, side, to = spec["app"], spec["side"], spec.get("case_timeout", 20)
+    cfg = app["orig"] if side == "original" else app["rewrite"]
+    argv = cfg["argv"]
+    cwd = os.path.join(app["root"], cfg.get("cwd", "."))
+    t0 = time.time()
+    res = run_jsonl(argv, cwd, [c["request"] for c in spec["cases"]], to, bool(cfg.get("per_case")), {**os.environ, **cfg.get("env", {})})
+    el = round((time.time() - t0) / max(1, len(res)), 4)
+    results = [{"id": c["id"], "out": ({"resp": raw} if raw is not None else None), "error": err, "elapsed": el} for c, (raw, err) in zip(spec["cases"], res)]
+    print(json.dumps({"results": results, "info": {"jsonl_total_s": round(time.time() - t0, 3)}}))
+
+
 class Alarm(Exception):
     pass
 
 
 def main():
     spec = json.load(sys.stdin)
+    if spec["adapter"] == "jsonl_cmd":
+        return main_jsonl(spec)
     side, ad, app, to = spec["side"], spec["adapter"], spec["app"], spec.get("case_timeout", 20)
     results, info, proc, mod = [], {}, None, None
     try:

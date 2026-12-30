@@ -52,3 +52,28 @@ Every change is a hash-chained event (`verify_chain` detects edits/deletions). R
 
 ## 5. What a clean report does not mean
 Only recorded/generated inputs were run; stderr, headers, timing, DB/file side effects and concurrency are not compared; time is not frozen. Read `not_covered` in every report. The harness's own strength is measured by mutation testing (validation/91).
+
+## 6. External-program rewrite (`jsonl_cmd` adapter: original and rewrite are commands speaking JSONL)
+Use when the rewrite is not a Python module (e.g. `java -jar app.jar`) and the original (or its wrapper) reads one JSON request per line on stdin and writes one JSON response per line, same order. Worked example: trial 1 (Tryton accounting slice -> Java 21).
+```json
+{"name":"trial1","adapter":"jsonl_cmd","root":"/home/user/eval/trial1",
+ "orig":   {"argv":["/home/user/eval/trial1/orig/venv/bin/python","-I","/home/user/eval/trial1/orig/driver.py"]},
+ "rewrite":{"argv":["java","-jar","/abs/path/app.jar"], "per_case":false, "env":{}},
+ "overlay":["/home/user/eval/trial1/orig/db"],       // app state that must be writable (SQLite): copied to a private tmpfs over the same path, host copy untouched
+ "normalise":["json_order"],                          // Java will not print keys in the original's order; add "dec_numeric" for numeric-equal decimal strings ("100.0"=="100.00"), or "float_tol:1e-9"
+ "case_timeout":60, "limits":{"cpu_s":600,"wall_s":900}}
+```
+Decimal policy: default is EXACT STRING (`"100.00"` != `"100.0"`; for money this is usually what you want: the scale is part of the behaviour). `dec_numeric` forgives scale differences and is listed in every verdict that needed it.
+Keep the jar, the venv and the DB OUTSIDE `/tmp`. The sandbox mounts everything read-only (the venv and jar are readable, not writable), no network, tmpfs `/tmp`, rlimits from `limits`. For `java`, do not set `mem_mb` (RLIMIT_AS breaks the JVM).
+Cases: a `.jsonl` file, one `{"id","request","expected"?}` per line (trial 1: `cases/cases.jsonl`). `expected` is only cross-checked against the fresh recording (`oracle.meta.expected_crosscheck`); the oracle is always the original run live (twice).
+```
+python -m lite difftest --op record --config work/cfg.json --cases /home/user/eval/trial1/cases/cases.jsonl --out work/o      # original -> oracle-trial1-<id>.json
+python -m lite difftest --op replay --config work/cfg.json --oracle work/o/oracle-trial1-<id>.json --rewrite none --out work/o  # rewrite command -> report-trial1.json/.md
+```
+(`--rewrite` is only used for module rewrites; pass `none`.) Batch mode runs ONE process for all cases (JVM start paid once); `per_case:true` starts one process per request. A crash, early exit, extra output line or per-line timeout (`case_timeout`) becomes DIVERGENT for the affected cases with the reason (classes `rewrite_exception` / `rewrite_timeout`); an original that crashes or differs between its two runs is UNRESOLVED.
+Ledger link (the report file is the evidence; counts are read from it and hashed):
+```
+L="python -m lite ledger --path work/ledger.db"
+$L --op attach_report --unit pterm --report work/o/report-trial1.json
+$L --op advance --unit pterm --to verified --threshold 1.0       # refused without an attached report, below the threshold, or with unclassified DIVERGENT/UNRESOLVED
+```

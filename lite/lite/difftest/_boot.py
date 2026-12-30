@@ -42,6 +42,15 @@ def main():
             sys.stderr.write("boot: cannot mount tmpfs\n")
             os._exit(98)
     os.makedirs("/tmp/home", exist_ok=True)
+    for i, d in enumerate(cfg.get("overlay", [])):     # app-owned state that must be writable (e.g. a SQLite file): copy to a private tmpfs mounted over the same path; the host copy is never touched
+        import shutil
+        stage = f"/tmp/.ov{i}"
+        shutil.copytree(d, stage)
+        if mount("-t", "tmpfs", "-o", "size=256m", "tmpfs", d).returncode != 0:
+            sys.stderr.write(f"boot: cannot mount overlay tmpfs on {d}\n")
+            os._exit(99)
+        shutil.copytree(stage, d, dirs_exist_ok=True)
+        shutil.rmtree(stage)
     L = cfg["limits"]
     for name, val in (("RLIMIT_CPU", L.get("cpu_s")), ("RLIMIT_FSIZE", L.get("fsize_mb") and L["fsize_mb"] << 20), ("RLIMIT_NOFILE", L.get("nofile")),
                       ("RLIMIT_AS", L.get("mem_mb") and L["mem_mb"] << 20), ("RLIMIT_CORE", 0)):

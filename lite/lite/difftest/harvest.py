@@ -88,7 +88,23 @@ def harvest_golden(md_path, root, app, programs=("java", "dotnet", "php", "pytho
     return cases
 
 
+def load_jsonl_cases(path):
+    """Case-file ingest for the jsonl_cmd adapter: one JSON object per line {id, request, expected?}; `expected` (a recording made elsewhere) is kept for the cross-check, never used as the oracle."""
+    cs = []
+    for n, l in enumerate(Path(path).read_text().splitlines(), 1):
+        if not l.strip():
+            continue
+        d = json.loads(l)
+        if "request" not in d:
+            raise ValueError(f"{path}:{n}: case without 'request'")
+        cs.append({"id": str(d.get("id", f"c{n:04d}")), "adapter": "jsonl_cmd", "request": d["request"], "provenance": f"jsonl:{Path(path).name}",
+                   **({"expected": d["expected"]} if "expected" in d else {})})
+    return cs
+
+
 def load_cases(path):
+    if str(path).endswith(".jsonl"):
+        return load_jsonl_cases(path)
     d = json.loads(Path(path).read_text())
     cs = d["cases"] if isinstance(d, dict) else d
     for i, c in enumerate(cs):

@@ -1,0 +1,76 @@
+# UNTESTED POC. Never built (no docker/podman here). Build context = repo root:
+#   podman build -f deploy/openshift/Containerfile -t lite-toolkit:poc .
+# Base image tags are guesses; replace with the bank's approved internal registry mirror.
+
+ARG PY_BASE=registry.access.redhat.com/ubi9/python-312
+ARG JDK_BASE=registry.access.redhat.com/ubi9/openjdk-21-runtime
+ARG NODE_BASE=registry.access.redhat.com/ubi9/nodejs-22-minimal
+
+# ---- stage 1: python venv with Lite deps ----
+FROM ${PY_BASE} AS pyenv
+USER 0
+COPY lite/requirements.txt /tmp/requirements.txt
+RUN python -m venv /opt/lite-venv && /opt/lite-venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt
+# pyghidra/JPype are only needed for native tools (see Ghidra layer); not in requirements.txt upstream.
+ARG WITH_GHIDRA=false
+RUN if [ "$WITH_GHIDRA" = "true" ]; then /opt/lite-venv/bin/pip install --no-cache-dir pyghidra; fi
+
+# ---- stage 2: downloads (ARG-driven; checksums are TODO placeholders) ----
+FROM ${PY_BASE} AS fetch
+USER 0
+ARG VINEFLOWER_URL=""
+ARG VINEFLOWER_SHA256="TODO_FILL_ME"
+ARG CFR_URL=""
+ARG CFR_SHA256="TODO_FILL_ME"
+ARG ILSPYCMD_URL=""            # GUESS: ilspycmd needs a dotnet runtime; packaging unresolved (open question)
+ARG ILSPYCMD_SHA256="TODO_FILL_ME"
+ARG GHIDRA_URL=""              # optional, ~570 MB; RUNBOOK says Ghidra 12.2 needs JDK 25, NOT 21
+ARG GHIDRA_SHA256="TODO_FILL_ME"
+RUN mkdir -p /opt/tools
+# Each step is skipped when its URL is empty. Reject builds whose checksum is still the placeholder.
+RUN set -eu; \
+    fetch() { url="$1"; sha="$2"; dest="$3"; \
+      [ -z "$url" ] && return 0; \
+      [ "$sha" = "TODO_FILL_ME" ] && { echo "refusing $dest: checksum placeholder"; exit 1; }; \
+      curl -fsSL "$url" -o "$dest"; echo "$sha  $dest" | sha256sum -c -; }; \
+    fetch "$VINEFLOWER_URL" "$VINEFLOWER_SHA256" /opt/tools/vineflower.jar; \
+    fetch "$CFR_URL" "$CFR_SHA256" /opt/tools/cfr.jar; \
+    fetch "$ILSPYCMD_URL" "$ILSPYCMD_SHA256" /opt/tools/ilspycmd.pkg; \
+    fetch "$GHIDRA_URL" "$GHIDRA_SHA256" /opt/tools/ghidra.zip; \
+    if [ -f /opt/tools/ghidra.zip ]; then cd /opt/tools && unzip -q ghidra.zip && rm ghidra.zip; fi
+
+# ---- stage 3: runtime ----
+FROM ${PY_BASE}
+USER 0
+# JDK 21 and Node 22 via dnf module/packages from the bank's mirror (GUESS: package names java-21-openjdk-headless, nodejs).
+RUN dnf -y module enable nodejs:22 && \
+    dnf -y install --setopt=install_weak_deps=0 java-21-openjdk-headless nodejs util-linux && \
+    dnf clean all
+COPY --from=pyenv /opt/lite-venv /opt/lite-venv
+COPY --from=fetch /opt/tools /opt/tools
+COPY lite/lite /opt/lite/lite
+COPY lite/web /opt/lite/web
+COPY lite/playbooks /opt/lite/playbooks
+COPY deploy/openshift/entrypoint.sh /usr/local/bin/entrypoint.sh
+
+ENV PATH=/opt/lite-venv/bin:$PATH \
+    PYTHONPATH=/opt/lite \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HOME=/work/home \
+    LITE_HOME=/work/lite-home \
+    LITE_TOOLS=/opt/tools \
+    LITE_VINEFLOWER=/opt/tools/vineflower.jar \
+    LITE_CFR=/opt/tools/cfr.jar \
+    LITE_JAVA=/usr/bin/java \
+    LITE_NODE=/usr/bin/node \
+    LITE_MASK_POLICY=strict
+# LITE_GHIDRA_DIR is set only when the Ghidra layer was built; set it in the ConfigMap.
+
+# OpenShift arbitrary UID: random UID, GID 0. Directories group-0 writable.
+RUN mkdir -p /work/src /work/out /work/ledger /work/traces /work/home /work/lite-home && \
+    chgrp -R 0 /work /opt/tools && chmod -R g=u /work /opt/tools && \
+    chmod 0755 /usr/local/bin/entrypoint.sh
+VOLUME ["/work"]
+USER 1001
+WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

@@ -4,7 +4,7 @@ from __future__ import annotations
 import difflib, json
 from .normalize import compare_text, NUM
 
-FIELDS = {"http": ["status", "body"], "cli": ["exit", "stdout"], "bytes": ["resp_hex"]}
+FIELDS = {"http": ["status", "body"], "cli": ["exit", "stdout"], "bytes": ["resp_hex"], "jsonl_cmd": ["resp"]}
 RANK = {"EXACT": 0, "NORMALISED_EQUAL": 1}
 
 
@@ -22,7 +22,7 @@ def diff_fields(a_out, b_out, adapter, cfg):
     rules = cfg.get("normalise", [])
     per, worst = {}, "EXACT"
     for f in fields_of(adapter, cfg):
-        v, used = compare_text(_field(a_out, f), _field(b_out, f), rules if f in ("body", "stdout") else [])
+        v, used = compare_text(_field(a_out, f), _field(b_out, f), rules if f in ("body", "stdout", "resp") else [])
         per[f] = (v, used)
         if v == "DIFFERENT":
             worst = "DIFFERENT"

@@ -16,11 +16,34 @@ def _json_order(t):
         return t
 
 
+DEC = re.compile(r"-?\d+(?:\.\d+)?\Z")
+
+
+def _dec_numeric(t):
+    """Decimal formatting policy 'numeric-equal': every JSON string that is a plain decimal literal becomes its canonical numeric form ("100.00" == "100.0" == "100"). Off by default: exact string is the default policy."""
+    from decimal import Decimal
+    try:
+        o = json.loads(t)
+    except ValueError:
+        return t
+    def w(x):
+        if isinstance(x, dict):
+            return {k: w(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [w(v) for v in x]
+        if isinstance(x, str) and DEC.match(x):
+            d = Decimal(x).normalize()
+            return "0" if d == 0 else format(d, "f")
+        return x
+    return json.dumps(w(o), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
 STEPS = [("crlf", lambda t: t.replace("\r\n", "\n").replace("\r", "\n")),
          ("nfc", lambda t: unicodedata.normalize("NFC", t)),
          ("uuid", lambda t: UUID.sub("<UUID>", t)),
          ("ts", lambda t: TS.sub("<TS>", t)),
          ("json_order", _json_order),
+         ("dec_numeric", _dec_numeric),
          ("collapse_ws", lambda t: re.sub(r"\s+", " ", t).strip()),
          ("trim_ws", lambda t: "\n".join(l.rstrip() for l in t.strip().split("\n")))]
 

@@ -1,0 +1,85 @@
+# UNTESTED POC. Namespace-scoped; apply with `oc apply -n <ns> -f manifests.yaml`.
+# All names/hosts are placeholders.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: lite-toolkit}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: lite-config}
+data:
+  LITE_ALLOWED_ROOTS: "/work/src:/work/out:/work/ledger:/work/traces"
+  LITE_MASK_POLICY: "strict"
+  LITE_HOME: "/work/lite-home"
+  # LITE_GHIDRA_DIR: "/opt/tools/ghidra_XX_PUBLIC"   # only if built with the Ghidra layer
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: lite-work}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 20Gi}}   # GUESS: size
+  # storageClassName: TODO platform team
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: lite-mcp, labels: {app: lite-mcp}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # RWO PVC
+  selector: {matchLabels: {app: lite-mcp}}
+  template:
+    metadata: {labels: {app: lite-mcp}}
+    spec:
+      serviceAccountName: lite-toolkit
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true}   # restricted-v2 assigns the UID and fsGroup range
+      containers:
+        - name: lite
+          image: image-registry.example.invalid/lite/lite-toolkit:poc   # PLACEHOLDER
+          args: ["serve"]
+          envFrom: [{configMapRef: {name: lite-config}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}    # GUESS
+            limits: {cpu: "2", memory: 4Gi}       # GUESS; Ghidra needs more
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: work
+          persistentVolumeClaim: {claimName: lite-work}
+        - name: tmp
+          emptyDir: {}
+---
+# No MCP-over-HTTP exists in the code, so this Service only exists for the day a gateway
+# is added (open question). Nothing listens on 8080 today.
+apiVersion: v1
+kind: Service
+metadata: {name: lite-mcp}
+spec:
+  selector: {app: lite-mcp}
+  ports: [{name: mcp-http-future, port: 8080, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: lite-default-deny}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  # no rules = deny all in and out (including DNS)
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: lite-allow-model-endpoint}
+spec:
+  podSelector: {matchLabels: {app: lite-mcp}}   # only needed if the agent runs in this pod; Lite itself needs no egress
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: 192.0.2.10/32}        # PLACEHOLDER (TEST-NET): in-boundary model endpoint
+      ports: [{protocol: TCP, port: 443}]

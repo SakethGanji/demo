@@ -30,14 +30,15 @@ class Result:
 
 
 class Sandbox:
-    def __init__(self, cpu_s=120, fsize_mb=2048, nofile=1024, mem_mb=None, wall_s=120, out_cap=8 << 20, audit=None, env=None, path=None):
+    def __init__(self, cpu_s=120, fsize_mb=2048, nofile=1024, mem_mb=None, wall_s=120, out_cap=8 << 20, audit=None, env=None, path=None, overlay=None):
         self.limits = {"cpu_s": cpu_s, "fsize_mb": fsize_mb, "nofile": nofile, "mem_mb": mem_mb}
         self.wall_s, self.out_cap, self.env = wall_s, out_cap, dict(env or {})
+        self.overlay = [str(x) for x in (overlay or [])]
         self.path = path or os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")
         self.audit = Path(audit) if audit else None
 
     def _cmd(self, argv, cwd):
-        cfg = {"limits": self.limits, "env": self.env, "path": self.path, "cwd": cwd}
+        cfg = {"limits": self.limits, "env": self.env, "path": self.path, "cwd": cwd, "overlay": self.overlay}
         return [*UNSHARE, sys.executable, "-I", BOOT, json.dumps(cfg), "--", *map(str, argv)]
 
     def _log(self, rec):

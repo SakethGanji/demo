@@ -1,0 +1,36 @@
+# UNTESTED POC. Verification sandbox Job (difftest record/replay).
+# Needs: `unshare -r -n -m -p --fork --mount-proc` (see docs/DIFFTEST-USAGE.md).
+# Under restricted-v2 SCC this will most likely FAIL (user namespaces blocked). See README options A/B/C.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: lite-difftest-verify}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  template:
+    metadata: {labels: {app: lite-difftest}}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: lite-difftest   # PLACEHOLDER: SA bound to the custom SCC (option A); create separately
+      automountServiceAccountToken: false
+      containers:
+        - name: difftest
+          image: image-registry.example.invalid/lite/lite-toolkit:poc   # PLACEHOLDER
+          # Option replay-only: run only --op replay against an oracle recorded elsewhere.
+          # Config file path is a placeholder; flags copied from docs/DIFFTEST-USAGE.md.
+          args: ["difftest", "--op", "replay", "--config", "/work/cfg/app1.json",
+                 "--oracle", "/work/oracle/oracle-app1-TODO.json", "--rewrite", "/work/out/main.py", "--out", "/work/traces"]
+          envFrom: [{configMapRef: {name: lite-config}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            # Option A (custom SCC) would additionally need what unshare needs; exact set UNKNOWN until tested
+            # (candidates: allowing user namespaces / seccomp unconfined / SETUID,SETGID). GUESS, do not copy.
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: work
+          persistentVolumeClaim: {claimName: lite-work}
+        - name: tmp
+          emptyDir: {}
