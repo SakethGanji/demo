@@ -3,12 +3,11 @@ import socket
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from unittest import mock
 
 from appmap.model import Effect
-from appmap.trace import Tracer
+from appmap.tracing.strace import StraceTracer as Tracer
 
 CHILD = r"""
 import os, socket, subprocess, sys, threading
@@ -53,7 +52,8 @@ class RealStraceTest(unittest.TestCase):
         start = tracer.mark()
         self.run_child(tracer)
         effects = tracer.effects_since(start)
-        p = lambda name: os.path.join(self.work, name)
+        def p(name):
+            return os.path.join(self.work, name)
         files = [e for e in effects if e.kind.startswith("file_")]
         self.assertEqual(files, [
             Effect("file_write", p("out é>.txt")),

@@ -9,14 +9,15 @@ import subprocess
 import tempfile
 import time
 
-from .model import Effect
+from ..model import Effect
+from .base import Tracer
 
 # "?" lets strace ignore syscalls that do not exist on this architecture.
-_SYSCALLS = (
-    "open openat openat2 creat truncate mkdir mkdirat rmdir unlink unlinkat "
-    "rename renameat renameat2 link linkat symlink symlinkat execve execveat "
-    "connect chdir fchdir clone clone3 fork vfork"
-).split()
+_SYSCALLS = [
+    "open", "openat", "openat2", "creat", "truncate", "mkdir", "mkdirat", "rmdir", "unlink", "unlinkat",
+    "rename", "renameat", "renameat2", "link", "linkat", "symlink", "symlinkat", "execve", "execveat",
+    "connect", "chdir", "fchdir", "clone", "clone3", "fork", "vfork",
+]
 
 _LINE = re.compile(r"^(\d+)\s+(.*)$")
 _RESUMED = re.compile(r"^<\.\.\. (\w+) resumed>\s?(.*)$")
@@ -171,7 +172,7 @@ class _Parser:
         self.events.append((offset, op, args))
 
 
-class Tracer:
+class StraceTracer(Tracer):
     """strace wrapper. With watch_root, file effects are limited to that tree."""
 
     def __init__(self, log_dir: str, watch_root: str | None = None):
@@ -223,10 +224,8 @@ class Tracer:
 
     def _update(self) -> None:
         """Parse new log data, after waiting (at most 1s) for writes to settle."""
-        if not self._available:     # nothing was wrapped with strace
-            deadline = 0.0
-        else:
-            deadline = time.monotonic() + 1.0
+        # Without strace nothing was wrapped, so there is nothing to wait for.
+        deadline = time.monotonic() + 1.0 if self._available else 0.0
         size = os.path.getsize(self.log_path)
         while time.monotonic() < deadline:
             time.sleep(0.05)

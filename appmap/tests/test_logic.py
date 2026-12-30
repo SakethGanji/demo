@@ -3,7 +3,7 @@ import unittest
 
 from appmap.identity import find, fingerprint, key
 from appmap.model import Element, Screen
-from appmap.safety import reason_to_block
+from appmap.safety import Policy
 
 
 def screen(title, *rows):
@@ -37,11 +37,12 @@ class Identity(unittest.TestCase):
 class Safety(unittest.TestCase):
     def blocked(self, name, *context, role="button"):
         s = screen("Window", (role, name), *context)
-        return reason_to_block(s, s.elements[1])
+        return Policy().reason_to_block(s, s.elements[1])
 
     def test_risky_and_unnamed_controls_are_blocked(self):
         for name in ("Delete customer", "Send", "Pay now", "Sign out", "Quit", "", "Move to Trash",
-                     "Discard", "Don't Save", "Close without Saving", "Replace", "Revoke", "Run", "Install"):
+                     "Deletes", "Deleting", "DeleteAll", "delete_all", "Sends", "Log off", "Discard",
+                     "Don't Save", "Close without Saving", "Replace", "Revoke", "Run", "Install"):
             self.assertIsNotNone(self.blocked(name), name)
 
     def test_ordinary_controls_are_allowed(self):

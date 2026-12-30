@@ -1,38 +1,65 @@
 # appmap
 
-Crawls a desktop app and records a map: which screens exist, which controls lead
-where, and what each action does underneath (files written, programs started,
-network connections). The full plan is in [PLAN.md](PLAN.md).
+Maps a desktop app (which screens exist, which controls lead where, what each
+action does underneath), records and replays flows, and drafts a container for
+it. See [PLAN.md](PLAN.md) for where this is going and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how to extend it.
 
 **Status:** small prototype. **Linux only.** No AI model and no API key needed.
 
-## Run it
-
-Ubuntu 24.04:
+## Setup (Ubuntu 24.04)
 
 ```bash
 sudo apt install python3-gi gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core \
                  xvfb xauth dbus-x11 xdotool strace imagemagick
-
-/usr/bin/python3.12 -m appmap explore --out appmap-out -- /usr/bin/python3.12 demo_app/shop.py
-/usr/bin/python3.12 -m appmap inspect -- mousepad      # just print what it can see
 ```
 
-Use the system Python (the one `python3-gi` is installed for). The app runs on a
-hidden virtual display, so the crawler never touches your own desktop.
+Use the system Python (the one `python3-gi` is installed for). Apps run on a
+hidden virtual display, so the tool never touches your own desktop.
 
-Output in `appmap-out/`: `report.md` (diagram and per-screen actions),
-`map.json`, `map.db` (SQLite), a screenshot per screen, and the raw trace.
+## The loop
 
-Options: `--max-actions N`, `--rows N` (rows opened per list), `--no-trace`,
-`--deny REGEX` (extra names never to press).
+Run from this folder. `APP` here is the bundled test app.
+
+```bash
+appmap() { /usr/bin/python3.12 -m appmap "$@"; }
+APP="/usr/bin/python3.12 demo_app/shop.py"
+
+appmap explore -- $APP                       # crawl: writes appmap-out/report.md
+appmap record export-report -- $APP          # you pick each step from a list
+appmap verify appmap-out/flows/export-report.json -- $APP    # PASS, or what changed
+appmap route Alice                           # how to get to a screen
+appmap search delete                         # where is something
+appmap containerize -- $APP                  # manifest, Dockerfile, start.sh
+```
+
+Then check the container behaves the same:
+
+```bash
+docker build --target verify -t shop-verify appmap-out/container
+docker run -v "$PWD":/opt/appmap:ro -w /opt/appmap shop-verify python3 -m appmap \
+  verify appmap-out/flows/export-report.json --out /tmp/out -- /usr/bin/python3.12 /app/shop.py
+
+docker build --target runtime -t shop appmap-out/container
+docker run -p 127.0.0.1:6080:6080 shop       # open http://127.0.0.1:6080/vnc.html
+```
+
+The VNC view has no password, so keep it bound to `127.0.0.1`.
+
+`appmap inspect -- some-app` shows what can be read from an app. Run it first: if
+it lists little, this tool cannot do much with that app.
+
+`verify` compares screens, on-screen text and effects (`--ignore-text` for apps
+with clocks or other changing content). The app receives only a few environment
+variables; pass others with `--env NAME`.
+`--help` on any command lists its options.
 
 ## Safety: read before pointing it at a real app
 
 **It presses buttons.** Controls with names like Delete, Discard, Replace, Send,
 Pay, Run or Quit are skipped, but a name is a weak guard: **Save** and anything
 called something unexpected will be pressed. The app gets a throwaway `HOME` and
-working directory, and credential-looking environment variables are removed, but
+working directory and only a short list of environment variables, but
 **this is not a sandbox**: it can still reach your files by absolute path, the
 network, and any server or database it is configured for. Only run it in a
 throwaway VM or container, with a test account and fake data.
@@ -41,37 +68,30 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 
 ## What has been checked
 
-`/usr/bin/python3.12 -m unittest discover -s tests -t .` (the whole suite)
+`make test` and `make lint` (ruff).
 
 | App | Result |
 |---|---|
-| `demo_app/shop.py` (ours, known answers) | All 5 screens, Delete never pressed, effects on the right actions, two runs give the same map |
+| `demo_app/shop.py` (ours, known answers) | All 5 screens, Delete never pressed, effects on the right actions, two crawls give the same map |
+| The same, containerized | A recorded 7-step flow passes inside the generated image; noVNC page served |
 | Mousepad (GTK 3) | Menus and the Open and Save As dialogs found; capped at 30 actions |
 | GNOME Calculator (GTK 4) | Keys work; two header buttons cannot be pressed |
 
 ## Known limits
 
-- Only GTK apps have been tried. Qt, Java, Electron and Wine are untested.
+- **Linux only, and only GTK apps tried.** Qt, Java, Electron and Wine are untested.
 - Custom-drawn or remote-desktop screens expose nothing to read.
-- Screen matching is structural. It can split one screen into several (Mousepad
-  shows this: menu states become separate screens) or merge two that differ
-  only in text.
+- Screen matching is structural. It can split one screen into several (Mousepad:
+  menu states become separate screens) or merge two that differ only in text
+  (`verify` does compare the text).
+- Recording is guided (you choose from a list). Watching someone use the app with
+  a mouse is not built.
+- `containerize` is a heuristic draft. It misses files the app imports or reads
+  that are not on its command line, and has only been run on the test app.
 - Effects are matched to actions by time. Background work can land on the wrong
   one, and writes to files opened earlier (databases, logs) are missed.
 - Restarting resets `HOME` only, not server or database state.
-- A click can still go astray if something inside the app's own window covers a control.
+- A click can go astray if something inside the app's own window covers a control.
 - Processes that detach into their own session are not stopped.
-- `appmap/drivers/cua.py` is an experiment toward Windows and macOS. It is not
-  connected to the crawler. See [docs/cua-evaluation.md](docs/cua-evaluation.md).
-
-## Layout
-
-| File | Job |
-|---|---|
-| `appmap/drivers/base.py` | What any platform driver must do |
-| `appmap/drivers/atspi.py` | Linux driver |
-| `appmap/explorer.py` | Crawl, restart and replay |
-| `appmap/identity.py` | Are two screens the same? |
-| `appmap/safety.py` | What not to press |
-| `appmap/trace.py` | What an action did (strace) |
-| `appmap/graph.py` | SQLite storage and report |
+- Windows and macOS: not started. A trial of cua is noted in
+  [docs/cua-evaluation.md](docs/cua-evaluation.md).

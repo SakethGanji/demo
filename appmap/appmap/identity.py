@@ -1,6 +1,6 @@
-"""When are two screens the same screen?
+"""When are two screens, or two controls, the same one?
 
-Two customer records must map to one node, so record data is left out: label
+Two customer records must map to one screen, so record data is left out: label
 text, typed values, checked state, row names, and whatever follows ":" or " - "
 in a title. Repeated rows collapse into one.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from .model import Element, Screen
+from .model import Element, Screen, Target
 
 
 def template(text: str) -> str:
@@ -48,22 +48,23 @@ def fingerprint(screen: Screen) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
-def key(screen: Screen, element: Element) -> tuple[str, str, int]:
-    """Finds the same control again on a later visit: role, name and position
-    among controls sharing both. Rows are found by position, not by record."""
-    name = "" if element.role == "listitem" else template(element.name)
+def _name(element: Element) -> str:
+    return "" if element.role == "listitem" else template(element.name)  # rows go by position
+
+
+def key(screen: Screen, element: Element) -> Target:
+    """Role, name and position among the controls sharing both."""
     nth = 0
     for other in screen.elements:
         if other.id == element.id:
             break
-        other_name = "" if other.role == "listitem" else template(other.name)
-        if other.role == element.role and other_name == name:
+        if other.role == element.role and _name(other) == _name(element):
             nth += 1
-    return element.role, name, nth
+    return Target(element.role, _name(element), nth)
 
 
-def find(screen: Screen, wanted: tuple[str, str, int]) -> Element | None:
+def find(screen: Screen, wanted: Target) -> Element | None:
     for element in screen.elements:
-        if element.role == wanted[0] and element.actions and key(screen, element) == wanted:
+        if element.role == wanted.role and element.actions and key(screen, element) == wanted:
             return element
     return None

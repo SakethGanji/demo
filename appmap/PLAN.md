@@ -50,7 +50,7 @@ It is not a voice assistant, and it does not replace customer service agents by 
 
 | Platform | Choice | Status |
 |---|---|---|
-| Linux | AT-SPI (own driver) | Prototype being built in this folder |
+| Linux | AT-SPI (own driver) | Prototype built in this folder |
 | Windows | [cua driver](https://github.com/trycua/cua), or UI Automation via [pywinauto](https://github.com/pywinauto/pywinauto) | **Not built, not tested** |
 | macOS | cua driver (Accessibility API) | Not tested |
 | Web | [Playwright](https://playwright.dev/) | Not built |
@@ -99,6 +99,10 @@ The items below are the target. The prototype only skips risky names (no approva
 ## 7. Phases
 
 Each phase has an exit test and a stop rule. The thresholds are suggestions.
+
+Status: phase 0 is done. Parts of phases 2, 3 and 5 exist in basic form (guided
+recording, merged maps, flow replay, draft container), tried on the test app
+only. Phase 1, on a real app of yours, has not happened.
 
 | Phase | Work | Done when | Stop or change course if |
 |---|---|---|---|

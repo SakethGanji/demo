@@ -4,6 +4,7 @@ Needs a private display (Xvfb, because it moves the mouse) and a D-Bus session. 
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import signal
 import subprocess
@@ -70,10 +71,8 @@ class AtspiDriver(Driver):
         except (ProcessLookupError, subprocess.TimeoutExpired):
             pass
         # Always, even if the main process has gone: children may ignore SIGTERM.
-        try:
+        with contextlib.suppress(ProcessLookupError):
             os.killpg(self.proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
         self.proc.wait(timeout=3)
         self.proc = None
         self._nodes = {}

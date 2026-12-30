@@ -3,7 +3,7 @@
 Version: `cua-driver==0.87.0` from PyPI (the source clone read alongside it declares 0.88.2).
 Host: x86_64 Ubuntu container, Xvfb 1024x768, `dbus-run-session`, at-spi2 2.52, GTK3 apps run with `/usr/bin/python3.12`.
 
-**Result: it works for listing windows, reading the tree, clicking and typing.** Driver: `appmap/drivers/cua.py`. It is not wired into `appmap/__main__.py`.
+**Result: it works for listing windows, reading the tree, clicking and typing.** The trial driver was never connected to the crawler and was removed; it is in git history (commit 10209f9).
 
 ## Ran and worked
 
