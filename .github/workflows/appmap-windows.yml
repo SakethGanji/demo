@@ -1,0 +1,48 @@
+name: appmap-windows
+
+on:
+  push:
+    branches: [claude/brave-newton-3xh3op]
+    paths: ["appmap/**", ".github/workflows/appmap-windows.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appmap-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: appmap
+    env:
+      PYTHONUTF8: "1"
+      APP: powershell -NoProfile -ExecutionPolicy Bypass -File demo_app/shop.ps1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build Freefall's client, unmodified
+        shell: bash
+        run: python scripts/ci_step.py "build" -- python scripts/build_freefall.py
+      - name: Raw element table
+        shell: bash
+        run: python scripts/ci_step.py "elements" -- python scripts/dump_elements.py $APP
+      - name: Inspect
+        shell: bash
+        run: python scripts/ci_step.py "inspect" -- python -m appmap inspect -- $APP
+      - name: Explore
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "explore" -- python -m appmap explore -- $APP
+      - name: Unit and end-to-end tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "tests" -- python -m unittest discover -s tests -t . -v

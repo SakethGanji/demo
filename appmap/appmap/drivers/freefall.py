@@ -4,7 +4,7 @@ The client reads and presses the app through the OS accessibility API. Here
 Python takes the place of Freefall's "brain": a loopback WebSocket server, with
 no model, that the client connects to. Setup and limits: docs/freefall-driver.md.
 
-Tested on Linux (X11) only. The Windows branches have never been run.
+Tested on Linux (X11) and on a Windows CI runner.
 """
 from __future__ import annotations
 
@@ -370,6 +370,32 @@ def _identity(item: dict) -> tuple:
     return tuple(item.get(k) for k in ("role", "title", "label", "placeholder", "id", "x", "y", "w", "h"))
 
 
+def _win32_windows(pid: int) -> list[tuple[int, str]]:
+    """The visible top-level windows of a process as (handle, title), topmost first."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    callback = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [callback, wintypes.LPARAM]
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    found = []
+
+    def visit(window, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(window):
+            title = ctypes.create_unicode_buffer(512)
+            user32.GetWindowTextW(window, title, len(title))
+            found.append((window, title.value))
+        return True
+
+    user32.EnumWindows(callback(visit), 0)
+    return found
+
+
 # -- the driver --------------------------------------------------------------
 class FreefallDriver(Driver):
     def __init__(self, timeout: float = 15.0, quiet: float = 0.3, binary: str | None = None):
@@ -392,7 +418,9 @@ class FreefallDriver(Driver):
         if WINDOWS:
             self._refuse_running(argv[0])
         try:
+            # No console window on Windows: only the app's own windows belong to it.
             self.proc = subprocess.Popen(argv, env=env, cwd=env.get("HOME"), start_new_session=not WINDOWS,
+                                         creationflags=subprocess.CREATE_NO_WINDOW if WINDOWS else 0,
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as error:
             raise DriverError(f"could not start {argv[0]!r}: {error.strerror}") from error
@@ -446,14 +474,16 @@ class FreefallDriver(Driver):
 
     def _wait_for_window(self, argv: list[str]) -> str:
         """Returns what to pass to --private."""
-        if WINDOWS:   # untested: the client matches the program name, not a pid
-            time.sleep(2)
-            self.app_pid = self.proc.pid
-            return Path(argv[0]).stem
         end = time.monotonic() + self.timeout
         while time.monotonic() < end:
             if self.proc.poll() is not None:
                 raise DriverError(f"app exited with code {self.proc.returncode} during startup")
+            if WINDOWS:   # the client matches the program name, not a pid
+                if _win32_windows(self.proc.pid):
+                    self.app_pid = self.proc.pid
+                    return Path(argv[0]).stem
+                time.sleep(0.1)
+                continue
             for pid in self._group():
                 if self._windows_of(pid):
                     self.app_pid = pid
@@ -462,7 +492,7 @@ class FreefallDriver(Driver):
         raise DriverError("no window appeared")
 
     def _refuse_running(self, program: str) -> None:
-        """Untested. The client picks a window by program name, so a copy you
+        """The client picks a window by program name, so a copy you
         already have open could be the one it binds."""
         image = Path(program).stem + ".exe"
         done = subprocess.run(["tasklist", "/NH", "/FI", f"IMAGENAME eq {image}"],
@@ -492,8 +522,10 @@ class FreefallDriver(Driver):
         self._sources, self._toggled = {}, set()
 
     def _stop_app(self) -> None:
-        if WINDOWS:   # untested: child processes of the app are left running
-            self.proc.terminate()
+        if WINDOWS:
+            if self.proc.poll() is None:   # the app and what it started
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)],
+                               capture_output=True, timeout=20, check=False)
             with contextlib.suppress(subprocess.TimeoutExpired):
                 self.proc.wait(timeout=3)
             return
@@ -515,9 +547,12 @@ class FreefallDriver(Driver):
 
     # -- reading ---------------------------------------------------------------
     def _title(self) -> str:
-        """The protocol carries no window title; on X11 ask for the topmost one."""
-        if WINDOWS or not self.app_pid:
+        """The protocol carries no window title; ask the system for the topmost one."""
+        if not self.app_pid:
             return ""
+        if WINDOWS:
+            windows = _win32_windows(self.app_pid)
+            return windows[0][1].strip() if windows else ""
         windows = self._windows_of(self.app_pid)
         if not windows:
             return ""

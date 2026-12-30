@@ -21,6 +21,7 @@ from .session import Session, isolated_env
 from .store import Store
 
 VIRTUAL = "APPMAP_VIRTUAL"
+WINDOWS = sys.platform == "win32"   # no virtual display and no tracer there
 POLICIES = {"default": "appmap.safety:Policy"}
 
 
@@ -28,8 +29,8 @@ def parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--out", default="appmap-out", help="where the map is kept")
     running = argparse.ArgumentParser(add_help=False, parents=[common])
-    running.add_argument("--driver", default="atspi", help="name or module:Class")
-    running.add_argument("--tracer", default="strace", help="name, module:Class, or none")
+    running.add_argument("--driver", default="freefall" if WINDOWS else "atspi", help="name or module:Class")
+    running.add_argument("--tracer", default="none" if WINDOWS else "strace", help="name, module:Class, or none")
     running.add_argument("--deny", help="regex of extra control names never to press")
     running.add_argument("--allow-all", action="store_true", default=os.environ.get("APPMAP_ALLOW_ALL") == "1",
                          help="press everything, including Delete, Send and Pay (or set APPMAP_ALLOW_ALL=1)")
@@ -79,8 +80,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in TAKES_APP and not app:
         parser().error("give the app's command after --")
     # Paths must survive the app starting in another directory.
-    app = [os.path.abspath(a) if os.sep in a and os.path.exists(a) else a for a in app]
-    if args.command in RUNS_APP and not os.environ.get(VIRTUAL):
+    app = [os.path.abspath(a) if (os.sep in a or "/" in a) and os.path.exists(a) else a for a in app]
+    if WINDOWS:
+        for stream in (sys.stdout, sys.stderr):   # control names can be outside the console's code page
+            stream.reconfigure(errors="replace")
+    elif args.command in RUNS_APP and not os.environ.get(VIRTUAL):
         return on_virtual_display(argv, tuple(args.env))
     try:
         return run(args, app)
@@ -177,6 +181,8 @@ def run(args, app: list[str]) -> int:
 
     store = existing_map(args.out)
     if args.command == "containerize":
+        if WINDOWS:
+            raise ValueError("containerize drafts a Linux container and cannot be used for a Windows app")
         target = os.path.join(args.out, "container")
         found = containerize.write_bundle(store.edges(), app, target)
         print("\n".join(f"- {note}" for note in found["advice"]))

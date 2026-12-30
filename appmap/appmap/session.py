@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import tempfile
 from dataclasses import dataclass, field
 
@@ -20,11 +21,19 @@ PASSED_ON = {
     "PATH", "LANG", "LANGUAGE", "TZ", "TERM", "USER", "LOGNAME", "SHELL", "DISPLAY", "XAUTHORITY",
     "DBUS_SESSION_BUS_ADDRESS", "GDK_BACKEND", "XDG_DATA_DIRS", "XDG_CONFIG_DIRS",
 }
+# What Windows programs need to start at all. Matched ignoring case.
+WINDOWS_PASSED_ON = {
+    "PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "OS", "PROGRAMDATA", "ALLUSERSPROFILE",
+    "PUBLIC", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "COMMONPROGRAMFILES", "COMMONPROGRAMFILES(X86)",
+    "COMMONPROGRAMW6432", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "COMPUTERNAME", "USERNAME", "USERDOMAIN",
+}
 OK, FAILED, EXITED, BLOCKED = "ok", "failed", "exited", "blocked"
 
 
 def isolated_env(home: str, extra: tuple[str, ...] = ()) -> dict[str, str]:
     """A throwaway HOME and runtime directory, no credentials, no system bus."""
+    if sys.platform == "win32":
+        return _windows_env(home, extra)
     env = {k: v for k, v in os.environ.items() if k in PASSED_ON or k in extra or k.startswith("LC_")}
     env["HOME"] = home
     env["XDG_RUNTIME_DIR"] = os.path.join(home, ".runtime")
@@ -35,6 +44,21 @@ def isolated_env(home: str, extra: tuple[str, ...] = ()) -> dict[str, str]:
     env["GSETTINGS_BACKEND"] = "memory"
     # Keep file dialogs inside the app's own process, where we can see them.
     env["GTK_USE_PORTAL"] = "0"
+    return env
+
+
+def _windows_env(home: str, extra: tuple[str, ...]) -> dict[str, str]:
+    """A throwaway profile, application data and temporary folder. The registry
+    and the known folders that come from it are NOT isolated."""
+    passed = WINDOWS_PASSED_ON | {name.upper() for name in extra}
+    env = {k: v for k, v in os.environ.items() if k.upper() in passed}
+    local = os.path.join(home, "AppData", "Local")
+    drive, path = os.path.splitdrive(home)
+    env.update(HOME=home, USERPROFILE=home, HOMEDRIVE=drive, HOMEPATH=path,
+               APPDATA=os.path.join(home, "AppData", "Roaming"), LOCALAPPDATA=local,
+               TEMP=os.path.join(local, "Temp"), TMP=os.path.join(local, "Temp"))
+    for name in ("APPDATA", "TEMP"):
+        os.makedirs(env[name], exist_ok=True)
     return env
 
 

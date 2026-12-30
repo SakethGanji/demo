@@ -39,14 +39,14 @@ class Flow:
     def save(self, directory: str) -> str:
         os.makedirs(directory, exist_ok=True)
         path = os.path.join(directory, f"{self.name}.json")
-        with open(path, "w") as handle:
+        with open(path, "w", encoding="utf-8") as handle:
             json.dump(asdict(self), handle, indent=2)
         return path
 
     @classmethod
     def load(cls, path: str) -> Flow:
         try:
-            with open(path) as handle:
+            with open(path, encoding="utf-8") as handle:
                 data = json.load(handle)
             steps = [Step(**{**s, "target": Target(**s["target"]), "effects": [Effect(**e) for e in s["effects"]]})
                      for s in data["steps"]]
