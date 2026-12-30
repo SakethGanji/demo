@@ -5,7 +5,9 @@ action does underneath), records and replays flows, and drafts a container for
 it. See [PLAN.md](PLAN.md) for where this is going and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how to extend it.
 
-**Status:** small prototype. **Linux only.** No AI model and no API key needed.
+**Status:** small prototype. **Verified on Linux only.** Windows support is
+written but has **not yet run on Windows** (see [Windows](#windows-not-yet-verified)).
+No AI model and no API key needed.
 
 ## Setup (Ubuntu 24.04)
 
@@ -19,10 +21,29 @@ hidden virtual display, so the tool never touches your own desktop.
 
 **Reused driver (optional):** `--driver freefall` controls apps through
 [Freefall](https://github.com/walidboulanouar/freefall)'s client, built
-unmodified by `scripts/build_freefall.py`. It is the intended route to Windows,
-which is untested. On Linux it currently finds less than the default driver,
+unmodified by `scripts/build_freefall.py`. It is the default on Windows. On Linux it currently finds less than the default driver,
 which has taken over its careful password handling and press actions. See
 [docs/freefall-driver.md](docs/freefall-driver.md).
+
+## Windows (not yet verified)
+
+Needs git, Python 3.12 and Rust with the MSVC build tools.
+
+```bat
+python scripts\build_freefall.py
+python -m appmap explore -- powershell -NoProfile -ExecutionPolicy Bypass -File demo_app\shop.ps1
+```
+
+On Windows the driver is `freefall`, there is no tracer (no effects are
+recorded) and no virtual display: **the app opens on your real desktop**.
+`containerize` is refused. The app gets a throwaway `USERPROFILE`, `APPDATA`,
+`LOCALAPPDATA` and `TEMP`, but the registry, and programs that ask Windows for
+known folders instead of reading those variables, may still reach your real
+ones. Use a disposable machine.
+
+`.github/workflows/appmap-windows.yml` builds the client and runs inspect,
+explore, record and verify on a `windows-latest` runner. Its runs so far stayed
+queued and no runner was assigned, so **none of the Windows code is verified**.
 
 ## The loop
 
@@ -90,7 +111,7 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 
 ## Known limits
 
-- **Linux only, and only GTK apps tried.** Qt, Java, Electron and Wine are untested.
+- **Only GTK apps on Linux have been tried.** Qt, Java, Electron and Wine are untested.
 - Custom-drawn or remote-desktop screens expose nothing to read.
 - Screen matching is structural. States of one window (same title and kind) that
   are alike once open menus are ignored count as one screen (`--similarity`,
@@ -107,5 +128,5 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 - Restarting resets `HOME` only, not server or database state.
 - A click can go astray if something inside the app's own window covers a control.
 - Processes that detach into their own session are not stopped.
-- Windows and macOS: not started. A trial of cua is noted in
+- Windows: written, not yet run. macOS: not started. A trial of cua is noted in
   [docs/cua-evaluation.md](docs/cua-evaluation.md).

@@ -36,11 +36,13 @@ report only visible controls, let `snapshot()` settle before returning, raise
 
 ## Not yet general
 
-These are Linux assumptions that a Windows or web port will have to move behind
-an interface:
+These are platform assumptions that a further port will have to move behind an
+interface:
 
-- `session.isolated_env` isolates through environment variables.
-- `cli.on_virtual_display` uses Xvfb and a private D-Bus session.
+- `session.isolated_env` isolates through environment variables (one set for
+  Windows, one for Linux).
+- `cli.on_virtual_display` uses Xvfb and a private D-Bus session; Windows has no
+  equivalent and runs on the real desktop.
 - `containerize` uses `dpkg` and writes an Ubuntu Dockerfile.
 - Effects cover files, processes and connections. Registry keys and database
   queries would be new effect kinds.

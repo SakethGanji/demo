@@ -10,7 +10,7 @@ nothing sent off the machine.
 appmap (brain: ws://127.0.0.1:random)  <-->  freefall client  <-->  the app (accessibility API)
 ```
 
-Tested on Linux with X11 (Xvfb). **The Windows code has never been run.**
+Tested on Linux with X11 (Xvfb). **The Windows code has not yet run on Windows.**
 
 ## Setup on Linux
 
@@ -30,30 +30,31 @@ To use a binary built elsewhere, set `APPMAP_FREEFALL_BIN`.
 ImageMagick is only needed for screenshots. `python3-gi` is only needed by the
 demo app; the driver itself uses the Python standard library.
 
-## Setup on Windows (untested)
+## Setup on Windows (not yet verified)
 
 Needs git, Rust with the MSVC build tools, and Python 3.12.
 
 ```bat
 python scripts\build_freefall.py
+python -m appmap inspect -- powershell -NoProfile -ExecutionPolicy Bypass -File demo_app\shop.ps1
 ```
 
 Do **not** install Freefall's MSI for this; build from source.
 
-`python -m appmap ... ` does not work on Windows yet: the command line expects
-Xvfb, and `session.isolated_env` drops variables Windows programs need. The
-driver can only be tried from your own Python, for example
-`create("freefall").launch(["notepad.exe"], dict(os.environ))`. Known gaps:
+`tests/test_windows.py` and `.github/workflows/appmap-windows.yml` are meant to
+check this on a `windows-latest` runner; no run has started yet.
+`scripts/dump_elements.py` prints what the client reports for an app. Expected
+gaps, from reading the source:
 
-- The app runs on your real desktop with whatever environment you pass.
+- The app runs on your real desktop.
 - The client picks a window by program name, not process id. The driver refuses
   to start if that program is already running, but it cannot stop another copy
-  appearing later. An app started through `python.exe` or a launcher may bind
-  the wrong window or none.
-- No window titles. Child processes of the app are not stopped.
-- From reading the source, the Windows client selects list items and tabs
-  through UI Automation, and also accepts coordinate clicks. The driver uses
-  only element commands, and neither has been tried.
+  appearing later. An app whose window belongs to a different process from the
+  one started (a launcher or shim) is not found.
+- Title-bar buttons (Minimize, Maximize, Close) may be listed as controls and
+  pressed or skipped by the crawler.
+- Invoking a button that opens a modal dialog may not return until the dialog
+  closes.
 
 ## Limits (Linux)
 
