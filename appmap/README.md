@@ -19,27 +19,29 @@ sudo apt install python3-gi gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core \
 ```
 
 Use the system Python (the one `python3-gi` is installed for). The app runs on a
-hidden virtual display, so your own desktop is left alone.
+hidden virtual display, so the crawler never touches your own desktop.
 
 Output in `appmap-out/`: `report.md` (diagram and per-screen actions),
 `map.json`, `map.db` (SQLite), a screenshot per screen, and the raw trace.
 
 Options: `--max-actions N`, `--rows N` (rows opened per list), `--no-trace`,
-`--show` (use the current display).
+`--deny REGEX` (extra names never to press).
 
 ## Safety: read before pointing it at a real app
 
-**It presses buttons.** Controls with names like Delete, Send, Pay or Quit are
-skipped, but a name is a weak guard. A fresh `HOME` is used for each restart,
-but **this is not a sandbox**: the app can still reach your files by absolute
-path, the network, and any server or database it is configured for. Use a
-throwaway VM or container, a test account and fake data.
+**It presses buttons.** Controls with names like Delete, Discard, Replace, Send,
+Pay, Run or Quit are skipped, but a name is a weak guard: **Save** and anything
+called something unexpected will be pressed. The app gets a throwaway `HOME` and
+working directory, and credential-looking environment variables are removed, but
+**this is not a sandbox**: it can still reach your files by absolute path, the
+network, and any server or database it is configured for. Only run it in a
+throwaway VM or container, with a test account and fake data.
 
 The trace and screenshots can contain sensitive data. They stay on your disk.
 
 ## What has been checked
 
-`/usr/bin/python3.12 -m unittest discover -s tests -t .` (17 tests)
+`/usr/bin/python3.12 -m unittest discover -s tests -t .` (the whole suite)
 
 | App | Result |
 |---|---|
@@ -57,6 +59,8 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 - Effects are matched to actions by time. Background work can land on the wrong
   one, and writes to files opened earlier (databases, logs) are missed.
 - Restarting resets `HOME` only, not server or database state.
+- A click can still go astray if something inside the app's own window covers a control.
+- Processes that detach into their own session are not stopped.
 - `appmap/drivers/cua.py` is an experiment toward Windows and macOS. It is not
   connected to the crawler. See [docs/cua-evaluation.md](docs/cua-evaluation.md).
 

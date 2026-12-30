@@ -7,6 +7,7 @@ a database) is not reset. Use a VM snapshot for that.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 from collections import deque
@@ -35,9 +36,27 @@ class Result:
     truncated: list[str] = field(default_factory=list)
 
 
+SECRET = re.compile(r"TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|_KEY$|APIKEY|^AWS_|^SSH_|^GPG_|KUBECONFIG", re.I)
+
+
+def isolated_env(home: str) -> dict[str, str]:
+    """The app's environment: a throwaway HOME, no credentials, no system bus."""
+    env = {k: v for k, v in os.environ.items() if not SECRET.search(k)}
+    env["HOME"] = home
+    for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"):
+        env.pop(name, None)
+    env["DBUS_SYSTEM_BUS_ADDRESS"] = "unix:path=/nonexistent"
+    # GSettings are stored by a background service outside HOME, so without
+    # this a setting changed by one click survives the restart.
+    env["GSETTINGS_BACKEND"] = "memory"
+    # Keep file dialogs inside the app's own process, where we can see them.
+    env["GTK_USE_PORTAL"] = "0"
+    return env
+
+
 class Explorer:
     def __init__(self, driver: Driver, argv: list[str], graph: Graph, tracer=None,
-                 limits: Limits | None = None, test_text: str = "test"):
+                 limits: Limits | None = None, test_text: str = "test", deny: str | None = None):
         self.driver, self.argv, self.graph, self.tracer = driver, argv, graph, tracer
         self.limits, self.test_text = limits or Limits(), test_text
         self.result = Result()
@@ -46,19 +65,16 @@ class Explorer:
         self.queue: deque = deque()
         self.paths: dict[str, list] = {}
         self.why = ""
+        self.seen: dict[str, Screen] = {}
+        self.deny = re.compile(deny, re.I) if deny else None
 
     def _restart(self) -> None:
         self.driver.close()
         self._drop_home()
         self.home = tempfile.mkdtemp(prefix="appmap-home-")
-        env = {**os.environ, "HOME": self.home}
-        for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"):
-            env.pop(name, None)
-        # GSettings are stored by a background service outside HOME, so without
-        # this a setting changed by one click survives the restart.
-        env["GSETTINGS_BACKEND"] = "memory"
-        # Keep file dialogs inside the app's own process, where we can see them.
-        env["GTK_USE_PORTAL"] = "0"
+        env = isolated_env(self.home)
+        if self.tracer:
+            self.tracer.set_cwd(self.home)
         argv = self.tracer.wrap(self.argv) if self.tracer else self.argv
         self.driver.launch(argv, env)
         self.screen = self.driver.snapshot()
@@ -81,10 +97,11 @@ class Explorer:
             shot = ""
         self.graph.add_screen(screen, shot)
         self.paths[sid] = path
+        self.seen[sid] = screen
         rows = 0
         for element in screen.elements:
             for action in element.actions:
-                blocked = reason_to_block(screen, element)
+                blocked = reason_to_block(screen, element, self.deny)
                 if element.role == "listitem" and not blocked:
                     rows += 1
                     if rows > self.limits.rows:
@@ -102,14 +119,14 @@ class Explorer:
         if element is None:
             raise DriverError("control not found")
         # A replay or a changed record can put a different name in the same place.
-        if reason_to_block(self.screen, element):
+        if reason_to_block(self.screen, element, self.deny):
             raise DriverError("control is now unsafe to press")
         self.driver.act(element, action, self.test_text)
         self.screen = self.driver.snapshot()
 
     def _go_to(self, sid: str) -> bool:
         self.why = ""
-        if self.screen is not None and fingerprint(self.screen) == sid:
+        if self.screen is not None and self.screen == self.seen.get(sid):
             return True
         try:
             self._restart()

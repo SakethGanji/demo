@@ -32,7 +32,47 @@ def needs(*tools):
                                f"needs {tools}")
 
 
+SCROLL = """
+import gi, sys
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window = Gtk.Window(title="Scroll"); box = Gtk.Box(orientation=1); window.add(box)
+area = Gtk.ScrolledWindow(); area.set_size_request(300, 100); rows = Gtk.Box(orientation=1); area.add(rows)
+def press(_button, text):
+    open(sys.argv[1], "a").write(text + "\\n")
+def button(parent, text):
+    b = Gtk.Button(label=text); b.connect("clicked", press, text); parent.pack_start(b, False, False, 0)
+for i in range(12):
+    button(rows, "Item %d" % i)
+box.pack_start(area, False, False, 0)
+for i in range(8):
+    button(box, "Delete everything")
+window.show_all(); Gtk.main()
+"""
+
+
 class RealApps(unittest.TestCase):
+    @needs("xdotool")
+    def test_scrolled_away_control_does_not_click_what_is_drawn_there(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log, app = os.path.join(directory, "pressed"), os.path.join(directory, "scroll.py")
+            with open(app, "w") as handle:
+                handle.write(SCROLL)
+            out = in_virtual_display(f"""
+driver.launch([sys.executable, {app!r}, {log!r}], env)
+names = [e.name for e in driver.snapshot().elements if e.name.startswith("Item")]
+print("VISIBLE", len(names))
+for name in names:
+    press(name)
+driver.close()
+print("DONE")
+""")
+            self.assertIn("DONE", out)
+            visible = int(out.split("VISIBLE ")[1].split()[0])
+            self.assertGreater(visible, 1)
+            with open(log) as handle:
+                self.assertEqual(handle.read().split("\n")[:-1], [f"Item {i}" for i in range(visible)])
+
     @needs("gnome-calculator")
     def test_gtk4_click_reaches_the_button(self):
         out = in_virtual_display("""

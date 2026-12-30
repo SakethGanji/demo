@@ -1,6 +1,6 @@
 """Linux driver: reads and drives an app through AT-SPI, the desktop accessibility API.
 
-Needs a display (real or Xvfb) and a D-Bus session. Uses the system GObject bindings.
+Needs a private display (Xvfb, because it moves the mouse) and a D-Bus session. Uses the system GObject bindings.
 """
 from __future__ import annotations
 
@@ -45,8 +45,12 @@ class AtspiDriver(Driver):
         Atspi.init()
         # Its own process group: that is how we recognize the app's windows and
         # how close() stops exactly what was started here.
-        self.proc = subprocess.Popen(argv, env=env, start_new_session=True,
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            # Start in the throwaway HOME, so a relative "Save" lands there.
+            self.proc = subprocess.Popen(argv, env=env, cwd=env.get("HOME"), start_new_session=True,
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as error:
+            raise DriverError(f"could not start {argv[0]!r}: {error.strerror}") from error
         end = time.monotonic() + self.timeout
         while time.monotonic() < end:
             if self.proc.poll() is not None:
@@ -60,16 +64,17 @@ class AtspiDriver(Driver):
     def close(self) -> None:
         if self.proc is None:
             return
-        for sig in (signal.SIGTERM, signal.SIGKILL):
-            try:
-                os.killpg(self.proc.pid, sig)
-            except ProcessLookupError:
-                break
-            try:
-                self.proc.wait(timeout=3)
-                break
-            except subprocess.TimeoutExpired:
-                continue
+        try:
+            os.killpg(self.proc.pid, signal.SIGTERM)
+            self.proc.wait(timeout=3)
+        except (ProcessLookupError, subprocess.TimeoutExpired):
+            pass
+        # Always, even if the main process has gone: children may ignore SIGTERM.
+        try:
+            os.killpg(self.proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        self.proc.wait(timeout=3)
         self.proc = None
         self._nodes = {}
 
@@ -225,6 +230,8 @@ class AtspiDriver(Driver):
                 Atspi.Action.do_action(node, 0)
         except GLib.Error as error:
             raise DriverError(f"{action} failed: {error.message}") from error
+        except (OSError, subprocess.SubprocessError) as error:
+            raise DriverError(f"{action} failed: {error}") from error
 
     def _mouse_click(self, node) -> bool:
         # Only GTK 3 positions have been verified. GTK 4 reports every control at
@@ -236,8 +243,29 @@ class AtspiDriver(Driver):
         x, y = box.x + box.width // 2, box.y + box.height // 2
         if box.width <= 0 or box.height <= 0 or box.x < 0 or box.y < 0 or (box.x, box.y) == (0, 0):
             return False
+        if not self._in_view(node, x, y):
+            return False
+        # No check of which window is on top: the CLI always uses a private display.
         subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"], check=True, timeout=10)
         return True
+
+    def _in_view(self, node, x: int, y: int) -> bool:
+        """A scrolled-away control still reports a position, and whatever is drawn
+        there instead would receive the click. Require the point to be inside
+        every scrolling area and the window that contain the control."""
+        parent = node.get_parent()
+        for _ in range(MAX_DEPTH):
+            if parent is None:
+                return True
+            role = parent.get_role_name()
+            if role == "application" or role == "menu":
+                return True  # popup menus are drawn outside their parents
+            if role in ("scroll pane", "viewport", "frame", "dialog", "file chooser", "alert"):
+                area = Atspi.Component.get_extents(parent, Atspi.CoordType.SCREEN)
+                if not (area.x <= x < area.x + area.width and area.y <= y < area.y + area.height):
+                    return False
+            parent = parent.get_parent()
+        return False
 
     def screenshot(self, path: str) -> bool:
         try:

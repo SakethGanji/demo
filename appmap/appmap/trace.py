@@ -238,6 +238,10 @@ class Tracer:
             f.seek(self._parser.pos)
             self._parser.feed(f.read())
 
+    def set_cwd(self, path: str) -> None:
+        """Where the next traced app starts, for resolving its relative paths."""
+        self._parser.default_cwd = path
+
     def mark(self) -> int:
         self._update()
         return self._parser.pos

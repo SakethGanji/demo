@@ -9,12 +9,12 @@ from dataclasses import asdict
 from .identity import fingerprint
 from .model import Effect, Screen
 
+APP_ID = 0x6170706D
 SCHEMA = """
 create table if not exists screens(id text primary key, title text, elements text, screenshot text);
 create table if not exists edges(
   source text, target text, action text, role text, name text,
-  status text, note text, effects text,
-  unique(source, action, role, name, note, target, status));
+  status text, note text, effects text);
 """
 
 
@@ -22,7 +22,12 @@ class Graph:
     def __init__(self, directory: str):
         os.makedirs(directory, exist_ok=True)
         self.directory = directory
-        self.db = sqlite3.connect(os.path.join(directory, "map.db"))
+        path = os.path.join(directory, "map.db")
+        existed = os.path.exists(path)
+        self.db = sqlite3.connect(path)
+        if existed and self.db.execute("pragma application_id").fetchone()[0] != APP_ID:
+            raise ValueError(f"{path} was not made by appmap; choose another --out")
+        self.db.execute(f"pragma application_id = {APP_ID}")
         self.db.executescript("drop table if exists screens; drop table if exists edges;" + SCHEMA)
 
     def add_screen(self, screen: Screen, screenshot: str = "") -> str:
@@ -33,7 +38,7 @@ class Graph:
         return sid
 
     def add_edge(self, source, target, action, role, name, status, note="", effects: list[Effect] = ()):
-        self.db.execute("insert or ignore into edges values(?,?,?,?,?,?,?,?)",
+        self.db.execute("insert into edges values(?,?,?,?,?,?,?,?)",
                         (source, target, action, role, name, status, note,
                          json.dumps([[e.kind, e.target] for e in effects])))
         self.db.commit()

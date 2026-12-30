@@ -87,6 +87,8 @@ Screen fingerprint, first version: hash of roles, names and structure, ignoring 
 
 - Run the app in a disposable VM or sandbox with **fake data and test accounts**.
 - **Block outside network** except an explicit allow list.
+The items below are the target. The prototype only skips risky names (no approval step, no dialog cancelling, no network blocking).
+
 - **Deny by default** on risky labels (delete, remove, pay, send, buy, sign out, quit). Log them as `blocked` edges so a person can approve specific ones.
 - **Cancel** unexpected dialogs; never auto-accept them.
 - Cap screens, actions and run time.
