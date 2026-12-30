@@ -15,7 +15,7 @@ nothing sent off the machine.
 appmap (brain: ws://127.0.0.1:random)  <-->  freefall client  <-->  the app (accessibility API)
 ```
 
-Tested on Linux with X11 (Xvfb). **The Windows code has not yet run on Windows.**
+Tested on Linux with X11 (Xvfb) and on a Windows runner with the bundled test app.
 
 ## Setup on Linux
 
@@ -35,7 +35,7 @@ To use a binary built elsewhere, set `APPMAP_FREEFALL_BIN`.
 ImageMagick is only needed for screenshots. `python3-gi` is only needed by the
 demo app; the driver itself uses the Python standard library.
 
-## Setup on Windows (not yet verified)
+## Setup on Windows
 
 Needs git, Rust with the MSVC build tools, and Python 3.12.
 
@@ -46,10 +46,9 @@ python -m appmap inspect -- powershell -NoProfile -ExecutionPolicy Bypass -File 
 
 Do **not** install Freefall's MSI for this; build from source.
 
-`tests/test_windows.py` and `.github/workflows/appmap-windows.yml` are meant to
-check this on a `windows-latest` runner; no run has started yet.
-`scripts/dump_elements.py` prints what the client reports for an app. Expected
-gaps, from reading the source:
+`tests/test_windows.py` and `.github/workflows/appmap-windows.yml` check this on
+a `windows-latest` runner, and pass. `scripts/dump_elements.py` prints what the
+client reports for an app. Limits:
 
 - The app runs on your real desktop.
 - The client picks a window by program name, not process id. The driver refuses

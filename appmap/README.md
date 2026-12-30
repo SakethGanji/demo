@@ -5,8 +5,8 @@ action does underneath), records and replays flows, and drafts a container for
 it. See [PLAN.md](PLAN.md) for where this is going and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how to extend it.
 
-**Status:** small prototype. **Verified on Linux only.** Windows support is
-written but has **not yet run on Windows** (see [Windows](#windows-not-yet-verified)).
+**Status:** small prototype, tested on Linux and, with a small test app only, on
+Windows (see [Windows](#windows)).
 No AI model and no API key needed.
 
 ## Setup (Ubuntu 24.04)
@@ -25,7 +25,7 @@ unmodified by `scripts/build_freefall.py`. It is the default on Windows. On Linu
 which has taken over its careful password handling and press actions. See
 [docs/freefall-driver.md](docs/freefall-driver.md).
 
-## Windows (not yet verified)
+## Windows
 
 Needs git, Python 3.12 and Rust with the MSVC build tools.
 
@@ -42,8 +42,12 @@ known folders instead of reading those variables, may still reach your real
 ones. Use a disposable machine.
 
 `.github/workflows/appmap-windows.yml` builds the client and runs inspect,
-explore, record and verify on a `windows-latest` runner. Its runs so far stayed
-queued and no runner was assigned, so **none of the Windows code is verified**.
+explore, record and verify against `demo_app/shop.ps1` on a `windows-latest`
+runner, and passes. No real application has been tried. Known limits:
+
+- Effects are not traced, so `verify` compares screens and text only.
+- A control other than a plain button that opens a modal box can hang the client.
+- Title bar buttons are recognized by their English names.
 
 ## The loop
 
@@ -128,5 +132,5 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 - Restarting resets `HOME` only, not server or database state.
 - A click can go astray if something inside the app's own window covers a control.
 - Processes that detach into their own session are not stopped.
-- Windows: written, not yet run. macOS: not started. A trial of cua is noted in
+- Windows: passes with the test app only. macOS: not started. A trial of cua is noted in
   [docs/cua-evaluation.md](docs/cua-evaluation.md).
