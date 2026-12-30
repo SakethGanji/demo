@@ -55,10 +55,9 @@ client reports for an app. Limits:
   to start if that program is already running, but it cannot stop another copy
   appearing later. An app whose window belongs to a different process from the
   one started (a launcher or shim) is not found.
-- Title-bar buttons (Minimize, Maximize, Close) may be listed as controls and
-  pressed or skipped by the crawler.
-- Invoking a button that opens a modal dialog may not return until the dialog
-  closes.
+- Title bar buttons are dropped from the list, by their English names.
+- Plain buttons are clicked by appmap itself (see the top of this page). Another
+  control that opens a modal box can hang the client.
 
 ## Limits (Linux)
 
