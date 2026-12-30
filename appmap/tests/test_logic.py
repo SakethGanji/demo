@@ -14,6 +14,15 @@ def screen(title, *rows):
     return Screen(title, items)
 
 
+class AllowAll(unittest.TestCase):
+    def test_everything_but_your_own_deny_list(self):
+        policy = Policy("payroll")
+        policy.allow_all = True
+        for name, blocked in (("Delete customer", None), ("", None), ("Run payroll", "denied by you")):
+            element = Element(0, "button", name, (), 0, actions=("click",))
+            self.assertEqual(policy.reason_to_block(Screen("t", [element]), element), blocked)
+
+
 class Identity(unittest.TestCase):
     def test_two_records_are_one_screen(self):
         a = screen("Customer: Alice", ("label", "Alice"), ("button", "Back"))

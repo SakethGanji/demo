@@ -31,6 +31,8 @@ def parser() -> argparse.ArgumentParser:
     running.add_argument("--driver", default="atspi", help="name or module:Class")
     running.add_argument("--tracer", default="strace", help="name, module:Class, or none")
     running.add_argument("--deny", help="regex of extra control names never to press")
+    running.add_argument("--allow-all", action="store_true", default=os.environ.get("APPMAP_ALLOW_ALL") == "1",
+                         help="press everything, including Delete, Send and Pay (or set APPMAP_ALLOW_ALL=1)")
     running.add_argument("--policy", default="default", help="module:Class replacing the safety rules")
     running.add_argument("--env", action="append", default=[], metavar="NAME",
                          help="pass this environment variable to the app (repeatable)")
@@ -100,7 +102,7 @@ def on_virtual_display(argv: list[str], extra_env: tuple[str, ...]) -> int:
     # The throwaway HOME is set before the session bus starts, so services the
     # bus starts for the app don't see your real one.
     with tempfile.TemporaryDirectory(prefix="appmap-session-") as home:
-        passed = (*extra_env, "APPMAP_DEBUG", "APPMAP_FREEFALL_BIN")
+        passed = (*extra_env, "APPMAP_DEBUG", "APPMAP_FREEFALL_BIN", "APPMAP_ALLOW_ALL")
         env = {**isolated_env(home, passed), VIRTUAL: "1", "GDK_BACKEND": "x11"}
         return subprocess.call(["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *command], env=env)
 
@@ -110,6 +112,9 @@ def session_for(args, app: list[str]) -> Session:
     if tracer is None and args.tracer != "none":
         print(f"warning: {args.tracer} cannot run here, no effects will be recorded")
     policy = load(args.policy, POLICIES, "policy")(args.deny)
+    if args.allow_all:
+        policy.allow_all = True
+        print("allow-all: risky buttons WILL be pressed, for real")
     return Session(drivers.create(args.driver), app, tracer, policy, env=tuple(args.env))
 
 

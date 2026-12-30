@@ -20,7 +20,8 @@ hidden virtual display, so the tool never touches your own desktop.
 **Reused driver (optional):** `--driver freefall` controls apps through
 [Freefall](https://github.com/walidboulanouar/freefall)'s client, built
 unmodified by `scripts/build_freefall.py`. It is the intended route to Windows,
-which is untested. On Linux it currently finds less than the default driver. See
+which is untested. On Linux it currently finds less than the default driver,
+which has taken over its careful password handling and press actions. See
 [docs/freefall-driver.md](docs/freefall-driver.md).
 
 ## The loop
@@ -61,6 +62,10 @@ variables; pass others with `--env NAME`.
 `--help` on any command lists its options.
 
 ## Safety: read before pointing it at a real app
+
+For a POC on a test copy, `--allow-all` (or `export APPMAP_ALLOW_ALL=1`) turns the
+name-based rules off: Delete, Send and Pay get pressed for real. Only your own
+`--deny` list still applies.
 
 **It presses buttons.** Controls with names like Delete, Discard, Replace, Send,
 Pay, Run or Quit are skipped, but a name is a weak guard: **Save** and anything

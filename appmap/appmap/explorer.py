@@ -75,6 +75,8 @@ class Explorer:
 
     def _discover(self, screen: Screen, path: list[Pending], after: tuple | None = None) -> str | None:
         """Record a state and queue its new controls. None once over the screen limit."""
+        if self.session.screen.truncated:
+            self.result.truncated.append("screen too large")
         state, sid = fingerprint(screen), self.store.match(screen)
         if state in self.paths:
             return sid

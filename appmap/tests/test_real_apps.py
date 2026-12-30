@@ -32,6 +32,18 @@ def needs(*tools):
                                f"needs {tools}")
 
 
+WIDGETS = """
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window = Gtk.Window(title="Widgets"); box = Gtk.Box(orientation=1); window.add(box)
+secret = Gtk.Entry(); secret.set_visibility(False); secret.set_text("hunter2"); box.add(secret)
+combo = Gtk.ComboBoxText(); combo.append_text("Weekly"); combo.set_active(0); box.add(combo)
+icon = Gtk.Button.new_from_icon_name("user-trash", Gtk.IconSize.BUTTON)
+icon.get_accessible().set_description("Delete everything"); box.add(icon)
+window.show_all(); Gtk.main()
+"""
+
 SCROLL = """
 import gi, sys
 gi.require_version("Gtk", "3.0")
@@ -91,6 +103,25 @@ print("TITLE", press("Save As...").title)
 driver.close()
 """)
         self.assertIn("TITLE Save As", out)
+
+
+class Widgets(unittest.TestCase):
+    @needs("xdotool")
+    def test_passwords_dropdowns_and_icon_buttons(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".py") as app:
+            app.write(WIDGETS)
+            app.flush()
+            out = in_virtual_display(f"""
+driver.launch(["/usr/bin/python3.12", {app.name!r}], env)
+screen = driver.snapshot()
+print("SCREEN", screen)
+driver.close()
+""")
+        screen = out[out.index("SCREEN"):]
+        self.assertIn("role='password'", screen)
+        self.assertNotIn("hunter2", screen)
+        self.assertIn("role='combobox'", screen)
+        self.assertIn("name='Delete everything'", screen)
 
 
 if __name__ == "__main__":

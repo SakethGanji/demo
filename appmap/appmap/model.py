@@ -23,6 +23,7 @@ class Element:
 class Screen:
     title: str
     elements: list[Element] = field(default_factory=list)
+    truncated: bool = False   # too big to read completely
 
 
 @dataclass(frozen=True)

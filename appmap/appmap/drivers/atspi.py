@@ -1,5 +1,8 @@
 """Linux driver: reads and drives an app through AT-SPI, the desktop accessibility API.
 
+The role table, the list of press actions, the password handling and the walk
+limits follow Freefall's Linux client (MIT, see NOTICE).
+
 Needs a private display (Xvfb, because it moves the mouse) and a D-Bus session. Uses the system GObject bindings.
 """
 from __future__ import annotations
@@ -27,10 +30,16 @@ ROLES = {
     "text": "textbox", "entry": "textbox", "password text": "password",
     "label": "label", "static": "label", "frame": "window", "dialog": "dialog",
     "alert": "dialog", "file chooser": "dialog", "link": "link",
+    "combo box": "combobox", "table row": "listitem", "editbar": "textbox",
+    "slider": "slider", "spin button": "textbox", "terminal": "terminal",
+    "paragraph": "label", "heading": "label", "caption": "label",
 }
-CLICKABLE = {"button", "checkbox", "radio", "tab", "menu", "menuitem", "listitem", "link"}
-MAX_NODES = 1500
-MAX_DEPTH = 30
+CLICKABLE = {"button", "checkbox", "radio", "tab", "menu", "menuitem", "listitem", "link", "combobox"}
+# Only actions that mean "press this". Any other first action could do anything.
+PRESS_ACTIONS = ("click", "press", "activate", "toggle", "jump", "open")
+MAX_NODES = 3000
+MAX_DEPTH = 48
+MAX_TEXT = 500
 
 
 class AtspiDriver(Driver):
@@ -131,22 +140,27 @@ class AtspiDriver(Driver):
             raise DriverError("the app has no visible window")
         elements: list[Element] = []
         nodes: dict[int, object] = {}
+        truncated = False
 
         def walk(node, path, depth):
+            nonlocal truncated
             if len(elements) >= MAX_NODES or depth > MAX_DEPTH:
+                truncated = True
                 return
             node.clear_cache_single()
             states = node.get_state_set()
             if depth and not states.contains(Atspi.StateType.SHOWING):
                 return
-            raw = node.get_role_name()
-            role = ROLES.get(raw, "group")
+            # The numeric role too, so a translated name can't expose a password.
+            secret = node.get_role() == Atspi.Role.PASSWORD_TEXT
+            role = "password" if secret else ROLES.get(node.get_role_name(), "group")
             editable = states.contains(Atspi.StateType.EDITABLE)
             if role == "textbox" and not editable:
                 role = "label"
             name = (node.get_name() or "").strip()
             if not name and role in CLICKABLE:
-                name = self._child_text(node)
+                # Icon-only buttons often say what they do only in the description.
+                name = self._child_text(node) or (node.get_description() or "").strip()[:120]
             enabled = states.contains(Atspi.StateType.SENSITIVE)
             actions = ()
             if enabled and role in CLICKABLE:
@@ -158,10 +172,12 @@ class AtspiDriver(Driver):
             if role == "textbox":
                 text = node.get_text_iface()
                 if text is not None:
-                    value = Atspi.Text.get_text(node, 0, -1)[:200]
+                    value = Atspi.Text.get_text(node, 0, -1)[:MAX_TEXT]
             eid = len(elements)
             elements.append(Element(eid, role, name, path, depth, enabled, checked, actions, value))
             nodes[eid] = node
+            if secret:
+                return   # nothing under a password field is read
             for i in range(node.get_child_count()):
                 child = node.get_child_at_index(i)
                 if child is not None:
@@ -173,7 +189,7 @@ class AtspiDriver(Driver):
         except GLib.Error as error:
             raise DriverError(f"window changed while reading: {error.message}") from error
         self._nodes = nodes
-        return Screen(title, elements)
+        return Screen(title, elements, truncated)
 
     def _child_text(self, node, depth: int = 0) -> str:
         """Rows and some buttons carry their text in child labels."""
@@ -224,13 +240,20 @@ class AtspiDriver(Driver):
             elif not self._mouse_click(node):
                 # A real click first: pressing through the accessibility API
                 # freezes apps that open a blocking dialog from the handler.
-                if node.get_action_iface() is None or not Atspi.Action.get_n_actions(node):
-                    raise DriverError(f"{element.name!r} has no position and no action")
-                Atspi.Action.do_action(node, 0)
+                self._press(node, element.name)
         except GLib.Error as error:
             raise DriverError(f"{action} failed: {error.message}") from error
         except (OSError, subprocess.SubprocessError) as error:
             raise DriverError(f"{action} failed: {error}") from error
+
+    def _press(self, node, name: str) -> None:
+        count = Atspi.Action.get_n_actions(node) if node.get_action_iface() is not None else 0
+        names = [(Atspi.Action.get_action_name(node, i) or "").lower() for i in range(count)]
+        for wanted in PRESS_ACTIONS:
+            if wanted in names:
+                Atspi.Action.do_action(node, names.index(wanted))
+                return
+        raise DriverError(f"{name!r} has no usable position or press action")
 
     def _mouse_click(self, node) -> bool:
         # Only GTK 3 positions have been verified. GTK 4 reports every control at

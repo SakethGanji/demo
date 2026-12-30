@@ -34,6 +34,8 @@ def words(name: str) -> str:
 class Policy:
     """Subclass and override `reason_to_block` to apply your own rules."""
 
+    allow_all = False   # press everything except what you deny yourself
+
     def __init__(self, deny: str | None = None):
         self.deny = re.compile(deny, re.I) if deny else None
 
@@ -45,6 +47,8 @@ class Policy:
         name = words(element.name)
         if self.denied(element):
             return "denied by you"
+        if self.allow_all:
+            return None
         if element.role == "password":
             return "password field"
         if element.role == "listitem":
