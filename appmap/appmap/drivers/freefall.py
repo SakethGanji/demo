@@ -408,6 +408,39 @@ def _win32_windows(pid: int) -> list[tuple[int, str]]:
     return found
 
 
+def _post_click(pid: int, name: str) -> bool:
+    """Click a Win32 button of this process without waiting for it. Pressing
+    through accessibility does not return while the message box it opens is up,
+    and the client hangs with it. False unless exactly one button matches."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    callback = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumChildWindows.argtypes = [wintypes.HWND, callback, wintypes.LPARAM]
+    for function in (user32.IsWindowVisible, user32.IsWindowEnabled):
+        function.argtypes = [wintypes.HWND]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    found = []
+
+    def visit(window, _):
+        text, kind = ctypes.create_unicode_buffer(256), ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(window, text, len(text))
+        user32.GetClassNameW(window, kind, len(kind))
+        if ("button" in kind.value.lower() and text.value.replace("&", "").strip() == name
+                and user32.IsWindowVisible(window) and user32.IsWindowEnabled(window)):
+            found.append(window)
+        return True
+
+    visitor = callback(visit)
+    for window, _ in _win32_windows(pid):
+        if user32.IsWindowEnabled(window):   # not the one behind a message box
+            user32.EnumChildWindows(window, visitor, 0)
+    return len(found) == 1 and bool(user32.PostMessageW(found[0], 0x00F5, 0, 0))   # BM_CLICK
+
+
 # -- the driver --------------------------------------------------------------
 class FreefallDriver(Driver):
     def __init__(self, timeout: float = 60.0 if WINDOWS else 15.0, quiet: float = 0.3, binary: str | None = None):
@@ -611,6 +644,10 @@ class FreefallDriver(Driver):
         if number is None:
             raise DriverError(f"{element.name!r} is no longer available")
         line = f"press #{number}" if action == CLICK else f"type #{number} {quote(text)}"
+        if WINDOWS and element.role == "button" and _post_click(self.app_pid, element.name):
+            time.sleep(0.5)
+            self.brain.mark = self.brain.table_frame   # read again from a later frame
+            return
         result = self.brain.command(line, number, self.timeout)
         if not result.get("ok"):
             why = result.get("error", "unknown error")

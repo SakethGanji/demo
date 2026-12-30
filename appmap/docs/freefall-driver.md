@@ -1,5 +1,10 @@
 # The Freefall driver
 
+On Windows, ordinary Win32 and WinForms buttons are clicked with a posted
+message from appmap, not through Freefall, which would hang while a message box
+the button opened stays up. Other controls go through Freefall, so a menu item
+that opens a modal box can still hang.
+
 `--driver freefall` reads and drives an app with the desktop client of
 [Freefall](https://github.com/walidboulanouar/freefall) (MIT), built from
 unmodified source. In Freefall the client talks to a "brain" that runs an AI
