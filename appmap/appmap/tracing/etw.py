@@ -32,9 +32,10 @@ from .base import Tracer
 SESSION_PREFIX = "appmap-etw-"
 PROCESS = "22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716"   # Microsoft-Windows-Kernel-Process
 FILE = "edd08927-9cc4-4e65-b970-c2560fb5c289"      # Microsoft-Windows-Kernel-File
-NETWORK = "7dd42a49-5329-4832-8dfd-43d979153a88"   # Microsoft-Windows-Kernel-Network
-# Keywords: processes; create, write, file IO, operation end, delete, rename, new file; IPv4 and IPv6.
-PROVIDERS = {PROCESS: 0x10, FILE: 0x80 | 0x200 | 0x20 | 0x40 | 0x400 | 0x800 | 0x1000, NETWORK: 0x10 | 0x20}
+# Not Kernel-Network: that reports only connections that succeed, and this also has the refused ones.
+TCPIP = "2f07e2ee-15db-40f1-90ef-9d7ba282188a"     # Microsoft-Windows-TCPIP
+# Keywords: processes; create, write, file IO, operation end, delete, rename, new file; connect path.
+PROVIDERS = {PROCESS: 0x10, FILE: 0x80 | 0x200 | 0x20 | 0x40 | 0x400 | 0x800 | 0x1000, TCPIP: 0x400000000}
 
 # Event id -> the properties read from it.
 _FILE_OBJECT = ("Irp", "FileObject")
@@ -50,8 +51,7 @@ WANTED = {
     (FILE, 27): (*_FILE_OBJECT, "FilePath"),                         # RenamePath
     (FILE, 28): (*_FILE_OBJECT, "FilePath"),                         # SetLinkPath
     (FILE, 30): (*_FILE_OBJECT, "CreateOptions", "FileName"),        # CreateNewFile
-    (NETWORK, 12): ("PID", "daddr", "dport"),                        # TCP connect, IPv4
-    (NETWORK, 28): ("PID", "daddr", "dport"),                        # TCP connect, IPv6
+    (TCPIP, 1002): ("RemoteAddress",),                               # TCP connect requested
 }
 _STRINGS = {"ImageName", "FileName", "FilePath"}
 
@@ -85,6 +85,8 @@ class Model:
         """Whether the event is worth decoding."""
         if (provider, event) not in WANTED:
             return False
+        if provider == TCPIP:
+            return header_pid in self.pids            # raised by the connecting thread
         if provider == FILE:
             if event == 24:
                 return bool(self.pending)
@@ -94,12 +96,10 @@ class Model:
     def feed(self, when: int, provider: str, event: int, pid: int, data: dict) -> None:
         if provider == PROCESS:
             self._process(when, event, data)
-        elif provider == NETWORK:
-            if data["PID"] in self.pids:
-                family = socket.AF_INET if event == 12 else socket.AF_INET6
-                host = socket.inet_ntop(family, data["daddr"])
-                port = int.from_bytes(data["dport"], "big")
-                self._add(when, "connect", f"[{host}]:{port}" if ":" in host else f"{host}:{port}")
+        elif provider == TCPIP:
+            target = endpoint(data["RemoteAddress"])
+            if target:
+                self._add(when, "connect", target)
         elif pid == self.own_pid:
             if event == 12 and self.sentinel and data["FileName"].endswith(self.sentinel):
                 self.seen = True
@@ -195,6 +195,16 @@ class Model:
             elif paths[0] and visible(paths[0]):
                 add(f"file_{op}", paths[0])
         return list(found)
+
+
+def endpoint(sockaddr: bytes) -> str:
+    """"host:port" from a SOCKADDR_IN or SOCKADDR_IN6, "" for anything else."""
+    family, port = int.from_bytes(sockaddr[:2], "little"), int.from_bytes(sockaddr[2:4], "big")
+    if family == 2 and len(sockaddr) >= 8:                       # AF_INET on Windows
+        return f"{socket.inet_ntoa(sockaddr[4:8])}:{port}"
+    if family == 23 and len(sockaddr) >= 24:                     # AF_INET6 on Windows
+        return f"[{socket.inet_ntop(socket.AF_INET6, sockaddr[8:24])}]:{port}"
+    return ""
 
 
 def dos_path(path: str, devices: dict[str, str]) -> str:
@@ -506,7 +516,7 @@ class _Session:
                     f"read {name}")
         if name in _STRINGS:
             return buffer.raw.decode("utf-16-le", "replace").split("\0")[0]
-        if name in ("daddr", "dport"):
+        if name == "RemoteAddress":
             return buffer.raw
         return int.from_bytes(buffer.raw, "little")
 

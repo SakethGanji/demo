@@ -43,6 +43,8 @@ interface:
   Windows, one for Linux).
 - `cli.on_virtual_display` uses Xvfb and a private D-Bus session; Windows has no
   equivalent and runs on the real desktop.
+- Tracers are per platform: `strace` on Linux; `etw` on Windows, which needs
+  administrator rights and finds the app as its own child process.
 - `containerize` uses `dpkg` and writes an Ubuntu Dockerfile.
 - Effects cover files, processes and connections. Registry keys and database
   queries would be new effect kinds.

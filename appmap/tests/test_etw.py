@@ -77,10 +77,12 @@ class ModelTest(unittest.TestCase):
 
     def test_connects_and_paths(self):
         model = model_with_app()
-        for pid, port in ((APP, 9), (OTHER, 10)):
-            model.feed(5, etw.NETWORK, 12, 0,
-                       {"PID": pid, "daddr": socket.inet_aton("127.0.0.1"), "dport": port.to_bytes(2, "big")})
-        model.feed(6, etw.NETWORK, 28, 0, {"PID": APP, "daddr": bytes(15) + b"\1", "dport": b"\1\xbb"})
+        v4 = b"\2\0" + (9).to_bytes(2, "big") + socket.inet_aton("127.0.0.1") + bytes(8)
+        v6 = b"\x17\0\1\xbb" + bytes(4) + bytes(15) + b"\1" + bytes(4)
+        for when, address in ((5, v4), (6, v6)):
+            self.assertTrue(model.wants(etw.TCPIP, 1002, APP))
+            model.feed(when, etw.TCPIP, 1002, APP, {"RemoteAddress": address})
+        self.assertFalse(model.wants(etw.TCPIP, 1002, OTHER))
         self.assertEqual(effects(model, 2), [Effect("connect", "127.0.0.1:9"), Effect("connect", "[::1]:443")])
         self.assertEqual(etw.dos_path("\\??\\C:\\x", DEVICES), "C:\\x")
         self.assertEqual(etw.dos_path("\\Device\\Mup\\server\\share\\x", DEVICES), "\\\\server\\share\\x")

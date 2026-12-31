@@ -8,13 +8,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: appmap-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: appmap
+    env:
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+      APP: powershell -NoProfile -ExecutionPolicy Bypass -File demo_app/shop.ps1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -22,53 +30,33 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: Probe failed connects
+      - name: Build Freefall's client, unmodified
         shell: bash
-        run: |
-          cat > "$RUNNER_TEMP/p.py" <<'PY'
-          import json, os, socket, subprocess, sys, time
-          sys.path.insert(0, os.getcwd())
-          from appmap.tracing import etw
-          TCPIP = "2f07e2ee-15db-40f1-90ef-9d7ba282188a"
-          AFD = "e53c6823-7bb8-44bb-90dc-3f86090d48a6"
-          child = "import socket,os\nprint(os.getpid())\ns=socket.socket(); s.settimeout(0.5); s.connect_ex(('127.0.0.1',9))"
-          seen = []
-          class Raw(etw._Session):
-              def _record(self, pointer):
-                  record = etw._EventRecord.from_address(pointer)
-                  h = record.EventHeader
-                  g = self.guids.get(bytes(h.ProviderId))
-                  if g:
-                      data = etw.ct.string_at(record.UserData, record.UserDataLength) if record.UserData else b""
-                      seen.append((g, h.Id, h.ProcessId, data))
-                      if g == TCPIP and h.Id == 1002: print('keyword', hex(h.Keyword), 'version', h.Version)
-          etw.PROVIDERS = {TCPIP: 0xFFFFFFFFFFFFFFFF, AFD: 0xFFFFFFFFFFFFFFFF, etw.NETWORK: 0x30}
-          s = Raw("appmap-etw-%d" % os.getpid(), None)
-          try:
-              time.sleep(1)
-              done = subprocess.run([sys.executable, "-c", child], capture_output=True, text=True)
-              pid = int(done.stdout.split()[0])
-              for _ in range(40):
-                  s.flush(); time.sleep(0.1)
-          finally:
-              s.stop()
-          addr = bytes([2, 0, 0, 9, 127, 0, 0, 1])
-          hits = {}
-          for g, i, p, data in seen:
-              who = "child" if p == pid else "other:%d" % p
-              where = data.find(addr)
-              if where >= 0 or (g != TCPIP and p == pid):
-                  key = (g[:4], i, who, where, len(data))
-                  hits[key] = hits.get(key, 0) + 1
-          print("total", len(seen), "child", pid)
-          for k, n in sorted(hits.items()):
-              print(k, n)
-          ps = ("(Get-WinEvent -ListProvider Microsoft-Windows-TCPIP).Events | Where-Object { $_.Id -eq 1002 } | ForEach-Object { "
-                "'v' + $_.Version + ' kw=' + (($_.Keywords | ForEach-Object { '{0}:{1:x}' -f $_.Name,$_.Value }) -join ' ') + ' ' + (([xml]$_.Template).template.data.name -join ',') }")
-          for g, i, p, data in seen:
-              if i == 1002 and p == pid:
-                  print("1002", data.hex())
-          hits = {}
-          print(subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout)
-          PY
-          python scripts/ci_step.py "connect-probe" -- python "$RUNNER_TEMP/p.py"
+        run: python scripts/ci_step.py "build" -- python scripts/build_freefall.py
+      - name: Probe the test app
+        shell: bash
+        run: python scripts/ci_step.py "probe" -- python scripts/probe_windows.py $APP
+      - name: Raw element table
+        shell: bash
+        run: python scripts/ci_step.py "elements" -- python scripts/dump_elements.py $APP
+      - name: Inspect
+        shell: bash
+        run: python scripts/ci_step.py "inspect" -- python -m appmap inspect -- $APP
+      - name: Explore
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "explore" -- python -m appmap explore --max-actions 30 -- $APP
+        env:
+          APPMAP_DEBUG: "1"
+      - name: Effects per action
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "effects" -- python scripts/trace_effects.py appmap-out/map.json
+      - name: Tracer tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "etw" -- python -m unittest tests.test_etw -v
+      - name: Unit and end-to-end tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "tests" -- python -m unittest discover -s tests -t . -v

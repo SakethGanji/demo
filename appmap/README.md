@@ -34,18 +34,28 @@ python scripts\build_freefall.py
 python -m appmap explore -- powershell -NoProfile -ExecutionPolicy Bypass -File demo_app\shop.ps1
 ```
 
-On Windows the driver is `freefall`, there is no tracer (no effects are
-recorded) and no virtual display: **the app opens on your real desktop**.
-`containerize` is refused. The app gets a throwaway `USERPROFILE`, `APPDATA`,
+On Windows the driver is `freefall`, the tracer is `etw` and there is no virtual
+display: **the app opens on your real desktop**. `containerize` drafts no
+container there; it writes `manifest.json`, a list of the files, programs and
+connections that were observed. The app gets a throwaway `USERPROFILE`, `APPDATA`,
 `LOCALAPPDATA` and `TEMP`, but the registry, and programs that ask Windows for
 known folders instead of reading those variables, may still reach your real
 ones. Use a disposable machine.
+
+**Effects need an administrator prompt.** The tracer uses Event Tracing for
+Windows, which ships with Windows; nothing is downloaded. Without administrator
+rights it says so, nothing is recorded, and `verify` refuses a flow that has
+effects (`--tracer none` checks screens and text only, and says effects were not
+checked). Its session is named `appmap-etw-<pid>` (`logman query -ets`) and is
+stopped on exit, also by a small watcher process if appmap is killed.
 
 `.github/workflows/appmap-windows.yml` builds the client and runs inspect,
 explore, record and verify against `demo_app/shop.ps1` on a `windows-latest`
 runner, and passes. No real application has been tried. Known limits:
 
-- Effects are not traced, so `verify` compares screens and text only.
+- Effects are those of the process appmap starts and its children. Work done by
+  a service, or handed to an already running program, is not seen. Writes through
+  memory-mapped files, UDP and registry changes are not recorded.
 - A control other than a plain button that opens a modal box can hang the client.
 - Title bar buttons are recognized by their English names.
 
