@@ -162,5 +162,10 @@ reply. No API key is needed. The script's docstring has the commands.
 - Whatever answers the requests sees the screen. Use fake data.
 - Freefall's Linux background mode only presses named controls. Some, such as
   GTK list rows, cannot be pressed, and a pointer click stops the task.
+- `--pointer` allows clicks and keys anywhere in the app, on a virtual screen the
+  run starts for itself. It needs a second client build
+  (`python scripts/build_freefall.py --pointer`), which switches on a mode
+  Freefall's authors keep disabled because it has not been tried on a real
+  desktop. Do not use that build on your own screen.
 - The offline checker cannot confirm that a finished task really is finished.
 - The map that `explore` builds is not yet given to the model.

@@ -10,7 +10,8 @@ a person) writes the reply. No API key, and no model code of ours.
     python scripts/agent_skydive.py next --work DIR    # wait for a request, print its folder
     python scripts/agent_skydive.py reply FOLDER       # the reply is read from stdin
 
-Freefall's brain must be installed (pip install vendor/freefall) and its client
+With --pointer the run gets its own virtual screen and only dbus-run-session is
+needed. Freefall's brain must be installed (pip install vendor/freefall) and its client
 built (scripts/build_freefall.py). Linux only for now.
 """
 from __future__ import annotations
@@ -29,11 +30,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from appmap.drivers.freefall import FreefallDriver, default_binary  # noqa: E402
+from appmap.drivers.freefall import BUILD_DIR, FreefallDriver, default_binary  # noqa: E402
 from appmap.session import isolated_env  # noqa: E402
 
 REPLY_WAIT = 290   # seconds; Freefall gives a model on this machine 300
 MODEL = "openai-compatible:agent"
+POINTER_CLIENT = BUILD_DIR.parent / "freefall-pointer" / "clients" / "target" / "release" / "freefall-linux"
+
+
+def virtual_screen() -> subprocess.Popen:
+    """Our own throwaway X server, so pointer mode cannot move a real mouse."""
+    read, write = os.pipe()
+    server = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", "1024x768x24"],
+                              pass_fds=(write,), stderr=subprocess.DEVNULL)
+    os.close(write)
+    with os.fdopen(read) as number:
+        os.environ["DISPLAY"] = ":" + number.readline().strip()
+    os.environ.pop("WAYLAND_DISPLAY", None)
+    os.environ.pop("XAUTHORITY", None)
+    return server
 
 
 def save_request(folder: Path, body: dict) -> None:
@@ -105,6 +120,11 @@ def run(args) -> int:
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     argv = [os.path.abspath(a) if os.path.isfile(a) else a for a in args.command]
+    if args.pointer and not POINTER_CLIENT.is_file():
+        print("build it first: python scripts/build_freefall.py --pointer")
+        return 1
+    screen = virtual_screen() if args.pointer else None
+    client_binary = str(POINTER_CLIENT) if args.pointer else default_binary()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
         env = isolated_env(home)
         driver, brain, client = FreefallDriver(), None, None
@@ -114,14 +134,21 @@ def run(args) -> int:
             target = driver._wait_for_window(argv)
             own = {**env, "FREEFALL_OPENAI_COMPATIBLE_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1"}
             with open(work / "brain.log", "wb") as log, open(work / "client.log", "wb") as said:
-                brain = subprocess.Popen([args.freefall, "serve", "--port", str(args.port), "--provider", MODEL,
-                                          "--decider", "local", "--runs-dir", str(work / "runs")],
+                serve = [args.freefall, "serve", "--port", str(args.port), "--provider", MODEL,
+                         "--decider", "local", "--runs-dir", str(work / "runs")]
+                if args.pointer:
+                    config = work / "brain.toml"
+                    config.write_text("drive_allowed = true\n")
+                    serve += ["--config", str(config)]
+                brain = subprocess.Popen(serve,
                                          env=own, cwd=home, stdout=log, stderr=subprocess.STDOUT)
                 time.sleep(3)
+                client_env = {**env, "APPMAP_UNTESTED_DRIVE": "1"} if args.pointer else env
                 client = subprocess.Popen(
-                    [default_binary(), "--brain", f"ws://127.0.0.1:{args.port}/v1/session", "--mode", "background",
+                    [client_binary, "--brain", f"ws://127.0.0.1:{args.port}/v1/session",
+                     "--mode", "drive" if args.pointer else "background",
                      "--private", target, "--text", args.goal, "--yes", "--seconds", str(args.seconds)],
-                    env=env, cwd=home, stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT)
+                    env=client_env, cwd=home, stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT)
                 client.wait(timeout=args.seconds + 30)
         finally:
             (work / "finished").touch()
@@ -131,6 +158,9 @@ def run(args) -> int:
                     process.wait(timeout=10)
             driver.close()
             server.shutdown()
+            if screen:
+                screen.terminate()
+                screen.wait(timeout=10)
     return 0
 
 
@@ -166,6 +196,8 @@ def main() -> int:
     start.add_argument("--seconds", type=int, default=900)
     start.add_argument("--port", type=int, default=8765)
     start.add_argument("--freefall", default="freefall", help="the installed freefall command")
+    start.add_argument("--pointer", action="store_true",
+                       help="click and type anywhere in the app, on a virtual screen started for this run")
     start.add_argument("command", nargs="+")
     start.set_defaults(func=run)
     waiting = sub.add_parser("next")

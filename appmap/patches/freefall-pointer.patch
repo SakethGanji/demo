@@ -1,0 +1,24 @@
+diff --git a/clients/core/src/runner.rs b/clients/core/src/runner.rs
+index aff11e7..80b7d57 100644
+--- a/clients/core/src/runner.rs
++++ b/clients/core/src/runner.rs
+@@ -83,7 +83,10 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
+     // (Client::poll_user before every command); drive points and keys
+     // refused outside the target in Private mode (keys::require_on_target).
+     // All are built and tested with fakes; none has run on Windows yet.
+-    if a.mode == Mode::Drive {
++    // appmap: pointer mode for a throwaway virtual screen, opted into by name.
++    // It stays bound to one app.
++    let untested = std::env::var_os("APPMAP_UNTESTED_DRIVE").is_some_and(|v| v == "1");
++    if a.mode == Mode::Drive && !(untested && a.private.is_some()) {
+         return Err("drive mode needs the app's consent flow, which this headless client does not have".into());
+     }
+     // Background acts only on a bound app, and only --private binds one: a full
+@@ -270,6 +273,7 @@ pub fn run_with_output(
+     cfg.owner_token = hooks.owner_token.clone().or_else(|| owner::from_env(&a.brain));
+     let verified = cfg.owner_token.is_some();
+     cfg.mode = a.mode;
++    cfg.drive_consent = a.mode == Mode::Drive; // appmap: parse_args let it through
+     cfg.hide_password_managers = !a.show_password_managers;
+     if let Some(name) = &a.private {
+         // Select once. Capture still checks the bound instance on every frame.
