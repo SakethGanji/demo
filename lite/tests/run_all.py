@@ -42,6 +42,7 @@ def descriptor_archives():
 SUITES = [
     ("registry", lambda: [PY, T / "test_registry.py"], 120, False, lambda: None),
     ("conv_workflow", lambda: [PY, T / "test_conv.py"], 600, False, lambda: None),
+    ("convert_end_to_end", lambda: [PY, T / "test_convert.py"], 900, False, lambda: None),
     ("baseline_selftest", lambda: [PY, T / "selftest.py"], 900, True, lambda: need(EVAL / "native", EVAL / "managed")),
     ("mcp_smoke", lambda: [PY, T / "mcp_smoke.py"], 300, True, lambda: need(EVAL / "native/loan_O0", EVAL / "managed/cs/out-v1/Acme.Bank.dll")),
     ("supervision_matrix", lambda: [PY, T / "supervision_matrix.py"], 1800, True, lambda: need(EVAL / "heldout/hostile", EVAL / "native/loan_O0")),

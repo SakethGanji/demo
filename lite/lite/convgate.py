@@ -108,6 +108,10 @@ def gate(repo, uid, ref=None, threshold=1.0, stage="merge", main="main", remote=
         left = tot - rep + c.get("UNRESOLVED", 0)
         if left or c.get("DIVERGENT") or c.get("UNRESOLVED"):
             add("remaining divergences/unresolved listed as unknowns", bool(st["unknowns"]), f"{c.get('DIVERGENT', 0)} divergent, {c.get('UNRESOLVED', 0)} unresolved; {len(st['unknowns'])} unknown(s) listed")
+    # 3b. pluggable verifiers (only when the repo carries conversion/verifiers.json on main): schema-valid reports from QUALIFIED verifiers, every required verifier present
+    from .verifiers import gate_checks
+    for name, ok, detail in gate_checks(repo, ref, base, st, [(r, show(repo, ref, r["path"])) for r in reps]):
+        add(name, ok, detail)
     # 4. secrets in changed files
     findings, files = scan_changed(repo, base, ref)
     add("no secret-shaped values in changed files", not findings, f"{len(files)} changed file(s); " + ("; ".join(findings[:5]) if findings else "clean"))
@@ -232,6 +236,17 @@ def brief(repo, uid, out=None, ref=None, feedback=None, main="main"):
         L += ["- recorded unknowns:"] + [f"  - {u['text']}" for u in st["unknowns"]]
     if feedback:
         L += ["", "## Previous attempt FAILED the gate - fix these first", feedback]
+    from .verifiers import load_registry, required_for, load_plan_stack
+    reg = load_registry(repo, base)
+    if reg:
+        need = required_for(reg, st["risk"], load_plan_stack(repo, base))
+        L += ["", "## Verifiers (pluggable; docs/VERIFIER-CONTRACT.md)", f"- REQUIRED for this unit: {', '.join(need)}. The gate rejects reports from verifiers that are not qualified in `conversion/verifiers.json` on main.",
+              f"- write ORIGINAL/REWRITE spec JSON + a cases file, then: `{py}.verifiers run --repo . --unit {uid} --original O.json --rewrite R.json --cases C.json --out work/rep`",
+              f"- commit each produced report: `{py} conv_advance --repo . --unit {uid} --report work/rep/report-NAME.json --kind NAME` (before the final `--to verified`, which takes the last report)"]
+    try:
+        L += ["", f"- source root of the original application: `{load_plan(repo, base).get('root')}`"]
+    except ConvError:
+        pass
     L += ["", "## Rules", "- Never write 'equivalent'. Write 'N of M recorded behaviours reproduced'; anything unobserved is an unknown.", "- No credentials in files, specs or commit messages.",
           "- Run the original ONLY inside difftest's sandbox (`difftest --op selfcheck` first).", "", "## Commit each transition (ONE commit per transition; spec/report/rewrite files in the working tree go into that commit)",
           f"```\n{py} conv_advance --repo . --unit {uid} --to analyzed --claim \"<fact>\" --evidence <evidence id>   # evidence/unknowns can be added with any transition\n"
