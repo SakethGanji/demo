@@ -148,3 +148,19 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 - Processes that detach into their own session are not stopped.
 - Windows: passes with the test app only. macOS: not started. A trial of cua is noted in
   [docs/cua-evaluation.md](docs/cua-evaluation.md).
+
+## Goal-driven runs (experimental, Linux)
+
+`scripts/agent_skydive.py` runs Freefall's AI loop (copied unchanged into
+`vendor/freefall`) and stands in as its model: each request is written to a
+folder, and an outside agent reads the prompt and screenshot and writes the
+reply. No API key is needed. The script's docstring has the commands.
+
+    pip install ./vendor/freefall      # in a virtual environment
+    python scripts/build_freefall.py   # the desktop client
+
+- Whatever answers the requests sees the screen. Use fake data.
+- Freefall's Linux background mode only presses named controls. Some, such as
+  GTK list rows, cannot be pressed, and a pointer click stops the task.
+- The offline checker cannot confirm that a finished task really is finished.
+- The map that `explore` builds is not yet given to the model.

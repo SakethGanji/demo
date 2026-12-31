@@ -8,6 +8,7 @@ dependencies = []   # the Linux driver uses the distribution's python3-gi
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+extend-exclude = ["vendor", "build"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]

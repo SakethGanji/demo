@@ -1,3 +1,7 @@
+vendor/freefall is an unmodified copy of Freefall's Python code and protocol
+(https://github.com/walidboulanouar/freefall, commit
+07f946267b24154658c5506bef07ae13e83a074e, MIT, licence in vendor/freefall/LICENSE).
+
 appmap/drivers/atspi.py follows Freefall's Linux client (https://github.com/walidboulanouar/freefall)
 in its role table, press actions, password handling and walk limits.
 
