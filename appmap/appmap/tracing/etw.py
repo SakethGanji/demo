@@ -462,7 +462,7 @@ class _Session:
                                ct.c_void_p)})
         self.guids = {bytes(GUID.of(g)): g for g in PROVIDERS}
         self.names = {n: ct.create_unicode_buffer(n) for names in WANTED.values() for n in names}
-        self.handle, self.trace, self.thread = 0, None, None
+        self.handle, self.trace, self.thread, self.watcher = 0, None, None, None
         properties = _properties()
         properties.BufferSize, properties.MinimumBuffers, properties.MaximumBuffers = 128, 32, 256   # KB
         properties.LogFileMode, properties.FlushTimer = 0x100, 1                                     # real time
@@ -531,9 +531,10 @@ class _Session:
 
     def watch(self) -> None:
         package = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        subprocess.Popen([sys.executable, "-m", "appmap.tracing.etw", str(os.getpid()), self.name], cwd=package,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+        argv = [sys.executable, "-m", "appmap.tracing.etw", str(os.getpid()), self.name]
+        self.watcher = subprocess.Popen(argv, cwd=package, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL,
+                                        creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
 
     def stop(self) -> None:
         _control(self.advapi32, self.handle, None, 1)
@@ -542,6 +543,10 @@ class _Session:
         if self.trace:
             self.advapi32.CloseTrace(self.trace.value)
             self.trace = None
+        if self.watcher:                       # nothing left for it to do
+            self.watcher.kill()
+            self.watcher.wait()
+            self.watcher = None
 
 
 def _now() -> int:

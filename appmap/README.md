@@ -51,7 +51,9 @@ stopped on exit, also by a small watcher process if appmap is killed.
 
 `.github/workflows/appmap-windows.yml` builds the client and runs inspect,
 explore, record and verify against `demo_app/shop.ps1` on a `windows-latest`
-runner, and passes. No real application has been tried. Known limits:
+runner, and passes, including file, child process and connection effects on the
+right actions (the runner is elevated; the non-administrator path is only
+covered by a unit test). No real application has been tried. Known limits:
 
 - Effects are those of the process appmap starts and its children. Work done by
   a service, or handed to an already running program, is not seen. Writes through
