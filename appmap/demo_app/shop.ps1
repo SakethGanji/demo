@@ -60,7 +60,13 @@ $list.add_SelectedIndexChanged({
 
 $detail = New-Page 'detail'
 $script:who = Add-Control $detail 'Label' '' 12
-(Add-Control $detail 'Button' 'Export report' 50).add_Click({ Save-File 'report.csv' 'report' })
+# The report is written by a child process.
+(Add-Control $detail 'Button' 'Export report' 50).add_Click({
+    [void](New-Item -ItemType Directory -Force -Path $script:data)
+    Push-Location $script:data
+    & $env:ComSpec /d /c 'echo report> report.csv'
+    Pop-Location
+})
 (Add-Control $detail 'Button' 'Delete customer' 90).add_Click({ Save-File 'DELETED' $script:who.Text })
 (Add-Control $detail 'Button' 'Back to list' 130).add_Click({ Show-Page 'customers' 'Customers' })
 
@@ -71,7 +77,12 @@ $script:notify = Add-Control $settings 'CheckBox' 'Email notifications' 50
 (Add-Control $settings 'Button' 'Save' 90).add_Click({
     Save-File 'settings.json' (@{ server = $script:server.Text; notify = $script:notify.Checked } | ConvertTo-Json)
 })
-(Add-Control $settings 'Button' 'Home' 130).add_Click({ Show-Page 'home' 'Shop Desk' })
+(Add-Control $settings 'Button' 'Check for updates' 130).add_Click({
+    $client = New-Object System.Net.Sockets.TcpClient
+    [void]$client.BeginConnect('127.0.0.1', 9, $null, $null).AsyncWaitHandle.WaitOne(500)
+    $client.Close()
+})
+(Add-Control $settings 'Button' 'Home' 170).add_Click({ Show-Page 'home' 'Shop Desk' })
 
 Show-Page 'home' 'Shop Desk'
 [System.Windows.Forms.Application]::Run($script:form)

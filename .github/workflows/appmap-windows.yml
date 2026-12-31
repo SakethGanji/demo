@@ -48,6 +48,14 @@ jobs:
         run: python scripts/ci_step.py "explore" -- python -m appmap explore --max-actions 30 -- $APP
         env:
           APPMAP_DEBUG: "1"
+      - name: Effects per action
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "effects" -- python scripts/trace_effects.py appmap-out/map.json
+      - name: Tracer tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python scripts/ci_step.py "etw" -- python -m unittest tests.test_etw -v
       - name: Unit and end-to-end tests
         if: ${{ !cancelled() }}
         shell: bash

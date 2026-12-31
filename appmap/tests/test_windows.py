@@ -104,6 +104,10 @@ def record(out, choices):
     return process.returncode, said
 
 
+def effects(found, name):
+    return [tuple(effect) for e in found["edges"] if e["name"] == name for effect in e["effects"]]
+
+
 @unittest.skipUnless(READY, "needs Windows and the built Freefall client")
 class CommandLine(unittest.TestCase):
     def setUp(self):
@@ -119,6 +123,14 @@ class CommandLine(unittest.TestCase):
         titles = sorted(s["title"] for s in found["screens"])
         self.assertEqual(titles, ["About", "Customer: Alice Martin", "Customers", "Settings", "Shop Desk"], said)
         self.assertIn("replay_failures=0", said)
+        self.assertEqual(effects(found, "Back"), [], said)
+        self.assertIn(("file_write", r"~\AppData\Roaming\ShopDesk\settings.json"), effects(found, "Save"), said)
+        self.assertIn(("file_write", r"~\AppData\Roaming\ShopDesk\last_viewed.txt"),
+                      effects(found, "Alice Martin"), said)
+        export = effects(found, "Export report")
+        self.assertIn(("file_write", r"~\AppData\Roaming\ShopDesk\report.csv"), export, said)
+        self.assertIn("cmd.exe", [os.path.basename(t).lower() for k, t in export if k == "exec"], said)
+        self.assertIn(("connect", "127.0.0.1:9"), effects(found, "Check for updates"), said)
         delete = [(e["status"], e["source"] == e["target"]) for e in found["edges"] if e["name"] == "Delete customer"]
         self.assertEqual(delete, [("blocked", True)])
         self.assertEqual([e for e in found["edges"] if e["status"] not in ("ok", "blocked")], [], said)
@@ -133,14 +145,18 @@ class CommandLine(unittest.TestCase):
         code, said = run("verify", path, "--out", self.out)
         self.assertEqual(code, 0, said)
         self.assertIn("tour: PASS (11 steps", said)
+        self.assertNotIn("NOT checked", said)
         with open(path, encoding="utf-8") as handle:
             flow = json.load(handle)
+        self.assertTrue(flow["steps"][2]["effects"], flow["steps"][2])
+        flow["steps"][4]["effects"].append({"kind": "file_delete", "target": "never"})
         flow["steps"][1]["shows"].append("something that is not there")
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(flow, handle)
         code, said = run("verify", path, "--out", self.out)
         self.assertEqual(code, 1, said)
         self.assertIn("DIFF step 2", said)
+        self.assertIn("missing file_delete never", said)
 
 
 if __name__ == "__main__":

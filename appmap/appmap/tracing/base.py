@@ -23,3 +23,6 @@ class Tracer(ABC):
 
     @abstractmethod
     def effects_since(self, mark: int) -> list[Effect]: ...
+
+    def close(self) -> None:  # noqa: B027
+        """Release whatever the tracer holds. Optional."""

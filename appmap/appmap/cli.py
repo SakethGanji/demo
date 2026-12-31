@@ -3,6 +3,7 @@ display first, so your own desktop is never driven."""
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -21,7 +22,7 @@ from .session import Session, isolated_env
 from .store import Store
 
 VIRTUAL = "APPMAP_VIRTUAL"
-WINDOWS = sys.platform == "win32"   # no virtual display and no tracer there
+WINDOWS = sys.platform == "win32"   # no virtual display there
 POLICIES = {"default": "appmap.safety:Policy"}
 
 
@@ -30,7 +31,7 @@ def parser() -> argparse.ArgumentParser:
     common.add_argument("--out", default="appmap-out", help="where the map is kept")
     running = argparse.ArgumentParser(add_help=False, parents=[common])
     running.add_argument("--driver", default="freefall" if WINDOWS else "atspi", help="name or module:Class")
-    running.add_argument("--tracer", default="none" if WINDOWS else "strace", help="name, module:Class, or none")
+    running.add_argument("--tracer", default="etw" if WINDOWS else "strace", help="name, module:Class, or none")
     running.add_argument("--deny", help="regex of extra control names never to press")
     running.add_argument("--allow-all", action="store_true", default=os.environ.get("APPMAP_ALLOW_ALL") == "1",
                          help="press everything, including Delete, Send and Pay (or set APPMAP_ALLOW_ALL=1)")
@@ -141,7 +142,9 @@ def verify(args, app: list[str]) -> int:
         differences = replay(session, flow, allow_risky=args.allow_risky, check_text=not args.ignore_text)
     for line in differences:
         print(f"DIFF {line}")
-    skipped = [what for what, off in (("effects", unchecked), ("text", args.ignore_text)) if off]
+    # On Windows tracing needs administrator rights, so say when nothing was checked.
+    untraced = unchecked or (WINDOWS and session.tracer is None)
+    skipped = [what for what, off in (("effects", untraced), ("text", args.ignore_text)) if off]
     note = f", {' and '.join(skipped)} NOT checked" if skipped else ""
     print(f"{flow.name}: {'FAIL' if differences else 'PASS'} ({len(flow.steps)} steps{note})")
     return 1 if differences else 0
@@ -181,8 +184,12 @@ def run(args, app: list[str]) -> int:
 
     store = existing_map(args.out)
     if args.command == "containerize":
-        if WINDOWS:
-            raise ValueError("containerize drafts a Linux container and cannot be used for a Windows app")
+        if WINDOWS:   # no container to draft, but what was observed is still worth listing
+            target = os.path.join(args.out, "manifest.json")
+            with open(target, "w", encoding="utf-8") as handle:
+                json.dump(containerize.observed(store.edges(), app), handle, indent=2)
+            print(f"no container is drafted for a Windows app; observed dependencies are in {target}")
+            return 0
         target = os.path.join(args.out, "container")
         found = containerize.write_bundle(store.edges(), app, target)
         print("\n".join(f"- {note}" for note in found["advice"]))

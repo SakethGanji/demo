@@ -1,6 +1,17 @@
 appmap/drivers/atspi.py follows Freefall's Linux client (https://github.com/walidboulanouar/freefall)
 in its role table, press actions, password handling and walk limits.
 
+----
+
+appmap/tracing/etw.py declares the Event Tracing for Windows structures with
+pywintrace (https://github.com/fireeye/pywintrace, Copyright 2017 FireEye Inc.,
+Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0) as the reference
+for their layout.
+
+----
+
+The Freefall licence:
+
 MIT License
 
 Copyright (c) 2026 Freefall contributors

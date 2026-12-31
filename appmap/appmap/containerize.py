@@ -81,6 +81,24 @@ def manifest(edges: list[dict], argv: list[str],
     }
 
 
+def observed(edges: list[dict], argv: list[str]) -> dict:
+    """What the exercised paths were seen to use, for a system with no container draft."""
+    effects = [(kind, target) for edge in edges for kind, target in edge["effects"]]
+
+    def targets(kind):
+        return sorted({t for k, t in effects if k == kind})
+
+    connects = targets("connect")
+    return {
+        "command": argv,
+        "programs_started": targets("exec"),
+        "files_written": targets("file_write"),
+        "files_deleted": targets("file_delete"),
+        "local_services": [c for c in connects if c.startswith(("127.", "[::1]"))],
+        "external_endpoints": [c for c in connects if not c.startswith(("127.", "[::1]"))],
+    }
+
+
 def advice(found: dict) -> list[str]:
     notes = ["GUI app: run it in a Linux container with a virtual display, viewed through noVNC."]
     if found["state_directories"]:

@@ -85,6 +85,8 @@ class Session:
 
     def __exit__(self, *_) -> None:
         self.close()
+        if self.tracer:
+            self.tracer.close()
 
     def restart(self) -> Screen:
         self.close()

@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..plugins import load
 from .base import Tracer
 
-TRACERS = {"strace": "appmap.tracing.strace:StraceTracer"}
+TRACERS = {"strace": "appmap.tracing.strace:StraceTracer", "etw": "appmap.tracing.etw:EtwTracer"}
 
 __all__ = ["TRACERS", "Tracer", "create"]
 
