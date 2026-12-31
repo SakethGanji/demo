@@ -41,6 +41,7 @@ jobs:
                   if g:
                       data = etw.ct.string_at(record.UserData, record.UserDataLength) if record.UserData else b""
                       seen.append((g, h.Id, h.ProcessId, data))
+                      if g == TCPIP and h.Id == 1002: print('keyword', hex(h.Keyword), 'version', h.Version)
           etw.PROVIDERS = {TCPIP: 0xFFFFFFFFFFFFFFFF, AFD: 0xFFFFFFFFFFFFFFFF, etw.NETWORK: 0x30}
           s = Raw("appmap-etw-%d" % os.getpid(), None)
           try:
@@ -62,9 +63,12 @@ jobs:
           print("total", len(seen), "child", pid)
           for k, n in sorted(hits.items()):
               print(k, n)
-          ids = sorted({k[1] for k in hits if k[0] == TCPIP[:4] and k[3] >= 0})
-          ps = ("(Get-WinEvent -ListProvider Microsoft-Windows-TCPIP).Events | ? { @(%s) -contains $_.Id } | % { "
-                "'{0} v{1} kw={2:x} {3}' -f $_.Id,$_.Version,($_.Keywords.Value -join ','),(([xml]$_.Template).template.data.name -join ',') }") % ",".join(map(str, ids or [0]))
+          ps = ("(Get-WinEvent -ListProvider Microsoft-Windows-TCPIP).Events | Where-Object { $_.Id -eq 1002 } | ForEach-Object { "
+                "'v' + $_.Version + ' kw=' + (($_.Keywords | ForEach-Object { '{0}:{1:x}' -f $_.Name,$_.Value }) -join ' ') + ' ' + (([xml]$_.Template).template.data.name -join ',') }")
+          for g, i, p, data in seen:
+              if i == 1002 and p == pid:
+                  print("1002", data.hex())
+          hits = {}
           print(subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout)
           PY
           python scripts/ci_step.py "connect-probe" -- python "$RUNNER_TEMP/p.py"
