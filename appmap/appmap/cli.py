@@ -50,6 +50,8 @@ def parser() -> argparse.ArgumentParser:
     explore = add("explore", running, "crawl the app and write a new map")
     explore.add_argument("--max-actions", type=int, default=200)
     explore.add_argument("--rows", type=int, default=1, help="rows to open per list")
+    explore.add_argument("--always-restart", action="store_true",
+                         help="restart before each action on a changed screen: slower, nothing carries over")
     add("record", running, "record a named flow, choosing each step").add_argument("name")
     verify = add("verify", running, "replay a flow and report any difference")
     verify.add_argument("flow", help="path to the flow file")
@@ -162,7 +164,8 @@ def run(args, app: list[str]) -> int:
     if args.command == "explore":
         store = Store(args.out, match.create(args.matcher, args.similarity))
         with session_for(args, app) as session:
-            result = Explorer(session, store, Limits(actions=args.max_actions, rows=args.rows)).run()
+            limits = Limits(actions=args.max_actions, rows=args.rows, reuse=not args.always_restart)
+            result = Explorer(session, store, limits).run()
         print(f"screens={len(store.screens())} actions={result.actions} restarts={result.restarts} "
               f"replay_failures={result.replay_failures} truncated={result.truncated or 'no'}")
         print(f"report: {report.export(store)}")

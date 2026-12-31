@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from appmap.drivers.freefall import _win32_windows  # noqa: E402
+from appmap.drivers.freefall import FreefallDriver, _win32_windows  # noqa: E402
 from appmap.session import isolated_env  # noqa: E402
 
 
@@ -39,9 +39,26 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
         probe("normal env", argv, dict(os.environ), home)
         probe("isolated env", argv, isolated_env(home), home)
-    # A second fresh profile, to see what makes the isolated start slow.
+        probe("isolated, same profile again", argv, isolated_env(home), home)
+    # Fresh profiles, to see what makes the isolated start slow.
+    cache = os.path.join(tempfile.gettempdir(), "appmap-probe-module-cache")
+    for label, extra, more in (("+ PSModulePath", ("PSModulePath",), {}),
+                               ("+ module cache kept, run 1", (), {"PSModuleAnalysisCachePath": cache}),
+                               ("+ module cache kept, run 2", (), {"PSModuleAnalysisCachePath": cache}),
+                               ("+ PROCESSOR_IDENTIFIER etc", ("PSModulePath", "PROCESSOR_IDENTIFIER",
+                                "PROCESSOR_LEVEL", "PROCESSOR_REVISION", "DriverData", "LOGONSERVER"), {})):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+            probe(label, argv, {**isolated_env(home, extra), **more}, home)
+    # The whole launch: the app, then Freefall's client and its first read.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
-        probe("isolated + PSModulePath", argv, isolated_env(home, ("PSModulePath",)), home)
+        driver = FreefallDriver()
+        started = time.monotonic()
+        driver.launch(argv, isolated_env(home))
+        print(f"driver launch: {time.monotonic() - started:.1f}s")
+        started = time.monotonic()
+        driver.snapshot()
+        print(f"snapshot: {time.monotonic() - started:.1f}s")
+        driver.close()
 
 
 if __name__ == "__main__":

@@ -142,6 +142,8 @@ The trace and screenshots can contain sensitive data. They stay on your disk.
 - Effects are matched to actions by time. Background work can land on the wrong
   one, and writes to files opened earlier (databases, logs) are missed.
 - Restarting resets `HOME` only, not server or database state.
+- `explore` restarts only when it has to, so what the app saved earlier in a crawl
+  can carry over and change later effects. Use `--always-restart` to avoid that.
 - A click can go astray if something inside the app's own window covers a control.
 - Processes that detach into their own session are not stopped.
 - Windows: passes with the test app only. macOS: not started. A trial of cua is noted in

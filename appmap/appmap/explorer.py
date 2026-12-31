@@ -1,5 +1,7 @@
-"""Breadth-first crawl. To reach a screen again: restart the app and replay the
-actions that led there, checking the screen identity on arrival.
+"""Breadth-first crawl, restarting as little as it can, since starting the app is
+usually the slow part. It first tries the controls of the screen it is on, then
+walks to the next screen by clicks it has already seen work, and only otherwise
+restarts the app and replays the actions that led there. Every arrival is checked.
 
 States the store counts as one screen (an open menu, say) are still told apart
 here, and any control not yet seen on that screen is queued.
@@ -18,7 +20,7 @@ from dataclasses import dataclass, field
 from .drivers.base import DriverError
 from .identity import fingerprint, key
 from .match import controls
-from .model import Screen, Target
+from .model import CLICK, Screen, Target
 from .session import BLOCKED, OK, Session
 from .store import Store
 
@@ -35,6 +37,7 @@ class Limits:
     screens: int = 50
     depth: int = 8
     rows: int = 1        # how many rows to open per list
+    reuse: bool = True   # False: restart before every action on a changed screen
 
 
 @dataclass
@@ -62,6 +65,7 @@ class Explorer:
         self.paths: dict[str, list[Pending]] = {}   # how to get to each state
         self.first_seen: dict[str, Screen] = {}
         self.seen: dict[str, set] = {}               # screen -> controls already handled
+        self.moves: dict[str, list] = {}             # state -> [(click, state it led to)]
 
     def run(self) -> Result:
         try:
@@ -72,7 +76,7 @@ class Explorer:
                 if self.result.actions >= self.limits.actions:
                     self.result.truncated.append("action limit")
                     break
-                self._try(self.queue.popleft())
+                self._try(self._next())
         finally:
             self.session.close()
         self.result.truncated = sorted(set(self.result.truncated))
@@ -81,6 +85,40 @@ class Explorer:
     def _restart(self) -> None:
         self.session.restart()
         self.result.restarts += 1
+
+    def _next(self) -> Pending:
+        """A control of the screen we are on, else the oldest one waiting."""
+        if self.limits.reuse and self.session.screen is not None:
+            for index, step in enumerate(self.queue):
+                if self.session.screen == self.first_seen[step.state]:
+                    del self.queue[index]
+                    return step
+        return self.queue.popleft()
+
+    def _walk_to(self, state: str) -> bool:
+        """Get there by known clicks, without restarting. False if that did not work."""
+        if not self.limits.reuse or self.session.screen is None:
+            return False
+        start = fingerprint(self.session.screen)
+        if self.session.screen != self.first_seen.get(start):
+            return False   # typed or toggled since: not a screen we know the way from
+        routes, found = deque([(start, [])]), {start}
+        while routes:
+            here, route = routes.popleft()
+            for step, there in self.moves.get(here, []):
+                if there in found:
+                    continue
+                if there != state:
+                    found.add(there)
+                    routes.append((there, [*route, (step, there)]))
+                    continue
+                for click, arrives in [*route, (step, there)]:
+                    _progress("walk", click.target.role, click.target.name)
+                    outcome = self.session.perform(click.target, click.action)
+                    if outcome.status != OK or self.session.screen != self.first_seen[arrives]:
+                        return False
+                return True
+        return False
 
     def _discover(self, screen: Screen, path: list[Pending], after: tuple | None = None) -> str | None:
         """Record a state and queue its new controls. None once over the screen limit."""
@@ -120,6 +158,8 @@ class Explorer:
         # Skip the restart only if nothing at all differs, typed values and toggles included.
         if self.session.screen is not None and self.session.screen == self.first_seen[state]:
             return ""
+        if self._walk_to(state):
+            return ""
         try:
             self._restart()
         except DriverError as error:
@@ -152,6 +192,9 @@ class Explorer:
                 status, note = "unexplored", "screen limit"
             else:
                 destination = found
+                after = fingerprint(self.session.screen)
+                if step.action == CLICK and after != step.state:
+                    self.moves.setdefault(step.state, []).append((step, after))
         label = outcome.element.name if outcome.element else step.label
         self.store.add_edge(step.source, destination, step.action, step.target.role, label,
                             status, note, outcome.effects)
